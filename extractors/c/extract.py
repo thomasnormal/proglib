@@ -1275,6 +1275,19 @@ def extract(path, source_name=None, standard="c23"):
         return result
     for function_id in list(function_nodes):
         function_definition_id(function_id)
+    # A body-bearing declaration points backwards through `previousDecl` to
+    # its prototypes. Canonicalize that entire parser-owned predecessor chain
+    # to the body ID, preserving declaration identity without name matching.
+    for function_id, node in function_nodes.items():
+        if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
+            continue
+        previous = node.get("previousDecl")
+        while isinstance(previous, str):
+            function_aliases[previous] = function_id
+            predecessor = function_nodes.get(previous)
+            if predecessor is None:
+                die("FunctionDecl previousDecl target is absent from parser AST")
+            previous = predecessor.get("previousDecl")
     # Clang accepts source bytes inside literals that are not UTF-8.  Keep
     # those parser-owned bytes available for diagnostic slicing without
     # rejecting an otherwise valid translation unit at the Python boundary.
