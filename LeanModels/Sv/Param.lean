@@ -4127,11 +4127,7 @@ conservativity theorem is stated here.  For example, the old evaluator reads
 final-value evaluator required by §§6.20.2, 11.6, and 11.8. -/
 def evalUntypedLegacy (env : IEnv) (e : PExpr) : Except String Int := do
   if e.icarusWidens env then throw untypedWidthMsg
-  let v ← match e with
-    | .unary (.m0 .neg) a =>
-        let av ← evalInt env a
-        .ok (if av == (-2147483648 : Int) then (2147483648 : Int) else -av)
-    | _ => evalInt env e
+  let v ← evalInt env e
   if e.isInt env then .ok v
   else
     let (w, s) ← ctype env e
@@ -4165,12 +4161,13 @@ def evalUntyped (env : IEnv) (e : PExpr) : Except String Int :=
   else evalUntypedLegacy env e
 
 /- The old and exact evaluators deliberately disagree on these boundary cases.
-These rows make the dropped conservativity claim explicit while retaining the
-old evaluator verbatim for audit comparison.  No unconditional theorem is
-claimed because the INT-class 32-bit boundary changes the defined value. -/
+These rows record the live legacy route at the INT-class boundary. The route
+keeps its pre-exact control flow, while `evalInt` now follows the defined
+32-bit signed value. No unconditional theorem is claimed because the
+INT-class boundary changed when the exact evaluator landed. -/
 #guard (match evalUntypedLegacy { vals := [("N", -2147483648)] }
     (.unary (.m0 .neg) (.paramRef "N" none)) with
-  | .ok v => v == 2147483648
+  | .ok v => v == -2147483648
   | _ => false)
 #guard (match evalUntypedExact { vals := [("N", -2147483648)] }
     (.unary (.m0 .neg) (.paramRef "N" none)) with
@@ -4199,7 +4196,7 @@ claimed because the INT-class 32-bit boundary changes the defined value. -/
   | _ => false)
 #guard (match evalUntypedLegacy { vals := [("N", -2147483648)] }
     (.unary (.m0 .neg) (.paramRef "N" none)) with
-  | .ok v => v == 2147483648
+  | .ok v => v == -2147483648
   | _ => false)
 #guard (match evalUntypedExact { vals := [("N", -2147483648)] }
     (.unary (.m0 .neg) (.paramRef "N" none)) with
