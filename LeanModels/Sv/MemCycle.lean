@@ -786,6 +786,12 @@ def runMemComb (d : MemDesign2) (fuel : Nat) (st : MemCycleState) : Res MemCycle
         | .ok (_, _) => .unsupported "AlwaysComb:memory cycle route does not admit NBA"
         | .unsupported e => .unsupported e
         | .timeout => .timeout
+    | .alwaysLatch _ =>
+        match runMemProcess d fuel st ([], []) p with
+        | .ok (st', ([], [])) => .ok st'
+        | .ok (_, _) => .unsupported "AlwaysLatch:memory cycle route does not admit NBA"
+        | .unsupported e => .unsupported e
+        | .timeout => .timeout
     | p@(.assignL _ _) =>
         match runMemProcess d fuel st ([], []) p with
         | .ok (st', ([], [])) => .ok st'
@@ -796,6 +802,8 @@ def runMemComb (d : MemDesign2) (fuel : Nat) (st : MemCycleState) : Res MemCycle
         "ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
     | .alwaysEvent _ _ => .unsupported
         "ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
+    | .alwaysFFNegedge _ _ => .unsupported
+        "AlwaysPosedge:edge: negative-edge clock is outside the provisional memory cycle route"
     | .unsupported k t => .unsupported s!"{k}: {t}"
     | _ => .ok st
 
