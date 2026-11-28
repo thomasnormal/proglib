@@ -240,7 +240,7 @@ theorem legacy_200 :
       .ok (TripSchema.arith 0 1 200).toList := by
   rw [TripSchema.toList_arith_one]
   exact forValues2_upto (fun v => nR_int (N := 200) rfl "i" (by decide) v)
-    (fun v => nR_val (N := 200) rfl "i" (by decide) v) rfl
+    (fun v => nR_val (N := 200) rfl "i" (by decide) v) rfl rfl
 
 /-! ## The computed schema against the legacy unrolling, at concrete points (`#guard`)
 

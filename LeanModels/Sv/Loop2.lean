@@ -1037,27 +1037,31 @@ theorem forValuesFuel2_upto {env : IEnv} {it : String} {rhs : PExpr} {N F : Nat}
 
 /-- Master's header fuel at the canonical unit-step header: `N + 2`. -/
 theorem forFuel2_upto {env : IEnv} {it : String} {rhs : PExpr} {N : Nat}
-    (hb : evalInt env rhs = .ok N) :
+    (h32 : env.int32 = false) (hb : evalInt env rhs = .ok N) :
     forFuel2 env it (.int 0) (.binary Cmp.lt.op (.genvarRef it) rhs) (.unary .inc (.genvarRef it))
       = .ok (N + 2) := by
+  have hbound : procBoundInt env rhs = .ok (N : Int) := by
+    simp [procBoundInt, h32, hb, procClosedInt]
   by_cases h0 : N = 0
   · subst h0
-    simp [forFuel2, procLoopIterator, Cmp.op, hb, Gen2.except_ok_bind]
-    rfl
+    simp [forFuel2, procLoopIterator, Cmp.op, h32, hb, hbound,
+      Gen2.except_ok_bind] <;> rfl
   · have hpos : 0 < N := Nat.pos_of_ne_zero h0
     have hneg : ¬ ((N : Int) < 0) := by omega
-    simp [forFuel2, procLoopIterator, Cmp.op, hb, Gen2.except_ok_bind, hpos, hneg]
-    rfl
+    simp [forFuel2, procLoopIterator, Cmp.op, h32, hb, hbound,
+      Gen2.except_ok_bind, hpos, hneg] <;> rfl
 
 /-- **The canonical unit-step header unrolls to `intRange 0 N`** in the instantiation `sem` uses
 (`forValues2`: `forValuesFuel2` at `forFuel2`'s fuel), for every `N`. -/
 theorem forValues2_upto {env : IEnv} {it : String} {rhs : PExpr} {N : Nat}
     (hri : ∀ v, rhs.isInt (env.bindVal it v) = true)
-    (hrv : ∀ v, evalInt (env.bindVal it v) rhs = .ok N) (hb : evalInt env rhs = .ok N) :
+    (hrv : ∀ v, evalInt (env.bindVal it v) rhs = .ok N) (h32 : env.int32 = false)
+    (hb : evalInt env rhs = .ok N) :
     forValues2 env it (.int 0) (.binary Cmp.lt.op (.genvarRef it) rhs) (.unary .inc (.genvarRef it))
       = .ok (intRange 0 N) := by
-  rw [forValues2, forFuel2_upto hb]
-  exact forValuesFuel2_upto hri hrv (by omega)
+  rw [forValues2, forFuel2_upto h32 hb]
+  simp [h32]
+  exact forValuesFuel2_upto (F := N + 2) hri hrv (by omega)
 
 end Loop2
 

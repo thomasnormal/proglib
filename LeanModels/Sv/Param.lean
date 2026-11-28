@@ -2948,12 +2948,6 @@ def evalInt (env : IEnv) : PExpr → Except String Int
         | .m0 .pos | .plus => .ok v
         | .inc | .dec => .error "'++'/'--' outside a generate step"
       else evalSized env (.unary op a)
-  | .binary (.m0 .add) (.int a) (.int b) =>
-      if env.int32 then .ok (canonInt 32 true (a + b)) else .ok (a + b)
-  | .binary (.m0 .sub) (.int a) (.int b) =>
-      if env.int32 then .ok (canonInt 32 true (a - b)) else .ok (a - b)
-  | .binary (.m0 .mul) (.int a) (.int b) =>
-      if env.int32 then .ok (canonInt 32 true (a * b)) else .ok (a * b)
   | .binary op l r =>
       if l.isInt env && r.isInt env then do
         let a ← evalInt env l

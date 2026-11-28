@@ -1470,6 +1470,27 @@ def caseWidth2 (env : IEnv) (elems : List (String × Nat)) (subj : PExpr)
 
 /-! ## Parameter-point procedural loops -/
 
+def procClosedInt : PExpr → Bool
+  | .int _ => true
+  | .unary _ a => procClosedInt a
+  | .binary _ l r => procClosedInt l && procClosedInt r
+  | _ => false
+
+def procBoundInt (env : IEnv) (e : PExpr) : Except String Int :=
+  if procClosedInt e then
+    if env.int32 then evalIntExact env e else evalInt env e
+  else evalInt env e
+
+def procConditionInt (env : IEnv) (e : PExpr) : Except String Int :=
+  match e with
+  | .binary op left rhs =>
+      if env.int32 && procClosedInt rhs then
+        match evalInt env left, evalIntExact env rhs with
+        | .ok a, .ok b => evalInt env (.binary op (.int a) (.int b))
+        | .error e, _ | _, .error e => .error e
+      else evalInt env e
+  | _ => evalInt env e
+
 /-- Decode the step of a symbolic procedural `for` loop. Generate loops keep
 the narrower `Param.stepDelta` vocabulary; procedural loops also admit a
 positive literal compound step. -/
@@ -1544,7 +1565,7 @@ def forFuel2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
       let some g := procLoopIterator left
         | throw "for condition is not a source-shaped iterator comparison"
       if g != iterator then throw "for condition reads a different iterator"
-      let bound ← evalInt env rhs
+      let bound ← procBoundInt env rhs
       let trips : Int ← match op with
         | .m0 .lt | .slt =>
             if delta > 0 then
@@ -1585,11 +1606,38 @@ def forFuel2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
       pure (trips.toNat + 2)
   | _ => throw "for condition outside the linear comparison tier"
 
+def forValuesFuel2Exact (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Nat → Res (List Int)
+  | 0 => .timeout
+  | fuel + 1 =>
+      match evalIntExact env init, procStepDelta2 env iterator step with
+      | .ok i0, .ok delta =>
+          let rec go (fuel : Nat) (i : Int) : Res (List Int) :=
+            match fuel with
+            | 0 => .timeout
+            | fuel + 1 =>
+                match procConditionInt (env.bindVal iterator i) condition with
+                | .error e => .unsupported s!"for condition: {e}"
+                | .ok guard =>
+                    if guard == 0 then .ok []
+                    else do
+                      let rest ← go fuel (i + delta)
+                      .ok (i :: rest)
+          go fuel i0
+      | .error e, _ => .unsupported s!"for initializer: {e}"
+      | _, .error e => .unsupported s!"for step: {e}"
+
 /-- Fuel-free entry point for procedural loop instantiation. -/
 def forValues2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
     Res (List Int) :=
   match forFuel2 env iterator init condition step with
-  | .ok fuel => forValuesFuel2 env iterator init condition step fuel
+  | .ok fuel =>
+      match condition with
+      | .binary _ _ rhs =>
+          if env.int32 && procClosedInt rhs then
+            forValuesFuel2Exact env iterator init condition step fuel
+          else forValuesFuel2 env iterator init condition step fuel
+      | _ => forValuesFuel2 env iterator init condition step fuel
   | .error e => .unsupported s!"for fuel: {e}"
 
 mutual
