@@ -23,8 +23,9 @@ per-file wall.
 | runner-error | 0 |
 | not-fetched | 0 |
 
-The replay initially scored 216/300. After the declaration-predecessor fix in
-`2b2a854bb`, the same fresh sample scores 234/300 with no wrong-answer row.
+The replay initially scored 216/300. After the declaration-predecessor fixes
+in `2b2a854bb` and `ab067c1ab`, the same fresh sample scores 236/300 with no
+wrong-answer row.
 The committed
 2,214-row survey headline remains unchanged because this receipt covers only
 the named 300-row C1 sample. Restoring the remaining C1-C3 sources is required
