@@ -27,3 +27,8 @@ The replay therefore scores 216/300, with no wrong-answer row. The committed
 2,214-row survey headline remains unchanged because this receipt covers only
 the named 300-row C1 sample. Restoring the remaining C1-C3 sources is required
 before replacing that headline with a fresh full-corpus measurement.
+
+The fresh static wall ranking prices `type-layout` at 154 present rows and 92
+sole rows in this 300-file sample. This is a sample price for choosing the next
+family. It is not a full-corpus count, and rows with another dynamic first wall
+remain separate from the static census.
