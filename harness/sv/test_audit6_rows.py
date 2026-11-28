@@ -16,6 +16,10 @@ class Audit6Rows(unittest.TestCase):
         infinite = rows["audit6_inf_ge_min"]
         self.assertEqual(infinite["kind"], "refusal")
         self.assertEqual(infinite["refusal"], "ForLoopStatement")
+        ovf = rows["audit6_ovf"]
+        self.assertEqual(ovf["kind"], "answer")
+        self.assertEqual(ovf["iverilog"], "00000000,00000000,00000000")
+        self.assertEqual(ovf["xcelium"], "00000007,00000007,00000007")
         nested = rows["audit6_nest_same_ext"]
         self.assertEqual(nested["kind"], "refusal")
         self.assertEqual(nested["refusal"], "ForLoopStatement")

@@ -74474,6 +74474,38 @@
       "measured": "2026-11-28: exact clocked INT_MIN loop default-envelope row; IEEE 1800-2023 §11.6 and §11.8 require seven iterations, matching Icarus Verilog 13.0, Xcelium 24.03-s004, and canonical E."
     },
     {
+      "name": "audit6_ovf",
+      "example": "loopfuel_audit6",
+      "top": "a6_ovf",
+      "clock": "clk",
+      "signals": ["q"],
+      "stimulus": [{}, {}, {}],
+      "measured": "2026-11-28: IEEE 1800-2023 §§11.4 and 6.11 require INT-class 2147483647 + 1 to wrap to signed INT_MIN. Xcelium 24.03-s004 and canonical E produce q=00000007; Icarus Verilog 13.0 produces q=00000000 and is pinned below as a simulator disagreement.",
+      "oracle_disagreement": {
+        "id": "iverilog-int32-overflow-loop-bound",
+        "sim": "iverilog",
+        "declared": "2026-11-28",
+        "reference": "IEEE 1800-2023 §§11.4 and 6.11 require the INT-class expression 2147483647 + 1 to wrap to signed INT_MIN; Xcelium 24.03-s004 and the Lean model both produce seven iterations.",
+        "observed": "Icarus Verilog 13.0 produces q=0,0,0 while the model and Xcelium produce q=7,7,7 for the same source and three clock cycles.",
+        "retirement_condition": "Remove this declaration only after Icarus produces the signed INT_MIN result for this exact source-bound row and the simulator disagreement has been reviewed.",
+        "source_sha256": "2af56db844ab5c56b6b422dfa3034d7516260a6291f157d848e785c3021f8533",
+        "envelope_sha256": "0026fa9c4c0f4d8795294057ae80b20b603321313964636ebfac9b16f0ff27ca",
+        "case_sha256": "91590bc5077b395c710b0e4a6fdc13b2bf109ece55507ee1755268d336d498f9",
+        "testbench_sha256": "1152970004e09d69ecfe5904853205534aaa46da47bfb126cf37376a4402d558",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 q=00000000000000000000000000000000",
+          "CYCLE 1 q=00000000000000000000000000000000",
+          "CYCLE 2 q=00000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 q=00000000000000000000000000000111",
+          "CYCLE 1 q=00000000000000000000000000000111",
+          "CYCLE 2 q=00000000000000000000000000000111"
+        ]
+      }
+    },
+    {
       "name": "audit6_near_min",
       "example": "loopfuel_audit6",
       "top": "a6_near_min",

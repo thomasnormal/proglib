@@ -23,6 +23,12 @@
       "refusal": "ForLoopStatement",
       "iverilog": "never terminates",
       "xcelium": "never terminates"
+    },
+    {
+      "name": "audit6_ovf",
+      "kind": "answer",
+      "iverilog": "00000000,00000000,00000000",
+      "xcelium": "00000007,00000007,00000007"
     }
   ]
 }
