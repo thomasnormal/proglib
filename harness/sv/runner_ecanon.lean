@@ -63,8 +63,7 @@ def parseEntry (decls : List Decl) (j : Json) : Except String SvState := do
       return st
   | _ => .error "stimulus entry is not an object"
 
-def lowAfterSample (E : CoreMemDesign) (clock edge : String) (st : CoreMemState) : CoreMemState :=
-  let value := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+def setClock (E : CoreMemDesign) (clock : String) (value : LVec) (st : CoreMemState) : CoreMemState :=
   E.compactScalar st (SvState.set (E.scalar.view st.scalar) clock value)
 
 def addClock (clock : String) (edge : String) : List SvState → List SvState
@@ -113,16 +112,30 @@ def main (argv : List String) : IO UInt32 := do
           | .timeout => err "canonical E initial: timeout"
           | .unsupported m => err s!"canonical E initial: unsupported: {m}"
           | .ok initial =>
-              let rec loop (k : Nat) (st : CoreMemState) : List SvState → IO UInt32
+              let hasClock := d.scalar.decls.toList.any (fun dc => dc.name == clock)
+              let initialClock := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+              let initial := if hasClock then setClock d clock initialClock initial else initial
+              let rec loop (k : Nat) (first : Bool) (st : CoreMemState) : List SvState → IO UInt32
                 | [] => pure 0
-                | row :: rest =>
-                    match d.step st row with
+                | row :: rest => do
+                    let beforeR := if first || edge == "posedge" then .ok st else
+                      d.step st (SvState.set (d.scalar.view st.scalar) clock (LVec.ofNat 1 1))
+                    match beforeR with
+                    | .timeout => err "canonical E step: timeout"
+                    | .unsupported m => err s!"canonical E step: unsupported: {m}"
+                    | .ok before => match d.step before row with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
                     | .ok next => do
-                        let sampled := lowAfterSample d clock edge next
-                        let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
-                        out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
-                        loop (k + 1) sampled rest
-              loop 0 initial stim
+                        let emit (sampled : CoreMemState) : IO UInt32 := do
+                          let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
+                          out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
+                          loop (k + 1) false sampled rest
+                        if hasClock && edge == "posedge" then
+                          match d.step next (SvState.set row clock (LVec.ofNat 1 0)) with
+                          | .timeout => err "canonical E step: timeout"
+                          | .unsupported m => err s!"canonical E step: unsupported: {m}"
+                          | .ok after => emit after
+                        else emit next
+              loop 0 true initial stim
   | _ => err "usage: runner_ecanon.lean <envelope.sv.json> <cases2.json> <case> <src|rev> [<probes.json>]"

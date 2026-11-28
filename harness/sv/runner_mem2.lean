@@ -67,26 +67,28 @@ def parseEntry (d : MemDesign2) (j : Json) : Except String SvState := do
       return st
   | _ => .error "stimulus entry is not an object"
 
-def addClock : Option String → Nat → List SvState → List SvState
+def addClock : Option String → String → List SvState → List SvState
   | _, _, [] => []
-  | none, _, s :: rest => s :: addClock none 0 rest
-  | some name, _, s :: rest =>
-      -- gen_tb2 drives every row while the clock is low, raises it once,
-      -- samples at the following negedge, then starts the next row low.
-      -- The memory state therefore sees one rising edge per row.
-      SvState.set s name (LVec.ofNat 1 1) :: addClock (some name) 0 rest
+  | none, _, s :: rest => s :: addClock none "posedge" rest
+  | some name, edge, s :: rest =>
+      let value := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
+      SvState.set s name value :: addClock (some name) edge rest
 
-def lowAfterSample (clock : String) (st : MemCycleState) : MemCycleState :=
-  { st with scalar := SvState.set st.scalar clock (LVec.ofNat 1 0) }
+def setClock (clock : String) (value : LVec) (st : MemCycleState) : MemCycleState :=
+  { st with scalar := SvState.set st.scalar clock value }
 
-def runMemAtNegedge (d : MemDesign2) (fuel : Nat) (clock : String)
-    (st : MemCycleState) : List SvState → Res (List SvState)
+def runMemEdges (d : MemDesign2) (fuel : Nat) (clock edge : String)
+    (hasClock first : Bool) (st : MemCycleState) : List SvState → Res (List SvState)
   | [] => .ok []
   | input :: rest => do
-      let sampled ← memStep d fuel input st
-      let next := lowAfterSample clock sampled
-      let trace ← runMemAtNegedge d fuel clock next rest
-      return next.scalar :: trace
+      let before ← if first || edge == "posedge" then pure st else
+        memStep d fuel (SvState.set st.scalar clock (LVec.ofNat 1 1)) st
+      let sampled ← memStep d fuel input before
+      let after ← if hasClock && edge == "posedge" then
+        memStep d fuel (SvState.set input clock (LVec.ofNat 1 0)) sampled
+      else pure sampled
+      let trace ← runMemEdges d fuel clock edge hasClock false after rest
+      return (if edge == "posedge" then after.scalar else sampled.scalar) :: trace
 
 end SvMemHarness
 
@@ -100,7 +102,7 @@ def main (argv : List String) : IO UInt32 := do
   | [envPath, casesPath, caseName, _sigma] => do
       let envText ← IO.FS.readFile ⟨envPath⟩
       let casesText ← IO.FS.readFile ⟨casesPath⟩
-      let r : Except String (MemDesign2 × List SvState × List String × Nat × String) := do
+      let r : Except String (MemDesign2 × List SvState × List String × Nat × String × String) := do
         let (pd, lib) ← loadHierString envText
         unless lib.isEmpty do .error "memory runner does not admit hierarchy"
         match pd.crossCheck with
@@ -122,13 +124,14 @@ def main (argv : List String) : IO UInt32 := do
           .error s!"{k}: {msg}"
         let stim0 ← (← getArr case "stimulus").toList.mapM (parseEntry d)
         let clock := (getOpt case "clock").bind (·.getStr?.toOption)
-        let stim := addClock clock 0 stim0
+        let edge := (getOpt case "clock_edge").bind (·.getStr?.toOption) |>.getD "posedge"
+        let stim := addClock clock edge stim0
         let signals ← (← getArr case "signals").toList.mapM (·.getStr?)
         let fuel := (getOpt cj "fuel").bind (·.getNat?.toOption) |>.getD 1000
-        pure (d, stim, signals, fuel, clock.getD "clk")
+        pure (d, stim, signals, fuel, clock.getD "clk", edge)
       match r with
       | .error e => err e
-      | .ok (d, stim, signals, fuel, clock) =>
+      | .ok (d, stim, signals, fuel, clock, edge) =>
           let out ← IO.getStdout
           for dc in d.decls do
             let sign := if dc.isSigned then "signed" else "unsigned"
@@ -141,7 +144,11 @@ def main (argv : List String) : IO UInt32 := do
             match runMemInitial d fuel initial with
             | .timeout => err "memory initial: timeout"
             | .unsupported m => err s!"memory initial: unsupported: {m}"
-            | .ok initial' => match runMemAtNegedge d fuel clock initial' stim with
+            | .ok initial' =>
+              let hasClock := d.decls.any (fun dc => dc.name == clock)
+              let initialClock := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+              let initial' := if hasClock then setClock clock initialClock initial' else initial'
+              match runMemEdges d fuel clock edge hasClock true initial' stim with
               | .timeout => err "runMem2: timeout"
               | .unsupported m => err s!"runMem2: unsupported: {m}"
               | .ok trace =>
