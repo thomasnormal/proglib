@@ -1249,7 +1249,10 @@ def extract(path, source_name=None, standard="c23"):
     def collect_function_nodes(value):
         if isinstance(value, dict):
             if value.get("kind") == "FunctionDecl" and isinstance(value.get("id"), str):
-                function_nodes[value["id"]] = value
+                existing = function_nodes.get(value["id"])
+                if existing is None or len(kids(value)) > len(kids(existing)) or \
+                        "previousDecl" in value or any(c.get("kind") == "CompoundStmt" for c in kids(value)):
+                    function_nodes[value["id"]] = value
             for child in value.values():
                 collect_function_nodes(child)
         elif isinstance(value, list):
