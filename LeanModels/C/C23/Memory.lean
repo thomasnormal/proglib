@@ -311,6 +311,8 @@ structure Mem where
   supplied by the allocation oracle and never authorize an access; only the
   object id in `Ptr.obj` does that. -/
   placements : List (ObjId × Nat) := []
+  /-- PNVI-ae exposure evidence, initially empty. -/
+  pnvi : PNVIState := {}
 deriving Repr, Inhabited, BEq
 
 namespace Mem

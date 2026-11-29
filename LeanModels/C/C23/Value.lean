@@ -269,6 +269,13 @@ keeps provenance un-loseable. Measured: the corpus has zero
 integer↔pointer casts. -/
 abbrev ObjId := Nat
 
+/-- PNVI-ae exposure and placement state. Pointer fragments remain in `CByte`
+representations. Later PNVI stages extend this state with recovery evidence. -/
+structure PNVIState where
+  exposed : List (Int × ObjId) := []
+  placements : List (ObjId × Nat) := []
+deriving Repr, Inhabited, BEq
+
 /-- A pointer value: which object, how many bytes into it, and (when known)
 the exclusive end of the array/subobject provenance range.
 

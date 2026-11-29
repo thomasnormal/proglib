@@ -90,3 +90,16 @@ shared byte store is available. Until then, `ptrInt`, pointer-byte loads,
 arbitrary integer-to-pointer casts, and unresolved provenance comparisons
 remain loud refusals. No source transformation or address choice is allowed
 to make a row pass.
+
+## Stage (a) landing
+
+`LeanModels/C/C23/Pnvi.lean` adds the explicit `PNVIState` with exposure and
+placement maps and the decidable `pnviChangedExpr`/`pnviChangedStmt` predicate.
+The predicate is computed from clang's ingested expression nodes. It identifies
+pointer/integer casts and pointer equality syntax as the changed set. Programs
+whose statement trees satisfy the predicate remain on the existing evaluator
+until the later stages thread `PNVIState`. All other syntax retains the old
+definitions by construction. No address placement or exposure is selected by
+this stage.
+
+**CPP-DESIGN READY pnvi-state**
