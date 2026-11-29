@@ -139,14 +139,14 @@ example : CombDesign sg_cmp_sext_op.sem := by
 
 -- an explicit `$signed(...)` call: the extractor keeps its extension loud
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: a signed comparison whose operand `$signed(x[3:0])` the envelope marks `ConversionExpression:width`: the extractor refuses the sign extension of this operand (it marks the extension of a plain signed signal or a signed literal `SignedResize`, IEEE 1800-2023 §11.8.2, which the fragment reads, and keeps another conversion, such as an explicit `$signed(...)` call of a select, loud), so the semantics lowers this site to a loud node and no equation holds for it
+error: sv_structure: outside the supported fragment — site `plain#0`: a signed comparison with a sign-extended operand the fragment does not read (the narrower operand of a signed comparison is extended with its sign bit to the comparison's width, IEEE 1800-2023 §11.8.2, and the envelope marks it `SignedResize`; the fragment reads that marker around a whole signed signal or a sized literal, compared with an unsized constant, with another marked operand, or with a whole signed signal declared with constant dimensions at least as wide: here the marked operand is an operation or a select, or the unmarked signal is not declared with constant dimensions at least as wide)
 -/
 #guard_msgs (whitespace := lax) in
 example : CombDesign sg_cmp_sext_sel.sem := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: a signed comparison of the signed signal `x` with a sized literal of 8 bits, where `x` is not declared with constant dimensions of that width (the fragment reads a signed signal compared with a sized literal when the signal's declared width is a constant equal to the literal's: at another width one operand is extended, IEEE 1800-2023 §11.8.2, and the semantics extends a sized literal with zeros, which the fragment does not read)
+error: sv_structure: outside the supported fragment — site `plain#0`: a signed comparison of the signed signal `x`, whose declared width is not a constant (it depends on a parameter), with a sign-extended sized literal of 8 bits: at a point where `x` is narrower than 8 bits it is the operand to extend with its sign bit (IEEE 1800-2023 §11.8.2), which the envelope, elaborated at the default point, does not mark, and the semantics refuses there (`Resize:signed`); the fragment reads such a comparison when `x` is declared with constant dimensions of at least 8 bits
 -/
 #guard_msgs (whitespace := lax) in
 example (W : Nat) (hW : 1 ≤ W) (hR : (W : Int) < 2147483648) : CombDesign (sg_cmp_lit_param.sem W) := by
