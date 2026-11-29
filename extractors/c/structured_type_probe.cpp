@@ -379,6 +379,12 @@ public:
                              {"end_offset", *endOffset},
                              {"expr_kind", observed->getStmtClassName()},
                              {"type", std::move(*tree)}};
+      if (const auto *init = llvm::dyn_cast<clang::InitListExpr>(observed)) {
+        const auto *syntactic = init->getSyntacticForm();
+        row["overridden_initializers"] =
+            syntactic && syntactic != init &&
+            syntactic->getNumInits() > init->getNumInits();
+      }
       if (const auto *compound = llvm::dyn_cast<clang::CompoundAssignOperator>(observed)) {
         if (auto lhs = typeTree(compound->getComputationLHSType(), *context, 0))
           row["compute_lhs_type"] = std::move(*lhs);

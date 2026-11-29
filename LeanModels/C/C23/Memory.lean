@@ -144,6 +144,9 @@ inductive MemFault where
   §6.5.10p7 leaves fully DEFINED across unrelated objects — same clause
   family, opposite verdicts. -/
   | relationalAcrossObjects (a b : Ptr)
+  /-- C23 §6.5.16.1p3: aggregate assignment ranges overlap without
+  exact correspondence. The assignment has undefined behavior. -/
+  | overlappingAggregateAssignment (o : ObjId) (destination source size : Nat)
 deriving Repr, Inhabited, BEq
 
 namespace MemFault
@@ -165,6 +168,7 @@ def j2 : MemFault → Option String
   | .reallocZero _ => none                      -- §7.24.3.7p3; the annex has none
   | .effectiveType .. => some "J.2(36)"
   | .relationalAcrossObjects .. => some "J.2(45)"
+  | .overlappingAggregateAssignment .. => none
 
 /-- The normative clause, which every fault HAS even where J.2 does not. -/
 def clause : MemFault → String
@@ -178,6 +182,7 @@ def clause : MemFault → String
   | .reallocZero _ => "7.24.3.7p3"
   | .effectiveType .. => "6.5.1p6"
   | .relationalAcrossObjects .. => "6.5.9p6"
+  | .overlappingAggregateAssignment .. => "6.5.16.1p3"
 
 end MemFault
 

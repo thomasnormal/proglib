@@ -1,5 +1,19 @@
 [
   {
+    "id": "union-partial-overlap-assignment",
+    "source": "struct P { int a, b; }; union W { struct P p; struct { int z; struct P q; } w; }; int main(void) { union W u; u.p.a = 1; u.p.b = 2; struct P *src = &u.p; struct P *dst = &u.w.q; *dst = *src; return u.w.q.a * 10 + u.w.q.b; }",
+    "expect": "refuse",
+    "error": "overlappingAggregateAssignment",
+    "sanitize": true
+  },
+  {
+    "id": "union-overridden-initializer-side-effect",
+    "source": "int g; int f(void) { g = 1; return 0; } union U { int i; char c; }; int main(void) { union U u = {.i = f(), .c = 5}; return g * 10 + u.c; }",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified",
+    "sanitize": true
+  },
+  {
     "id": "forward-declaration-definition",
     "source": "int f(int); int f(int x) { return x; } int main(void) { return f(3) == 3 ? 0 : 1; }",
     "expect": "match",

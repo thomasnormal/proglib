@@ -348,9 +348,10 @@ partial def parseExpr (j : Json) : Except String Expr := do
         let field ← getOptFieldName j
         -- This field is mandatory: legacy c-0.1 envelopes silently dropped
         -- positional fillers, so accepting an absent field can change a program.
+        let overridden ← getBool j "overridden_initializers"
         match ← getField j "array_filler" with
-        | .null => return .initList inits field (← ty) span structuredType
-        | .arr filler => return .arrayInitList inits (← filler.toList.mapM parseExpr) field (← ty) span structuredType
+        | .null => return .initList inits field overridden (← ty) span structuredType
+        | .arr filler => return .arrayInitList inits (← filler.toList.mapM parseExpr) field overridden (← ty) span structuredType
         | _ => throw "field 'array_filler' is not an array or null"
     | "DesignatedInitUpdateExpr" =>
         return .designatedUpdate (← sub "base") (← sub "update") (← ty) span structuredType

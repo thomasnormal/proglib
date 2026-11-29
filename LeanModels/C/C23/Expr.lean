@@ -1803,6 +1803,34 @@ private def Layout.trailingArrayExtent (layout : Layout) (m : Mem) (p : Ptr)
     if start > limit || (count.isSome && ownerOffset + size >= limit) then none
     else some (((limit - start) / stride) * stride)
 
+def pointerValueAt (ctx : Ctx) (expression : Expr) : EvalM (Option Ptr) := do
+  let source := match expression with
+    | .implicitCast _ (.unop "*" source _ _ _ _ ..) _ _ .. => some source
+    | .cast _ (.unop "*" source _ _ _ _ ..) _ _ .. => some source
+    | _ => none
+  match source with
+  | none => pure none
+  | some source =>
+      let sourceId := match source with
+        | .declRef (some id) .. => some id
+        | .implicitCast _ (.declRef (some id) ..) _ _ .. => some id
+        | .cast _ (.declRef (some id) ..) _ _ .. => some id
+        | _ => none
+      match sourceId with
+      | none => pure none
+      | some sourceId =>
+          match ctx.idEnv.lookup? sourceId, ctx.layout.structuredTypeAt source with
+          | some sourceObject, some sourceType =>
+              let sourcePtr := match ctx.layout.sizeAt (some sourceId) source.ty with
+                | some size => Ptr.toObjectBound sourceObject size
+                | none => Ptr.toObject sourceObject
+              let sourceValue ← ctx.loadAt sourcePtr source.ty
+                (ctx.layout.sizeAt (some sourceId) source.ty) sourceType (some source)
+              match sourceValue with
+              | .ptr source => pure (some source)
+              | _ => pure none
+          | _, _ => pure none
+
 mutual
 
 def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
@@ -2138,8 +2166,37 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         if assignmentHasUnsequencedWrite l r then
           refuseUnsupported "unsequenced side effects in assignment"
         let p ← evalLValue ctx l
-        let v ← evalExpr ctx r
         let lStructured := ctx.layout.structuredTypeAt l
+        -- C23 §6.5.16.1p3 requires overlapping aggregate assignment
+        -- ranges to be exact.  The parser keeps the source as a dereference
+        -- of a pointer in this case.  Probe that pointer only for a pure
+        -- address expression, so the probe cannot duplicate an observable
+        -- side effect.  The ordinary RHS evaluation below remains the one
+        -- evaluation that supplies the assigned bytes.
+        let sourcePointer ← pointerValueAt ctx r
+        let overlapping ←
+          match lStructured, sourcePointer with
+          | some destinationType, some source =>
+              if !destinationType.aggregateObject then pure false
+              else
+                match ctx.layout.exprSizeAt l l.ty with
+                | none => pure false
+                | some destinationSize =>
+                    let sourceSize := (source.bound.map (fun bound =>
+                      (bound - source.off).toNat)).getD destinationSize
+                    let destinationEnd := p.off + (destinationSize : Int)
+                    let sourceEnd := source.off + (sourceSize : Int)
+                    pure (p.obj == source.obj &&
+                      (p.off != source.off || destinationSize != sourceSize) &&
+                      p.off < sourceEnd && source.off < destinationEnd)
+          | _, _ => pure false
+        if overlapping = true then
+          match p.obj, sourcePointer with
+          | some object, some source =>
+              refuseUB (.overlappingAggregateAssignment object p.off.toNat
+                source.off.toNat ((ctx.layout.exprSizeAt l l.ty).getD 0))
+          | _, _ => refuseUnsupported "overlapping aggregate assignment lacks object identity"
+        let v ← evalExpr ctx r
         match ctx.layout.bitFieldOf l with
         | some (offsetBits, width) =>
             let stored ← storeBitField l.ty p offsetBits width lStructured v
@@ -2507,6 +2564,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
       let p ← asPtr av
       let v ← popVaArg p
       checkVaType ctx.layout structuredType v
+  | .initList _ _ true .. => refuseUnsupported "overridden initializer evaluation is unspecified"
   | .initList .. => refuseUnsupported "initializer list (inch 4)"
   | .arrayInitList .. => refuseUnsupported "initializer list in value position"
   | .designatedUpdate .. => refuseUnsupported "designated initializer update in value position"
@@ -3283,6 +3341,7 @@ macro "mem_inv" : tactic => `(tactic|
     | (with_reducible apply MemInvariant.asPtr')
     | (with_reducible apply MemInvariant.asInt')
     | (with_reducible apply MemInvariant.loadAt')
+    | (with_reducible apply MemInvariant.pointerValueAt')
     | (with_reducible apply MemInvariant.intBinop')
     | (with_reducible apply MemInvariant.float32ToInt')
     | (with_reducible apply MemInvariant.float64ToInt')
@@ -3321,6 +3380,13 @@ theorem MemInvariant.indexAddr' {ctx : Ctx} {base idx : Expr} {ty : String}
     (hb : MemInvariant (evalExpr ctx base)) (hi : MemInvariant (evalExpr ctx idx)) :
     MemInvariant (indexAddr ctx base idx ty) := by
   first | simp only [indexAddr] | rw [indexAddr.eq_def]
+  mem_inv
+
+/-- The aggregate-overlap probe only loads a parser-bound pointer object and
+never writes memory. -/
+theorem MemInvariant.pointerValueAt' (ctx : Ctx) (expression : Expr) :
+    MemInvariant (pointerValueAt ctx expression) := by
+  simp only [pointerValueAt]
   mem_inv
 
 /-! ### THE THEOREM
@@ -3460,7 +3526,8 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
           -- and `hnode` is exactly the fact that excludes it.
           open_eval
           repeat (any_goals split)
-          all_goals first | (mem_inv; done) | simp_all
+          all_goals simp_all [hnode]
+          all_goals mem_inv
       | unop op s post _ _ _ =>
           obtain ⟨s1, s2⟩ := ih s (by simp only [Expr.size_unop] at he; omega)
             (Expr.isPure_unop hp)

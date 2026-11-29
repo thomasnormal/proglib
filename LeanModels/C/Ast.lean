@@ -270,10 +270,11 @@ inductive Expr where
       (structuredType : Option LeanModels.Clang.QualType)
   | cast (cast : String) (sub : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
-  | initList (inits : List Expr) (unionField : Option String) (ty : String) (span : CSpan)
+  | initList (inits : List Expr) (unionField : Option String) (overridden : Bool)
+      (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   /-- Clang's `InitListExpr` retains both `inner` and `array_filler` fields. -/
-  | arrayInitList (inits filler : List Expr) (unionField : Option String)
+  | arrayInitList (inits filler : List Expr) (unionField : Option String) (overridden : Bool)
       (ty : String) (span : CSpan) (structuredType : Option LeanModels.Clang.QualType)
   /-- C23 designated-update initialization: initialize the base object, then
       apply the parser's update list to the same object. -/
@@ -322,8 +323,8 @@ def Expr.span : Expr → CSpan
   | .unop _ _ _ _ span .. | .cond _ _ _ _ span .. | .paren _ _ span ..
   | .exprWithCleanups _ _ span ..
   | .materializeTemporary _ _ span ..
-  | .implicitCast _ _ _ span .. | .cast _ _ _ span .. | .initList _ _ _ span ..
-  | .arrayInitList _ _ _ _ span .. | .designatedUpdate _ _ _ span ..
+  | .implicitCast _ _ _ span .. | .cast _ _ _ span .. | .initList _ _ _ _ span ..
+  | .arrayInitList _ _ _ _ _ span .. | .designatedUpdate _ _ _ span ..
   | .implicitValueInit _ span .. | .compoundLit _ _ span ..
   | .typeTrait _ _ _ _ span .. | .constExpr _ _ _ span .. | .vaArg _ _ span ..
   | .offsetOf _ span ..
@@ -534,8 +535,8 @@ def Expr.ty : Expr → String
   | .unop _ _ _ t _ .. | .cond _ _ _ t _ .. | .paren _ t _ ..
   | .exprWithCleanups _ t _ .. | .materializeTemporary _ t _ .. => t
   | .implicitCast _ _ t _ .. | .cast _ _ t _ .. => t
-  | .initList _ _ t _ .. | .compoundLit _ t _ .. | .implicitValueInit t _ .. => t
-  | .arrayInitList _ _ _ t _ .. | .designatedUpdate _ _ t _ .. => t
+  | .initList _ _ _ t _ .. | .compoundLit _ t _ .. | .implicitValueInit t _ .. => t
+  | .arrayInitList _ _ _ _ t _ .. | .designatedUpdate _ _ t _ .. => t
   | .typeTrait _ _ _ t _ .. | .constExpr _ _ t _ .. | .vaArg _ t _ ..
   | .offsetOf t _ _ _ => t
   | .genericSelection _ _ _ t _ _ => t
@@ -550,8 +551,8 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .declRef _ _ _ _ _ q | .member _ _ _ _ _ _ q | .index _ _ _ _ q
   | .call _ _ _ _ q | .binop _ _ _ _ _ q | .compoundAssign _ _ _ _ _ _ _ q _ _
   | .unop _ _ _ _ _ q | .cond _ _ _ _ _ q | .paren _ _ _ q
-  | .implicitCast _ _ _ _ q | .cast _ _ _ _ q | .initList _ _ _ _ q
-  | .arrayInitList _ _ _ _ _ q | .designatedUpdate _ _ _ _ q
+  | .implicitCast _ _ _ _ q | .cast _ _ _ _ q | .initList _ _ _ _ _ q
+  | .arrayInitList _ _ _ _ _ _ q | .designatedUpdate _ _ _ _ q
   | .implicitValueInit _ _ q | .compoundLit _ _ _ q
   | .exprWithCleanups _ _ _ q | .materializeTemporary _ _ _ q
   | .typeTrait _ _ _ _ _ _ _ _ q | .constExpr _ _ _ _ q | .vaArg _ _ _ q => q
@@ -614,8 +615,8 @@ def Expr.subexprs (e : Expr) (includeTraitOperands : Bool := true) : List Expr :
   | .paren s _ _ .. | .exprWithCleanups s _ _ .. | .materializeTemporary s _ _ ..
   | .implicitCast _ s _ _ .. | .cast _ s _ _ .. =>
       e :: s.subexprs includeTraitOperands
-  | .initList xs _ _ _ .. => e :: xs.flatMap (·.subexprs includeTraitOperands)
-  | .arrayInitList xs filler _ _ _ .. =>
+  | .initList xs _ _ _ _ .. => e :: xs.flatMap (·.subexprs includeTraitOperands)
+  | .arrayInitList xs filler _ _ _ _ .. =>
       e :: (xs.flatMap (·.subexprs includeTraitOperands) ++
         filler.flatMap (·.subexprs includeTraitOperands))
   | .designatedUpdate base update _ _ .. =>

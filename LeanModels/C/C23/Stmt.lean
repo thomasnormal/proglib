@@ -421,7 +421,10 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
         checkInitializerOrder ctx declaration [base, update]
         initObject fuel ctx p ty base structured declaration
         initObject fuel ctx p ty update structured declaration
-    | .arrayInitList inits filler _ _ _ nodeType =>
+    | .arrayInitList inits filler _ overridden _ _ nodeType => do
+        let _ ← if overridden then
+          refuseUnsupported "overridden initializer evaluation is unspecified"
+        else pure ()
         let type := structured.orElse (fun _ => initializationType ctx.layout nodeType none)
         -- The first entry is Clang's default filler. Further entries
         -- preserve their position, including ImplicitValueInitExpr holes.
@@ -432,7 +435,10 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
               | refuseUnsupported s!"no array element layout for '{ty}'"
             initElems fuel ctx p ty stride extent 0 entries (some element)
         | _, _, _ => refuseUnsupported "unsupported Clang array_filler initializer"
-    | .initList inits field _ _ nodeType => do
+    | .initList inits field overridden _ _ nodeType => do
+        let _ ← if overridden then
+          refuseUnsupported "overridden initializer evaluation is unspecified"
+        else pure ()
         let type := structured.orElse (fun _ => initializationType ctx.layout nodeType none)
         checkInitializerOrder ctx declaration inits
         if inits.isEmpty then zeroInitStructured fuel ctx p ty type declaration
@@ -529,12 +535,12 @@ def initMembers : Nat → Ctx → Ptr → String → List (String × String) →
         if ctx.layout.flexibleFieldDeclAt declaration ty nm || fieldIsFlexible then
           match e with
           | .implicitValueInit _ _ .. => initMembers fuel ctx p ty mrest erest declaration
-          | .initList [] _ _ _ _ .. =>
+          | .initList [] _ _ _ _ _ .. =>
               -- C23 §6.7.11p2: an empty initializer contributes no
               -- elements.  For a flexible array member this is the only
               -- defined explicit initializer shape in the corpus.
               initMembers fuel ctx p ty mrest erest declaration
-          | .initList values _ _ _ _ => do
+          | .initList values _ _ _ _ _ => do
               let some (offset, memberType, _) := declaration.bind (fun owner =>
                   initializerField ctx.layout owner nm)
                 | refuseUnsupported s!"initializer lacks layout for flexible member '{nm}'"

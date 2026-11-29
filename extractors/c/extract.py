@@ -1497,6 +1497,7 @@ def extract(path, source_name=None, standard="c23"):
                                              "compute_result_type": join_type(record["compute_result_type"])
                                                if "compute_result_type" in record else None,
                                              "offset_bytes": record.get("offset_bytes"),
+                                             "overridden_initializers": record.get("overridden_initializers", False),
                                              **{key: record[key] for key in
                                                 ("operand_size_bytes", "operand_alignment_bytes")
                                                 if key in record}})
@@ -1520,6 +1521,8 @@ def extract(path, source_name=None, standard="c23"):
                     out["structured_compute_result_type"] = row["compute_result_type"]
                 if row.get("offset_bytes") is not None:
                     out["offset_bytes"] = row["offset_bytes"]
+                if row.get("overridden_initializers"):
+                    out["overridden_initializers"] = True
             if value.get("kind") == "UnaryExprOrTypeTraitExpr" and value.get("expr_id") in structured_arg_by_expr:
                 operand = structured_arg_by_expr[value["expr_id"]]
                 out["structured_arg_type"] = operand["type"]

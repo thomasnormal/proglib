@@ -684,7 +684,7 @@ def layoutFor (envl : Envelope) : Layout :=
           match observedFlexibleDeclFor did name with
           | true =>
               match initializer, observedFieldStructuredDeclFor did name with
-              | .initList values _ _ _ _, some (.array element none) =>
+              | .initList values _ _ _ _ _, some (.array element none) =>
                   objectSizeOfStructured element
                     (fun handle => observedRecordSizeDecl { value := handle.value })
                     |>.map (· * values.length)
@@ -694,7 +694,7 @@ def layoutFor (envl : Envelope) : Layout :=
     match ds.find? (fun q => match q with
       | .var (some declaration) _ _ _ (some (.initList ..)) _ _ _ _ => declaration == did
       | _ => false) with
-    | some (.var _ _ _ _ (some (.initList inits _ _ _ _)) (some owner) _ _ _) =>
+    | some (.var _ _ _ _ (some (.initList inits _ _ _ _ _)) (some owner) _ _ _) =>
         observedMembersDeclFor owner |>.bind (fun members => findExtra members inits)
     | _ => none
   { zeroNullPointer := envl.zeroNullPointer
