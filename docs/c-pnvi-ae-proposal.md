@@ -103,3 +103,9 @@ definitions by construction. No address placement or exposure is selected by
 this stage.
 
 **CPP-DESIGN READY pnvi-state**
+
+The existing `evalExpr_memInvariant` theorem intentionally remains the exact
+memory theorem for legacy evaluation. Its six downstream uses consume the
+equality `m' = m`. `PNVIInvariant` and `Mem.sameExceptPNVI` provide the separate
+refinement seam needed by a future changed-syntax evaluator, so wiring a cast
+arm cannot silently weaken callers of the legacy theorem.
