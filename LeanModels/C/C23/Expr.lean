@@ -1281,7 +1281,10 @@ abbrev Ctx.loadAt (ctx : Ctx) (p : Ptr) (ty : String) (size : Option Nat)
               refuseUnsupported "aggregate assignment overlap requires a complete range proof"
         | none => pure ()
         let bs ← readMem (fun m => Layout.loadAggregateValue ctx.layout m p aggregateType n)
-        pure (.aggregate ty bs)
+        if (List.take n bs).all (· == CByte.indet) then
+          refuseUnsupported indeterminateReadMessage
+        else
+          pure (.aggregate ty bs)
     | _, _ => refuseUnsupported s!"aggregate load lacks parser-native layout '{ty}'"
   else
     LeanModels.C.C23.loadAt ctx.aliasModel p ty size structured ctx.layout.zeroNullPointer

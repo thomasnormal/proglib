@@ -661,6 +661,18 @@
     "layout_return_value": 0
   },
   {
+    "id": "aggregate-uninitialized-struct-copy-refusal",
+    "source": "struct S { int x; }; int main(void) { struct S a; struct S b = a; (void)b; return 0; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "aggregate-uninitialized-union-copy-refusal",
+    "source": "union U { int i; char c; }; int main(void) { union U a; union U b = a; (void)b; return 0; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
     "id": "aggregate-pointer-provenance-copy",
     "source": "struct S { int *p; }; int main(void) { int x = 7; struct S a = {&x}; struct S b = a; return *b.p == 7 ? 0 : 1; }",
     "expect": "match",
