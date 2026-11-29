@@ -915,6 +915,24 @@
     "layout_return_value": 5
   },
   {
+    "id": "union-overridden-constant-last-wins",
+    "source": "union U { int i; char c; }; int main(void) { union U u = {.i = 0x01020304, .c = 5}; return u.c; }",
+    "expect": "match",
+    "return_value": 5
+  },
+  {
+    "id": "union-overridden-constant-nested-designators",
+    "source": "union V { struct { int a, b; } s; int x; }; int main(void) { union V v = {.s.a = 1, .x = 5, .s.b = 2}; return v.s.a * 10 + v.s.b; }",
+    "expect": "match",
+    "return_value": 2
+  },
+  {
+    "id": "initializer-override-side-effect-refusal",
+    "source": "int g; int f(void) { g = 1; return 0; } struct S { int a, b; }; int main(void) { struct S s = {.a = f(), .a = 2}; return g * 10 + s.a; }",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified"
+  },
+  {
     "id": "union-partial-member-store-unspecified",
     "source": "union U { int i; char c; }; int main(void) { union U u; u.c = 5; return u.i; }",
     "expect": "refuse",

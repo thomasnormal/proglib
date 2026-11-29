@@ -381,9 +381,44 @@ public:
                              {"type", std::move(*tree)}};
       if (const auto *init = llvm::dyn_cast<clang::InitListExpr>(observed)) {
         const auto *syntactic = init->getSyntacticForm();
-        row["overridden_initializers"] =
-            syntactic && syntactic != init &&
-            syntactic->getNumInits() > init->getNumInits();
+        auto contains = [&](auto &&self, const clang::Stmt *root,
+                            const clang::Stmt *target) -> bool {
+          if (root == target) return true;
+          for (const clang::Stmt *child : root->children())
+            if (child && self(self, child, target)) return true;
+          return false;
+        };
+        bool overriddenWithEffects = false;
+        if (syntactic && syntactic != init) {
+          bool overrideShape = observed->getType()->isUnionType() &&
+              syntactic->getNumInits() > 1;
+          std::vector<std::string> fields;
+          for (unsigned index = 0; index < syntactic->getNumInits(); ++index) {
+            const auto *initializer = syntactic->getInit(index);
+            if (const auto *designated =
+                    llvm::dyn_cast_or_null<clang::DesignatedInitExpr>(initializer)) {
+              for (const auto &designator : designated->designators()) {
+                if (designator.isFieldDesignator() && designator.getFieldName())
+                  fields.push_back(designator.getFieldName()->getName().str());
+              }
+            }
+          }
+          for (unsigned left = 0; left < fields.size(); ++left)
+            for (unsigned right = left + 1; right < fields.size(); ++right)
+              overrideShape = overrideShape || fields[left] == fields[right];
+          if (overrideShape) for (unsigned index = 0;
+                                  index < syntactic->getNumInits(); ++index) {
+            const auto *initializer = syntactic->getInit(index);
+            if (!initializer || !initializer->HasSideEffects(*context)) continue;
+            bool retained = false;
+            for (unsigned kept = 0; kept < init->getNumInits(); ++kept) {
+              if (const auto *semantic = init->getInit(kept))
+                retained = retained || contains(contains, semantic, initializer);
+            }
+            overriddenWithEffects = overriddenWithEffects || !retained;
+          }
+        }
+        row["overridden_initializers"] = overriddenWithEffects;
       }
       if (const auto *compound = llvm::dyn_cast<clang::CompoundAssignOperator>(observed)) {
         if (auto lhs = typeTree(compound->getComputationLHSType(), *context, 0))
