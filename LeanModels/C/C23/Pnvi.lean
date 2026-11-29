@@ -253,6 +253,20 @@ theorem execIfMode_legacy (fuel : Nat) (ctx : Ctx)
           execStmt fuel ctx elseBranch) := by
   rfl
 
+def execLoopConditionMode (mode : EvalMode) (ctx : Ctx)
+    (condition : Option LeanModels.C.Expr) : ExecM Bool :=
+  match condition with
+  | none => pure true
+  | some expression => evalCondMode mode ctx expression
+
+theorem execLoopConditionMode_legacy (ctx : Ctx)
+    (condition : Option LeanModels.C.Expr) :
+    execLoopConditionMode .legacy ctx condition =
+      match condition with
+      | none => pure true
+      | some expression => evalCond ctx expression := by
+  cases condition <;> rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
