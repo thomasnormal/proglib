@@ -26,6 +26,6 @@ initializer list and its unspecified evaluation choice.
 The common initial sequence rule in C23 §6.5.2.3p6 is admitted for compatible initial members, so a known common prefix can be read through either struct member. Bytes outside the containing union member remain subject to the unspecified-byte rule. Aggregate assignment now checks C23 §6.5.16.1p3. A partial overlap is undefined behaviour and raises the dedicated `overlappingAggregateAssignment` memory fault.
 
 Pinned differential coverage includes defined same-representation reads,
-designated and default initialization, seven partial-store paths whose
-unspecified bytes now refuse, and the local anonymous union row remains
-MATCH.
+designated and default initialization, common-initial-sequence reads, aggregate
+copies through `memcpy`, seven partial-store paths whose unspecified bytes now
+refuse, and the local anonymous union row remains MATCH.
