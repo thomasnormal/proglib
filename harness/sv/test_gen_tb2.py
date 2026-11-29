@@ -27,6 +27,28 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertIn("a[1][2] = 4'b1010;", text)
         self.assertIn("dut.y[0][1]", text)
 
+    def test_edge_protocol_has_x_start_preamble_and_return_slot(self):
+        ports = [("clk", "in", 1, False), ("rst_n", "in", 1, False),
+                 ("d", "in", 1, False), ("q", "out", 1, False)]
+        case = {
+            "name": "edge-protocol",
+            "signals": ["q"],
+            "stimulus": [{"rst_n": "0", "d": "1"}],
+            "clock_edge": "posedge",
+            "_edge_inputs": [("clk", "posedge"), ("rst_n", "negedge")],
+        }
+        text = gen_tb2.generate_tb2("top", ports, case)
+        self.assertIn("logic clk;  // edge-controlled input starts at x", text)
+        self.assertIn("logic rst_n;", text)
+        self.assertLess(text.index("rst_n = 1'b1;"), text.index("d = 1'b1;"))
+        self.assertLess(text.index("rst_n = 1'b0;"), text.index("clk = 1'b1;"))
+        self.assertLess(text.index('$display("CYCLE'), text.rindex("clk = 1'b0;"))
+
+    def test_edge_inputs_come_from_retained_envelope_nodes(self):
+        path = "Examples/system-verilog/sem2/n1m_neg_pmix/n1m_neg_pmix.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("clk", "negedge")])
+
 
 if __name__ == "__main__":
     unittest.main()

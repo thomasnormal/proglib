@@ -20,8 +20,21 @@ and stimulus produced the same seven rows.  The harness's Xcelium invocation
 was license-unavailable during this run, so the pinned Xcelium comparison is
 recorded from that direct run and is not claimed as a harness-gated receipt.
 
-The phase-2 runners and `gen_tb2.py` use two environment actions for each row.
-They first drive data inputs and settle that step, then change clock or reset
-inputs, settle the requested edge and its NBA work, and sample after that
-edge.  The active edge and data drive are separate semantic steps, matching
-the testbench's blocking input assignments before its delayed clock edge.
+## Harness event protocol
+
+The generated testbench and both phase-2 runners use the same environment
+protocol.  Inputs that occur in an elaborated edge event control are obtained
+from the retained envelope AST, in event/declaration order.  Clock and reset
+inputs start at `x`, with no declaration initializer.  Before row zero, the
+preamble drives each edge input to its inactive level in a separate time slot.
+This is a real event under IEEE 1800-2023 §9.4.2, including `x -> 0` as a
+negedge and `x -> 1` as a posedge.
+
+Each row then has three actions.  Data inputs change and settle.  Other edge
+inputs, including asynchronous resets, change in their own time slots in the
+retained order.  The selected clock changes to its active level, settles its
+edge processes and NBA updates, and the harness samples.  Finally, the clock
+returns to its inactive level in its own time slot before the next row's data
+change.  The generated testbench therefore follows `change, delay, change,
+delay, sample` with an explicit return-edge delay, and the canonical runners
+execute the same steps with `CoreMemDesign.step`/`memStep`.

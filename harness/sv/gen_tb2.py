@@ -18,11 +18,71 @@ using canonical keys such as `N=4`; the selected list is validated against
 the runner's point-specific `PORT` widths.
 """
 
+import json
 import re
 
 
 class TbError(Exception):
     pass
+
+
+def edge_inputs_from_envelope(path):
+    """Return parser-retained edge inputs in event-control order.
+
+    The envelope is the Slang AST output.  This walk deliberately examines
+    only retained process nodes and never re-parses the source file.
+    """
+    with open(path, encoding="utf-8") as handle:
+        envelope = json.load(handle)
+    found = []
+    port_order = []
+
+    def collect_ports(node):
+        if isinstance(node, dict):
+            if node.get("kind") == "Module":
+                for port in node.get("ports", []):
+                    if isinstance(port, dict) and isinstance(port.get("name"), str):
+                        port_order.append(port["name"])
+            for value in node.values():
+                collect_ports(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect_ports(value)
+
+    def add(name, edge):
+        if isinstance(name, str) and name and not any(item[0] == name for item in found):
+            found.append((name, edge))
+
+    def walk(node):
+        if isinstance(node, dict):
+            kind = node.get("kind")
+            if kind == "AlwaysPosedge":
+                edge = node.get("edge", "pos")
+                add(node.get("clock"),
+                    "negedge" if edge in ("neg", "negedge") else "posedge")
+                if node.get("areset_n") is not None:
+                    add(node["areset_n"], "negedge")
+                if node.get("areset") is not None:
+                    add(node["areset"], "posedge")
+                if node.get("reset_n") is not None:
+                    add(node["reset_n"], "negedge")
+                if node.get("reset") is not None:
+                    add(node["reset"], "posedge")
+            elif kind == "AlwaysEvent":
+                for event in node.get("events", []):
+                    if isinstance(event, dict):
+                        add(event.get("signal"), event.get("edge", "any"))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    design = envelope.get("design", envelope)
+    collect_ports(design)
+    walk(design)
+    order = {name: i for i, name in enumerate(port_order)}
+    return sorted(found, key=lambda item: (order.get(item[0], len(order)), found.index(item)))
 
 
 def _port4(port):
@@ -146,6 +206,12 @@ def generate_tb2(mod_name, ports, case):
 
     signals = case["signals"]
     stimulus = stimulus_for_case(case)
+    edge_specs = list(case.get("_edge_inputs", []))
+    # The row clock is always driven by the testbench.  It is added here only
+    # when the retained envelope did not contain an edge process for it.
+    if not any(name == clock for name, _edge in edge_specs):
+        edge_specs.append((clock, edge))
+    edge_names = {name for name, _edge in edge_specs if name in in_names}
 
     for k, entry in enumerate(stimulus):
         for name, bits in entry.items():
@@ -167,8 +233,7 @@ def generate_tb2(mod_name, ports, case):
     lines.append("// Canonical output: 'CYCLE <k> <name>=<binary>...' per cycle,")
     lines.append("// sampled after the row's active edge and NBA settle.")
     lines.append("module tb;")
-    initial_clock = "1'b1" if edge == "negedge" else "1'b0"
-    lines.append("  logic %s = %s;  // edge-controlled start" % (clock, initial_clock))
+    lines.append("  logic %s;  // edge-controlled input starts at x" % clock)
     decl_lines, array_groups = _decl_port_groups(
         [p for p in ports if p[0] != clock])
     lines.extend(decl_lines)
@@ -197,21 +262,39 @@ def generate_tb2(mod_name, ports, case):
     fmt = "CYCLE %0d " + " ".join("%s=%%b" % n for n in signals)
     args = ", ".join(["cycle"] + ["dut.%s" % n for n in signals])
     lines.append("  initial begin")
+    # Inputs in an event control begin as x.  The preamble is a real sequence
+    # of input events at nonzero times.  x->0 is negedge and x->1 is posedge
+    # under IEEE 1800-2023 §9.4.2, so each assignment gets its own slot.
+    lines.append("    #1;")
+    for name, event_edge in edge_specs:
+        if name not in in_names:
+            continue
+        inactive = "1'b1" if event_edge in ("negedge", "neg") else "1'b0"
+        lines.append("    %s = %s;" % (name, inactive))
+        lines.append("    #1;")
     for k, entry in enumerate(stimulus):
         lines.append("    // cycle %d" % k)
         for name, bits in entry.items():
+            if name in edge_names:
+                continue
             lines.append("    %s = %d'b%s;" % (name, len(bits), bits))
-        if edge == "negedge":
-            lines.append("    #1 %s = 1'b0;" % clock)
-        else:
-            lines.append("    #1 %s = 1'b1;" % clock)
+        lines.append("    #1;")
+        # Async resets and other edge inputs are driven in declaration/event
+        # order, one action per time slot, before the selected clock edge.
+        for name, _event_edge in edge_specs:
+            if name == clock or name not in in_names or name not in entry:
+                continue
+            bits = entry[name]
+            lines.append("    %s = %d'b%s;" % (name, len(bits), bits))
+            lines.append("    #1;")
+        active_value = "1'b0" if edge == "negedge" else "1'b1"
+        lines.append("    %s = %s;" % (clock, active_value))
         lines.append("    #1;")
         lines.append('    $display("%s", %s);' % (fmt, args))
         lines.append("    cycle = cycle + 1;")
-        if edge == "negedge":
-            lines.append("    #1 %s = 1'b1;" % clock)
-        else:
-            lines.append("    #1 %s = 1'b0;" % clock)
+        inactive_value = "1'b1" if edge == "negedge" else "1'b0"
+        lines.append("    %s = %s;" % (clock, inactive_value))
+        lines.append("    #1;")
     lines.append("    $finish;")
     lines.append("  end")
     lines.append("endmodule")
@@ -221,10 +304,11 @@ def generate_tb2(mod_name, ports, case):
 def generate_multi_tb2(mod_name, ports, case):
     """Generate a testbench for an instant-list multi-clock row.
 
-    All clocks start low.  An instant raises exactly the listed clocks at one
-    timestamp, lowers them together, then prints after NBA and combinational
-    settling.  Inputs are changed before the instant, and a clock's own input
-    is never supplied by the row.
+    Clocks start at x and are driven low by a nonzero-time preamble.  An
+    instant changes its data inputs, raises exactly the listed clocks at one
+    timestamp, samples after NBA settling, then lowers them in their own slot.
+    Inputs are changed before the instant, and a clock's own input is never
+    supplied by the row.
     """
     port_width = {p[0]: p[2] for p in ports}
     in_names = {p[0] for p in ports if p[1] == "in"}
@@ -245,7 +329,7 @@ def generate_multi_tb2(mod_name, ports, case):
                 raise TbError("instant %d input '%s' has wrong bits" % (k, name))
     lines = ["// Auto-generated multi-clock instant-list testbench.", "module tb;"]
     for name in sorted(clock_names):
-        lines.append("  logic %s = 1'b0;" % name)
+        lines.append("  logic %s;" % name)
     decl_lines, array_groups = _decl_port_groups(
         [p for p in ports if p[0] not in clock_names])
     lines.extend(decl_lines)
@@ -269,6 +353,10 @@ def generate_multi_tb2(mod_name, ports, case):
             conns.append(".%s(%s)" % (name, name))
     lines.append(head + ", ".join(conns) + ");")
     lines.append("  initial begin")
+    lines.append("    #1;")
+    for name in sorted(clock_names):
+        lines.append("    %s = 1'b0;" % name)
+        lines.append("    #1;")
     for k, instant in enumerate(case["instants"]):
         for name, bits in instant.get("inputs", {}).items():
             lines.append("    %s = %d'b%s;" % (name, len(bits), bits))
@@ -276,11 +364,11 @@ def generate_multi_tb2(mod_name, ports, case):
         for name in sorted(set(instant["rises"])):
             lines.append("    %s = 1'b1;" % name)
         lines.append("    #1;")
-        for name in sorted(set(instant["rises"])):
-            lines.append("    %s = 1'b0;" % name)
-        lines.append("    #1;")
         fmt = "CYCLE %d " % k + " ".join("%s=%%b" % n for n in signals)
         args = ", ".join("dut.%s" % n for n in signals)
         lines.append('    $display("%s", %s);' % (fmt, args))
+        for name in sorted(set(instant["rises"])):
+            lines.append("    %s = 1'b0;" % name)
+        lines.append("    #1;")
     lines.extend(["    $finish;", "  end", "endmodule"])
     return "\n".join(lines) + "\n"

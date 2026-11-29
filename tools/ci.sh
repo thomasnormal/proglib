@@ -872,6 +872,23 @@ elif command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; then
 else
   echo "=== [sv2-harness] SKIP (no admitted simulator: Icarus or licensed Xcelium unavailable)"; skip+=("sv2-harness")
 fi
+# Canonical E has its own receipts.  Keep this set deliberately scoped to the
+# edge-control and negative-edge rows so CI exercises the backend that owns
+# their semantics instead of silently routing them through run2.
+if [ "$xcelium_ready" -eq 1 ] || { command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; }; then
+  maybe "sv2-ecanon-harness" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
+    --sim "${SV_SIM:-iverilog}" --backend ecanon --no-xcheck \
+    --case async_reset_ff_profile --case async_reset_comb_profile \
+    --case negedge_e --case event_control_repro_ecanon \
+    --case n1m_neg_pmix_ecanon --case n1m_neg_pmix_ecanon_posedge
+  maybe "sv2-round1-xcelium-golden" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
+    --sim "${SV_SIM:-iverilog}" --golden --golden-strict --no-xcheck \
+    --case package_signed_struct_elem_e --case mixed_array_edge_e \
+    --case unsupported_part_target_e --case signed_packed_array_target_e
+else
+  echo "=== [sv2-ecanon-harness] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-harness")
+  echo "=== [sv2-round1-xcelium-golden] SKIP (no admitted simulator)"; skip+=("sv2-round1-xcelium-golden")
+fi
 
 if command -v iverilog >/dev/null 2>&1 && py="$(sv_python)"; then
   maybe "sv-signed-harness" harness/sv/signed_diff_test.py "$py" harness/sv/signed_diff_test.py --no-build

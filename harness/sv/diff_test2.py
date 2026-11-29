@@ -505,6 +505,10 @@ def main():
         dut_sv = os.path.join(REPO, "Examples", "system-verilog", example,
                               fbase + ".sv")
         envelope = retained_envelopes.get(name, dut_sv + ".json")
+        # The testbench protocol is driven by the parser-retained event list,
+        # including asynchronous reset inputs.  Keep this metadata attached to
+        # the row so every simulator invocation uses the same AST-derived set.
+        case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope)
         sigmas = case.get("accept_sigmas", ["src"])
         case_sims = [s for s in sims
                      if not (case.get("xrun_only") and s == "iverilog")]

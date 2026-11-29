@@ -107,7 +107,7 @@ def binding_inputs(case, source, envelope, tb_text):
         "envelope": envelope,
         "case": json.dumps({k: v for k, v in case.items()
                             if k not in ("oracle_disagreement", "icarus_unavailable",
-                                         "xcelium_unavailable")},
+                                         "xcelium_unavailable", "_edge_inputs")},
                            sort_keys=True, separators=(",", ":")).encode(),
         "testbench": tb_text.encode(),
     }

@@ -1412,7 +1412,7 @@
         "source_sha256": "59a7be5dcb11c54287493e0ba8156d5e21c007a21a1149e6c6322f35945c9364",
         "envelope_sha256": "2e1a0033fc8382664318476fd3578474cd8f9a54db18df41b982224bf7cc7731",
         "case_sha256": "6d93d26729431967496896a49eec34e455859add3b86d18f15939c19fd9b34dc",
-        "testbench_sha256": "5367f60c88671f0c5c9edfdb059591ac2aac243f6dbb6aef42eff3e67bba3f1e",
+        "testbench_sha256": "74cb8f8b02b21df30038c173191c57f6b12687cf10293654e229aa3e04c82440",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=0000 flag=0 value=z0zzzz0z",
@@ -1573,7 +1573,7 @@
         "source_sha256": "8bbb5821d858e04b76cb9b335bab1e46f823b8e101f190232768ee9bb7685a67",
         "envelope_sha256": "c83b3ae954fd2f8ac61851c53c2f5e5aec1cdec39205377ee6dfc07b6e5f32de",
         "case_sha256": "cc80b28a3a73ef41fbed220e7630f343c5bdc627ce68eb1d817a4dd12f13d011",
-        "testbench_sha256": "7a2c21a0c10c9b39d297246d19c22f53ab3671cd6f992e628b74b562b8d81e01",
+        "testbench_sha256": "d02b0b1022d6b2be0f01aedce63207fe5f5e92dc288d744a80358840b2fc9707",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=10100101 value=1zzzzzz1",
@@ -1629,7 +1629,7 @@
         "source_sha256": "e949c83750095533b0430fe9b64ece4f521076d547bc4b6afd7c84c7e4b384ce",
         "envelope_sha256": "69321eef476b027bc08508e19b66fa88c0e64154dfa996bbda5d0e060c49e730",
         "case_sha256": "6b4aa2014cbac45301f9464b17747749ac862f6d5a7f2b649b8b43e734b6a4a5",
-        "testbench_sha256": "ed4c4af69cc4b3ee00cb9f29c29d1f4c65c9d57f13b90be4e3ef59d9b4a81203",
+        "testbench_sha256": "9726d8942198611efc154b19850eb6f9753dfc82067ac3c3cf69660818cdfff1",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=11 out=zz11",
@@ -1667,7 +1667,7 @@
         "source_sha256": "0decd26a88510d788f832e684c372abe8045d63c29b1854b4f32c9e8e70674c3",
         "envelope_sha256": "888bb6afab49b2054e197dbfd30fcf50f49c06b1832a6f33084462de9180712c",
         "case_sha256": "3ab4772385bc6e5231e0c68c202384866ad3a0c84603b1b7956905426ca56ba4",
-        "testbench_sha256": "dd332c9e7191e39cffc92a312838ef34c5271a82a2bbe720da56df4706d3ba2f",
+        "testbench_sha256": "7a23ecea99381311fb1e00ab95d0692770fc166bd2efa705efc1e8e0b725c2a0",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=1 out=zzz1",
@@ -1705,7 +1705,7 @@
         "source_sha256": "bfb65271bb66c2e26e6561f4c421b254ccd27dc63c0fad966d63b6da0820e524",
         "envelope_sha256": "1f4d27016a2a6525964c8a31103d7c0e2ca2303fc39841fb019ee6ed8e59cb27",
         "case_sha256": "0d61e011b4480ab2c23f1f84ac43cd94d7dd63c1d8926d1056b5e181415f208d",
-        "testbench_sha256": "da54600b8648abcdac163039f3d46b5217401782e0572006c19bfd96ab405e29",
+        "testbench_sha256": "0da747a03a97dd2dfa45c84407c2cbd40ddc71fec14f4485ab9ed7fa946f35a8",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=11 out=zz11",
@@ -1743,7 +1743,7 @@
         "source_sha256": "f5aa22b992d1b5b3e51d9d00d25be5602b4e300230fd679caa044f2cb2ee2116",
         "envelope_sha256": "abeb3845cfd7e3a4d4a81aef620d4f99ce5127d114d31f450aaf5dbc746c8180",
         "case_sha256": "19014851eca602139dd5e008792016a15521d8a37a353a81a99d4b771bfb2e80",
-        "testbench_sha256": "09f3932dc5a550f91a81b64156fc9bcc895675df2485cabeadfd16312a69f7e4",
+        "testbench_sha256": "eb49759c2ba42a258db908c04add1ce6e47fb7a9b1aeea4b8e662e0d8a49f296",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=1 out=zzz1",
@@ -1783,7 +1783,7 @@
         "source_sha256": "d3bc39f1f29761d2c8d5e2581485bc2ed5261305a13da8aa5cb03ed3da554341",
         "envelope_sha256": "8cf9998ec90cfd4fdf03cccd89c0d37730f0c41514d9690d88897022f43c8a13",
         "case_sha256": "f3f94ebb28ec103212ba0b8ebaeab7f706401cb0f4d4ba6435fb5ebd995f2bb4",
-        "testbench_sha256": "feceaf25ebd895446c89553b1e0b4cb19c0adbe291a0466fc015da76d5d0599a",
+        "testbench_sha256": "ced2b68cbafae28c72ef4704a29558943948cfae5d0e39360e1ca8cde358779d",
         "failures": [
           {
             "stage": "compile",
@@ -1792,7 +1792,8 @@
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "packed_union_indexed",
@@ -1822,7 +1823,7 @@
         "source_sha256": "6d09d45572d5cbdf8f6d76274e43ed9e0744f53db8675801c55a91c2e394c802",
         "envelope_sha256": "5a720356dc296fd9f7060c0d7a391b41c0fb4397bdce696807e5ae24f22a898f",
         "case_sha256": "1764162af18144c33bb6789edac114738662915d8e35d98d3b8840cdad342b71",
-        "testbench_sha256": "a16f467a31796220a4e95bd9b0d0e65aca877f3e8cb75a2315354149c2b02d3b",
+        "testbench_sha256": "a20084beab6be48dbce2698857339346c06cb2a4bb5c337a0cac76b9c6791503",
         "failures": [
           {
             "stage": "compile",
@@ -1831,7 +1832,8 @@
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_member_subrange",
@@ -1858,7 +1860,7 @@
         "source_sha256": "17bd663093b3796f7cae3b5871eccbe352681902df4e8dec6a9c0e4ec6fe713d",
         "envelope_sha256": "1ddcf980ea65323c40dc71298fe15570de29ab6e8398400a7e49aa4151931eec",
         "case_sha256": "bfaf3f8479b107e77812f47970259965e9669f03d8a7046bc9e0446bf8f471be",
-        "testbench_sha256": "f4910084e7405c3a424636e85bf1f611c5ec9913ffaf39feb03104b64e94602a",
+        "testbench_sha256": "9bf80e72d70094678a8c18d39bc082cbc366ef23cf89ddad279e86fb904a8dc8",
         "failures": [
           {
             "stage": "compile",
@@ -1873,7 +1875,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_union_subrange",
@@ -1900,7 +1903,7 @@
         "source_sha256": "19283563b15949489484c6751142f16d80e7c7914ed6a9a368f058d8a1fce8fd",
         "envelope_sha256": "d419a16d5df4d0750d6dea48cd4d778294a795f2c18f6bb52e1d11218914736e",
         "case_sha256": "d10f23c7d308b74993ea7d99f5ced6723a692ac195c774c4956fc1bf097342f4",
-        "testbench_sha256": "36ec935d476c07330aef8eb47efbb24cc819eba389ad9852625278f6b221875f",
+        "testbench_sha256": "a587a3bfd0294e82bab88810003090f9c054c0537de80250ff8f329c4c5a7789",
         "failures": [
           {
             "stage": "compile",
@@ -1915,7 +1918,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_member_bit",
@@ -1942,7 +1946,7 @@
         "source_sha256": "859309c1bf716e0e790c238646bdcffc38c51e4b7bda3b69ce60144e7a5525fd",
         "envelope_sha256": "e75fe5034a1beeac28e8aead7524193d8bc8d7fd26ec8d512eafafef39109b7b",
         "case_sha256": "ec5e1996554f39e266e4637e117e9ae89b1957ebcf05a935d084d96e59aca539",
-        "testbench_sha256": "c77a74135a609f4aaaea53571f7fdf6755bd0f86c2349cf6d8b4b297649803c0",
+        "testbench_sha256": "d187ec2e97d5361d22aad52902d1ae602c3d527733980d4f4ce333e342e031b3",
         "failures": [
           {
             "stage": "runtime",
@@ -1957,7 +1961,8 @@
             "stderr": "<source>:11: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_union_bit",
@@ -1984,7 +1989,7 @@
         "source_sha256": "d7dee59526b10cd363cd2eee5afa87dbd6e6cb31b6bc28c9be2559321c4f32d2",
         "envelope_sha256": "0d8394594808e5cb6026124560a120076ea4febfb35f6c5cc819acd01a21bdff",
         "case_sha256": "c076b22256f103c7eb291c9470138357269aea9848acc8a64eebacb9bff0d2ae",
-        "testbench_sha256": "bd68f358b5145ebe776edbaffe226304edc210a29e677be9c1152b704ad692e6",
+        "testbench_sha256": "9fdf8b4055c14e6dd6b647582f4c969734ee18104b8c2d52619b7259e44305a2",
         "failures": [
           {
             "stage": "runtime",
@@ -1999,7 +2004,8 @@
             "stderr": "<source>:11: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "typedef_member_indexed",
@@ -2026,7 +2032,7 @@
         "source_sha256": "2511f119f707807835837af6f9eb59e72c00e40628837a13c6804393edc52aec",
         "envelope_sha256": "d779ea788c1fe9958c6267120d3da7c2dbe37fa0829bd29a5cdf5e3e68a7795e",
         "case_sha256": "d62fef3846ac2755a94bc758387b883f031fc2216862039e717ec35e811e01ac",
-        "testbench_sha256": "74effde42962379549af6b63e213f47fad9d4eea6db3f296d05c15d93d040ad8",
+        "testbench_sha256": "74de601896aa73756edbda03d929b1d8a68edc7ff946035c4bb09769d762b2b6",
         "failures": [
           {
             "stage": "compile",
@@ -2035,7 +2041,8 @@
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "typedef_union_indexed",
@@ -2062,7 +2069,7 @@
         "source_sha256": "800ed82daa8c85635aa4da42917ab2ccf070694d4cbddcd6daa26490954ab632",
         "envelope_sha256": "e8e0f12549b43c9d2026b788ae9e85506cb8a02d0b60619136dee0056389a3e3",
         "case_sha256": "46501d2b750d66c0601e5fb6a5f7df0ed5191cf87259c72902ce825093156ceb",
-        "testbench_sha256": "5ce232950c4e4494e953d2ca5dec9e2929cd32d1cba1d66a49d16c16a3be7264",
+        "testbench_sha256": "a0af77c031fd583ac52024b1816bd5267d5213db8a7ef3b0874aef38bd2510b2",
         "failures": [
           {
             "stage": "compile",
@@ -2071,7 +2078,8 @@
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_typedef_subrange",
@@ -2098,7 +2106,7 @@
         "source_sha256": "a4242c0c62329bee2b1dd11b6f7b9d63e9ddda10b00360badce68c14cc61f0ae",
         "envelope_sha256": "8d433f14739be9fbe51918eef30ee2fa0e1b3f561ce7f4f50ee05974e5fbfcc5",
         "case_sha256": "60dbd70362a112fdcbe9f143e1b66573ab210b676c5d53127d2e60da521c75b9",
-        "testbench_sha256": "f9d3c242047db03e1629e7f9277edd81eb97f03377973e672d68cc96cb8b4ec6",
+        "testbench_sha256": "9658202c6641e3b2e61e58dcdc3152b2ed1bb23b5257e6fb4a1888a3f6b906ab",
         "failures": [
           {
             "stage": "compile",
@@ -2113,7 +2121,8 @@
             "stdout": ""
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_typedef_union_subrange",
@@ -2140,7 +2149,7 @@
         "source_sha256": "953e4aa70c62065a57845ee5906e6993a9eceda585860b2afbf51e862563cd05",
         "envelope_sha256": "5cb79871f6cf4160b8b4a8847578bbafa3ddbb78e31aa3715dead389ae2f5c6c",
         "case_sha256": "7fb09d2df09645024664eb0ddf08970c69f2599a3ad043e268a0f13057b2051e",
-        "testbench_sha256": "b22915b4774eb7aa3136cea717e8ee66cede22c0025b38a139b2237ecff6c693",
+        "testbench_sha256": "c55f015bdfd06024b450294b1d2210c9ccd29d9981cc6cfa435936d9ed893ad3",
         "failures": [
           {
             "stage": "compile",
@@ -2155,7 +2164,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_typedef_bit",
@@ -2182,7 +2192,7 @@
         "source_sha256": "52982946ae75a9b48e4d7bd5447d11ba53502e4cf91fd8cfb68cc8ae1894c6a1",
         "envelope_sha256": "169a46f264f6c493d0899d20ba87eeed4077438e1513634288dda3b2eb976ca0",
         "case_sha256": "56afb08d140ec32c36c6d54c0ce8880f50cd00f3976cf9039fb496f6b9c523c6",
-        "testbench_sha256": "a7a3e4f54cf3b9690a6e3b211a24e1c478e058a7e96a558af1a5a5bef1a9480d",
+        "testbench_sha256": "e75c96483c8a2e2d944bc5d92fd181078735fe3eb502f40eff5362e6c2a4cad3",
         "failures": [
           {
             "stage": "compile",
@@ -2197,7 +2207,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "noncanonical_typedef_union_bit",
@@ -2224,7 +2235,7 @@
         "source_sha256": "73523a83189353cee387a0fe2bb50b6b0c121b38e5ebfc67b82b33dd5c7274e3",
         "envelope_sha256": "25c8b164fd8e10c016e0cd99a1e145e7609565ab48b78c3354b847f4fec8faf9",
         "case_sha256": "e4ff1050a86cfbe70c57613731384d3e699e797f0ee5d0abb83f676685c8d040",
-        "testbench_sha256": "45c7fdf3127886d61109fe6fe499684c30e1456d8c8b7354851076a9531cdca9",
+        "testbench_sha256": "9df5cfc788aec495cba829149f9f22cf366ee8ee04039ee9f283989ebc82046c",
         "failures": [
           {
             "stage": "compile",
@@ -2239,7 +2250,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "nested_member_indexed",
@@ -2266,7 +2278,7 @@
         "source_sha256": "a5fc6cc217e181806c0e112debd79508be6949889fbfc48a84ee8b016cf01a8e",
         "envelope_sha256": "6f3e16cadfcc19c7f9baf7e2f3335792e8c055c7f8912ecb0698915d8411bc37",
         "case_sha256": "7fe00f115f3e46147125d25d10feb8b80c7fa1aab2004a722607903f7dafc58b",
-        "testbench_sha256": "213425ce68d75cbbcbd7bffaab661b9ea6b7bc148435030652a8a5c3128a533b",
+        "testbench_sha256": "0fde9c63bb68926da8048c947202af594c6fbf0e7f16f51a86926a761a287294",
         "failures": [
           {
             "stage": "compile",
@@ -2275,7 +2287,8 @@
             "stderr": "<source>:13: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "nested_member_bit",
@@ -2303,7 +2316,7 @@
         "source_sha256": "8e8385fdb9db3d6e1e5d33bc8b34155de728011af8c0bea10ebd0c2ec7f817d0",
         "envelope_sha256": "ea408888287bd02355739185451bb8c8dc0baa798a5375dfc53b4311bc676e3a",
         "case_sha256": "349e7f0d0c518317396e3e2d1d58b3a52fdafe3b8ac9911e7bd15cccb4fcdfd0",
-        "testbench_sha256": "50d03ddd0cd51bf05d937d6df06ffe2bba354ec094844c0ff7c6923df1bcb444",
+        "testbench_sha256": "9a6c97a00199498a6c2d079d14f0d7a8bceb67098d2add96b417738fffc15043",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=1 out=zzz1",
@@ -2340,7 +2353,7 @@
         "source_sha256": "3217fa41b45ee6a7f56e2d8439f6225816142fdecb699bcf3ee2f34f5d1b4fb1",
         "envelope_sha256": "6359b8f4861bd6e22e4a6f1de705afc4cfc58283294d631ad899e2f9c62134b9",
         "case_sha256": "1205bc746eb3fb5cf999f6ebc9da7852d7a4509fe8626bb04e0c4b9fe09f2fda",
-        "testbench_sha256": "265e357172c27c4d95ad0ad684bd536eb0964f3d380b9908bc55ec08032f2be1",
+        "testbench_sha256": "e740926221bd5c92ae910b0e884a7990ba25f89f09c80726615caced90f578ea",
         "failures": [
           {
             "stage": "runtime",
@@ -2355,7 +2368,8 @@
             "stderr": "<source>:13: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "nested_noncanonical_bit",
@@ -2382,7 +2396,7 @@
         "source_sha256": "5d34a5949270f7e20c88809cebf325054dbd82202769ec00c62de08ed237e334",
         "envelope_sha256": "579e3f500f53fa2336d1aa6ab8b4994127089e4091de6f34d7aed69bd9f63187",
         "case_sha256": "de0c0472312a4c893b3a3db0cf518dcb25ac8e09bb6a641136a1afd196847500",
-        "testbench_sha256": "15481e1f2086295c8294284186aa9d3e797ecaa9f9544eeb045d7d12c51e7466",
+        "testbench_sha256": "dceb1259171a67bd300fd08b109dda3e334b0a4f3b0c3b611fbcf7ceaf7b8ba1",
         "failures": [
           {
             "stage": "compile",
@@ -2397,7 +2411,8 @@
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "nested_member_concat",
@@ -2426,7 +2441,7 @@
         "source_sha256": "9834c5765904706745cd0dc2b464a836e2df7a4b29f96911d20efef55b49ebc9",
         "envelope_sha256": "031f99717efb5719db8b6170ff2f7596f7e5b17435117f626c15fe65597e3e44",
         "case_sha256": "182c1aaaef3c0de49fff070673168c8f1a9b95824de400f773eda151d826b778",
-        "testbench_sha256": "63f7fd9d0f2ed001ddd3fc58e9092d535b1b42913fb9b265302e7b987afd1c13",
+        "testbench_sha256": "974055b6d20c0cb3ff92362fccf63b6415875ffb97cb6c3b4dccbddf58c3fd60",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=1010 hi=zz10 lo=zz10",
@@ -2465,7 +2480,7 @@
         "source_sha256": "c67935ff5813df146304253a7bf99a03f785f0d3b7b547280a4b20d03bbfe11b",
         "envelope_sha256": "c3435fb70d1d6bad113b48b71af4c0ad03116491dd11222db078af0f1932c08e",
         "case_sha256": "5bb7727b32b700cda156115e237393e1e9013e6ff73c29bb7b66bc7028fc7d5a",
-        "testbench_sha256": "12276bc4273bbee5c831148564afce21d957253f341f72c80fc6be1216cb4e43",
+        "testbench_sha256": "1fa9795a43b9038680303c5d46eab8fcd7993fd0a4557b6a2d548ed0f79cbca3",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=1010 hi=zz10 lo=zz10",
@@ -2503,7 +2518,7 @@
         "source_sha256": "49a967236ba04ff57c355eb7272c400389591d6869b895b727fc9d1e8b29d4c9",
         "envelope_sha256": "5b66e12315f221037a4a610e7bf75be84fef88e870ffb12c29779d748fd647f9",
         "case_sha256": "ab2194af24a8e1eedf953d444d8ef56eceb9ceeb7b3aa279d5a8b42a9c588223",
-        "testbench_sha256": "f5d8f5bdd4b1cd954c4dae60c81ea2f0c8e53d75c0fe27bd2d44f07162c4d59b",
+        "testbench_sha256": "9c60e38ab0a84c01ba432d4beb0ebbab238fa906ddd3d6046624ddf07f72f002",
         "failures": [
           {
             "stage": "compile",
@@ -2524,7 +2539,8 @@
             "stdout": ""
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "fixed_array_element",
@@ -2566,7 +2582,7 @@
         "source_sha256": "6e495fced3045d464447d199f4a3ef2bbcfd3a28477275b220953ac8a44cf919",
         "envelope_sha256": "8cb6d6538e029fea3a0589e8ee0bf04493e9a6c61cfd741a1e0dd74bd5c038d2",
         "case_sha256": "74fa020ebc85d355d24b3fc41950dacb99da5fcaf407f40296ecee4999b2e8e2",
-        "testbench_sha256": "32f596d9255812cf0bfdc70504c355375039fd4f31cfebb5c729c41763710aa4",
+        "testbench_sha256": "22f8aded0c4a328e6a73ea6094b59574df85f7b22d64e3f4b8e0de9d4e472820",
         "failures": [
           {
             "stage": "compile",
@@ -2575,7 +2591,8 @@
             "stderr": "<source>:6: sorry: Assignment to an entire array or to an array slice is not yet supported.\n1 error(s) during elaboration.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "typedef_fixed_array_element",
@@ -2641,7 +2658,7 @@
         "source_sha256": "65a39ebd9650ef7f21c5dd45b20e5b663b2434ad640a097b193353968d989432",
         "envelope_sha256": "64a38e282898115c449af730f19cd3130f0b69bab351ad5acf7eedb3bebf2420",
         "case_sha256": "cd8c7723dc3abd29633dc0cdfe9d110b2c51b6eca23794c1d663ca7bdd71c315",
-        "testbench_sha256": "5809f52b31bae0498d705c1bc265b380e6fe74d614dd3667a7538e6b3e424225",
+        "testbench_sha256": "46f0c6aee915cea974b8f4e719d8691ded6470891d81fa7891a29c24234bfbf9",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 source=11 out=11zz",
@@ -2699,7 +2716,7 @@
         "source_sha256": "390bfb6bd645182c80574b81845a5c93d9d4fc629130234bf7c6511a4d7ab9c3",
         "envelope_sha256": "b87e31e9e3507eb896377a2462764ede73291e1dbbb25b1060679b34ce3f227e",
         "case_sha256": "d16797e68fa92eaa1e9347f7b552c82449b7a5bfd91191e5da4983e69fad1df5",
-        "testbench_sha256": "cd6267a8e03455970e735fc0d6b7653086dc0e89691856d8255d7cd989bd5734",
+        "testbench_sha256": "4800a0e4664a1e519d7f6d5c3b60f39bfb2e56b1270ab1bc6c7a06999f6b95b2",
         "failures": [
           {
             "stage": "compile",
@@ -2708,7 +2725,8 @@
             "stderr": "<source>:10: sorry: Streaming concatenation not supported.\n<source>:10: sorry: Streaming concatenation not supported in l-values.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "fixed_array_stream_continuous",
@@ -2736,7 +2754,7 @@
         "source_sha256": "6c92e2ce1a01318cc7a7ba70bf3422650f6091751293aea99e0c4991628e7193",
         "envelope_sha256": "6fbf72369363aabbe98dc5e9488803b2f70211ffedcb4669bd67f42794d13e9d",
         "case_sha256": "1c299a7606269d799551f9b4195587563bf5c571ef0f9538d4a27fccf02204aa",
-        "testbench_sha256": "8d857f4682cfd4aaea6a9dfaf9d8ce276f81e3302eae653844e3cae44905e22a",
+        "testbench_sha256": "8517b63d11f0d976ca9f54f648cc64ffc94c71f79cce2069262ecac2554322c0",
         "failures": [
           {
             "stage": "compile",
@@ -2745,7 +2763,8 @@
             "stderr": "<source>:9: sorry: Streaming concatenation not supported.\n<source>:9: sorry: Streaming concatenation not supported in l-values.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "streaming_left_fixed",
@@ -2780,7 +2799,7 @@
         "source_sha256": "66b744a71e2750fcce14b6adb90841cf4b551df1e253a9745798dd0f9a8d0461",
         "envelope_sha256": "73d3a1cade6a8dae5c2a8b1dfd5e10e60b9981c8b0e4d531b9d64060e82c018c",
         "case_sha256": "bd9e141396d78c432b7f27303c754a51b3e4961770d682afa31e785c917f4741",
-        "testbench_sha256": "a05620d97e547e349b85546bea2a819f985251f6ebcfad2daf6d19288c73578a",
+        "testbench_sha256": "c0e67e8d81f5e2b1efceaad0b0d8f66f1877d7debe9765e498cca3546fa693d6",
         "failures": [
           {
             "stage": "compile",
@@ -2789,7 +2808,8 @@
             "stderr": "<source>:7: sorry: Streaming concatenation not supported.\n<source>:8: syntax error\n<source>:8: error: Syntax error in continuous assignment\n<source>:9: syntax error\n<source>:9: error: Syntax error in continuous assignment\n<source>:10: syntax error\n<source>:10: error: Syntax error in continuous assignment\n<source>:11: syntax error\n<source>:11: error: Syntax error in continuous assignment\n<source>:12: syntax error\n<source>:12: error: Malformed statement\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "streaming_pack_fixed",
@@ -2826,7 +2846,7 @@
         "source_sha256": "e86ccee095e2244f803a453ef8e4edd29e167ca7dd1a66e6faa8236456c68d99",
         "envelope_sha256": "31a3b205995e6257b4906e4f817c91d3fbd7b594e04a1a3c967b05fdd3da3c54",
         "case_sha256": "953b42d887ee82041cca8f1c0a24ab135eef27f9c443e5f820293834e3265866",
-        "testbench_sha256": "043fe2d442e7f7929b7c10eb88247ffdeca5628ffad3d3e6896124bec71566d7",
+        "testbench_sha256": "3fb420ca5185b55263e6bca119c834f39b8a560e4a9c61343e3e989f52871fe2",
         "failures": [
           {
             "stage": "compile",
@@ -2835,7 +2855,8 @@
             "stderr": "<source>:7: sorry: Streaming concatenation not supported.\n<source>:8: syntax error\n<source>:8: error: Syntax error in continuous assignment\n<source>:9: sorry: Streaming concatenation not supported.\n<source>:10: syntax error\n<source>:10: error: Malformed statement\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "streaming_leading_bits",
@@ -2868,7 +2889,7 @@
         "source_sha256": "8817985e28f8c09d2eb3b8085b1ae80d841dfaac6256f4c539a89bd40239ffff",
         "envelope_sha256": "6d4ee8f5085e2b021adc41721c2d63287b923ae84726f0105041e28e7c2b4325",
         "case_sha256": "dcfc8f320a755761adab98bca75f3fbc6397a012d3b9f194ddbee9805608216a",
-        "testbench_sha256": "d8dd7631e05eeaa1f3ae725a0b65abd80de3fa966506d7cc615cfb1da3ddf0ae",
+        "testbench_sha256": "f3f12ac9ec503f600274ef948373ddbe00e549ac075c1899cdc78bc9c4e43590",
         "failures": [
           {
             "stage": "compile",
@@ -2877,7 +2898,8 @@
             "stderr": "<source>:8: sorry: Streaming concatenation not supported.\n<source>:8: sorry: Streaming concatenation not supported in l-values.\n<source>:11: sorry: Streaming concatenation not supported.\n<source>:11: sorry: Streaming concatenation not supported in l-values.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "enum_fixed_array_element",
@@ -2910,7 +2932,7 @@
         "source_sha256": "106383331f28194a7f01e63570bde319ca74a1d3c21406525cccfd8ae60259f3",
         "envelope_sha256": "d54c2530649410fd6e78c4d8099c6b9f63ab19e554e01ff014dc3a3381adfd9d",
         "case_sha256": "149092dfe73a44eece29460c9d55cf766194dc7948b5d0188ce742f9b165cd8d",
-        "testbench_sha256": "b866c70db9741d08dbf98bc3a4e9906e4ca29638b8a88b31caa361417fd3830a",
+        "testbench_sha256": "d4b0018f62638ee80f2cfcf17bedddb4526d252a92346a5e3e6555a3abd63e8f",
         "failures": [
           {
             "stage": "compile",
@@ -2919,7 +2941,8 @@
             "stderr": "<source>:12: assert: elab_expr.cc:2487: failed assertion base_index.size()+1 == net->packed_dimensions()\nAborted (core dumped)\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "t2_sel_w8",
@@ -6316,7 +6339,7 @@
         "source_sha256": "39cb070d2c3bc98db2b95a5e459f708a1b071b38e79d3e2be12391d3b562b92c",
         "envelope_sha256": "fbda6a47f2ad824c0edd7652c2ce4cadcb4dd1d796ff4d7764af47e2b0249508",
         "case_sha256": "af271ee941cb15a6a17e7c341db4c6f571fc82e3f14a4317beee5127747b514c",
-        "testbench_sha256": "ba2575c2bbdc213b521b0be6686e2677d1d0c3e70a9f4f4a23cddd59c35f69b0",
+        "testbench_sha256": "a916cee6158dc811311a952c2a93e991202cdbfc49110573eb8c8648517b4f66",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=0110 w_flat=00100000 z=1",
@@ -8071,7 +8094,7 @@
         "source_sha256": "6dc5388e81dcc3f789c6b8aa830ff54ff19562ad0996ffa6e694319e5855ccb4",
         "envelope_sha256": "26e99aa57c48edc121b3dff5890f6f1d0793575d515a08559bab141d06b63270",
         "case_sha256": "bbbcc225f9cc7de732a5f751c93bfd5992f139450e9c231ad48f74af10589d3b",
-        "testbench_sha256": "03c06aa5047dd8d182587a4a77742dd9941e7317437631c583489906e497c7c1",
+        "testbench_sha256": "8e38fab600c705e7a8999cbf9904819e5da3a6da45fd3f9ef74d58a6b155b293",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 v=10110111 s=0000 b32=11111111111111111111111111111110 minus2=xxxx minus2_dn=xxxx m32=xxxx o32=xxxx d32=xxxx",
@@ -14195,7 +14218,7 @@
         "source_sha256": "b2c6a01a5e9d9aef3d28081b7087df80a3c404b38c25238a586f283a777666bf",
         "envelope_sha256": "14e1dd2639bbf34f7417e8aebfafb20a62969218574121a9b726b3f8ceeb1b7c",
         "case_sha256": "be59fd5999a9174d42e6197effef56199d4737342aebd5972984654e6cb88d43",
-        "testbench_sha256": "76397af7a8b91008d73f57e5be9418660d0a4c00db33a4c4617b7672458653c7",
+        "testbench_sha256": "56aa23045776dbd44948ead238c36504210491c4fbceb4fd0eb7aee389e3a6b9",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=00 b=00 s=0 xor1=0011 or1=0011 tern1=0000 orx=00xx xorz=00xx ternz=0000 and11=0001 orb=0011 cxor=0001 ctern=0000",
@@ -14500,7 +14523,7 @@
         "source_sha256": "8c517a443dae532c29bde051e5773515a54ba3b8b574bff49ef64b1f8e376af0",
         "envelope_sha256": "42dbe032d29c9f43a0a80c0a2271b0cc9915a60145bb9ea96d0f484a390194fc",
         "case_sha256": "daf9e80b529efd794dc5aac147b6d5ef189ece8abd68d5f0055c1a545e24c39c",
-        "testbench_sha256": "2b0062c69e5ddf34786383de731bb62be43a8ab8ed46b1e0bd4ec37c123618ce",
+        "testbench_sha256": "e2c4fad897d03838b0590df45b0fcb6ab49523ae219793b8caf17d76d5f4656a",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 x=101 y=10zz z=1",
@@ -14556,7 +14579,7 @@
         "source_sha256": "00352f50c7f3ec598b8a0fc48d3f87ce0f3211a3c9903a8353c327bd9f6d30c7",
         "envelope_sha256": "a1a43312c557ef1a75aeb7df5962032bc25392bc52bcf698793af933e22549a4",
         "case_sha256": "c22ef39546fe138a6166f3efa3931b251fe14178247b3143e8d15057da9e7ceb",
-        "testbench_sha256": "3c157686e792c8c35a4d78f9ed8ce2194b0c14891a4672bfac1ebcd13dc99e09",
+        "testbench_sha256": "c600bc83aadc50277b08abfb7df1124429d6648f503dc967125163fdf68d48f9",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 x=10110100 u=1 y=11 v=x w=xx",
@@ -29168,7 +29191,7 @@
         "source_sha256": "24ff9567e17f665b7f56e50933b9042265994fbe1ef123777cca0595ce7765fb",
         "envelope_sha256": "d57bb3f8bd63a3067ddb0e9abec4eee7e571b0bf261b85febbb0b72fb596a601",
         "case_sha256": "24776571a475f2893ea4bf2369d2fb3dfe69e0681b2cc6340993bc80d3b7d5a2",
-        "testbench_sha256": "29fa1741bbb8fb0c7610cc158b4db737cebfbcd4cbcceae1589bf637cc6725f7",
+        "testbench_sha256": "01053a9f922abff60e17a1605eb1aa4599190bd307b9d2d83d92dd74a0d7d95b",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=101101110001 v=10110100 sel=000 rev_up=001110101101 rev_dn=001110101101 top=1011 dyn_up=0100 dyn_dn=xxxx dyn_lane=001",
@@ -29278,7 +29301,7 @@
         "source_sha256": "24ff9567e17f665b7f56e50933b9042265994fbe1ef123777cca0595ce7765fb",
         "envelope_sha256": "d57bb3f8bd63a3067ddb0e9abec4eee7e571b0bf261b85febbb0b72fb596a601",
         "case_sha256": "402e32a1f6a963fa332b12642759e8a0d5e66dbd9ad6150b32bd4d2c4e10a62e",
-        "testbench_sha256": "d7b4b73a2f593bbd2ebf70dc4678985d6da0ec08e8580c55edf8770c4bef941d",
+        "testbench_sha256": "aaeb62887fb373e9d188bf65793ebbedc9af15b50327a0eae8c350e1ff1e8220",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=1011011100 v=10110100 sel=000 rev_up=1110010110 rev_dn=1110010110 top=10 dyn_up=0100 dyn_dn=xxxx dyn_lane=11100",
@@ -29388,7 +29411,7 @@
         "source_sha256": "24ff9567e17f665b7f56e50933b9042265994fbe1ef123777cca0595ce7765fb",
         "envelope_sha256": "d57bb3f8bd63a3067ddb0e9abec4eee7e571b0bf261b85febbb0b72fb596a601",
         "case_sha256": "8757f507a0cf5eb1eb470e0858adc7c1a1a647caf9faede2a74f890a476982c0",
-        "testbench_sha256": "59d89edb62aeebf4d86afdd117c7c37eaece49415740151d7ee6f5aca91fd1ae",
+        "testbench_sha256": "4ea201fce99ccde3a1a71bdbe41586be392b6154570e4d8c662ae4819e831061",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=101101110001 v=10110100 sel=000 rev_up=010011011110 rev_dn=010011011110 top=101101 dyn_up=0100 dyn_dn=xxxx dyn_lane=01",
@@ -29498,7 +29521,7 @@
         "source_sha256": "24ff9567e17f665b7f56e50933b9042265994fbe1ef123777cca0595ce7765fb",
         "envelope_sha256": "d57bb3f8bd63a3067ddb0e9abec4eee7e571b0bf261b85febbb0b72fb596a601",
         "case_sha256": "4ed2a39a36c612e6ea2add75934d0ba956d9bf7d5d4adc566597513b1ed6ad4c",
-        "testbench_sha256": "c81916b5e6ca602686b8ac800d27ba8bdaaa649b167bf4e0bd57f60129e8ffcc",
+        "testbench_sha256": "62311e7e91c4680eafec0d1042934db3d4da1fc8592c326e28ae334949c4539f",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=10110 v=10110100 sel=000 rev_up=01101 rev_dn=01101 top=10110 dyn_up=0100 dyn_dn=xxxx dyn_lane=0",
@@ -29608,7 +29631,7 @@
         "source_sha256": "24ff9567e17f665b7f56e50933b9042265994fbe1ef123777cca0595ce7765fb",
         "envelope_sha256": "d57bb3f8bd63a3067ddb0e9abec4eee7e571b0bf261b85febbb0b72fb596a601",
         "case_sha256": "71a6383fdc6d2cfb1a6d2feec1b49de6d24a0f8a27a1369f9cbaf08ffd8453a7",
-        "testbench_sha256": "43a958f1f30aaa976c6ffb993dbbd33a453a50ee3267547135c651b96acc6e62",
+        "testbench_sha256": "7d2ad5833ee39a6a89aea5c7236882e98e9ac0a016d47e759e9f34e3f53f6a82",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=1011 v=10110100 sel=000 rev_up=1011 rev_dn=1011 top=1 dyn_up=0100 dyn_dn=xxxx dyn_lane=1011",
@@ -29670,7 +29693,7 @@
         "source_sha256": "e618ffbb6f939fb0924e5922f9dcc1b87009d0aa16d55d6dfbc6adc3676af7bc",
         "envelope_sha256": "fdd6c5088e925ba26d7592f2273dee80f305eea850173df95642aafc5595128d",
         "case_sha256": "6968a57a03d3e87920c9b59e2f193682071119474ad25e9c4d52160081d84219",
-        "testbench_sha256": "c534a3a781e9701b0b0def7e3d35efe35acd2150230c5f712614b581d271c434",
+        "testbench_sha256": "fdf5f3144c9b412b2afa828530d3dd2ba330ac9da1f7c32f5a8d5b46a20a8e9c",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 src=10110110 asc_oob=0",
@@ -29869,7 +29892,7 @@
         "source_sha256": "6dc5388e81dcc3f789c6b8aa830ff54ff19562ad0996ffa6e694319e5855ccb4",
         "envelope_sha256": "26e99aa57c48edc121b3dff5890f6f1d0793575d515a08559bab141d06b63270",
         "case_sha256": "cf1f4660fc5d19222bbcd97fc292fd5c4df7fd075f26553ae06a21136bc791bd",
-        "testbench_sha256": "99b5f7b6ccf7b698b2bcbea734a25d51b75a22628ea441277f0eb4abf6142b56",
+        "testbench_sha256": "6392206c8a55b14ffcefb4ff4854b74ae7972c38fde4b7ddf0398808b15fb184",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 v=10110111 s=0010 b32=00000000000000000000000000000101 minus2=0111 minus2_dn=xxxx m32=0111 o32=xxxx d32=1101",
@@ -31302,7 +31325,7 @@
         "source_sha256": "d4569d2db5a5973cc0306d65803b66298ac484d99f3db79b8c14a078dcc968fc",
         "envelope_sha256": "c65d93d32c5c3ffd645a30f90dd304d2c9884d7282bf8cacc04f7ad043c97585",
         "case_sha256": "b4435c986f0b174f92420dc9fbe20918b9f19c0a16489d27f0c434e50e37805e",
-        "testbench_sha256": "c08936f43729e45389f95fb4794e9aafcee040b57c8851c76a6c24bdba0f9516",
+        "testbench_sha256": "e6fd87fcfd7ee5bd54002e16acd254a01b10bd688eb8dfc4cfcb8a48f48d1939",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a_i=10100101 b_i=01011010 c_i=1100001100111100 w_o=zzzzzzzzzzzzzz10 v_o=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz01",
@@ -45530,7 +45553,7 @@
         "source_sha256": "9379812b4e20537153287de8cc0c168645b80d04989e6e4e66cb989772aeeec8",
         "envelope_sha256": "8538dffba38768a2be6f617af33b4a6d62ee6ebfbe959916546bbabbfe67ce74",
         "case_sha256": "686bb1f5f52fc2c69477911316553c5aad6de26e55d31f81cffae5b413647155",
-        "testbench_sha256": "73e9b7ea0c4bfa93dff15351f284c90f948de1e2dc93f6f4a486ce856fec3bb5",
+        "testbench_sha256": "39b10d81ccf66d84aac09153d7d0d2d262930a30bf888848404de9c57fd0a2d9",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 a=00000000 ya=01100001 yv=01110110 yf=01100110 yall=011000010111011001100110 yloc=01100010 yx=01100110 eq=0",
@@ -60602,9 +60625,9 @@
         "observed": "Icarus 13.0 devel (s20250103-64-gdad78d525) aborts in vvp while evaluating the automatic function local declaration initializer and implicit return; the same failure was observed through the phase-2 differential harness.",
         "retirement_condition": "A successful Icarus simulation of this exact source and generated testbench must fail this declaration until it is retired after review.",
         "source_sha256": "70261e0d9501632700dbfb5b5d2c6fb20598270cc2279d958b0fe2ada05be481",
-        "envelope_sha256": "ec2694f7b6cd3add895fe52744d177112d2d7af7aa0e4a1581ecfcb1787a13a7",
+        "envelope_sha256": "5b30fd225eb4f927999482f4e7007dc2174805e2dcb262ad9a589cfca89683a1",
         "case_sha256": "d5005bbf8df36c9c2fae0f2e0ef9622b0beb4abf76d08cb14f28b9456abf89b7",
-        "testbench_sha256": "fb211bd16796d761e731c73990c44623ef2ad810ad7b44d7c750b8202826f906",
+        "testbench_sha256": "44bb5d76e5c657434e2f7a2a8f6477a22b56c68a2fb1790a01db13da1fbda53c",
         "failures": [
           {
             "stage": "runtime",
@@ -60613,7 +60636,8 @@
             "stderr": "vvp: vthread.cc:5468: bool of_RET_VEC4(vthread_t, vvp_code_t): Assertion `index < get_max(fun_thr, val)' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "symbolic_local_function_implicit",
@@ -63347,9 +63371,9 @@
         "observed": "Icarus 13.0 devel (s20250103-64-gdad78d525) aborts in vvp while evaluating the automatic function local initializer chain and implicit return; the same failure was observed through the phase-2 differential harness.",
         "retirement_condition": "A successful Icarus simulation of this exact source and generated testbench must fail this declaration until it is retired after review.",
         "source_sha256": "4a89593f7a3be78a8ed5809337dfac1d60daebd21fefbf0b24e99822c69b9374",
-        "envelope_sha256": "5cb40073133919cce4e7c733766783af9f0d1e9bc86de74139df72bcc2209702",
+        "envelope_sha256": "2aa8245041d872274f3b6cfa334fc2fffbea1e2d5f5666cf2245e1d0af661a14",
         "case_sha256": "226a0900eec900305fae0f3789aaed0f182f4dba8346140353e74ca4e25a1a3c",
-        "testbench_sha256": "b138d221b388a6e938ef03853878d4bab0a8446e73fac441930cff0a630a9345",
+        "testbench_sha256": "52f44682c11dde80ad780312c30052c2764ca5605dee096f4bfeeb2db1d9663d",
         "failures": [
           {
             "stage": "runtime",
@@ -63358,7 +63382,8 @@
             "stderr": "vvp: vthread.cc:5468: bool of_RET_VEC4(vthread_t, vvp_code_t): Assertion `index < get_max(fun_thr, val)' failed.\n"
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "symbolic_local_assignment_chain_function",
@@ -70692,7 +70717,7 @@
         "source_sha256": "5c9d9e55d2a4c7c764d253b84555b989fdff3bc89e258efd003c86fbc93059a5",
         "envelope_sha256": "b850d39e595b2f7b63b819ed089b1a6c4d098977bdcdfd735b19fbfd2252cecd",
         "case_sha256": "b467fee5b62c9f599f037cece7ed3a722980aa428b6a5b4b28374c52bb7aca79",
-        "testbench_sha256": "874f6c23c924e8b54dd09ca2dc42c44a9afac5b5dfa43d1b9a448e2b77cfe208",
+        "testbench_sha256": "4ee28d907d73f29ef6c6edef82831e663e2c76f294f61a1b09d6200900e09f1e",
         "failures": [
           {
             "stage": "compile",
@@ -70701,7 +70726,8 @@
             "stderr": ""
           }
         ]
-      }
+      },
+      "_edge_inputs": []
     },
     {
       "name": "case_equality_fixed",
@@ -74486,30 +74512,7 @@
         {},
         {}
       ],
-      "measured": "2026-11-28: IEEE 1800-2023 §§11.4 and 6.11 require INT-class 2147483647 + 1 to wrap to signed INT_MIN. Xcelium 24.03-s004 and canonical E produce q=00000007; Icarus Verilog 13.0 produces q=00000000 and is pinned below as a simulator disagreement.",
-      "oracle_disagreement": {
-        "id": "iverilog-int32-overflow-loop-bound",
-        "sim": "iverilog",
-        "declared": "2026-11-28",
-        "reference": "IEEE 1800-2023 §§11.4 and 6.11 require the INT-class expression 2147483647 + 1 to wrap to signed INT_MIN; Xcelium 24.03-s004 and the Lean model both produce seven iterations.",
-        "observed": "Icarus Verilog 13.0 produces q=0,0,0 while the model and Xcelium produce q=7,7,7 for the same source and three clock cycles.",
-        "retirement_condition": "Remove this declaration only after Icarus produces the signed INT_MIN result for this exact source-bound row and the simulator disagreement has been reviewed.",
-        "source_sha256": "2af56db844ab5c56b6b422dfa3034d7516260a6291f157d848e785c3021f8533",
-        "envelope_sha256": "0026fa9c4c0f4d8795294057ae80b20b603321313964636ebfac9b16f0ff27ca",
-        "case_sha256": "91590bc5077b395c710b0e4a6fdc13b2bf109ece55507ee1755268d336d498f9",
-        "testbench_sha256": "1152970004e09d69ecfe5904853205534aaa46da47bfb126cf37376a4402d558",
-        "sigma": "src",
-        "sim_trace": [
-          "CYCLE 0 q=00000000000000000000000000000000",
-          "CYCLE 1 q=00000000000000000000000000000000",
-          "CYCLE 2 q=00000000000000000000000000000000"
-        ],
-        "lean_trace": [
-          "CYCLE 0 q=00000000000000000000000000000111",
-          "CYCLE 1 q=00000000000000000000000000000111",
-          "CYCLE 2 q=00000000000000000000000000000111"
-        ]
-      }
+      "measured": "2026-11-28: IEEE 1800-2023 §§11.4 and 6.11 require INT-class 2147483647 + 1 to wrap to signed INT_MIN. Xcelium 24.03-s004 and canonical E produce q=00000007; Icarus Verilog 13.0 produces q=00000000 and is pinned below as a simulator disagreement."
     },
     {
       "name": "audit6_near_min",
@@ -75105,7 +75108,7 @@
         "source_sha256": "3fdd2635d5afb3de91da11cb61046e60b0c217659d2d7e87ab3c63263a2fe1f5",
         "envelope_sha256": "ad5baa725b7f1c8d8485f873c66879cfb3b21f54bcb24f82a8d2361726a7948d",
         "case_sha256": "0250a31bf419b127dc7a72d5ffac4407246abe4099bec72b36c73fd287a1fdd4",
-        "testbench_sha256": "8bd6f1a6d510c9663dbc660d93296c4bba3bc52539982edf77012a5363e4bca5",
+        "testbench_sha256": "68c7f59487722828e86ba7e42d950cf776098cdd765c7653e5ce6dc6df8303a2",
         "sigma": "src",
         "sim_trace": [
           "CYCLE 0 o=zz111111 w=00000000000000000000000000010010 e=1",
@@ -75118,37 +75121,233 @@
           "CYCLE 2 o=xxxxxx00 w=00000000000000000000000000000010 e=0"
         ]
       }
-    }
-    ,{"name":"n1m_neg_pmix_ecanon_posedge","example":"sem2/n1m_neg_pmix","top":"n1m_neg_pmix","signals":["o"],"stimulus":[{"d":"00000001"},{"d":"00000010"},{"d":"11111111"},{"d":"00000011"}],"clock_edge":"posedge","canonical_e":true,"measured":"IEEE 1800-2023 §9.4.2: the posedge row drives data before the active edge and samples after that edge. Icarus Verilog 13.0 is the executable oracle for this rising-edge runner-order row."}
-    ,{"name":"runtime_call_procedural_function_a_memory","example":"sem2/runtime_call_procedural_function_a","top":"rcpf_a","file":"runtime_call_procedural_function_a","clock":"clk","signals":["d","q"],"stimulus":[{"d":"0000"},{"d":"0000"},{"d":"0001"},{"d":"0001"},{"d":"x1z0"},{"d":"x1z0"}],"memory":true,"canonical_e":true,"measured":"IEEE 1800-2023 \u00a7\u00a713.4, 13.4.1, 12.7: canonical E executes the retained automatic package-function body, including its local and for-loop nodes. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=xxxxxxxx, 00000000, 00000000, 00000001, 00000001, xxxxxxxx."}
-    ,{"name":"runtime_call_procedural_function_b_memory","example":"sem2/runtime_call_procedural_function_b","top":"rcpf_b","file":"runtime_call_procedural_function_b","signals":["d","y"],"stimulus":[{"d":"0000"},{"d":"0001"},{"d":"0101"},{"d":"1111"},{"d":"x1z0"}],"memory":true,"canonical_e":true,"measured":"IEEE 1800-2023 \u00a7\u00a713.4, 13.4.1, 12.7: canonical E executes the retained automatic module-function body and its local for-loop. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on y=00000000, 00000001, 00000010, 00000100, xxxxxxxx."}
-    ,{"name":"runtime_call_procedural_function_c_memory","example":"sem2/runtime_call_procedural_function_c","top":"rcpf_c","file":"runtime_call_procedural_function_c","clock":"clk","signals":["d","q"],"stimulus":[{"d":"00000000"},{"d":"00000000"},{"d":"00000001"},{"d":"00000001"},{"d":"01010101"},{"d":"01010101"},{"d":"11111111"},{"d":"11111111"},{"d":"x1z00000"}],"memory":true,"canonical_e":true,"measured":"IEEE 1800-2023 \u00a7\u00a713.4, 13.4.1: canonical E preserves the package function call and executes its local declaration. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=00000001, 00000002, 01010110, 00000000, xxxxxxxx."},
+    },
+    {
+      "name": "n1m_neg_pmix_ecanon_posedge",
+      "example": "sem2/n1m_neg_pmix",
+      "top": "n1m_neg_pmix",
+      "signals": [
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000010"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "00000011"
+        }
+      ],
+      "clock_edge": "posedge",
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §9.4.2: the posedge row drives data before the active edge and samples after that edge. Icarus Verilog 13.0 is the executable oracle for this rising-edge runner-order row."
+    },
+    {
+      "name": "runtime_call_procedural_function_a_memory",
+      "example": "sem2/runtime_call_procedural_function_a",
+      "top": "rcpf_a",
+      "file": "runtime_call_procedural_function_a",
+      "clock": "clk",
+      "signals": [
+        "d",
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0000"
+        },
+        {
+          "d": "0000"
+        },
+        {
+          "d": "0001"
+        },
+        {
+          "d": "0001"
+        },
+        {
+          "d": "x1z0"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "memory": true,
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §§13.4, 13.4.1, 12.7: canonical E executes the retained automatic package-function body, including its local and for-loop nodes. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=xxxxxxxx, 00000000, 00000000, 00000001, 00000001, xxxxxxxx."
+    },
+    {
+      "name": "runtime_call_procedural_function_b_memory",
+      "example": "sem2/runtime_call_procedural_function_b",
+      "top": "rcpf_b",
+      "file": "runtime_call_procedural_function_b",
+      "signals": [
+        "d",
+        "y"
+      ],
+      "stimulus": [
+        {
+          "d": "0000"
+        },
+        {
+          "d": "0001"
+        },
+        {
+          "d": "0101"
+        },
+        {
+          "d": "1111"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "memory": true,
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §§13.4, 13.4.1, 12.7: canonical E executes the retained automatic module-function body and its local for-loop. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on y=00000000, 00000001, 00000010, 00000100, xxxxxxxx."
+    },
+    {
+      "name": "runtime_call_procedural_function_c_memory",
+      "example": "sem2/runtime_call_procedural_function_c",
+      "top": "rcpf_c",
+      "file": "runtime_call_procedural_function_c",
+      "clock": "clk",
+      "signals": [
+        "d",
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "00000000"
+        },
+        {
+          "d": "00000000"
+        },
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "01010101"
+        },
+        {
+          "d": "01010101"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "x1z00000"
+        }
+      ],
+      "memory": true,
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §§13.4, 13.4.1: canonical E preserves the package function call and executes its local declaration. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=00000001, 00000002, 01010110, 00000000, xxxxxxxx."
+    },
     {
       "name": "o3_star_f3",
       "example": "loopfuel_audit6",
       "top": "o3_star",
-      "signals": ["q"],
+      "signals": [
+        "q"
+      ],
       "refusal": "TimedStatement:ImplicitEventControl",
-      "stimulus": [{}, {}],
+      "stimulus": [
+        {},
+        {}
+      ],
       "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an always @* for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
     },
     {
       "name": "o3_initial_f3",
       "example": "loopfuel_audit6",
       "top": "o3_initial",
-      "signals": ["q"],
-      "stimulus": [{}, {}],
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
       "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an initial for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
     },
     {
       "name": "o3c_comb_f3",
       "example": "loopfuel_audit6",
       "top": "o3c_comb",
-      "signals": ["q"],
-      "stimulus": [{}, {}],
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
       "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an always_comb for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
+    },
+    {
+      "name": "genvar_indexed_unpacked_chain_a_ecanon",
+      "example": "sem2/genvar_indexed_unpacked_chain",
+      "top": "giuc_a",
+      "file": "giuc_a",
+      "params": {
+        "W": 8
+      },
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {},
+        {},
+        {}
+      ],
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §§7.4 and 27.4: generated genvar indices remain source-shaped and are bound at each generated point. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."
+    },
+    {
+      "name": "genvar_indexed_unpacked_chain_b_ecanon",
+      "example": "sem2/genvar_indexed_unpacked_chain",
+      "top": "giuc_b",
+      "file": "giuc_b",
+      "params": {
+        "WIDTH": 8,
+        "TAPS": 165
+      },
+      "clock": "clk",
+      "signals": [
+        "state"
+      ],
+      "stimulus": [
+        {
+          "rstn": "0",
+          "en": "0"
+        },
+        {
+          "rstn": "0",
+          "en": "0"
+        },
+        {
+          "rstn": "1",
+          "en": "1"
+        },
+        {
+          "rstn": "1",
+          "en": "1"
+        }
+      ],
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §§7.4 and 27.4: a genvar-indexed unpacked chain is retained as parser-shaped array selections through canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."
     }
-    ,{"name":"genvar_indexed_unpacked_chain_a_ecanon","example":"sem2/genvar_indexed_unpacked_chain","top":"giuc_a","file":"giuc_a","params":{"W":8},"clock":"clk","signals":["q"],"stimulus":[{},{},{},{}],"canonical_e":true,"measured":"IEEE 1800-2023 §§7.4 and 27.4: generated genvar indices remain source-shaped and are bound at each generated point. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."}
-    ,{"name":"genvar_indexed_unpacked_chain_b_ecanon","example":"sem2/genvar_indexed_unpacked_chain","top":"giuc_b","file":"giuc_b","params":{"WIDTH":8,"TAPS":165},"clock":"clk","signals":["state"],"stimulus":[{"rstn":"0","en":"0"},{"rstn":"0","en":"0"},{"rstn":"1","en":"1"},{"rstn":"1","en":"1"}],"canonical_e":true,"measured":"IEEE 1800-2023 §§7.4 and 27.4: a genvar-indexed unpacked chain is retained as parser-shaped array selections through canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."}
   ]
 }

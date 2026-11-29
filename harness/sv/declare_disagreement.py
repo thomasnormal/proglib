@@ -112,6 +112,7 @@ def main():
     envelope_path = dut_sv + ".json"
     try:
         ports, lean_trace = diff_test2.run_lean(envelope_path, case["name"], sigmas[0])
+        case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope_path)
         tb_text = gen_tb2.generate_tb2(case["top"], ports, case)
         if args.sim == "xcelium":
             sim_trace = pinned_trace(args.golden, case["name"], dut_sv, tb_text, case.get("params"))

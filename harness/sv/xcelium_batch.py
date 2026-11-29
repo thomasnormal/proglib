@@ -163,6 +163,7 @@ def prepare_row(case, workdir, force, retry_errors):
         for sg in sigmas:
             ports, lines = diff_test2.run_lean(envelope, name, sg)
             model[sg] = lines
+        case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope)
         tb = gen_tb2.generate_tb2(case["top"], ports, case)
         rec.update(ports=[list(p) for p in ports], tb=tb, model=model,
                    hash=G.row_hash(name, G.read_text(dut), tb, case.get("params")))

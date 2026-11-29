@@ -75,6 +75,49 @@ def addClock : List SvState → List SvState
   | row :: rest =>
       row :: addClock rest
 
+def edgeSpecsProc : CoreMemProc → List (String × String)
+  | .edge p =>
+      (p.clock, if p.edge == .negedge then "negedge" else "posedge") ::
+        match p.reset with
+        | none => []
+        | some r => [(r, if p.resetHigh then "posedge" else "negedge")]
+  | .event events _ => events.map fun e =>
+      (e.signal, match e.edge with
+        | .posedge => "posedge"
+        | .negedge => "negedge"
+        | .any => "any")
+  | _ => []
+
+def edgeSpecs (d : CoreMemDesign) (clock edge : String) : List (String × String) :=
+  let discovered := d.processes.toList.flatMap edgeSpecsProc
+  let discovered := if discovered.any (fun x => x.1 == clock) then discovered
+    else discovered ++ [(clock, edge)]
+  let inputs := d.scalar.decls.toList.filter (fun dc => dc.isInput) |>.map (·.name)
+  let rec keep (seen : List String) : List (String × String) → List (String × String)
+    | [] => []
+    | (name, polarity) :: rest =>
+        if !inputs.contains name || seen.contains name then keep seen rest
+        else (name, polarity) :: keep (name :: seen) rest
+  let kept := keep [] discovered
+  let names := d.scalar.decls.toList.map (·.name)
+  let rank := fun name => names.findIdx? (· == name) |>.getD names.length
+  kept.toArray.qsort (fun a b => rank a.1 < rank b.1) |>.toList
+
+def rowWithout (names : List String) (row : SvState) : SvState :=
+  row.filter fun (name, _value) => !names.contains name
+
+def rowValue? (name : String) (row : SvState) : Option LVec :=
+  row.find? (fun (n, _value) => n == name) |>.map (·.2)
+
+def edgeInactive (polarity : String) : LVec :=
+  if polarity == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+
+def applySteps (d : CoreMemDesign) : CoreMemState → List SvState → Res CoreMemState
+  | st, [] => .ok st
+  | st, row :: rest => do
+      let next ← d.step st row
+      applySteps d next rest
+
 end SvCanonicalEHarness
 
 open SvCanonicalEHarness in
@@ -116,26 +159,39 @@ def main (argv : List String) : IO UInt32 := do
           | .unsupported m => err s!"canonical E initial: unsupported: {m}"
           | .ok initial =>
               let hasClock := d.scalar.decls.toList.any (fun dc => dc.name == clock)
-              let initialClock := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
-              let initial := if hasClock then setClock d clock initialClock initial else initial
-              let rec loop (k : Nat) (_first : Bool) (st : CoreMemState) : List SvState → IO UInt32
+              let specs := edgeSpecs d clock edge
+              let edgeNames := specs.map (·.1)
+              let preamble := specs.map fun (name, polarity) =>
+                SvState.set [] name (edgeInactive polarity)
+              match applySteps d initial preamble with
+              | .timeout => err "canonical E preamble: timeout"
+              | .unsupported m => err s!"canonical E preamble: unsupported: {m}"
+              | .ok initial' =>
+              let rec loop (k : Nat) (st : CoreMemState) : List SvState → IO UInt32
                 | [] => pure 0
                 | row :: rest => do
-                    -- The row protocol has two environment actions.  Drive
-                    -- data and settle, then change clock/reset inputs, settle
-                    -- the active edge and its NBA work, and sample there.
-                    let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+                    -- Data settles first.  Every other edge input then gets
+                    -- its own action, followed by the active clock edge.
+                    let dataRow := rowWithout edgeNames row
+                    let otherRows := specs.filterMap fun (name, _polarity) =>
+                      if name == clock then none else
+                        rowValue? name row |>.map fun value => SvState.set [] name value
                     let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-                    let beforeR := d.step st (driveClock d hasClock clock inactive row)
+                    let beforeR := applySteps d st (dataRow :: otherRows)
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok before => match d.step before (driveClock d hasClock clock active row) with
+                    | .ok before => match d.step before (driveClock d hasClock clock active []) with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok sampled => do
+                    | .ok sampled =>
+                        let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+                        match d.step sampled (driveClock d hasClock clock inactive []) with
+                        | .timeout => err "canonical E return edge: timeout"
+                        | .unsupported m => err s!"canonical E return edge: unsupported: {m}"
+                        | .ok returned => do
                         let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
                         out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
-                        loop (k + 1) false sampled rest
-              loop 0 true initial stim
+                        loop (k + 1) returned rest
+              loop 0 initial' stim
   | _ => err "usage: runner_ecanon.lean <envelope.sv.json> <cases2.json> <case> <src|rev> [<probes.json>]"

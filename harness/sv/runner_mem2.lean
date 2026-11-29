@@ -77,18 +77,64 @@ def setClock (clock : String) (value : LVec) (st : MemCycleState) : MemCycleStat
 def driveClock (hasClock : Bool) (clock : String) (value : LVec) (row : SvState) : SvState :=
   if hasClock then SvState.set row clock value else row
 
+def edgeSpecsProc : PProcess → List (String × String)
+  | .alwaysFF clock _ | .alwaysPlain clock _ => [(clock, "posedge")]
+  | .alwaysFFNegedge clock _ => [(clock, "negedge")]
+  | .alwaysFFR clock reset _ resetHigh =>
+      [(clock, "posedge"), (reset, if resetHigh then "posedge" else "negedge")]
+  | .alwaysEvent events _ => events.map fun e =>
+      (e.signal, match e.edge with
+        | .posedge => "posedge"
+        | .negedge => "negedge"
+        | .any => "any")
+  | _ => []
+
+def edgeSpecs (d : MemDesign2) (clock edge : String) : List (String × String) :=
+  let discovered := d.processes.flatMap edgeSpecsProc
+  let discovered := if discovered.any (fun x => x.1 == clock) then discovered
+    else discovered ++ [(clock, edge)]
+  let inputs := d.decls.filter (·.isInput) |>.map (·.name)
+  let rec keep (seen : List String) : List (String × String) → List (String × String)
+    | [] => []
+    | (name, polarity) :: rest =>
+        if !inputs.contains name || seen.contains name then keep seen rest
+        else (name, polarity) :: keep (name :: seen) rest
+  let kept := keep [] discovered
+  let names := d.decls.map (·.name)
+  let rank := fun name => names.findIdx? (· == name) |>.getD names.length
+  kept.toArray.qsort (fun a b => rank a.1 < rank b.1) |>.toList
+
+def rowWithout (names : List String) (row : SvState) : SvState :=
+  row.filter fun (name, _value) => !names.contains name
+
+def rowValue? (name : String) (row : SvState) : Option LVec :=
+  row.find? (fun (n, _value) => n == name) |>.map (·.2)
+
+def edgeInactive (polarity : String) : LVec :=
+  if polarity == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+
+def applyMemSteps (d : MemDesign2) (fuel : Nat) : MemCycleState → List SvState → Res MemCycleState
+  | st, [] => .ok st
+  | st, row :: rest => do
+      let next ← memStep d fuel row st
+      applyMemSteps d fuel next rest
+
 def runMemEdges (d : MemDesign2) (fuel : Nat) (clock edge : String)
-    (hasClock _first : Bool) (st : MemCycleState) : List SvState → Res (List SvState)
+    (hasClock : Bool) (specs : List (String × String))
+    (st : MemCycleState) : List SvState → Res (List SvState)
   | [] => .ok []
   | input :: rest => do
-      -- The row protocol has two environment actions.  Drive data and settle,
-      -- then change clock/reset inputs, settle the active edge and its NBA
-      -- work, and sample there.
-      let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+      let edgeNames := specs.map (·.1)
+      let dataRow := rowWithout edgeNames input
+      let otherRows := specs.filterMap fun (name, _polarity) =>
+        if name == clock then none else
+          rowValue? name input |>.map fun value => SvState.set [] name value
       let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-      let settled ← memStep d fuel (driveClock hasClock clock inactive input) st
-      let activeState ← memStep d fuel (driveClock hasClock clock active input) settled
-      let trace ← runMemEdges d fuel clock edge hasClock false activeState rest
+      let settled ← applyMemSteps d fuel st (dataRow :: otherRows)
+      let activeState ← memStep d fuel (driveClock hasClock clock active []) settled
+      let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+      let returned ← memStep d fuel (driveClock hasClock clock inactive []) activeState
+      let trace ← runMemEdges d fuel clock edge hasClock specs returned rest
       return activeState.scalar :: trace
 
 end SvMemHarness
@@ -147,9 +193,14 @@ def main (argv : List String) : IO UInt32 := do
             | .unsupported m => err s!"memory initial: unsupported: {m}"
             | .ok initial' =>
               let hasClock := d.decls.any (fun dc => dc.name == clock)
-              let initialClock := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
-              let initial' := if hasClock then setClock clock initialClock initial' else initial'
-              match runMemEdges d fuel clock edge hasClock true initial' stim with
+              let specs := edgeSpecs d clock edge
+              let preamble := specs.map fun (name, polarity) =>
+                SvState.set [] name (edgeInactive polarity)
+              match applyMemSteps d fuel initial' preamble with
+              | .timeout => err "runMem2 preamble: timeout"
+              | .unsupported m => err s!"runMem2 preamble: unsupported: {m}"
+              | .ok initial'' =>
+              match runMemEdges d fuel clock edge hasClock specs initial'' stim with
               | .timeout => err "runMem2: timeout"
               | .unsupported m => err s!"runMem2: unsupported: {m}"
               | .ok trace =>
