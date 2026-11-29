@@ -74986,7 +74986,7 @@
         }
       ],
       "refusal": "AssignmentExpression:target",
-      "measured": "2026-11-29: IEEE 1800-2023 §11.5.1 leaves the unsupported packed part-select target source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: a[3 -: 1] = d[7:0] diagnostic before execution, so no simulator value row is claimed."
+      "measured": "2026-11-29: IEEE 1800-2023 §11.5.1 leaves the unsupported packed part-select target source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: a[3 -: 1] = d[7:0] diagnostic before execution. Xcelium 24.03-s004 still produces the source value row o=101011111101111010101111xxxxxxxx, pinned in xcelium_golden.json."
     },
     {
       "name": "signed_packed_array_target_e",
@@ -75005,7 +75005,7 @@
         }
       ],
       "refusal": "AssignmentExpression:target",
-      "measured": "2026-11-29: IEEE 1800-2023 §§7.4.6 and 11.5.1 leave the signed packed-array assignment source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: non-select assign target diagnostic before execution, so no simulator value row is claimed."
+      "measured": "2026-11-29: IEEE 1800-2023 §§7.4.6 and 11.5.1 leave the signed packed-array assignment source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: non-select assign target diagnostic before execution. Xcelium 24.03-s004 still produces the source value row o=1111110111111101, p=111111100101010100000101, pinned in xcelium_golden.json."
     },
     {
       "name": "comb_shift_signed_extend",
