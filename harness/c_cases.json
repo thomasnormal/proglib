@@ -20,6 +20,13 @@
     "expect": "match",
     "return_value": 0
   },
+  {"id":"inline-extern-definition-defined","source":"extern inline int h(int x){return x+1;} int main(void){return h(4)==5?0:1;}","expect":"match","return_value":0},
+  {"id":"inline-then-plain-declaration-defined","source":"inline int h(int x){return x+1;} int h(int); int main(void){return h(4)==5?0:1;}","expect":"match","return_value":0},
+  {"id":"extern-then-inline-defined","source":"extern int h(int); inline int h(int x){return x+1;} int main(void){return h(4)==5?0:1;}","expect":"match","return_value":0},
+  {"id":"inline-only-never-called-defined","source":"inline int h(int x){return x+1;} int main(void){return 0;}","expect":"match","return_value":0},
+  {"id":"always-inline-only-called-refusal","source":"inline __attribute__((always_inline)) int h(int x){return x+1;} int main(void){return h(4);}","expect":"extract","error":"C99 inline function definition has no external definition"},
+  {"id":"static-declaration-then-inline-defined","source":"static int h(int); inline int h(int x){return x+1;} int main(void){return h(4)==5?0:1;}","expect":"match","return_value":0},
+  {"id":"inline-header-main-extern-defined","headers":{"inline-header-main-extern.h":"inline int h(int x){return x+1;}"},"source":"#include \"inline-header-main-extern.h\"\nextern int h(int);\nint main(void){return h(4)==5?0:1;}","expect":"match","return_value":0},
   {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",

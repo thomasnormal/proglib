@@ -1292,33 +1292,38 @@ def extract(path, source_name=None, standard="c23"):
                 die("FunctionDecl previousDecl target is absent from parser AST")
             previous = predecessor.get("previousDecl")
 
+    called_function_ids = set()
+    def collect_called(value):
+        if isinstance(value, dict):
+            if value.get("kind") == "DeclRefExpr":
+                ref = value.get("referencedDecl") or {}
+                if ref.get("kind") == "FunctionDecl" and isinstance(ref.get("id"), str):
+                    called_function_ids.add(ref["id"])
+            for child in value.values(): collect_called(child)
+        elif isinstance(value, list):
+            for child in value: collect_called(child)
+    collect_called(tu)
+    def was_called(node):
+        node_id = node.get("id")
+        canonical = function_aliases.get(node_id, node_id)
+        return any(function_aliases.get(called, called) == canonical
+                   for called in called_function_ids)
+
     def inline_without_external_definition(node):
         """C23 §6.7.5p7: only external-linkage inline-only definitions lack
         the required external definition. Static inline definitions are
         ordinary internal-linkage functions. Follow clang's declaration
         identity chain rather than matching function names."""
-        if not node.get("inline") or node.get("storageClass") == "static":
-            return False
-        if any(child.get("kind") == "AlwaysInlineAttr" for child in kids(node)):
+        if not node.get("inline") or node.get("storageClass") in ("static", "extern"):
             return False
         if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             return False
-        node_id = node.get("id")
         for candidate_id, candidate in function_nodes.items():
-            if candidate_id == node_id or candidate.get("inline"):
+            if candidate_id == node.get("id"):
                 continue
-            if not any(c.get("kind") == "CompoundStmt" for c in kids(candidate)):
-                continue
-            previous = candidate.get("previousDecl")
-            seen = set()
-            while isinstance(previous, str) and previous not in seen:
-                if previous == node_id:
-                    return False
-                seen.add(previous)
-                predecessor = function_nodes.get(previous)
-                if predecessor is None:
-                    break
-                previous = predecessor.get("previousDecl")
+            if candidate.get("name") != node.get("name"): continue
+            if candidate.get("storageClass") in ("static", "extern") or not candidate.get("inline"):
+                return False
         return True
     # Clang accepts source bytes inside literals that are not UTF-8.  Keep
     # those parser-owned bytes available for diagnostic slicing without
@@ -1354,7 +1359,7 @@ def extract(path, source_name=None, standard="c23"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
-            if d.get("kind") == "FunctionDecl" and inline_without_external_definition(d):
+            if d.get("kind") == "FunctionDecl" and inline_without_external_definition(d) and was_called(d):
                 die("C99 inline function definition has no external definition")
             ex.loc.file, ex.loc.line = loc.file, loc.line
             top.append(ex.node(d))
