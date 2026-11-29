@@ -321,7 +321,7 @@
               "end_line": 9,
               "end_col": 10
             },
-            "sv_kind": "SubroutineSymbol:empty-task",
+            "sv_kind": "SubroutineSymbol:kind",
             "text": "task empty_statement;\n    begin end\n  endtask"
           }
         ]

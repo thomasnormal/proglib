@@ -185,15 +185,39 @@
                 "name": "y"
               },
               "value": {
-                "kind": "Unsupported",
+                "kind": "FunctionCall",
                 "span": {
                   "line": 12,
                   "col": 19,
                   "end_line": 12,
                   "end_col": 28
                 },
-                "sv_kind": "CallExpression",
-                "text": "f(a, tmp)"
+                "name": "f",
+                "args": [
+                  {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 12,
+                      "col": 21,
+                      "end_line": 12,
+                      "end_col": 22
+                    },
+                    "width": 4,
+                    "name": "a"
+                  },
+                  {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 12,
+                      "col": 24,
+                      "end_line": 12,
+                      "end_col": 27
+                    },
+                    "width": 4,
+                    "name": "tmp"
+                  }
+                ],
+                "width": 4
               }
             }
           }
@@ -208,8 +232,8 @@
               "end_line": 11,
               "end_col": 14
             },
-            "sv_kind": "SubroutineSymbol:Subroutine",
-            "text": "function automatic logic [3:0] f(input logic [3:0] x,\n                                    ref logic [3:0] out);\n    out = x;\n    return x + 4'd1;\n  endfunction"
+            "sv_kind": "SubroutineSymbol:formal",
+            "text": "function formals must be input-only"
           }
         ]
       }

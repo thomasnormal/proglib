@@ -114,6 +114,129 @@
           }
         ],
         "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 7,
+              "col": 3,
+              "end_line": 9,
+              "end_col": 14
+            },
+            "name": "id",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 29,
+                      "end_line": 7,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 31,
+                      "end_line": 7,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 7,
+                  "col": 55,
+                  "end_line": 7,
+                  "end_col": 56
+                },
+                "name": "x",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 7,
+                          "col": 50,
+                          "end_line": 7,
+                          "end_col": 51
+                        },
+                        "value": 3,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 7,
+                          "col": 52,
+                          "end_line": 7,
+                          "end_col": 53
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 4
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Ident",
+              "span": {
+                "line": 7,
+                "col": 55,
+                "end_line": 7,
+                "end_col": 56
+              },
+              "width": 4,
+              "name": "x"
+            },
+            "stmts": [
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 8,
+                  "col": 5,
+                  "end_line": 8,
+                  "end_col": 14
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 7,
+                    "col": 55,
+                    "end_line": 7,
+                    "end_col": 56
+                  },
+                  "width": 4,
+                  "name": "x"
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
         "processes": [
           {
             "kind": "AlwaysComb",

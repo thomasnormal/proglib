@@ -80,6 +80,112 @@
           }
         ],
         "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 14
+            },
+            "name": "invert",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 3,
+                  "col": 47,
+                  "end_line": 3,
+                  "end_col": 48
+                },
+                "name": "x",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [],
+                  "resolved": 1
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Unary",
+              "span": {
+                "line": 4,
+                "col": 14,
+                "end_line": 4,
+                "end_col": 16
+              },
+              "width": 1,
+              "op": "!",
+              "operand": {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 47,
+                  "end_line": 3,
+                  "end_col": 48
+                },
+                "width": 1,
+                "name": "x"
+              }
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 4,
+                  "col": 5,
+                  "end_line": 4,
+                  "end_col": 17
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 3,
+                    "end_line": 5,
+                    "end_col": 14
+                  },
+                  "width": 1,
+                  "name": "invert"
+                },
+                "value": {
+                  "kind": "Unary",
+                  "span": {
+                    "line": 4,
+                    "col": 14,
+                    "end_line": 4,
+                    "end_col": 16
+                  },
+                  "width": 1,
+                  "op": "!",
+                  "operand": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 3,
+                      "col": 47,
+                      "end_line": 3,
+                      "end_col": 48
+                    },
+                    "width": 1,
+                    "name": "x"
+                  }
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
         "processes": [
           {
             "kind": "AlwaysPosedge",

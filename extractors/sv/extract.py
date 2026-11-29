@@ -14177,6 +14177,13 @@ def _convert_sym_call_expr(sm, e):
                 and _sym_module_level_function(subroutine)
                 and _literal_function_result(subroutine) is None
                 and _sym_local_return_expression(subroutine) is None
+                # The straight-line local-temporary profiles are still pure
+                # value functions and are handled by the inliner below.  A
+                # procedural function becomes a retained runtime call only
+                # when none of those parser-native value shapes applies.
+                and _sym_local_chain_shape(subroutine) is None
+                and _sym_local_assignment_chain_shape(subroutine) is None
+                and _sym_local_mixed_chain_shape(subroutine) is None
                 and _sym_conditional_function_shape(subroutine) is None
                 and _sym_case_function_shape(subroutine) is None):
             args = [convert_expr(sm, arg) for arg in list(e.arguments)]

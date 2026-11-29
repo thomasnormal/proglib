@@ -208,8 +208,8 @@
               "end_line": 11,
               "end_col": 14
             },
-            "sv_kind": "SubroutineSymbol:Subroutine",
-            "text": "function automatic logic [3:0] f(input logic [3:0] x,\n                                    output logic [3:0] out);\n    out = x;\n    return x + 4'd1;\n  endfunction"
+            "sv_kind": "SubroutineSymbol:formal",
+            "text": "function formals must be input-only"
           }
         ]
       }

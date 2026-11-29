@@ -73,6 +73,148 @@
           }
         ],
         "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 8,
+              "end_col": 14
+            },
+            "name": "nine",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 29,
+                      "end_line": 6,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 31,
+                      "end_line": 6,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 6,
+                  "col": 51,
+                  "end_line": 6,
+                  "end_col": 59
+                },
+                "name": "selector",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [],
+                  "resolved": 1
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Binary",
+              "span": {
+                "line": 7,
+                "col": 12,
+                "end_line": 7,
+                "end_col": 23
+              },
+              "width": 4,
+              "op": "+",
+              "left": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 12,
+                  "end_line": 7,
+                  "end_col": 16
+                },
+                "width": 4,
+                "bits": "0011"
+              },
+              "right": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 19,
+                  "end_line": 7,
+                  "end_col": 23
+                },
+                "width": 4,
+                "bits": "0110"
+              }
+            },
+            "stmts": [
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 7,
+                  "col": 5,
+                  "end_line": 7,
+                  "end_col": 24
+                },
+                "value": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 7,
+                    "col": 12,
+                    "end_line": 7,
+                    "end_col": 23
+                  },
+                  "width": 4,
+                  "op": "+",
+                  "left": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 7,
+                      "col": 12,
+                      "end_line": 7,
+                      "end_col": 16
+                    },
+                    "width": 4,
+                    "bits": "0011"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 7,
+                      "col": 19,
+                      "end_line": 7,
+                      "end_col": 23
+                    },
+                    "width": 4,
+                    "bits": "0110"
+                  }
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
         "processes": [
           {
             "kind": "Assign",

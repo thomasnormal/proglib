@@ -29,6 +29,11 @@ def nodes(value):
             yield from nodes(child)
 
 
+def function_calls(design):
+    """Retained parser-native calls admitted by the procedural-function tier."""
+    return [node for node in nodes(design) if node.get("kind") == "FunctionCall"]
+
+
 class EmptyFunctionCalls(unittest.TestCase):
     def symbolic(self, source, retain_proc_rewrites=False):
         with tempfile.TemporaryDirectory() as directory:
@@ -403,8 +408,10 @@ class EmptyFunctionCalls(unittest.TestCase):
             "function automatic logic [3:0] bump(input logic [3:0] x); "
             "state = x; state = state + 4'd1; return state; endfunction "
             "assign y = bump(a); endmodule")
-        self.assertTrue(any(node.get("sv_kind") == "CallExpression"
-                            for node in nodes(design)))
+        # The call is retained as a runtime function frame.  Its stateful
+        # body is represented in the declaration's source-shaped statements,
+        # so it is no longer the old generic CallExpression refusal.
+        self.assertEqual(len(function_calls(design)), 1)
 
     def test_symbolic_output_formal_function_stays_loud(self):
         design = self.symbolic(
@@ -423,7 +430,11 @@ class EmptyFunctionCalls(unittest.TestCase):
             "function automatic logic [3:0] f(input logic [3:0] x, "
             "ref logic [3:0] out); out = x; return x + 4'd1; "
             "endfunction always_comb y = f(a, tmp); endmodule")
-        self.assertTrue(any(node.get("sv_kind") == "CallExpression"
+        # Ref/out formals are retained as a call.  The declaration itself
+        # carries the precise unsupported-formal marker until that frame
+        # contract is implemented.
+        self.assertEqual(len(function_calls(design)), 1)
+        self.assertTrue(any(node.get("sv_kind") == "SubroutineSymbol:formal"
                             for node in nodes(design)))
 
     def test_symbolic_discarded_pure_function_call_is_erased(self):
@@ -586,7 +597,10 @@ class EmptyFunctionCalls(unittest.TestCase):
             "logic [3:0] t; begin unique case (x) 4'h0: t = 4'h3; "
             "4'h0: t = 4'h4; default: t = 4'hc; endcase return t; "
             "end endfunction assign y = step(a); endmodule")
-        self.assertTrue(any(node.get("sv_kind") == "CallExpression"
+        # Duplicate labels violate the qualified-case admission.  Preserve
+        # the call and retain the parser-native case refusal in its body.
+        self.assertEqual(len(function_calls(design)), 1)
+        self.assertTrue(any(node.get("sv_kind") == "CaseStatement:form"
                             for node in nodes(design)))
 
     def test_implicit_logic_return_is_materialized_at_call_site(self):

@@ -114,6 +114,184 @@
           }
         ],
         "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 14
+            },
+            "name": "step",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 29,
+                      "end_line": 5,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 31,
+                      "end_line": 5,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 5,
+                  "col": 57,
+                  "end_line": 5,
+                  "end_col": 58
+                },
+                "name": "x",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 5,
+                          "col": 52,
+                          "end_line": 5,
+                          "end_col": 53
+                        },
+                        "value": 3,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 5,
+                          "col": 54,
+                          "end_line": 5,
+                          "end_col": 55
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 4
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Binary",
+              "span": {
+                "line": 6,
+                "col": 12,
+                "end_line": 6,
+                "end_col": 20
+              },
+              "width": 4,
+              "op": "+",
+              "left": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 57,
+                  "end_line": 5,
+                  "end_col": 58
+                },
+                "width": 4,
+                "name": "x"
+              },
+              "right": {
+                "kind": "Literal",
+                "span": {
+                  "line": 6,
+                  "col": 16,
+                  "end_line": 6,
+                  "end_col": 20
+                },
+                "width": 4,
+                "bits": "0001"
+              }
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 6,
+                  "col": 5,
+                  "end_line": 6,
+                  "end_col": 21
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 3,
+                    "end_line": 7,
+                    "end_col": 14
+                  },
+                  "width": 4,
+                  "name": "step"
+                },
+                "value": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 6,
+                    "col": 12,
+                    "end_line": 6,
+                    "end_col": 20
+                  },
+                  "width": 4,
+                  "op": "+",
+                  "left": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 5,
+                      "col": 57,
+                      "end_line": 5,
+                      "end_col": 58
+                    },
+                    "width": 4,
+                    "name": "x"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 6,
+                      "col": 16,
+                      "end_line": 6,
+                      "end_col": 20
+                    },
+                    "width": 4,
+                    "bits": "0001"
+                  }
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
         "processes": [
           {
             "kind": "Assign",

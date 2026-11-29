@@ -127,6 +127,102 @@
           }
         ],
         "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 8,
+              "col": 3,
+              "end_line": 10,
+              "end_col": 14
+            },
+            "name": "choose",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 29,
+                      "end_line": 8,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 31,
+                      "end_line": 8,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 8,
+                  "col": 53,
+                  "end_line": 8,
+                  "end_col": 61
+                },
+                "name": "selector",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [],
+                  "resolved": 1
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 9,
+                "col": 12,
+                "end_line": 9,
+                "end_col": 13
+              },
+              "name": "P"
+            },
+            "stmts": [
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 9,
+                  "col": 5,
+                  "end_line": 9,
+                  "end_col": 14
+                },
+                "value": {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 9,
+                    "col": 12,
+                    "end_line": 9,
+                    "end_col": 13
+                  },
+                  "name": "P"
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
         "processes": [
           {
             "kind": "Assign",
