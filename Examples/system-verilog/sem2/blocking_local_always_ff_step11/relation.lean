@@ -48,11 +48,11 @@ theorem E_sources : E.ndEventSources = ["clk"] := by decide
 samples of it. -/
 theorem E_body : E.processes.toList =
     [.edge { clock := "clk",
-             body := .block [.localDecl "t" 4 none,
-               .blockingAssign "t" (.ident "d"),
-               .nbaAssign "q" (.ident "t"),
-               .blockingAssign "t" (.unary (.m0 .bnot) (.ident "t")),
-               .nbaAssign "q_not" (.ident "t")] }] := by rfl
+             body := .block [.localDecl "capture.t" 4 none,
+               .blockingAssign "capture.t" (.ident "d"),
+               .nbaAssign "q" (.ident "capture.t"),
+               .blockingAssign "capture.t" (.unary (.m0 .bnot) (.ident "capture.t")),
+               .nbaAssign "q_not" (.ident "capture.t")] }] := by rfl
 
 /-- The design is in the fragment: each field is decided by the kernel. -/
 theorem E_nbaClocked : E.NbaClocked :=
@@ -83,8 +83,8 @@ theorem blocking_rows_sound (rows : List SvState) (st : CoreMemState) (out : Lis
 /-- A start store: `clk = 0`, everything else x. -/
 def start : CoreMemState :=
   E.normalizeScalar E.initial (E.storeFromView
-    [("clk", ⟨#[.l0]⟩), ("d", LVec.xVec 4), ("q", LVec.xVec 4), ("q_not", LVec.xVec 4),
-     ("t", LVec.xVec 4)])
+     [("clk", ⟨#[.l0]⟩), ("d", LVec.xVec 4), ("q", LVec.xVec 4), ("q_not", LVec.xVec 4),
+     ("capture.t", LVec.xVec 4)])
 
 /-- The clock rises with `d = 4'b1010` (bit 0 first). -/
 def riseRow : SvState := [("clk", ⟨#[.l1]⟩), ("d", ⟨#[.l0, .l1, .l0, .l1]⟩)]
@@ -96,7 +96,7 @@ def riseRow : SvState := [("clk", ⟨#[.l1]⟩), ("d", ⟨#[.l0, .l1, .l0, .l1]�
       decide (E.ControlsKnown next) &&
         SvState.lookup (E.scalar.view next.scalar) "q" == some ⟨#[.l0, .l1, .l0, .l1]⟩ &&
         SvState.lookup (E.scalar.view next.scalar) "q_not" == some ⟨#[.l1, .l0, .l1, .l0]⟩ &&
-        SvState.lookup (E.scalar.view next.scalar) "t" == some ⟨#[.l1, .l0, .l1, .l0]⟩
+        SvState.lookup (E.scalar.view next.scalar) "capture.t" == some ⟨#[.l1, .l0, .l1, .l0]⟩
   | _ => false
 
 #print axioms E_nbaClocked
