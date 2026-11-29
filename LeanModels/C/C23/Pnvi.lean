@@ -198,6 +198,17 @@ theorem execStmtMode_legacy (fuel : Nat) (ctx : Ctx) (stmt : LeanModels.C.Stmt) 
     execStmtMode .legacy fuel ctx stmt = execStmt fuel ctx stmt := by
   rfl
 
+def execExprStmtMode (mode : EvalMode) (ctx : Ctx)
+    (e : LeanModels.C.Expr) : ExecM Flow := do
+  let _ ← evalExprMode mode ctx e
+  pure .normal
+
+theorem execExprStmtMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
+    execExprStmtMode .legacy ctx e = (do
+      let _ ← evalE ctx e
+      pure .normal) := by
+  rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
