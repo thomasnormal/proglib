@@ -1017,6 +1017,12 @@
     "return_value": 7
   },
   {
+    "id": "union-array-member-dynamic-index-store",
+    "source": "union U { char c[5]; int i; }; int main(void) { union U u; int k = 1; u.c[k] = 2; return u.c[k]; }",
+    "expect": "match",
+    "return_value": 2
+  },
+  {
     "id": "union-partial-nested-stale-store-unspecified",
     "source": "union O { union I { char c; long long i; } in; short l; }; int main(void) { union O o = {.in.i = 0x0102030405060708LL}; o.l = 5; return (int)((o.in.i >> 16) & 0xff); }",
     "expect": "refuse",
