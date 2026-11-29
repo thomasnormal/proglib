@@ -35843,7 +35843,13 @@ def convert_generate_for(sm, m, path=()):
                     continue
                 kind = node.get("kind")
                 if kind == "GenerateIf":
-                    branches = [node.get("then", []), node.get("else", [])]
+                    # A source `if` without an `else` is represented with a
+                    # null else branch.  Treat that absent branch as empty
+                    # while walking nested declarations.  The declaration
+                    # check is structural and must not turn a valid
+                    # source-shaped generate condition into an extractor
+                    # TypeError.
+                    branches = [node.get("then") or [], node.get("else") or []]
                     for branch in branches:
                         if any(isinstance(item, dict) and item.get("kind") in
                                ("Var", "Net", "UnpackedDecl") for item in branch):

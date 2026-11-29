@@ -79,6 +79,19 @@ class SymbolicArraySelects(unittest.TestCase):
         self.assertNotEqual(inner["body"][0].get("sv_kind"),
                             "GenerateFor:no-template")
 
+    def test_nested_generate_if_without_else_does_not_crash(self):
+        module = self.extract(
+            "module top #(parameter int N = 4) (input logic [N-1:0] a,"
+            " output logic [N-1:0] y); genvar i;"
+            " for (i = 0; i < N; i++) begin : g"
+            " if (((i >> 1) & 2) == 2) begin : hit"
+            " assign y[i] = a[i]; end end endmodule", retain_loops=True)
+        self.assertFalse(any(node.get("sv_kind") == "ExtractorInternal:TypeError"
+                             for node in module.get("generates", [])))
+        outer = module["generates"][0]
+        self.assertEqual(outer["kind"], "GenerateFor")
+        self.assertEqual(outer["body"][0]["kind"], "GenerateIf")
+
     def test_row_part_select_is_symbolic(self):
         module = self.extract(
             "module top #(parameter int N = 4) (output logic [N-1:0] y);"
