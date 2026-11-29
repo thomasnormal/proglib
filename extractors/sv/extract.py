@@ -9006,7 +9006,8 @@ def _convert_integral_cast_node(sm, expr):
         operand = _convert_expr(sm, expr.operand)
         if (operand is not None and operand.get("kind") != "Unsupported"
                 and (width_of(operand) in (None, source_width))):
-            return {"kind": "Resize", "span": node_span(sm, expr),
+            return {"kind": "SignedResize" if expr.operand.type.isSigned else "Resize",
+                    "span": node_span(sm, expr),
                     "width": target_width, "operand": operand,
                     "explicit": True}
     # A sized explicit cast can have an INT-class parameter or localparam as
