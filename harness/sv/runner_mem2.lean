@@ -84,8 +84,9 @@ def runMemEdges (d : MemDesign2) (fuel : Nat) (clock edge : String)
       -- The row protocol has two environment actions.  Drive data and settle,
       -- then change clock/reset inputs, settle the active edge and its NBA
       -- work, and sample there.
+      let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
       let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-      let settled ← memStep d fuel input st
+      let settled ← memStep d fuel (driveClock hasClock clock inactive input) st
       let activeState ← memStep d fuel (driveClock hasClock clock active input) settled
       let trace ← runMemEdges d fuel clock edge hasClock false activeState rest
       return activeState.scalar :: trace

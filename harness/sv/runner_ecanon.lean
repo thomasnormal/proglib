@@ -124,8 +124,9 @@ def main (argv : List String) : IO UInt32 := do
                     -- The row protocol has two environment actions.  Drive
                     -- data and settle, then change clock/reset inputs, settle
                     -- the active edge and its NBA work, and sample there.
+                    let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
                     let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-                    let beforeR := d.step st row
+                    let beforeR := d.step st (driveClock d hasClock clock inactive row)
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
