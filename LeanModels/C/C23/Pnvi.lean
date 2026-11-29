@@ -73,6 +73,64 @@ structure PNVIInvariant {α : Type} (x : EvalM α) : Prop where
   out : ∀ (m : Mem) (r : Except Refusal α) (m' : Mem),
     x m = .ok (r, m') → m.sameExceptPNVI m'
 
+theorem Mem.sameExceptPNVI_trans {m₁ m₂ m₃ : Mem}
+    (h₁ : m₁.sameExceptPNVI m₂) (h₂ : m₂.sameExceptPNVI m₃) :
+    m₁.sameExceptPNVI m₃ := by
+  exact ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1,
+    h₁.2.2.1.trans h₂.2.2.1, h₁.2.2.2.1.trans h₂.2.2.2.1,
+    h₁.2.2.2.2.1.trans h₂.2.2.2.2.1,
+    h₁.2.2.2.2.2.trans h₂.2.2.2.2.2⟩
+
+namespace PNVIInvariant
+
+variable {α β : Type}
+
+theorem refuseUnsupported (what : String) :
+    PNVIInvariant (LeanModels.C.C23.refuseUnsupported what : EvalM α) := by
+  constructor
+  intro m r m' h
+  rw [EvalM.run_refuseUnsupported] at h
+  simp at h
+
+theorem pure (a : α) : PNVIInvariant (pure a : EvalM α) := by
+  constructor
+  intro m r m' h
+  rw [SemMWith.run_pure] at h
+  simp only [Except.ok.injEq, Prod.mk.injEq] at h
+  cases h.2
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem bind {x : EvalM α} {f : α → EvalM β}
+    (hx : PNVIInvariant x) (hf : ∀ a, PNVIInvariant (f a)) :
+    PNVIInvariant (x >>= f) := by
+  constructor
+  intro m r m' h
+  cases hxm : x m with
+  | error l =>
+      rw [SemMWith.run_bind_loud hxm] at h
+      simp at h
+  | ok p =>
+      obtain ⟨r₀, m₀⟩ := p
+      have hm₀ := hx.out m r₀ m₀ hxm
+      cases r₀ with
+      | error e =>
+          rw [SemMWith.run_bind_raise hxm] at h
+          simp only [Except.ok.injEq, Prod.mk.injEq] at h
+          exact h.2.symm ▸ hm₀
+      | ok a =>
+          rw [SemMWith.run_bind_ok hxm] at h
+          exact Mem.sameExceptPNVI_trans hm₀ ((hf a).out m₀ r m' h)
+
+end PNVIInvariant
+
+theorem MemInvariant.toPNVI {α} {x : EvalM α} (h : MemInvariant x) :
+    PNVIInvariant x := by
+  constructor
+  intro m r m' hx
+  have hm : m' = m := h.out m r m' hx
+  cases hm
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 theorem evalPointerToInteger_pnviInvariant (p : Ptr) :
     PNVIInvariant (evalPointerToInteger p) := by
   constructor
@@ -92,6 +150,20 @@ def evalExprPNVI (ctx : Ctx) : LeanModels.C.Expr → EvalM CVal
       | .ptr p => evalPointerToInteger p
       | _ => refuseUnsupported "pointer-to-integer PNVI transition requires an object pointer"
   | e => evalExpr ctx e
+
+theorem evalExprPNVI_implicit_pointerToIntegral
+    (ctx : Ctx) (sub : LeanModels.C.Expr) (ty : String) (sp : CSpan)
+    (structured : Option LeanModels.Clang.QualType)
+    (h : Expr.isPure sub = true) :
+    PNVIInvariant
+      (evalExprPNVI ctx (.implicitCast "PointerToIntegral" sub ty sp structured)) := by
+  unfold evalExprPNVI
+  refine PNVIInvariant.bind (MemInvariant.toPNVI (evalExpr_memInvariant ctx sub h)) ?_
+  intro value
+  cases value with
+  | ptr p => exact evalPointerToInteger_pnviInvariant p
+  | ptrInt _ | funPtr _ | int _ _ | float32 _ | float64 _ | aggregate _ _ | undef =>
+      exact PNVIInvariant.refuseUnsupported _
 
 inductive EvalMode where
   | legacy
