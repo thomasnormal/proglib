@@ -157,13 +157,13 @@ def evalCond (ctx : Ctx) (e : Expr) : ExecM Bool :=
 
 The original census reported every corpus initializer as full. That claim
 missed Clang's `array_filler` representation and is not evidence that partial
-initialization is absent. §6.7.11p10 initializes unmentioned members as
-objects with static storage duration, i.e. to zero.
+initialization is absent. §6.7.11p11 gives default initialization for empty
+and static objects, and §6.7.11p22 applies it to members omitted from a list.
 
 The interpreter implements this rule and tests partial initializers against
 the native compiler.
 
-§6.7.11p10–11 directs zero-initialization by type. An unmentioned
+§6.7.11p11 directs zero-initialization by type. An unmentioned
 pointer member receives a null pointer value, regardless of the target's
 byte representation for null. -/
 
@@ -528,7 +528,7 @@ def initMembers : Nat → Ctx → Ptr → String → List (String × String) →
     match ms, es with
     | [], [] => pure ()
     | [], _ :: _ => refuseUnsupported "more initializers than structure members"
-    -- the list ran out: §6.7.11p10 zeroes every member it did not reach
+    -- the list ran out: §6.7.11p22 default-initializes every member it did not reach
     | rest, [] => zeroMembers fuel ctx p ty rest declaration
     | (nm, mty) :: mrest, e :: erest =>
         let bits := ctx.layout.fieldBitsDeclAt declaration ty nm

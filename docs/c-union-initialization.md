@@ -16,12 +16,12 @@ containing union cannot be identified conservatively marks the containing
 object when the parser-native object identity proves it is a union.
 
 Default and designated initialization write through the same typed store path.
-The first named member rule and empty/static initialization paragraph numbers
-are unverified against the N3220 text on this host. The implementation keeps
-Clang's parser-selected initializer shape and applies the same byte-state rule
-after the selected member is initialized. Overridden initializer evaluation
-remains a refusal boundary until the parser envelope retains the syntactic
-initializer list and its unspecified evaluation choice.
+N3220 §6.7.11p11 gives empty and static default initialization, and p18
+selects the first named union member for an undesignated initializer. The
+implementation keeps Clang's parser-selected initializer shape and applies the
+same byte-state rule after the selected member is initialized. An overridden
+initializer remains a refusal boundary under §6.7.11p20 and footnote 170,
+because that initializer may not be evaluated.
 
 The common initial sequence rule in C23 §6.5.2.3p6 is admitted for compatible initial members, so a known common prefix can be read through either struct member. Bytes outside the containing union member remain subject to the unspecified-byte rule. Aggregate assignment now checks C23 §6.5.16.1p3. A partial overlap is undefined behaviour and raises the dedicated `overlappingAggregateAssignment` memory fault.
 
