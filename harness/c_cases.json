@@ -15,6 +15,12 @@
     "error": "C99 inline function definition has no external definition"
   },
   {
+    "id": "header-registry-static-inline-defined",
+    "source": "static inline int h(int x) { return x + 1; } int main(void) { return h(4) == 5 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",
     "expect": "match",

@@ -1291,6 +1291,33 @@ def extract(path, source_name=None, standard="c23"):
             if predecessor is None:
                 die("FunctionDecl previousDecl target is absent from parser AST")
             previous = predecessor.get("previousDecl")
+
+    def inline_without_external_definition(node):
+        """C23 §6.7.4p7: only external-linkage inline-only definitions lack
+        the required external definition. Static inline definitions are
+        ordinary internal-linkage functions. Follow clang's declaration
+        identity chain rather than matching function names."""
+        if not node.get("inline") or node.get("storageClass") == "static":
+            return False
+        if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
+            return False
+        node_id = node.get("id")
+        for candidate_id, candidate in function_nodes.items():
+            if candidate_id == node_id or candidate.get("inline"):
+                continue
+            if not any(c.get("kind") == "CompoundStmt" for c in kids(candidate)):
+                continue
+            previous = candidate.get("previousDecl")
+            seen = set()
+            while isinstance(previous, str) and previous not in seen:
+                if previous == node_id:
+                    return False
+                seen.add(previous)
+                predecessor = function_nodes.get(previous)
+                if predecessor is None:
+                    break
+                previous = predecessor.get("previousDecl")
+        return True
     # Clang accepts source bytes inside literals that are not UTF-8.  Keep
     # those parser-owned bytes available for diagnostic slicing without
     # rejecting an otherwise valid translation unit at the Python boundary.
@@ -1325,7 +1352,7 @@ def extract(path, source_name=None, standard="c23"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
-            if d.get("kind") == "FunctionDecl" and d.get("inline"):
+            if d.get("kind") == "FunctionDecl" and inline_without_external_definition(d):
                 die("C99 inline function definition has no external definition")
             ex.loc.file, ex.loc.line = loc.file, loc.line
             top.append(ex.node(d))
@@ -1367,7 +1394,7 @@ def extract(path, source_name=None, standard="c23"):
             continue
         if not is_user_header(all_loc.file):
             continue
-        if raw.get("inline"):
+        if inline_without_external_definition(raw):
             die("C99 inline function definition has no external definition")
         body = next((c for c in kids(raw) if c.get("kind") == "CompoundStmt"), None)
         if body is None or all_loc.mine() or not all_loc.file:
