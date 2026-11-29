@@ -1318,6 +1318,33 @@ def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
   | .aggregate _ bs => writeMem (fun m => Mem.storeBytes m p bs)
   | .undef => refuseUnsupported "storing an indeterminate value"
 
+/-- Direct writes to a union member select that member.  The active-member
+record is separate from bytes because C23 §6.5.2.3p3 leaves a read through a
+different member dependent on the representation. -/
+def markUnionMemberStore (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit :=
+  match e with
+  | .member _ field _ _ _ (some owner) _ =>
+      if ctx.layout.isUnionDecl owner then
+        writeMem (fun m => .ok (m.setUnionActive p owner field))
+      else pure ()
+  | _ => pure ()
+
+/-- A union member read is admitted only for the member most recently selected
+by initialization or a direct store.  Reading another member stays loud until
+the byte-representation rule is modeled. -/
+def checkUnionMemberRead (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit :=
+  match e with
+  | .member _ field _ _ _ (some owner) _ =>
+      if ctx.layout.isUnionDecl owner then do
+        let m ← get
+        match m.unionActive? p owner with
+        | some active =>
+            if active == field then pure ()
+            else refuseUnsupported "inactive union member read requires representation choice"
+        | none => refuseUnsupported "union member read has no active member"
+      else pure ()
+  | _ => pure ()
+
 /-- Peel the conversions clang wraps a callee in and read its name.
 `none` is an INDIRECT call — measured 19, every one through `movecb`. -/
 def calleeName : Expr → Option String
@@ -1924,6 +1951,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         else
         -- §6.3.2.1p2 — 1837 sites, the load-bearing implicit of the corpus.
           let p ← evalLValue ctx sub
+          checkUnionMemberRead ctx sub p
           let functionValue ←
             match (ctx.layout.structuredTypeAt sub).bind LeanModels.Clang.QualType.pointee with
             | some (.function ..) => readMem (fun m => Mem.loadFunction m p)
@@ -2086,9 +2114,12 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         let lStructured := ctx.layout.structuredTypeAt l
         match ctx.layout.bitFieldOf l with
         | some (offsetBits, width) =>
-            storeBitField l.ty p offsetBits width lStructured v
+            let stored ← storeBitField l.ty p offsetBits width lStructured v
+            markUnionMemberStore ctx l p
+            pure stored
         | none =>
             storeAt ctx.aliasModel p l.ty v lStructured
+            markUnionMemberStore ctx l p
             match lStructured.bind intTyOfStructured, v with
             | some t, .int _ n => pure (convert t n)
             | _, _ => pure v
@@ -2294,6 +2325,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   | .member base field arrow ty span recordId structuredType => do
       let memberExpr := .member base field arrow ty span recordId structuredType
       let p ← memberAddr ctx memberExpr base field arrow ty recordId
+      checkUnionMemberRead ctx memberExpr p
       match ctx.layout.fieldBitsAtResolved base field with
       | some (offsetBits, width) => loadBitFieldAt ty p offsetBits width structuredType
       | none =>
@@ -3219,11 +3251,16 @@ macro "mem_inv" : tactic => `(tactic|
     | (with_reducible apply MemInvariant.evalArith')
     | (with_reducible apply MemInvariant.ite')
     | (with_reducible apply MemInvariant.bif')
+    | (with_reducible apply checkUnionMemberRead_memInvariant)
     | (with_reducible apply MemInvariant.bind)
     | (with_reducible apply MemInvariant.map')
     | (simp only [letFun])
     | intro _
     | split)))
+
+theorem checkUnionMemberRead_memInvariant (ctx : Ctx) (e : Expr) (p : Ptr) :
+    MemInvariant (checkUnionMemberRead ctx e p) := by
+  cases e <;> unfold checkUnionMemberRead <;> mem_inv
 
 /-- Open `evalExpr`'s clause at a KNOWN head. Two spellings because Lean
 generates per-clause equations where the patterns are constructors and a
@@ -3347,7 +3384,9 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
           open_eval
           apply MemInvariant.ite' <;>
             first | (simp [floatCast]; mem_inv) | exact MemInvariant.floatCast' _ _ | mem_inv
-          all_goals (simp [loadBitFieldAt]; mem_inv)
+          all_goals first
+            | exact checkUnionMemberRead_memInvariant ctx s _
+            | (simp [loadBitFieldAt]; mem_inv)
       | cast _ s _ _ _ =>
           obtain ⟨i1, i2⟩ := ih s (by simp only [Expr.size_cast] at he; omega)
             (Expr.isPure_cast hp)
@@ -3355,15 +3394,20 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
           open_eval
           apply MemInvariant.ite' <;>
             first | (simp [floatCast]; mem_inv) | exact MemInvariant.floatCast' _ _ | mem_inv
-          all_goals (simp [loadBitFieldAt]; mem_inv)
+          all_goals first
+            | exact checkUnionMemberRead_memInvariant ctx s _
+            | (simp [loadBitFieldAt]; mem_inv)
       | member b f a fieldTy span recordId structuredType =>
           obtain ⟨i1, i2⟩ := ih b (by simp only [Expr.size_member] at he; omega)
             (Expr.isPure_member hp)
           let memberExpr := Expr.member b f a fieldTy span recordId structuredType
           have hma : MemInvariant (memberAddr ctx memberExpr b f a fieldTy recordId) :=
             MemInvariant.memberAddr' i1 i2
-          exact ⟨by open_eval; simp [loadBitFieldAt]; mem_inv,
-            by open_lvalue; mem_inv⟩
+          refine ⟨?_, by open_lvalue; mem_inv⟩
+          open_eval
+          simp [loadBitFieldAt]
+          mem_inv
+          all_goals exact checkUnionMemberRead_memInvariant ctx memberExpr _
       | index b i ty _ _ =>
           obtain ⟨b1, _⟩ := ih b (by simp only [Expr.size_index] at he; omega)
             (Expr.isPure_index_base hp)

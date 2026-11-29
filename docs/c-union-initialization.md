@@ -1,30 +1,40 @@
 # C union initialization contract
 
-The C envelope retains Clang's `InitListExpr` nodes, their selected field
-metadata, the union's declaration identity, and the parser-native record
-layout. The evaluator uses that node and identity directly.
+The C tier records the active member of each union subobject in the execution
+memory. A record is keyed by the allocation provenance, the byte offset of the
+union subobject, and Clang's parser declaration identity. Field spelling is
+used only as the selected member payload. This keeps two nested or anonymous
+unions distinct without reconstructing identity from source text.
 
-C23 §6.7.11p6 initializes a union from one initializer. A designated
-initializer selects the named member, and a positional initializer selects
-the first named member. Clang's selected field on a nested initializer is
-the authoritative parser observation for anonymous unions. §6.7.11p11
-zero-initializes an omitted object with static storage duration. For a union,
-the first named member receives that zero initialization and the remaining
-object bytes are initialized only where the parser layout identifies the
-padding range. The evaluator recurses through nested record and union nodes,
-so a selected member keeps its own parser type and extent.
+## Initialization
 
-Record layouts are joined by a stable traversal ordinal from the approved
-Clang layout plugin to the corresponding complete `RecordDecl` in Clang's
-AST dump. Process pointer addresses are not shared between plugin and dump
-invocations. Source offsets remain diagnostic metadata and are only a
-compatibility fallback for old probe output.
+C23 N3220 §6.7.11p6 selects the first named member when a union initializer
+has no designator. A designator names the selected member. The implementation
+handles both forms from Clang's `InitListExpr.field` payload and records the
+selection after the member initializer succeeds. An empty initializer follows
+§6.7.11p2 and selects the first member through the same zero-initialization
+path. Static storage without an initializer follows §6.7.11p11. Its bytes are
+zero-initialized and its first named member is recorded as active.
 
-Reading an inactive union member remains a loud refusal under this item.
-Admitting that operation requires the byte-representation and effective-type
-contract. Empty unions with no named first member remain a loud refusal until
-their C23 default-initialization and aggregate effective-type rules are
-implemented together. No source rewrite or arbitrary active-member choice is
-permitted.
+Direct assignment to a union member updates the same active-member record
+after the value store. Reassigning a union subobject replaces its previous
+selection. The state survives address-placement renaming because it is keyed
+by provenance and offset, not a concrete address.
 
-CPP-DESIGN READY union-initialization 545a4a1ca
+## Reads and refusals
+
+C23 §6.5.2.3p3 permits a union member access, but a read through a member
+other than the last stored member depends on the object's representation. The
+tier therefore refuses `inactive union member read requires representation
+choice` until the PNVI-ae byte-representation item models that choice. A read
+before any member has been initialized or stored refuses
+`union member read has no active member`.
+
+The active member itself is read through the ordinary typed memory operation.
+This keeps initialization, assignment, effective-type checks, and scalar or
+aggregate loads on one semantics path. The contract does not model pointer or
+integer punning, padding bytes, or representation recovery.
+
+Differential rows in `harness/c_cases.json` cover designated, first-member,
+empty, static-zero, inactive-read, and uninitialized-read cases against the
+pinned Clang 21.1.8 oracle.

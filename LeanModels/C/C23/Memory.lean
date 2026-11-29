@@ -306,6 +306,13 @@ structure Mem where
   supplied by the allocation oracle and never authorize an access; only the
   object id in `Ptr.obj` does that. -/
   placements : List (ObjId × Nat) := []
+  /-- The last member stored in each union subobject.  The key keeps the
+  parser declaration identity and the subobject offset, so two anonymous or
+  nested unions in one allocation cannot alias merely because their bytes do.
+  C23 §6.7.11 selects one member for initialization and §6.5.2.3p3 makes a
+  read of another member a representation choice, which this tier refuses
+  until the byte representation contract is admitted. -/
+  unionActives : List (ObjId × Int × DeclarationId × String) := []
 deriving Repr, Inhabited, BEq
 
 namespace Mem
@@ -395,7 +402,7 @@ theorem renameAddresses_idem (resolve : ObjId → Nat) (m : Mem) :
     (m.renameAddresses resolve).renameAddresses resolve =
       m.renameAddresses resolve := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [renameAddresses, CObj.renameAddress, List.map_map,
         CallArgument.renameAddress, Function.comp_def,
         CVal.renameAddress_idem, CByte.renameAddress_idem]
@@ -405,12 +412,34 @@ theorem renameAddresses_comp
     (m.renameAddresses first).renameAddresses second =
       m.renameAddresses second := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [renameAddresses, CObj.renameAddress, List.map_map,
         CallArgument.renameAddress, Function.comp_def,
         CVal.renameAddress_comp, CByte.renameAddress_comp]
 
 def empty : Mem := { objs := [] }
+
+/-- The active member of a union subobject, if initialization or a direct
+store has selected one.  The object id and byte offset identify the
+subobject, while the parser declaration id distinguishes nested unions. -/
+def unionActive? (m : Mem) (p : Ptr) (union : DeclarationId) : Option String :=
+  match p.obj with
+  | none => none
+  | some object =>
+      (m.unionActives.find? (fun entry =>
+        entry.1 == object && entry.2.1 == p.off && entry.2.2.1 == union)).map
+        (·.2.2.2)
+
+/-- Record the member selected for a union subobject.  Reinitializing the same
+subobject replaces the prior selection, as required by C23 §6.7.11. -/
+def setUnionActive (m : Mem) (p : Ptr) (union : DeclarationId) (member : String) : Mem :=
+  match p.obj with
+  | none => m
+  | some object =>
+      let same := fun entry : ObjId × Int × DeclarationId × String =>
+        entry.1 == object && entry.2.1 == p.off && entry.2.2.1 == union
+      { m with
+        unionActives := (object, p.off, union, member) :: m.unionActives.filter (fun e => !same e) }
 
 def structuredType? (m : Mem) (o : ObjId) : Option QualType :=
   m.structuredTypes.find? (fun entry => entry.1 == o) |>.map (·.2)
@@ -535,7 +564,7 @@ theorem emitStdout_renameAddresses
     (m.renameAddresses rename).emitStdout (bytes.map (CByte.renameAddress rename)) =
       (m.emitStdout bytes).renameAddresses rename := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [emitStdout, renameAddresses, List.map_append]
 
 theorem emitStdout_structuredTypesUnique
@@ -1227,7 +1256,7 @@ theorem alloc_renameAddresses
     (m.renameAddresses rename).alloc dur size ty =
       ((m.alloc dur size ty).1.renameAddresses rename, (m.alloc dur size ty).2) := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [alloc, renameAddresses, CObj.renameAddress, haddr,
         List.map_append, List.map_cons, List.map_nil, List.length_map]
 
@@ -1275,7 +1304,7 @@ theorem allocZeroed_renameAddresses
     (m.renameAddresses rename).allocZeroed dur size ty =
       ((m.allocZeroed dur size ty).1.renameAddresses rename, (m.allocZeroed dur size ty).2) := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [allocZeroed, renameAddresses, CObj.renameAddress, haddr,
         List.map_append, List.map_cons, List.map_nil, List.length_map]
 
@@ -1384,7 +1413,7 @@ theorem allocAt_renameAddresses
   have hplace := placementSet_map_rename_alloc_append m.placements rename
     m.objs.length address hno
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [allocAt, alloc, renameAddresses, CObj.renameAddress,
         Ptr.toObjectBoundAt, Ptr.renameAddress, hplace,
         List.map_append, List.map_cons, List.map_nil, List.length_map]
@@ -1413,7 +1442,7 @@ theorem allocAtStructured_renameAddresses
       have hplace := placementSet_map_rename_alloc_append m.placements rename
         m.objs.length address hno
       cases m with
-      | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+      | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
           simp [allocAtStructured, allocStructured, allocAt, alloc, rememberStructuredType,
             renameAddresses, CObj.renameAddress, Ptr.toObjectBoundAt, Ptr.renameAddress,
             hplace, placementSet, List.map_append, List.map_cons, List.map_nil,
@@ -1478,7 +1507,7 @@ theorem allocZeroedAt_renameAddresses
   have hplace := placementSet_map_rename_alloc_append m.placements rename
     m.objs.length address hno
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [allocZeroedAt, allocZeroed, renameAddresses, CObj.renameAddress,
         Ptr.toObjectBoundAt, Ptr.renameAddress, hplace,
         List.map_append, List.map_cons, List.map_nil, List.length_map]
@@ -1520,7 +1549,7 @@ theorem allocZeroedAtStructured_renameAddresses
       have hplace := placementSet_map_rename_alloc_append m.placements rename
         m.objs.length address hno
       cases m with
-      | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+      | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
           simp [allocZeroedAtStructured, allocZeroedStructured, allocZeroedAt,
             allocZeroed, rememberStructuredType, renameAddresses, CObj.renameAddress,
             Ptr.toObjectBoundAt, Ptr.renameAddress, hplace, placementSet,
@@ -1568,7 +1597,7 @@ theorem kill_renameAddresses
         | zero => rfl
         | succ i => simp [ih]
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       simp [kill, renameAddresses, hmod]
 
 theorem get?_kill_of_ne (m : Mem) (o q : ObjId) (h : q ≠ o) :
@@ -3572,7 +3601,7 @@ theorem malloc_renameAddresses
       ((m.malloc size).1.renameAddresses rename,
         Ptr.renameAddress rename (m.malloc size).2) := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       have haddr' : rename objs.length = objs.length := by simpa using haddr
       simp [malloc, alloc, renameAddresses, CObj.renameAddress, haddr',
         Ptr.toObjectBound, Ptr.toObjectBoundAt, Ptr.renameAddress, List.map_append, List.map_cons,
@@ -3604,7 +3633,7 @@ theorem calloc_renameAddresses
       ((m.calloc n size).1.renameAddresses rename,
         Ptr.renameAddress rename (m.calloc n size).2) := by
   cases m with
-  | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+  | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
       have haddr' : rename objs.length = objs.length := by simpa using haddr
       simp [calloc, allocZeroed, renameAddresses, CObj.renameAddress, haddr',
         Ptr.toObjectBound, Ptr.toObjectBoundAt, Ptr.renameAddress, List.map_append, List.map_cons,
@@ -4372,7 +4401,7 @@ theorem reallocAt_renameAddresses
                         List.map_take, List.map_replicate]
                     have hbase : mR' = m'.renameAddresses rename := by
                       cases m with
-                      | mk objs structuredTypes stdout vaCursors compoundObjects placements =>
+      | mk objs structuredTypes stdout vaCursors compoundObjects placements unionActives =>
                           simp [mR', m', renameAddresses, CObj.renameAddress,
                             hplace, hfresh, List.map_append, List.map_take,
                             List.map_replicate, CObj.size]
