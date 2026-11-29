@@ -1769,9 +1769,7 @@
           {
             "file": "coeff.mem",
             "target": "rom",
-            "words": [],
-            "path": "Examples/system-verilog/comb_mem/neg/coeff.mem",
-            "sha256": null
+            "words": []
           }
         ],
         "cell_refs": [

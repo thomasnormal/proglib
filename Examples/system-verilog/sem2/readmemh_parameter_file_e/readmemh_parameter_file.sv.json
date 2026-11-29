@@ -408,9 +408,7 @@
           {
             "file": "values.mem",
             "target": "mem",
-            "words": [],
-            "path": "Examples/system-verilog/sem2/readmemh_parameter_file_e/values.mem",
-            "sha256": null
+            "words": []
           }
         ]
       }
