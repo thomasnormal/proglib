@@ -320,6 +320,10 @@ def check_tier(man: dict, root: str, frontend: str) -> tuple[int, list]:
                 else:
                     argv.append(part.format(**subst))
             if man is MANIFESTS["sv"] and env.get("schema_version") == "sv-0.2":
+                for define in reversed(list(env.get("defines") or [])):
+                    top_pos = argv.index(subst["top"])
+                    argv.insert(top_pos + 1, "-D")
+                    argv.insert(top_pos + 2, define)
                 if _sv_retain_loops(env):
                     # Keep the option beside --top; argparse accepts it anywhere,
                     # but this mirrors the recorded symbolic invocation clearly.

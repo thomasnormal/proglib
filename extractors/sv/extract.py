@@ -38568,7 +38568,13 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
             "design": {"kind": "Design", "modules": [module] + defs,
                        "others": def_others},
             "lean_blocks": [],
+            "retain_loops": bool(retain_loops),
         }
+        if defines:
+            # The preprocessor configuration is part of the source-shaped
+            # extraction recipe.  Recording it keeps a symbolic envelope
+            # reproducible by the freshness and round-trip gates.
+            envelope["defines"] = list(defines)
         if retain_proc_rewrites:
             # Preserve the selected source-shaped procedural mode in the
             # envelope while leaving legacy lowered envelopes byte-stable.
@@ -38922,6 +38928,8 @@ def process_file(source_path, min_typ_max="typ", defines=None):
         "design": convert_design(sm, comp),
         "lean_blocks": [],  # reserved; not scanned in M0
     }
+    if defines:
+        envelope["defines"] = list(defines)
     if min_typ_max != "typ":
         envelope["min_typ_max"] = min_typ_max
 

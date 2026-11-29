@@ -42,8 +42,8 @@ python3 extractors/sv/extract.py --top picorv32 -D RISCV_FORMAL \
 
 The source SHA-256 is
 `0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622`.
-The checked-in envelope is 3,442,095 bytes with SHA-256
-`17ea7b66ab8ea9b6844c317928f0430cff8b8a5b53f658f7a929bf1aa6cdc236`.
+The checked-in RISCV_FORMAL envelope is 3,873,461 bytes with SHA-256
+`d17c8bf40a2eec169c70f0f2e69c38ccbff815ab9dbec02df127fbb76cc89d3b`.
 It has one `picorv32` module and 26 named parameters.  The loaded design names every pinned parameter value explicitly. The canonical-E
 result and input-driven comparison are reported below.
 

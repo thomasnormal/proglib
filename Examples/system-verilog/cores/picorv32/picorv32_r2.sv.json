@@ -3420,6 +3420,1095 @@
           {
             "kind": "Port",
             "span": {
+              "line": 124,
+              "col": 20,
+              "end_line": 124,
+              "end_col": 30
+            },
+            "name": "rvfi_valid",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 125,
+              "col": 20,
+              "end_line": 125,
+              "end_col": 30
+            },
+            "name": "rvfi_order",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 125,
+                      "col": 14,
+                      "end_line": 125,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 125,
+                      "col": 17,
+                      "end_line": 125,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 126,
+              "col": 20,
+              "end_line": 126,
+              "end_col": 29
+            },
+            "name": "rvfi_insn",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 126,
+                      "col": 14,
+                      "end_line": 126,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 126,
+                      "col": 17,
+                      "end_line": 126,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 127,
+              "col": 20,
+              "end_line": 127,
+              "end_col": 29
+            },
+            "name": "rvfi_trap",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 128,
+              "col": 20,
+              "end_line": 128,
+              "end_col": 29
+            },
+            "name": "rvfi_halt",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 129,
+              "col": 20,
+              "end_line": 129,
+              "end_col": 29
+            },
+            "name": "rvfi_intr",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 130,
+              "col": 20,
+              "end_line": 130,
+              "end_col": 29
+            },
+            "name": "rvfi_mode",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 130,
+                      "col": 15,
+                      "end_line": 130,
+                      "end_col": 16
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 130,
+                      "col": 17,
+                      "end_line": 130,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 131,
+              "col": 20,
+              "end_line": 131,
+              "end_col": 28
+            },
+            "name": "rvfi_ixl",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 131,
+                      "col": 15,
+                      "end_line": 131,
+                      "end_col": 16
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 131,
+                      "col": 17,
+                      "end_line": 131,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 132,
+              "col": 20,
+              "end_line": 132,
+              "end_col": 33
+            },
+            "name": "rvfi_rs1_addr",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 132,
+                      "col": 15,
+                      "end_line": 132,
+                      "end_col": 16
+                    },
+                    "value": 4,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 132,
+                      "col": 17,
+                      "end_line": 132,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 5
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 133,
+              "col": 20,
+              "end_line": 133,
+              "end_col": 33
+            },
+            "name": "rvfi_rs2_addr",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 133,
+                      "col": 15,
+                      "end_line": 133,
+                      "end_col": 16
+                    },
+                    "value": 4,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 133,
+                      "col": 17,
+                      "end_line": 133,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 5
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 134,
+              "col": 20,
+              "end_line": 134,
+              "end_col": 34
+            },
+            "name": "rvfi_rs1_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 134,
+                      "col": 14,
+                      "end_line": 134,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 134,
+                      "col": 17,
+                      "end_line": 134,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 135,
+              "col": 20,
+              "end_line": 135,
+              "end_col": 34
+            },
+            "name": "rvfi_rs2_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 135,
+                      "col": 14,
+                      "end_line": 135,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 135,
+                      "col": 17,
+                      "end_line": 135,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 136,
+              "col": 20,
+              "end_line": 136,
+              "end_col": 32
+            },
+            "name": "rvfi_rd_addr",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 136,
+                      "col": 15,
+                      "end_line": 136,
+                      "end_col": 16
+                    },
+                    "value": 4,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 136,
+                      "col": 17,
+                      "end_line": 136,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 5
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 137,
+              "col": 20,
+              "end_line": 137,
+              "end_col": 33
+            },
+            "name": "rvfi_rd_wdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 137,
+                      "col": 14,
+                      "end_line": 137,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 137,
+                      "col": 17,
+                      "end_line": 137,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 138,
+              "col": 20,
+              "end_line": 138,
+              "end_col": 33
+            },
+            "name": "rvfi_pc_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 138,
+                      "col": 14,
+                      "end_line": 138,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 138,
+                      "col": 17,
+                      "end_line": 138,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 139,
+              "col": 20,
+              "end_line": 139,
+              "end_col": 33
+            },
+            "name": "rvfi_pc_wdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 139,
+                      "col": 14,
+                      "end_line": 139,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 139,
+                      "col": 17,
+                      "end_line": 139,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 140,
+              "col": 20,
+              "end_line": 140,
+              "end_col": 33
+            },
+            "name": "rvfi_mem_addr",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 140,
+                      "col": 14,
+                      "end_line": 140,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 140,
+                      "col": 17,
+                      "end_line": 140,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 141,
+              "col": 20,
+              "end_line": 141,
+              "end_col": 34
+            },
+            "name": "rvfi_mem_rmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 141,
+                      "col": 15,
+                      "end_line": 141,
+                      "end_col": 16
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 141,
+                      "col": 17,
+                      "end_line": 141,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 142,
+              "col": 20,
+              "end_line": 142,
+              "end_col": 34
+            },
+            "name": "rvfi_mem_wmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 142,
+                      "col": 15,
+                      "end_line": 142,
+                      "end_col": 16
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 142,
+                      "col": 17,
+                      "end_line": 142,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 143,
+              "col": 20,
+              "end_line": 143,
+              "end_col": 34
+            },
+            "name": "rvfi_mem_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 143,
+                      "col": 14,
+                      "end_line": 143,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 143,
+                      "col": 17,
+                      "end_line": 143,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 144,
+              "col": 20,
+              "end_line": 144,
+              "end_col": 34
+            },
+            "name": "rvfi_mem_wdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 144,
+                      "col": 14,
+                      "end_line": 144,
+                      "end_col": 16
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 144,
+                      "col": 17,
+                      "end_line": 144,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 146,
+              "col": 20,
+              "end_line": 146,
+              "end_col": 41
+            },
+            "name": "rvfi_csr_mcycle_rmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 146,
+                      "col": 14,
+                      "end_line": 146,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 146,
+                      "col": 17,
+                      "end_line": 146,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 147,
+              "col": 20,
+              "end_line": 147,
+              "end_col": 41
+            },
+            "name": "rvfi_csr_mcycle_wmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 147,
+                      "col": 14,
+                      "end_line": 147,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 147,
+                      "col": 17,
+                      "end_line": 147,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 148,
+              "col": 20,
+              "end_line": 148,
+              "end_col": 41
+            },
+            "name": "rvfi_csr_mcycle_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 148,
+                      "col": 14,
+                      "end_line": 148,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 148,
+                      "col": 17,
+                      "end_line": 148,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 149,
+              "col": 20,
+              "end_line": 149,
+              "end_col": 41
+            },
+            "name": "rvfi_csr_mcycle_wdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 149,
+                      "col": 14,
+                      "end_line": 149,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 149,
+                      "col": 17,
+                      "end_line": 149,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 151,
+              "col": 20,
+              "end_line": 151,
+              "end_col": 43
+            },
+            "name": "rvfi_csr_minstret_rmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 151,
+                      "col": 14,
+                      "end_line": 151,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 151,
+                      "col": 17,
+                      "end_line": 151,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 152,
+              "col": 20,
+              "end_line": 152,
+              "end_col": 43
+            },
+            "name": "rvfi_csr_minstret_wmask",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 152,
+                      "col": 14,
+                      "end_line": 152,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 152,
+                      "col": 17,
+                      "end_line": 152,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 153,
+              "col": 20,
+              "end_line": 153,
+              "end_col": 43
+            },
+            "name": "rvfi_csr_minstret_rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 153,
+                      "col": 14,
+                      "end_line": 153,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 153,
+                      "col": 17,
+                      "end_line": 153,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 154,
+              "col": 20,
+              "end_line": 154,
+              "end_col": 43
+            },
+            "name": "rvfi_csr_minstret_wdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 154,
+                      "col": 14,
+                      "end_line": 154,
+                      "end_col": 16
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 154,
+                      "col": 17,
+                      "end_line": 154,
+                      "end_col": 18
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
               "line": 158,
               "col": 20,
               "end_line": 158,
@@ -8591,6 +9680,79 @@
               "resolved": 5
             },
             "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 1978,
+              "col": 6,
+              "end_line": 1978,
+              "end_col": 18
+            },
+            "name": "dbg_irq_call",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 1979,
+              "col": 6,
+              "end_line": 1979,
+              "end_col": 19
+            },
+            "name": "dbg_irq_enter",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 1980,
+              "col": 13,
+              "end_line": 1980,
+              "end_col": 24
+            },
+            "name": "dbg_irq_ret",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1980,
+                      "col": 7,
+                      "end_line": 1980,
+                      "end_col": 9
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1980,
+                      "col": 10,
+                      "end_line": 1980,
+                      "end_col": 11
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "init": null
           }
         ],
         "processes": [
@@ -9053,8 +10215,7 @@
                             "resolved_width": 32
                           }
                         },
-                        "symbolic_for_parameter": true,
-                        "symbolic_for_retained": true
+                        "symbolic_for_parameter": true
                       }
                     ]
                   },
@@ -70044,6 +71205,3405 @@
                 }
               ]
             }
+          },
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 1981,
+              "col": 2,
+              "end_line": 2062,
+              "end_col": 5
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "clk"
+              }
+            ],
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 1981,
+                "col": 24,
+                "end_line": 2062,
+                "end_col": 5
+              },
+              "stmts": [
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1982,
+                    "col": 3,
+                    "end_line": 1982,
+                    "end_col": 72
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1982,
+                      "col": 3,
+                      "end_line": 1982,
+                      "end_col": 13
+                    },
+                    "width": 1,
+                    "name": "rvfi_valid"
+                  },
+                  "value": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 1982,
+                      "col": 17,
+                      "end_line": 1982,
+                      "end_col": 71
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 1982,
+                        "col": 17,
+                        "end_line": 1982,
+                        "end_col": 53
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 1982,
+                          "col": 17,
+                          "end_line": 1982,
+                          "end_col": 23
+                        },
+                        "width": 1,
+                        "name": "resetn"
+                      },
+                      "right": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 1982,
+                          "col": 28,
+                          "end_line": 1982,
+                          "end_col": 52
+                        },
+                        "width": 1,
+                        "op": "||",
+                        "left": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1982,
+                            "col": 28,
+                            "end_line": 1982,
+                            "end_col": 44
+                          },
+                          "width": 1,
+                          "name": "launch_next_insn"
+                        },
+                        "right": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1982,
+                            "col": 48,
+                            "end_line": 1982,
+                            "end_col": 52
+                          },
+                          "width": 1,
+                          "name": "trap"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1982,
+                        "col": 57,
+                        "end_line": 1982,
+                        "end_col": 71
+                      },
+                      "width": 1,
+                      "name": "dbg_valid_insn"
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1983,
+                    "col": 3,
+                    "end_line": 1983,
+                    "end_col": 54
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1983,
+                      "col": 3,
+                      "end_line": 1983,
+                      "end_col": 13
+                    },
+                    "width": 64,
+                    "name": "rvfi_order"
+                  },
+                  "value": {
+                    "kind": "Ternary",
+                    "span": {
+                      "line": 1983,
+                      "col": 17,
+                      "end_line": 1983,
+                      "end_col": 53
+                    },
+                    "width": 64,
+                    "cond": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1983,
+                        "col": 17,
+                        "end_line": 1983,
+                        "end_col": 23
+                      },
+                      "width": 1,
+                      "name": "resetn"
+                    },
+                    "then": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 1983,
+                        "col": 26,
+                        "end_line": 1983,
+                        "end_col": 49
+                      },
+                      "width": 64,
+                      "op": "+",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 1983,
+                          "col": 26,
+                          "end_line": 1983,
+                          "end_col": 36
+                        },
+                        "width": 64,
+                        "name": "rvfi_order"
+                      },
+                      "right": {
+                        "kind": "Resize",
+                        "span": {
+                          "line": 1983,
+                          "col": 39,
+                          "end_line": 1983,
+                          "end_col": 49
+                        },
+                        "width": 64,
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1983,
+                            "col": 39,
+                            "end_line": 1983,
+                            "end_col": 49
+                          },
+                          "width": 1,
+                          "name": "rvfi_valid"
+                        }
+                      }
+                    },
+                    "else": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 1983,
+                        "col": 52,
+                        "end_line": 1983,
+                        "end_col": 53
+                      },
+                      "value": 0,
+                      "resolved_width": 64
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1985,
+                    "col": 3,
+                    "end_line": 1985,
+                    "end_col": 32
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1985,
+                      "col": 3,
+                      "end_line": 1985,
+                      "end_col": 12
+                    },
+                    "width": 32,
+                    "name": "rvfi_insn"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1985,
+                      "col": 16,
+                      "end_line": 1985,
+                      "end_col": 31
+                    },
+                    "width": 32,
+                    "name": "dbg_insn_opcode"
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1986,
+                    "col": 3,
+                    "end_line": 1986,
+                    "end_col": 56
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1986,
+                      "col": 3,
+                      "end_line": 1986,
+                      "end_col": 16
+                    },
+                    "width": 5,
+                    "name": "rvfi_rs1_addr"
+                  },
+                  "value": {
+                    "kind": "Resize",
+                    "span": {
+                      "line": 1986,
+                      "col": 20,
+                      "end_line": 1986,
+                      "end_col": 55
+                    },
+                    "width": 5,
+                    "operand": {
+                      "kind": "Ternary",
+                      "span": {
+                        "line": 1986,
+                        "col": 20,
+                        "end_line": 1986,
+                        "end_col": 55
+                      },
+                      "width": 32,
+                      "cond": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 1986,
+                          "col": 20,
+                          "end_line": 1986,
+                          "end_col": 36
+                        },
+                        "width": 1,
+                        "name": "dbg_rs1val_valid"
+                      },
+                      "then": {
+                        "kind": "Resize",
+                        "span": {
+                          "line": 1986,
+                          "col": 39,
+                          "end_line": 1986,
+                          "end_col": 51
+                        },
+                        "width": 32,
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1986,
+                            "col": 39,
+                            "end_line": 1986,
+                            "end_col": 51
+                          },
+                          "width": 5,
+                          "name": "dbg_insn_rs1"
+                        }
+                      },
+                      "else": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 1986,
+                          "col": 54,
+                          "end_line": 1986,
+                          "end_col": 55
+                        },
+                        "value": 0,
+                        "resolved_width": 32
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1987,
+                    "col": 3,
+                    "end_line": 1987,
+                    "end_col": 56
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1987,
+                      "col": 3,
+                      "end_line": 1987,
+                      "end_col": 16
+                    },
+                    "width": 5,
+                    "name": "rvfi_rs2_addr"
+                  },
+                  "value": {
+                    "kind": "Resize",
+                    "span": {
+                      "line": 1987,
+                      "col": 20,
+                      "end_line": 1987,
+                      "end_col": 55
+                    },
+                    "width": 5,
+                    "operand": {
+                      "kind": "Ternary",
+                      "span": {
+                        "line": 1987,
+                        "col": 20,
+                        "end_line": 1987,
+                        "end_col": 55
+                      },
+                      "width": 32,
+                      "cond": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 1987,
+                          "col": 20,
+                          "end_line": 1987,
+                          "end_col": 36
+                        },
+                        "width": 1,
+                        "name": "dbg_rs2val_valid"
+                      },
+                      "then": {
+                        "kind": "Resize",
+                        "span": {
+                          "line": 1987,
+                          "col": 39,
+                          "end_line": 1987,
+                          "end_col": 51
+                        },
+                        "width": 32,
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1987,
+                            "col": 39,
+                            "end_line": 1987,
+                            "end_col": 51
+                          },
+                          "width": 5,
+                          "name": "dbg_insn_rs2"
+                        }
+                      },
+                      "else": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 1987,
+                          "col": 54,
+                          "end_line": 1987,
+                          "end_col": 55
+                        },
+                        "value": 0,
+                        "resolved_width": 32
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1988,
+                    "col": 3,
+                    "end_line": 1988,
+                    "end_col": 34
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1988,
+                      "col": 3,
+                      "end_line": 1988,
+                      "end_col": 16
+                    },
+                    "width": 32,
+                    "name": "rvfi_pc_rdata"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1988,
+                      "col": 20,
+                      "end_line": 1988,
+                      "end_col": 33
+                    },
+                    "width": 32,
+                    "name": "dbg_insn_addr"
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1989,
+                    "col": 3,
+                    "end_line": 1989,
+                    "end_col": 55
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1989,
+                      "col": 3,
+                      "end_line": 1989,
+                      "end_col": 17
+                    },
+                    "width": 32,
+                    "name": "rvfi_rs1_rdata"
+                  },
+                  "value": {
+                    "kind": "Ternary",
+                    "span": {
+                      "line": 1989,
+                      "col": 21,
+                      "end_line": 1989,
+                      "end_col": 54
+                    },
+                    "width": 32,
+                    "cond": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1989,
+                        "col": 21,
+                        "end_line": 1989,
+                        "end_col": 37
+                      },
+                      "width": 1,
+                      "name": "dbg_rs1val_valid"
+                    },
+                    "then": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1989,
+                        "col": 40,
+                        "end_line": 1989,
+                        "end_col": 50
+                      },
+                      "width": 32,
+                      "name": "dbg_rs1val"
+                    },
+                    "else": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 1989,
+                        "col": 53,
+                        "end_line": 1989,
+                        "end_col": 54
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1990,
+                    "col": 3,
+                    "end_line": 1990,
+                    "end_col": 55
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1990,
+                      "col": 3,
+                      "end_line": 1990,
+                      "end_col": 17
+                    },
+                    "width": 32,
+                    "name": "rvfi_rs2_rdata"
+                  },
+                  "value": {
+                    "kind": "Ternary",
+                    "span": {
+                      "line": 1990,
+                      "col": 21,
+                      "end_line": 1990,
+                      "end_col": 54
+                    },
+                    "width": 32,
+                    "cond": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1990,
+                        "col": 21,
+                        "end_line": 1990,
+                        "end_col": 37
+                      },
+                      "width": 1,
+                      "name": "dbg_rs2val_valid"
+                    },
+                    "then": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1990,
+                        "col": 40,
+                        "end_line": 1990,
+                        "end_col": 50
+                      },
+                      "width": 32,
+                      "name": "dbg_rs2val"
+                    },
+                    "else": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 1990,
+                        "col": 53,
+                        "end_line": 1990,
+                        "end_col": 54
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1991,
+                    "col": 3,
+                    "end_line": 1991,
+                    "end_col": 21
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1991,
+                      "col": 3,
+                      "end_line": 1991,
+                      "end_col": 12
+                    },
+                    "width": 1,
+                    "name": "rvfi_trap"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1991,
+                      "col": 16,
+                      "end_line": 1991,
+                      "end_col": 20
+                    },
+                    "width": 1,
+                    "name": "trap"
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1992,
+                    "col": 3,
+                    "end_line": 1992,
+                    "end_col": 21
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1992,
+                      "col": 3,
+                      "end_line": 1992,
+                      "end_col": 12
+                    },
+                    "width": 1,
+                    "name": "rvfi_halt"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1992,
+                      "col": 16,
+                      "end_line": 1992,
+                      "end_col": 20
+                    },
+                    "width": 1,
+                    "name": "trap"
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1993,
+                    "col": 3,
+                    "end_line": 1993,
+                    "end_col": 30
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1993,
+                      "col": 3,
+                      "end_line": 1993,
+                      "end_col": 12
+                    },
+                    "width": 1,
+                    "name": "rvfi_intr"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1993,
+                      "col": 16,
+                      "end_line": 1993,
+                      "end_col": 29
+                    },
+                    "width": 1,
+                    "name": "dbg_irq_enter"
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1994,
+                    "col": 3,
+                    "end_line": 1994,
+                    "end_col": 18
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1994,
+                      "col": 3,
+                      "end_line": 1994,
+                      "end_col": 12
+                    },
+                    "width": 2,
+                    "name": "rvfi_mode"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1994,
+                      "col": 16,
+                      "end_line": 1994,
+                      "end_col": 17
+                    },
+                    "value": 3,
+                    "resolved_width": 32
+                  }
+                },
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 1995,
+                    "col": 3,
+                    "end_line": 1995,
+                    "end_col": 17
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 1995,
+                      "col": 3,
+                      "end_line": 1995,
+                      "end_col": 11
+                    },
+                    "width": 2,
+                    "name": "rvfi_ixl"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1995,
+                      "col": 15,
+                      "end_line": 1995,
+                      "end_col": 16
+                    },
+                    "value": 1,
+                    "resolved_width": 32
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 1997,
+                    "col": 3,
+                    "end_line": 2008,
+                    "end_col": 6
+                  },
+                  "cond": {
+                    "kind": "Unary",
+                    "span": {
+                      "line": 1997,
+                      "col": 7,
+                      "end_line": 1997,
+                      "end_col": 14
+                    },
+                    "width": 1,
+                    "op": "!",
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 1997,
+                        "col": 8,
+                        "end_line": 1997,
+                        "end_col": 14
+                      },
+                      "width": 1,
+                      "name": "resetn"
+                    }
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "span": {
+                      "line": 1997,
+                      "col": 16,
+                      "end_line": 2000,
+                      "end_col": 6
+                    },
+                    "stmts": [
+                      {
+                        "kind": "NonblockingAssign",
+                        "span": {
+                          "line": 1998,
+                          "col": 4,
+                          "end_line": 1998,
+                          "end_col": 22
+                        },
+                        "target": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1998,
+                            "col": 4,
+                            "end_line": 1998,
+                            "end_col": 16
+                          },
+                          "width": 1,
+                          "name": "dbg_irq_call"
+                        },
+                        "value": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 1998,
+                            "col": 20,
+                            "end_line": 1998,
+                            "end_col": 21
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      },
+                      {
+                        "kind": "NonblockingAssign",
+                        "span": {
+                          "line": 1999,
+                          "col": 4,
+                          "end_line": 1999,
+                          "end_col": 23
+                        },
+                        "target": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 1999,
+                            "col": 4,
+                            "end_line": 1999,
+                            "end_col": 17
+                          },
+                          "width": 1,
+                          "name": "dbg_irq_enter"
+                        },
+                        "value": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 1999,
+                            "col": 21,
+                            "end_line": 1999,
+                            "end_col": 22
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "If",
+                    "span": {
+                      "line": 2001,
+                      "col": 3,
+                      "end_line": 2008,
+                      "end_col": 6
+                    },
+                    "cond": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2001,
+                        "col": 7,
+                        "end_line": 2001,
+                        "end_col": 17
+                      },
+                      "width": 1,
+                      "name": "rvfi_valid"
+                    },
+                    "then": {
+                      "kind": "Block",
+                      "span": {
+                        "line": 2001,
+                        "col": 19,
+                        "end_line": 2004,
+                        "end_col": 6
+                      },
+                      "stmts": [
+                        {
+                          "kind": "NonblockingAssign",
+                          "span": {
+                            "line": 2002,
+                            "col": 4,
+                            "end_line": 2002,
+                            "end_col": 22
+                          },
+                          "target": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2002,
+                              "col": 4,
+                              "end_line": 2002,
+                              "end_col": 16
+                            },
+                            "width": 1,
+                            "name": "dbg_irq_call"
+                          },
+                          "value": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2002,
+                              "col": 20,
+                              "end_line": 2002,
+                              "end_col": 21
+                            },
+                            "value": 0,
+                            "resolved_width": 32
+                          }
+                        },
+                        {
+                          "kind": "NonblockingAssign",
+                          "span": {
+                            "line": 2003,
+                            "col": 4,
+                            "end_line": 2003,
+                            "end_col": 34
+                          },
+                          "target": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2003,
+                              "col": 4,
+                              "end_line": 2003,
+                              "end_col": 17
+                            },
+                            "width": 1,
+                            "name": "dbg_irq_enter"
+                          },
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2003,
+                              "col": 21,
+                              "end_line": 2003,
+                              "end_col": 33
+                            },
+                            "width": 1,
+                            "name": "dbg_irq_call"
+                          }
+                        }
+                      ]
+                    },
+                    "else": {
+                      "kind": "If",
+                      "span": {
+                        "line": 2005,
+                        "col": 3,
+                        "end_line": 2008,
+                        "end_col": 6
+                      },
+                      "cond": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 2005,
+                          "col": 7,
+                          "end_line": 2005,
+                          "end_col": 21
+                        },
+                        "width": 1,
+                        "op": "==",
+                        "left": {
+                          "kind": "Resize",
+                          "span": {
+                            "line": 2005,
+                            "col": 7,
+                            "end_line": 2005,
+                            "end_col": 16
+                          },
+                          "width": 32,
+                          "operand": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2005,
+                              "col": 7,
+                              "end_line": 2005,
+                              "end_col": 16
+                            },
+                            "width": 2,
+                            "name": "irq_state"
+                          }
+                        },
+                        "right": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 2005,
+                            "col": 20,
+                            "end_line": 2005,
+                            "end_col": 21
+                          },
+                          "value": 1,
+                          "resolved_width": 32
+                        }
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "span": {
+                          "line": 2005,
+                          "col": 23,
+                          "end_line": 2008,
+                          "end_col": 6
+                        },
+                        "stmts": [
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2006,
+                              "col": 4,
+                              "end_line": 2006,
+                              "end_col": 22
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2006,
+                                "col": 4,
+                                "end_line": 2006,
+                                "end_col": 16
+                              },
+                              "width": 1,
+                              "name": "dbg_irq_call"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2006,
+                                "col": 20,
+                                "end_line": 2006,
+                                "end_col": 21
+                              },
+                              "value": 1,
+                              "resolved_width": 32
+                            }
+                          },
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2007,
+                              "col": 4,
+                              "end_line": 2007,
+                              "end_col": 27
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2007,
+                                "col": 4,
+                                "end_line": 2007,
+                                "end_col": 15
+                              },
+                              "width": 32,
+                              "name": "dbg_irq_ret"
+                            },
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2007,
+                                "col": 19,
+                                "end_line": 2007,
+                                "end_col": 26
+                              },
+                              "width": 32,
+                              "name": "next_pc"
+                            }
+                          }
+                        ]
+                      },
+                      "else": null
+                    }
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 2010,
+                    "col": 3,
+                    "end_line": 2029,
+                    "end_col": 6
+                  },
+                  "cond": {
+                    "kind": "Unary",
+                    "span": {
+                      "line": 2010,
+                      "col": 7,
+                      "end_line": 2010,
+                      "end_col": 14
+                    },
+                    "width": 1,
+                    "op": "!",
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2010,
+                        "col": 8,
+                        "end_line": 2010,
+                        "end_col": 14
+                      },
+                      "width": 1,
+                      "name": "resetn"
+                    }
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "span": {
+                      "line": 2010,
+                      "col": 16,
+                      "end_line": 2013,
+                      "end_col": 6
+                    },
+                    "stmts": [
+                      {
+                        "kind": "NonblockingAssign",
+                        "span": {
+                          "line": 2011,
+                          "col": 4,
+                          "end_line": 2011,
+                          "end_col": 22
+                        },
+                        "target": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 2011,
+                            "col": 4,
+                            "end_line": 2011,
+                            "end_col": 16
+                          },
+                          "width": 5,
+                          "name": "rvfi_rd_addr"
+                        },
+                        "value": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 2011,
+                            "col": 20,
+                            "end_line": 2011,
+                            "end_col": 21
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      },
+                      {
+                        "kind": "NonblockingAssign",
+                        "span": {
+                          "line": 2012,
+                          "col": 4,
+                          "end_line": 2012,
+                          "end_col": 23
+                        },
+                        "target": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 2012,
+                            "col": 4,
+                            "end_line": 2012,
+                            "end_col": 17
+                          },
+                          "width": 32,
+                          "name": "rvfi_rd_wdata"
+                        },
+                        "value": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 2012,
+                            "col": 21,
+                            "end_line": 2012,
+                            "end_col": 22
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "If",
+                    "span": {
+                      "line": 2014,
+                      "col": 3,
+                      "end_line": 2029,
+                      "end_col": 6
+                    },
+                    "cond": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 2014,
+                        "col": 7,
+                        "end_line": 2014,
+                        "end_col": 34
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 2014,
+                          "col": 7,
+                          "end_line": 2014,
+                          "end_col": 20
+                        },
+                        "width": 1,
+                        "name": "cpuregs_write"
+                      },
+                      "right": {
+                        "kind": "Unary",
+                        "span": {
+                          "line": 2014,
+                          "col": 24,
+                          "end_line": 2014,
+                          "end_col": 34
+                        },
+                        "width": 1,
+                        "op": "!",
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 2014,
+                            "col": 25,
+                            "end_line": 2014,
+                            "end_col": 34
+                          },
+                          "width": 2,
+                          "name": "irq_state"
+                        }
+                      }
+                    },
+                    "then": {
+                      "kind": "Block",
+                      "span": {
+                        "line": 2014,
+                        "col": 36,
+                        "end_line": 2025,
+                        "end_col": 6
+                      },
+                      "stmts": [
+                        {
+                          "kind": "NonblockingAssign",
+                          "span": {
+                            "line": 2018,
+                            "col": 4,
+                            "end_line": 2018,
+                            "end_col": 31
+                          },
+                          "target": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2018,
+                              "col": 4,
+                              "end_line": 2018,
+                              "end_col": 16
+                            },
+                            "width": 5,
+                            "name": "rvfi_rd_addr"
+                          },
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2018,
+                              "col": 20,
+                              "end_line": 2018,
+                              "end_col": 30
+                            },
+                            "width": 5,
+                            "name": "latched_rd"
+                          }
+                        },
+                        {
+                          "kind": "NonblockingAssign",
+                          "span": {
+                            "line": 2023,
+                            "col": 4,
+                            "end_line": 2023,
+                            "end_col": 53
+                          },
+                          "target": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2023,
+                              "col": 4,
+                              "end_line": 2023,
+                              "end_col": 17
+                            },
+                            "width": 32,
+                            "name": "rvfi_rd_wdata"
+                          },
+                          "value": {
+                            "kind": "Ternary",
+                            "span": {
+                              "line": 2023,
+                              "col": 21,
+                              "end_line": 2023,
+                              "end_col": 52
+                            },
+                            "width": 32,
+                            "cond": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2023,
+                                "col": 21,
+                                "end_line": 2023,
+                                "end_col": 31
+                              },
+                              "width": 5,
+                              "name": "latched_rd"
+                            },
+                            "then": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2023,
+                                "col": 34,
+                                "end_line": 2023,
+                                "end_col": 48
+                              },
+                              "width": 32,
+                              "name": "cpuregs_wrdata"
+                            },
+                            "else": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2023,
+                                "col": 51,
+                                "end_line": 2023,
+                                "end_col": 52
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "else": {
+                      "kind": "If",
+                      "span": {
+                        "line": 2026,
+                        "col": 3,
+                        "end_line": 2029,
+                        "end_col": 6
+                      },
+                      "cond": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 2026,
+                          "col": 7,
+                          "end_line": 2026,
+                          "end_col": 17
+                        },
+                        "width": 1,
+                        "name": "rvfi_valid"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "span": {
+                          "line": 2026,
+                          "col": 19,
+                          "end_line": 2029,
+                          "end_col": 6
+                        },
+                        "stmts": [
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2027,
+                              "col": 4,
+                              "end_line": 2027,
+                              "end_col": 22
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2027,
+                                "col": 4,
+                                "end_line": 2027,
+                                "end_col": 16
+                              },
+                              "width": 5,
+                              "name": "rvfi_rd_addr"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2027,
+                                "col": 20,
+                                "end_line": 2027,
+                                "end_col": 21
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          },
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2028,
+                              "col": 4,
+                              "end_line": 2028,
+                              "end_col": 23
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2028,
+                                "col": 4,
+                                "end_line": 2028,
+                                "end_col": 17
+                              },
+                              "width": 32,
+                              "name": "rvfi_rd_wdata"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2028,
+                                "col": 21,
+                                "end_line": 2028,
+                                "end_col": 22
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        ]
+                      },
+                      "else": null
+                    }
+                  }
+                },
+                {
+                  "kind": "Case",
+                  "span": {
+                    "line": 2031,
+                    "col": 3,
+                    "end_line": 2044,
+                    "end_col": 10
+                  },
+                  "check": "none",
+                  "match": "casez",
+                  "subject": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2031,
+                      "col": 10,
+                      "end_line": 2031,
+                      "end_col": 25
+                    },
+                    "width": 32,
+                    "name": "dbg_insn_opcode"
+                  },
+                  "items": [
+                    {
+                      "kind": "CaseItem",
+                      "patterns": [
+                        {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 2032,
+                            "col": 4,
+                            "end_line": 2032,
+                            "end_col": 46
+                          },
+                          "width": 32,
+                          "bits": "0000000zzzzz000zzzzzzzzzz0001011"
+                        }
+                      ],
+                      "body": {
+                        "kind": "Block",
+                        "span": {
+                          "line": 2032,
+                          "col": 48,
+                          "end_line": 2035,
+                          "end_col": 7
+                        },
+                        "stmts": [
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2033,
+                              "col": 5,
+                              "end_line": 2033,
+                              "end_col": 24
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2033,
+                                "col": 5,
+                                "end_line": 2033,
+                                "end_col": 18
+                              },
+                              "width": 5,
+                              "name": "rvfi_rs1_addr"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2033,
+                                "col": 22,
+                                "end_line": 2033,
+                                "end_col": 23
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          },
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2034,
+                              "col": 5,
+                              "end_line": 2034,
+                              "end_col": 25
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2034,
+                                "col": 5,
+                                "end_line": 2034,
+                                "end_col": 19
+                              },
+                              "width": 32,
+                              "name": "rvfi_rs1_rdata"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2034,
+                                "col": 23,
+                                "end_line": 2034,
+                                "end_col": 24
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "CaseItem",
+                      "patterns": [
+                        {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 2036,
+                            "col": 4,
+                            "end_line": 2036,
+                            "end_col": 46
+                          },
+                          "width": 32,
+                          "bits": "0000001zzzzzzzzzzzzz000zz0001011"
+                        }
+                      ],
+                      "body": {
+                        "kind": "Block",
+                        "span": {
+                          "line": 2036,
+                          "col": 48,
+                          "end_line": 2039,
+                          "end_col": 7
+                        },
+                        "stmts": [
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2037,
+                              "col": 5,
+                              "end_line": 2037,
+                              "end_col": 23
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2037,
+                                "col": 5,
+                                "end_line": 2037,
+                                "end_col": 17
+                              },
+                              "width": 5,
+                              "name": "rvfi_rd_addr"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2037,
+                                "col": 21,
+                                "end_line": 2037,
+                                "end_col": 22
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          },
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2038,
+                              "col": 5,
+                              "end_line": 2038,
+                              "end_col": 24
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2038,
+                                "col": 5,
+                                "end_line": 2038,
+                                "end_col": 18
+                              },
+                              "width": 32,
+                              "name": "rvfi_rd_wdata"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2038,
+                                "col": 22,
+                                "end_line": 2038,
+                                "end_col": 23
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "CaseItem",
+                      "patterns": [
+                        {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 2040,
+                            "col": 4,
+                            "end_line": 2040,
+                            "end_col": 46
+                          },
+                          "width": 32,
+                          "bits": "0000010zzzzz00000zzz000000001011"
+                        }
+                      ],
+                      "body": {
+                        "kind": "Block",
+                        "span": {
+                          "line": 2040,
+                          "col": 48,
+                          "end_line": 2043,
+                          "end_col": 7
+                        },
+                        "stmts": [
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2041,
+                              "col": 5,
+                              "end_line": 2041,
+                              "end_col": 24
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2041,
+                                "col": 5,
+                                "end_line": 2041,
+                                "end_col": 18
+                              },
+                              "width": 5,
+                              "name": "rvfi_rs1_addr"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2041,
+                                "col": 22,
+                                "end_line": 2041,
+                                "end_col": 23
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          },
+                          {
+                            "kind": "NonblockingAssign",
+                            "span": {
+                              "line": 2042,
+                              "col": 5,
+                              "end_line": 2042,
+                              "end_col": 25
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2042,
+                                "col": 5,
+                                "end_line": 2042,
+                                "end_col": 19
+                              },
+                              "width": 32,
+                              "name": "rvfi_rs1_rdata"
+                            },
+                            "value": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2042,
+                                "col": 23,
+                                "end_line": 2042,
+                                "end_col": 24
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "default": null
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 2046,
+                    "col": 3,
+                    "end_line": 2061,
+                    "end_col": 6
+                  },
+                  "cond": {
+                    "kind": "Unary",
+                    "span": {
+                      "line": 2046,
+                      "col": 7,
+                      "end_line": 2046,
+                      "end_col": 20
+                    },
+                    "width": 1,
+                    "op": "!",
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2046,
+                        "col": 8,
+                        "end_line": 2046,
+                        "end_col": 20
+                      },
+                      "width": 1,
+                      "name": "dbg_irq_call"
+                    }
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "span": {
+                      "line": 2047,
+                      "col": 4,
+                      "end_line": 2060,
+                      "end_col": 7
+                    },
+                    "stmts": [
+                      {
+                        "kind": "If",
+                        "span": {
+                          "line": 2047,
+                          "col": 4,
+                          "end_line": 2060,
+                          "end_col": 7
+                        },
+                        "cond": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 2047,
+                            "col": 8,
+                            "end_line": 2047,
+                            "end_col": 21
+                          },
+                          "width": 1,
+                          "name": "dbg_mem_instr"
+                        },
+                        "then": {
+                          "kind": "Block",
+                          "span": {
+                            "line": 2047,
+                            "col": 23,
+                            "end_line": 2053,
+                            "end_col": 7
+                          },
+                          "stmts": [
+                            {
+                              "kind": "NonblockingAssign",
+                              "span": {
+                                "line": 2048,
+                                "col": 5,
+                                "end_line": 2048,
+                                "end_col": 24
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2048,
+                                  "col": 5,
+                                  "end_line": 2048,
+                                  "end_col": 18
+                                },
+                                "width": 32,
+                                "name": "rvfi_mem_addr"
+                              },
+                              "value": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 2048,
+                                  "col": 22,
+                                  "end_line": 2048,
+                                  "end_col": 23
+                                },
+                                "value": 0,
+                                "resolved_width": 32
+                              }
+                            },
+                            {
+                              "kind": "NonblockingAssign",
+                              "span": {
+                                "line": 2049,
+                                "col": 5,
+                                "end_line": 2049,
+                                "end_col": 25
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2049,
+                                  "col": 5,
+                                  "end_line": 2049,
+                                  "end_col": 19
+                                },
+                                "width": 4,
+                                "name": "rvfi_mem_rmask"
+                              },
+                              "value": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 2049,
+                                  "col": 23,
+                                  "end_line": 2049,
+                                  "end_col": 24
+                                },
+                                "value": 0,
+                                "resolved_width": 32
+                              }
+                            },
+                            {
+                              "kind": "NonblockingAssign",
+                              "span": {
+                                "line": 2050,
+                                "col": 5,
+                                "end_line": 2050,
+                                "end_col": 25
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2050,
+                                  "col": 5,
+                                  "end_line": 2050,
+                                  "end_col": 19
+                                },
+                                "width": 4,
+                                "name": "rvfi_mem_wmask"
+                              },
+                              "value": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 2050,
+                                  "col": 23,
+                                  "end_line": 2050,
+                                  "end_col": 24
+                                },
+                                "value": 0,
+                                "resolved_width": 32
+                              }
+                            },
+                            {
+                              "kind": "NonblockingAssign",
+                              "span": {
+                                "line": 2051,
+                                "col": 5,
+                                "end_line": 2051,
+                                "end_col": 25
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2051,
+                                  "col": 5,
+                                  "end_line": 2051,
+                                  "end_col": 19
+                                },
+                                "width": 32,
+                                "name": "rvfi_mem_rdata"
+                              },
+                              "value": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 2051,
+                                  "col": 23,
+                                  "end_line": 2051,
+                                  "end_col": 24
+                                },
+                                "value": 0,
+                                "resolved_width": 32
+                              }
+                            },
+                            {
+                              "kind": "NonblockingAssign",
+                              "span": {
+                                "line": 2052,
+                                "col": 5,
+                                "end_line": 2052,
+                                "end_col": 25
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2052,
+                                  "col": 5,
+                                  "end_line": 2052,
+                                  "end_col": 19
+                                },
+                                "width": 32,
+                                "name": "rvfi_mem_wdata"
+                              },
+                              "value": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 2052,
+                                  "col": 23,
+                                  "end_line": 2052,
+                                  "end_col": 24
+                                },
+                                "value": 0,
+                                "resolved_width": 32
+                              }
+                            }
+                          ]
+                        },
+                        "else": {
+                          "kind": "If",
+                          "span": {
+                            "line": 2054,
+                            "col": 4,
+                            "end_line": 2060,
+                            "end_col": 7
+                          },
+                          "cond": {
+                            "kind": "Binary",
+                            "span": {
+                              "line": 2054,
+                              "col": 8,
+                              "end_line": 2054,
+                              "end_col": 38
+                            },
+                            "width": 1,
+                            "op": "&&",
+                            "left": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2054,
+                                "col": 8,
+                                "end_line": 2054,
+                                "end_col": 21
+                              },
+                              "width": 1,
+                              "name": "dbg_mem_valid"
+                            },
+                            "right": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2054,
+                                "col": 25,
+                                "end_line": 2054,
+                                "end_col": 38
+                              },
+                              "width": 1,
+                              "name": "dbg_mem_ready"
+                            }
+                          },
+                          "then": {
+                            "kind": "Block",
+                            "span": {
+                              "line": 2054,
+                              "col": 40,
+                              "end_line": 2060,
+                              "end_col": 7
+                            },
+                            "stmts": [
+                              {
+                                "kind": "NonblockingAssign",
+                                "span": {
+                                  "line": 2055,
+                                  "col": 5,
+                                  "end_line": 2055,
+                                  "end_col": 35
+                                },
+                                "target": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2055,
+                                    "col": 5,
+                                    "end_line": 2055,
+                                    "end_col": 18
+                                  },
+                                  "width": 32,
+                                  "name": "rvfi_mem_addr"
+                                },
+                                "value": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2055,
+                                    "col": 22,
+                                    "end_line": 2055,
+                                    "end_col": 34
+                                  },
+                                  "width": 32,
+                                  "name": "dbg_mem_addr"
+                                }
+                              },
+                              {
+                                "kind": "NonblockingAssign",
+                                "span": {
+                                  "line": 2056,
+                                  "col": 5,
+                                  "end_line": 2056,
+                                  "end_col": 46
+                                },
+                                "target": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2056,
+                                    "col": 5,
+                                    "end_line": 2056,
+                                    "end_col": 19
+                                  },
+                                  "width": 4,
+                                  "name": "rvfi_mem_rmask"
+                                },
+                                "value": {
+                                  "kind": "Resize",
+                                  "span": {
+                                    "line": 2056,
+                                    "col": 23,
+                                    "end_line": 2056,
+                                    "end_col": 45
+                                  },
+                                  "width": 4,
+                                  "operand": {
+                                    "kind": "Ternary",
+                                    "span": {
+                                      "line": 2056,
+                                      "col": 23,
+                                      "end_line": 2056,
+                                      "end_col": 45
+                                    },
+                                    "width": 32,
+                                    "cond": {
+                                      "kind": "Ident",
+                                      "span": {
+                                        "line": 2056,
+                                        "col": 23,
+                                        "end_line": 2056,
+                                        "end_col": 36
+                                      },
+                                      "width": 4,
+                                      "name": "dbg_mem_wstrb"
+                                    },
+                                    "then": {
+                                      "kind": "Int",
+                                      "span": {
+                                        "line": 2056,
+                                        "col": 39,
+                                        "end_line": 2056,
+                                        "end_col": 40
+                                      },
+                                      "value": 0,
+                                      "resolved_width": 32
+                                    },
+                                    "else": {
+                                      "kind": "Unary",
+                                      "span": {
+                                        "line": 2056,
+                                        "col": 43,
+                                        "end_line": 2056,
+                                        "end_col": 45
+                                      },
+                                      "width": 32,
+                                      "op": "~",
+                                      "operand": {
+                                        "kind": "Int",
+                                        "span": {
+                                          "line": 2056,
+                                          "col": 44,
+                                          "end_line": 2056,
+                                          "end_col": 45
+                                        },
+                                        "value": 0,
+                                        "resolved_width": 32
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "NonblockingAssign",
+                                "span": {
+                                  "line": 2057,
+                                  "col": 5,
+                                  "end_line": 2057,
+                                  "end_col": 37
+                                },
+                                "target": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2057,
+                                    "col": 5,
+                                    "end_line": 2057,
+                                    "end_col": 19
+                                  },
+                                  "width": 4,
+                                  "name": "rvfi_mem_wmask"
+                                },
+                                "value": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2057,
+                                    "col": 23,
+                                    "end_line": 2057,
+                                    "end_col": 36
+                                  },
+                                  "width": 4,
+                                  "name": "dbg_mem_wstrb"
+                                }
+                              },
+                              {
+                                "kind": "NonblockingAssign",
+                                "span": {
+                                  "line": 2058,
+                                  "col": 5,
+                                  "end_line": 2058,
+                                  "end_col": 37
+                                },
+                                "target": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2058,
+                                    "col": 5,
+                                    "end_line": 2058,
+                                    "end_col": 19
+                                  },
+                                  "width": 32,
+                                  "name": "rvfi_mem_rdata"
+                                },
+                                "value": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2058,
+                                    "col": 23,
+                                    "end_line": 2058,
+                                    "end_col": 36
+                                  },
+                                  "width": 32,
+                                  "name": "dbg_mem_rdata"
+                                }
+                              },
+                              {
+                                "kind": "NonblockingAssign",
+                                "span": {
+                                  "line": 2059,
+                                  "col": 5,
+                                  "end_line": 2059,
+                                  "end_col": 37
+                                },
+                                "target": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2059,
+                                    "col": 5,
+                                    "end_line": 2059,
+                                    "end_col": 19
+                                  },
+                                  "width": 32,
+                                  "name": "rvfi_mem_wdata"
+                                },
+                                "value": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 2059,
+                                    "col": 23,
+                                    "end_line": 2059,
+                                    "end_col": 36
+                                  },
+                                  "width": 32,
+                                  "name": "dbg_mem_wdata"
+                                }
+                              }
+                            ]
+                          },
+                          "else": null
+                        }
+                      }
+                    ]
+                  },
+                  "else": null
+                }
+              ]
+            }
+          },
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 2064,
+              "col": 2,
+              "end_line": 2099,
+              "end_col": 5
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 2064,
+                "col": 12,
+                "end_line": 2099,
+                "end_col": 5
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2068,
+                    "col": 3,
+                    "end_line": 2068,
+                    "end_col": 62
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2068,
+                      "col": 3,
+                      "end_line": 2068,
+                      "end_col": 16
+                    },
+                    "width": 32,
+                    "name": "rvfi_pc_wdata"
+                  },
+                  "value": {
+                    "kind": "Ternary",
+                    "span": {
+                      "line": 2068,
+                      "col": 19,
+                      "end_line": 2068,
+                      "end_col": 61
+                    },
+                    "width": 32,
+                    "cond": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2068,
+                        "col": 19,
+                        "end_line": 2068,
+                        "end_col": 31
+                      },
+                      "width": 1,
+                      "name": "dbg_irq_call"
+                    },
+                    "then": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2068,
+                        "col": 34,
+                        "end_line": 2068,
+                        "end_col": 45
+                      },
+                      "width": 32,
+                      "name": "dbg_irq_ret"
+                    },
+                    "else": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2068,
+                        "col": 48,
+                        "end_line": 2068,
+                        "end_col": 61
+                      },
+                      "width": 32,
+                      "name": "dbg_insn_addr"
+                    }
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2071,
+                    "col": 3,
+                    "end_line": 2071,
+                    "end_col": 29
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2071,
+                      "col": 3,
+                      "end_line": 2071,
+                      "end_col": 24
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_mcycle_rmask"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2071,
+                      "col": 27,
+                      "end_line": 2071,
+                      "end_col": 28
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2072,
+                    "col": 3,
+                    "end_line": 2072,
+                    "end_col": 29
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2072,
+                      "col": 3,
+                      "end_line": 2072,
+                      "end_col": 24
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_mcycle_wmask"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2072,
+                      "col": 27,
+                      "end_line": 2072,
+                      "end_col": 28
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2073,
+                    "col": 3,
+                    "end_line": 2073,
+                    "end_col": 29
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2073,
+                      "col": 3,
+                      "end_line": 2073,
+                      "end_col": 24
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_mcycle_rdata"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2073,
+                      "col": 27,
+                      "end_line": 2073,
+                      "end_col": 28
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2074,
+                    "col": 3,
+                    "end_line": 2074,
+                    "end_col": 29
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2074,
+                      "col": 3,
+                      "end_line": 2074,
+                      "end_col": 24
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_mcycle_wdata"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2074,
+                      "col": 27,
+                      "end_line": 2074,
+                      "end_col": 28
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2076,
+                    "col": 3,
+                    "end_line": 2076,
+                    "end_col": 31
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2076,
+                      "col": 3,
+                      "end_line": 2076,
+                      "end_col": 26
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_minstret_rmask"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2076,
+                      "col": 29,
+                      "end_line": 2076,
+                      "end_col": 30
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2077,
+                    "col": 3,
+                    "end_line": 2077,
+                    "end_col": 31
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2077,
+                      "col": 3,
+                      "end_line": 2077,
+                      "end_col": 26
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_minstret_wmask"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2077,
+                      "col": 29,
+                      "end_line": 2077,
+                      "end_col": 30
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2078,
+                    "col": 3,
+                    "end_line": 2078,
+                    "end_col": 31
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2078,
+                      "col": 3,
+                      "end_line": 2078,
+                      "end_col": 26
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_minstret_rdata"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2078,
+                      "col": 29,
+                      "end_line": 2078,
+                      "end_col": 30
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 2079,
+                    "col": 3,
+                    "end_line": 2079,
+                    "end_col": 31
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2079,
+                      "col": 3,
+                      "end_line": 2079,
+                      "end_col": 26
+                    },
+                    "width": 64,
+                    "name": "rvfi_csr_minstret_wdata"
+                  },
+                  "value": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2079,
+                      "col": 29,
+                      "end_line": 2079,
+                      "end_col": 30
+                    },
+                    "value": 0,
+                    "resolved_width": 64
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 2081,
+                    "col": 3,
+                    "end_line": 2098,
+                    "end_col": 6
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 2081,
+                      "col": 7,
+                      "end_line": 2081,
+                      "end_col": 80
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 2081,
+                        "col": 7,
+                        "end_line": 2081,
+                        "end_col": 50
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 2081,
+                          "col": 7,
+                          "end_line": 2081,
+                          "end_col": 17
+                        },
+                        "width": 1,
+                        "name": "rvfi_valid"
+                      },
+                      "right": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 2081,
+                          "col": 21,
+                          "end_line": 2081,
+                          "end_col": 50
+                        },
+                        "width": 1,
+                        "op": "==",
+                        "left": {
+                          "kind": "PartSel",
+                          "span": {
+                            "line": 2081,
+                            "col": 21,
+                            "end_line": 2081,
+                            "end_col": 35
+                          },
+                          "width": 7,
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2081,
+                              "col": 21,
+                              "end_line": 2081,
+                              "end_col": 30
+                            },
+                            "width": 32,
+                            "name": "rvfi_insn"
+                          },
+                          "msb": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2081,
+                              "col": 31,
+                              "end_line": 2081,
+                              "end_col": 32
+                            },
+                            "value": 6,
+                            "resolved_width": 32
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2081,
+                              "col": 33,
+                              "end_line": 2081,
+                              "end_col": 34
+                            },
+                            "value": 0,
+                            "resolved_width": 32
+                          }
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 2081,
+                            "col": 39,
+                            "end_line": 2081,
+                            "end_col": 50
+                          },
+                          "width": 7,
+                          "bits": "1110011"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 2081,
+                        "col": 54,
+                        "end_line": 2081,
+                        "end_col": 80
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Resize",
+                        "span": {
+                          "line": 2081,
+                          "col": 54,
+                          "end_line": 2081,
+                          "end_col": 70
+                        },
+                        "width": 3,
+                        "operand": {
+                          "kind": "PartSel",
+                          "span": {
+                            "line": 2081,
+                            "col": 54,
+                            "end_line": 2081,
+                            "end_col": 70
+                          },
+                          "width": 2,
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 2081,
+                              "col": 54,
+                              "end_line": 2081,
+                              "end_col": 63
+                            },
+                            "width": 32,
+                            "name": "rvfi_insn"
+                          },
+                          "msb": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2081,
+                              "col": 64,
+                              "end_line": 2081,
+                              "end_col": 66
+                            },
+                            "value": 13,
+                            "resolved_width": 32
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2081,
+                              "col": 67,
+                              "end_line": 2081,
+                              "end_col": 69
+                            },
+                            "value": 12,
+                            "resolved_width": 32
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 2081,
+                          "col": 74,
+                          "end_line": 2081,
+                          "end_col": 80
+                        },
+                        "width": 3,
+                        "bits": "010"
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "span": {
+                      "line": 2081,
+                      "col": 82,
+                      "end_line": 2098,
+                      "end_col": 6
+                    },
+                    "stmts": [
+                      {
+                        "kind": "If",
+                        "span": {
+                          "line": 2082,
+                          "col": 4,
+                          "end_line": 2085,
+                          "end_col": 7
+                        },
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2082,
+                            "col": 8,
+                            "end_line": 2082,
+                            "end_col": 36
+                          },
+                          "width": 1,
+                          "op": "==",
+                          "left": {
+                            "kind": "PartSel",
+                            "span": {
+                              "line": 2082,
+                              "col": 8,
+                              "end_line": 2082,
+                              "end_col": 24
+                            },
+                            "width": 12,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2082,
+                                "col": 8,
+                                "end_line": 2082,
+                                "end_col": 17
+                              },
+                              "width": 32,
+                              "name": "rvfi_insn"
+                            },
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2082,
+                                "col": 18,
+                                "end_line": 2082,
+                                "end_col": 20
+                              },
+                              "value": 31,
+                              "resolved_width": 32
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2082,
+                                "col": 21,
+                                "end_line": 2082,
+                                "end_col": 23
+                              },
+                              "value": 20,
+                              "resolved_width": 32
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 2082,
+                              "col": 28,
+                              "end_line": 2082,
+                              "end_col": 36
+                            },
+                            "width": 12,
+                            "bits": "110000000000"
+                          }
+                        },
+                        "then": {
+                          "kind": "Block",
+                          "span": {
+                            "line": 2082,
+                            "col": 38,
+                            "end_line": 2085,
+                            "end_col": 7
+                          },
+                          "stmts": [
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2083,
+                                "col": 5,
+                                "end_line": 2083,
+                                "end_col": 54
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2083,
+                                  "col": 5,
+                                  "end_line": 2083,
+                                  "end_col": 26
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_mcycle_rmask"
+                              },
+                              "value": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 2083,
+                                  "col": 29,
+                                  "end_line": 2083,
+                                  "end_col": 53
+                                },
+                                "width": 64,
+                                "bits": "0000000000000000000000000000000011111111111111111111111111111111"
+                              }
+                            },
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2084,
+                                "col": 5,
+                                "end_line": 2084,
+                                "end_col": 61
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2084,
+                                  "col": 5,
+                                  "end_line": 2084,
+                                  "end_col": 26
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_mcycle_rdata"
+                              },
+                              "value": {
+                                "kind": "Concat",
+                                "span": {
+                                  "line": 2084,
+                                  "col": 29,
+                                  "end_line": 2084,
+                                  "end_col": 60
+                                },
+                                "width": 64,
+                                "parts": [
+                                  {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 2084,
+                                      "col": 30,
+                                      "end_line": 2084,
+                                      "end_col": 44
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000000"
+                                  },
+                                  {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 2084,
+                                      "col": 46,
+                                      "end_line": 2084,
+                                      "end_col": 59
+                                    },
+                                    "width": 32,
+                                    "name": "rvfi_rd_wdata"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": null
+                      },
+                      {
+                        "kind": "If",
+                        "span": {
+                          "line": 2086,
+                          "col": 4,
+                          "end_line": 2089,
+                          "end_col": 7
+                        },
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2086,
+                            "col": 8,
+                            "end_line": 2086,
+                            "end_col": 36
+                          },
+                          "width": 1,
+                          "op": "==",
+                          "left": {
+                            "kind": "PartSel",
+                            "span": {
+                              "line": 2086,
+                              "col": 8,
+                              "end_line": 2086,
+                              "end_col": 24
+                            },
+                            "width": 12,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2086,
+                                "col": 8,
+                                "end_line": 2086,
+                                "end_col": 17
+                              },
+                              "width": 32,
+                              "name": "rvfi_insn"
+                            },
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2086,
+                                "col": 18,
+                                "end_line": 2086,
+                                "end_col": 20
+                              },
+                              "value": 31,
+                              "resolved_width": 32
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2086,
+                                "col": 21,
+                                "end_line": 2086,
+                                "end_col": 23
+                              },
+                              "value": 20,
+                              "resolved_width": 32
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 2086,
+                              "col": 28,
+                              "end_line": 2086,
+                              "end_col": 36
+                            },
+                            "width": 12,
+                            "bits": "110010000000"
+                          }
+                        },
+                        "then": {
+                          "kind": "Block",
+                          "span": {
+                            "line": 2086,
+                            "col": 38,
+                            "end_line": 2089,
+                            "end_col": 7
+                          },
+                          "stmts": [
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2087,
+                                "col": 5,
+                                "end_line": 2087,
+                                "end_col": 54
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2087,
+                                  "col": 5,
+                                  "end_line": 2087,
+                                  "end_col": 26
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_mcycle_rmask"
+                              },
+                              "value": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 2087,
+                                  "col": 29,
+                                  "end_line": 2087,
+                                  "end_col": 53
+                                },
+                                "width": 64,
+                                "bits": "1111111111111111111111111111111100000000000000000000000000000000"
+                              }
+                            },
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2088,
+                                "col": 5,
+                                "end_line": 2088,
+                                "end_col": 61
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2088,
+                                  "col": 5,
+                                  "end_line": 2088,
+                                  "end_col": 26
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_mcycle_rdata"
+                              },
+                              "value": {
+                                "kind": "Concat",
+                                "span": {
+                                  "line": 2088,
+                                  "col": 29,
+                                  "end_line": 2088,
+                                  "end_col": 60
+                                },
+                                "width": 64,
+                                "parts": [
+                                  {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 2088,
+                                      "col": 30,
+                                      "end_line": 2088,
+                                      "end_col": 43
+                                    },
+                                    "width": 32,
+                                    "name": "rvfi_rd_wdata"
+                                  },
+                                  {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 2088,
+                                      "col": 45,
+                                      "end_line": 2088,
+                                      "end_col": 59
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000000"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": null
+                      },
+                      {
+                        "kind": "If",
+                        "span": {
+                          "line": 2090,
+                          "col": 4,
+                          "end_line": 2093,
+                          "end_col": 7
+                        },
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2090,
+                            "col": 8,
+                            "end_line": 2090,
+                            "end_col": 36
+                          },
+                          "width": 1,
+                          "op": "==",
+                          "left": {
+                            "kind": "PartSel",
+                            "span": {
+                              "line": 2090,
+                              "col": 8,
+                              "end_line": 2090,
+                              "end_col": 24
+                            },
+                            "width": 12,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2090,
+                                "col": 8,
+                                "end_line": 2090,
+                                "end_col": 17
+                              },
+                              "width": 32,
+                              "name": "rvfi_insn"
+                            },
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2090,
+                                "col": 18,
+                                "end_line": 2090,
+                                "end_col": 20
+                              },
+                              "value": 31,
+                              "resolved_width": 32
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2090,
+                                "col": 21,
+                                "end_line": 2090,
+                                "end_col": 23
+                              },
+                              "value": 20,
+                              "resolved_width": 32
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 2090,
+                              "col": 28,
+                              "end_line": 2090,
+                              "end_col": 36
+                            },
+                            "width": 12,
+                            "bits": "110000000010"
+                          }
+                        },
+                        "then": {
+                          "kind": "Block",
+                          "span": {
+                            "line": 2090,
+                            "col": 38,
+                            "end_line": 2093,
+                            "end_col": 7
+                          },
+                          "stmts": [
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2091,
+                                "col": 5,
+                                "end_line": 2091,
+                                "end_col": 56
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2091,
+                                  "col": 5,
+                                  "end_line": 2091,
+                                  "end_col": 28
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_minstret_rmask"
+                              },
+                              "value": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 2091,
+                                  "col": 31,
+                                  "end_line": 2091,
+                                  "end_col": 55
+                                },
+                                "width": 64,
+                                "bits": "0000000000000000000000000000000011111111111111111111111111111111"
+                              }
+                            },
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2092,
+                                "col": 5,
+                                "end_line": 2092,
+                                "end_col": 63
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2092,
+                                  "col": 5,
+                                  "end_line": 2092,
+                                  "end_col": 28
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_minstret_rdata"
+                              },
+                              "value": {
+                                "kind": "Concat",
+                                "span": {
+                                  "line": 2092,
+                                  "col": 31,
+                                  "end_line": 2092,
+                                  "end_col": 62
+                                },
+                                "width": 64,
+                                "parts": [
+                                  {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 2092,
+                                      "col": 32,
+                                      "end_line": 2092,
+                                      "end_col": 46
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000000"
+                                  },
+                                  {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 2092,
+                                      "col": 48,
+                                      "end_line": 2092,
+                                      "end_col": 61
+                                    },
+                                    "width": 32,
+                                    "name": "rvfi_rd_wdata"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": null
+                      },
+                      {
+                        "kind": "If",
+                        "span": {
+                          "line": 2094,
+                          "col": 4,
+                          "end_line": 2097,
+                          "end_col": 7
+                        },
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2094,
+                            "col": 8,
+                            "end_line": 2094,
+                            "end_col": 36
+                          },
+                          "width": 1,
+                          "op": "==",
+                          "left": {
+                            "kind": "PartSel",
+                            "span": {
+                              "line": 2094,
+                              "col": 8,
+                              "end_line": 2094,
+                              "end_col": 24
+                            },
+                            "width": 12,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 2094,
+                                "col": 8,
+                                "end_line": 2094,
+                                "end_col": 17
+                              },
+                              "width": 32,
+                              "name": "rvfi_insn"
+                            },
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2094,
+                                "col": 18,
+                                "end_line": 2094,
+                                "end_col": 20
+                              },
+                              "value": 31,
+                              "resolved_width": 32
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 2094,
+                                "col": 21,
+                                "end_line": 2094,
+                                "end_col": 23
+                              },
+                              "value": 20,
+                              "resolved_width": 32
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 2094,
+                              "col": 28,
+                              "end_line": 2094,
+                              "end_col": 36
+                            },
+                            "width": 12,
+                            "bits": "110010000010"
+                          }
+                        },
+                        "then": {
+                          "kind": "Block",
+                          "span": {
+                            "line": 2094,
+                            "col": 38,
+                            "end_line": 2097,
+                            "end_col": 7
+                          },
+                          "stmts": [
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2095,
+                                "col": 5,
+                                "end_line": 2095,
+                                "end_col": 56
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2095,
+                                  "col": 5,
+                                  "end_line": 2095,
+                                  "end_col": 28
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_minstret_rmask"
+                              },
+                              "value": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 2095,
+                                  "col": 31,
+                                  "end_line": 2095,
+                                  "end_col": 55
+                                },
+                                "width": 64,
+                                "bits": "1111111111111111111111111111111100000000000000000000000000000000"
+                              }
+                            },
+                            {
+                              "kind": "BlockingAssign",
+                              "span": {
+                                "line": 2096,
+                                "col": 5,
+                                "end_line": 2096,
+                                "end_col": 63
+                              },
+                              "target": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 2096,
+                                  "col": 5,
+                                  "end_line": 2096,
+                                  "end_col": 28
+                                },
+                                "width": 64,
+                                "name": "rvfi_csr_minstret_rdata"
+                              },
+                              "value": {
+                                "kind": "Concat",
+                                "span": {
+                                  "line": 2096,
+                                  "col": 31,
+                                  "end_line": 2096,
+                                  "end_col": 62
+                                },
+                                "width": 64,
+                                "parts": [
+                                  {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 2096,
+                                      "col": 32,
+                                      "end_line": 2096,
+                                      "end_col": 45
+                                    },
+                                    "width": 32,
+                                    "name": "rvfi_rd_wdata"
+                                  },
+                                  {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 2096,
+                                      "col": 47,
+                                      "end_line": 2096,
+                                      "end_col": 61
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000000"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": null
+                      }
+                    ]
+                  },
+                  "else": null
+                }
+              ]
+            },
+            "always_star_lowered": "implicit"
           }
         ],
         "generates": [
@@ -71787,7 +76347,7 @@
               "end_line": 218,
               "end_col": 9
             },
-            "sv_kind": "SubroutineSymbol:empty-task",
+            "sv_kind": "SubroutineSymbol:kind",
             "text": "task empty_statement;\n\t\t// This task is used by the `assert directive in non-formal mode to\n\t\t// avoid empty statement (which are unsupported by plain Verilog syntax).\n\t\tbegin end\n\tendtask"
           },
           {
@@ -78132,8 +82692,7 @@
                       }
                     ]
                   },
-                  "symbolic_for_parameter": true,
-                  "symbolic_for_retained": true
+                  "symbolic_for_parameter": true
                 }
               ]
             },
@@ -84542,5 +89101,9 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_loops": false,
+  "defines": [
+    "RISCV_FORMAL"
+  ]
 }
