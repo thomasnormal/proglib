@@ -47,7 +47,8 @@ theorem CoreMemDesign.compileAssigns_getElem_of_scalar {E : CoreMemDesign} {i : 
     (halign : E.CompiledAssignsAligned)
     (hp : E.processes[i]? = some (.assign (.ident n) e))
     (hw : E.scalarWidth? n = some w) :
-    E.compiledAssigns[i]? = some (some (instExpr2 E.env E.elems (some w) e)) := by
+    E.compiledAssigns[i]? = some (some (instExpr2 E.env E.elems (some w)
+      (if E.env.exactLoops then coreMemExactSelect E.env e else e))) := by
   rw [halign]
   unfold CoreMemDesign.compileAssigns
   rw [Array.getElem?_map]
@@ -1433,7 +1434,7 @@ mutual
           exact CoreMemDesign.execCombStmtsFuel_succ_of_ok h
       | forLoop iterator init condition step body =>
           simp only [CoreMemDesign.execCombStmtFuel] at h ⊢
-          cases hv : forValues2 env iterator init condition step with
+          cases hv : forValues2Route env iterator init condition step with
           | timeout => simp [hv] at h
           | unsupported msg => simp [hv] at h
           | ok values =>

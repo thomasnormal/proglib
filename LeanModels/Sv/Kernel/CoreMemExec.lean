@@ -3131,7 +3131,7 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
         | some stmt => E.execInitialStmt env elems st fuel stmt
   | fuel + 1, .block body => E.execInitialStmts env elems st fuel body
   | fuel + 1, .forLoop iterator init condition step body =>
-      match forValues2 env iterator init condition step with
+      match forValues2Route env iterator init condition step with
       | .timeout => .timeout
       | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
       | .ok values => E.execInitialLoop env elems st fuel values body iterator
@@ -3254,7 +3254,7 @@ def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
         | some stmt => E.execImplicitStmtFuel env elems st fuel stmt
   | fuel + 1, .block body => E.execImplicitStmtsFuel env elems st fuel body
   | fuel + 1, .forLoop iterator init condition step body =>
-      match forValues2 env iterator init condition step with
+      match forValues2Route env iterator init condition step with
       | .timeout => .timeout
       | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
       | .ok values => E.execImplicitLoopValuesFuel env elems st fuel values body iterator
@@ -3449,7 +3449,7 @@ def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
       | none => .ok (st, view, locals)
   | fuel + 1, .block body => E.execCombStmtsFuel env elems st view locals fuel body
   | fuel + 1, .forLoop iterator init condition step body =>
-      match forValues2 env iterator init condition step with
+      match forValues2Route env iterator init condition step with
       | .timeout => .timeout
       | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
       | .ok values => E.execCombLoopValuesFuel env elems st view locals fuel values body iterator
