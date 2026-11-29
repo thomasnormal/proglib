@@ -42,6 +42,13 @@
     "sanitize": true
   },
   {
+    "id": "union-static-default-larger-read",
+    "source": "static union U { char c; int i; } u; int main(void) { return u.i; }",
+    "expect": "match",
+    "return_value": 0,
+    "sanitize": true
+  },
+  {
     "id": "forward-declaration-definition",
     "source": "int f(int); int f(int x) { return x; } int main(void) { return f(3) == 3 ? 0 : 1; }",
     "expect": "match",
