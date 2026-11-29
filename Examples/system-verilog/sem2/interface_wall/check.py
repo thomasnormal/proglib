@@ -10,7 +10,6 @@ want = {
     ("InstanceSymbol:interface", "GenItem.expand"),
     ("PortConnection:InterfacePortSymbol", "parsePConn"),
     ("Instantiation:E:unsupported", "PDesign.instantiateE2"),
-    ("AssignmentExpression:target", "parsePProcess"),
 }
 seen = {(r.get("construct"), r.get("function")) for r in rows}
 if not want.issubset(seen): raise SystemExit(f"missing exact interface walls: {rows}")

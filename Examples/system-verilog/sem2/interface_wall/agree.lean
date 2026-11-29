@@ -13,7 +13,7 @@ load_design_sv2 interfaceWall
   from "Examples/system-verilog/sem2/interface_wall/interface_wall.sv.json"
 
 #guard match interfaceWall.pdesign.processes with
-  | [.unsupported "AssignmentExpression:target" "bus.request = value"] => true
+  | [.assign "bus.request" (.ident "value")] => true
   | _ => false
 
 #guard match interfaceWall.pdesign.generates with
@@ -28,7 +28,7 @@ load_design_sv2 interfaceWall
 private def flat : Design2 := interfaceWall.pdesign.instantiateD2 []
 
 #guard match flat.processes.toList with
-  | [.unsupported "AssignmentExpression:target" _,
+  | [.unsupported "Assign" _,
       .unsupported "InstanceSymbol:interface" _,
       .unsupported "Instance" _] => true
   | _ => false
