@@ -235,6 +235,24 @@ theorem evalCondMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
     evalCondMode .legacy ctx e = evalCond ctx e := by
   rfl
 
+def execIfMode (mode : EvalMode) (fuel : Nat) (ctx : Ctx)
+    (condition : LeanModels.C.Expr) (thenBranch elseBranch : LeanModels.C.Stmt) :
+    ExecM Flow := do
+  if (← evalCondMode mode ctx condition) then
+    execStmtMode mode fuel ctx thenBranch
+  else
+    execStmtMode mode fuel ctx elseBranch
+
+theorem execIfMode_legacy (fuel : Nat) (ctx : Ctx)
+    (condition : LeanModels.C.Expr) (thenBranch elseBranch : LeanModels.C.Stmt) :
+    execIfMode .legacy fuel ctx condition thenBranch elseBranch =
+      (do
+        if (← evalCond ctx condition) then
+          execStmt fuel ctx thenBranch
+        else
+          execStmt fuel ctx elseBranch) := by
+  rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
