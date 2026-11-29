@@ -8661,6 +8661,27 @@
    "evidence": "Param.lean and Param2.lean LocalDecl cases; procedural local declaration refusal rows",
    "verified_by_run": true,
    "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
+  },
+  {
+   "id": "boundary-extractor-memberaccessexpression-packed-array-chain",
+   "tag": "MemberAccessExpression:packed-array-chain",
+   "group": "expressions",
+   "layers": [
+    "extractor"
+   ],
+   "trigger": "a packed-array element followed by a packed-struct or packed-union member access chain",
+   "why": "The source-shaped packed-array/member chain needs the approved W1 selectWindow contract. Refusing it avoids a wrong bit window while preserving the parser nodes for the later implementation.",
+   "category": "later",
+   "proposed": false,
+   "prerequisite": "W1 selectWindow for declared packed-array labels, base type, member windows, and four-state/out-of-range cases",
+   "kinds": {
+    "extractor": [
+     "MemberAccessExpression:packed-array-chain"
+    ]
+   },
+   "evidence": "Examples/system-verilog/sem2/packed_struct_array_member_read_e/check.py",
+   "verified_by_run": true,
+   "decided_by": "ls-sv3"
   }
  ],
  "svgolf": {

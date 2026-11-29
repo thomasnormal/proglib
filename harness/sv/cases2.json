@@ -74920,6 +74920,94 @@
       "measured": "IEEE 1800-2023 §9.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."
     },
     {
+      "name": "package_signed_struct_elem_e",
+      "example": "sem2/package_signed_struct_elem_e",
+      "top": "package_signed_struct_elem_e",
+      "signals": [
+        "i",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "i": "00000000"
+        },
+        {
+          "i": "00000001"
+        },
+        {
+          "i": "11111111"
+        },
+        {
+          "i": "xxxxxxxx"
+        }
+      ],
+      "refusal": "signed_struct_elem_pkg::P",
+      "measured": "2026-11-29: IEEE 1800-2023 §§6.24.1 and 7.2.1 require sign extension for the signed packed aggregate element used by the constant function. The ordinary route refuses the ambiguous envelope metadata. Xcelium 24.03-s004 produces four source rows fffff44d, fffff44e, fffff54c, and xxxxxxxx; Icarus Verilog 13.0 refuses the faithful package aggregate syntax."
+    },
+    {
+      "name": "mixed_array_edge_e",
+      "example": "sem2/mixed_array_edge_e",
+      "top": "mixed_array_edge_e",
+      "clock": "clk",
+      "signals": [
+        "d",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00010000"
+        },
+        {
+          "d": "00010000"
+        },
+        {
+          "d": "11111111"
+        }
+      ],
+      "measured": "2026-11-29: IEEE 1800-2023 §§4.7 and 9.4.2 require the blocking continuous assignment to settle before the positive-edge NBA. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce the five source rows ??01, 0201, 0210, 1110, and 11ff."
+    },
+    {
+      "name": "unsupported_part_target_e",
+      "example": "sem2/unsupported_part_target_e",
+      "top": "unsupported_part_target_e",
+      "signals": [
+        "d",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "1101111010101111"
+        }
+      ],
+      "refusal": "AssignmentExpression:target",
+      "measured": "2026-11-29: IEEE 1800-2023 §11.5.1 leaves the unsupported packed part-select target source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: a[3 -: 1] = d[7:0] diagnostic before execution, so no simulator value row is claimed."
+    },
+    {
+      "name": "signed_packed_array_target_e",
+      "example": "sem2/signed_packed_array_target_e",
+      "top": "signed_packed_array_target_e",
+      "signals": [
+        "s4",
+        "u4",
+        "o",
+        "p"
+      ],
+      "stimulus": [
+        {
+          "s4": "1101",
+          "u4": "0101"
+        }
+      ],
+      "refusal": "AssignmentExpression:target",
+      "measured": "2026-11-29: IEEE 1800-2023 §§7.4.6 and 11.5.1 leave the signed packed-array assignment source-shaped. The ordinary memory route refuses the exact AssignmentExpression:target: non-select assign target diagnostic before execution, so no simulator value row is claimed."
+    },
+    {
       "name": "comb_shift_signed_extend",
       "example": "comb_shift",
       "top": "shift_signed",

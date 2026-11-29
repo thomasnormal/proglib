@@ -4549,6 +4549,17 @@
    "hash": "d65a2122a95fd893c0f62297b2edf456401ed4cfe08acd2b845b9c0046d606ee",
    "status": "ok"
   },
+  "mixed_array_edge_e": {
+   "cycles": [
+    "CYCLE 0 d=00000001 o=0000001000000001",
+    "CYCLE 1 d=00000001 o=0000001000000001",
+    "CYCLE 2 d=00010000 o=0001000100010000",
+    "CYCLE 3 d=00010000 o=0001000100010000",
+    "CYCLE 4 d=11111111 o=0000000011111111"
+   ],
+   "hash": "140d39951c763d7495255a95c8cbf56493fb9bbdaa5a08d6fef7476f39f37f07",
+   "status": "ok"
+  },
   "mul2d_n1_all": {
    "cycles": [
     "CYCLE 0 a=0 b=0 p=00 pp=0 s=00 c=00 t=0",
@@ -5220,6 +5231,15 @@
    "hash": "0aa7854efdcf8496edac0ac10b3d5f11c9885f0d1e2d1c53f70993ca705fca15",
    "status": "ok"
   },
+  "o3_gen_f3": {
+   "cycles": [
+    "CYCLE 0 o=xxxxxx11 w=00000000000000000000000000000010 e=1",
+    "CYCLE 1 o=xxxxxx10 w=00000000000000000000000000000010 e=1",
+    "CYCLE 2 o=xxxxxx00 w=00000000000000000000000000000010 e=0"
+   ],
+   "hash": "fce3d210a346c6f6b467ed3b0eb20c3bb87fd16cbe75c3922b27a605b9b4ea71",
+   "status": "ok"
+  },
   "o3_lparam_f3": {
    "cycles": [
     "CYCLE 0 q=00000000000000000000000000000111",
@@ -5325,6 +5345,16 @@
    "warnings": [
     "xmelab:BNDWRN"
    ]
+  },
+  "package_signed_struct_elem_e": {
+   "cycles": [
+    "CYCLE 0 i=00000000 o=11111111111111111111010001001101",
+    "CYCLE 1 i=00000001 o=11111111111111111111010001001110",
+    "CYCLE 2 i=11111111 o=11111111111111111111010101001100",
+    "CYCLE 3 i=xxxxxxxx o=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "hash": "123b4afbab50f41b8ec3b9906aaa99316d945402e97c5c4cf1f95522c282cf30",
+   "status": "ok"
   },
   "packed_aggregate_array_member": {
    "cycles": [
@@ -7538,6 +7568,13 @@
    "hash": "47a48275b685fe29586ee3650e56a5f68d855335054e501d51b42d1231188b40",
    "status": "ok"
   },
+  "signed_packed_array_target_e": {
+   "cycles": [
+    "CYCLE 0 s4=1101 u4=0101 o=1111110111111101 p=111111100101010100000101"
+   ],
+   "hash": "3190a4aa0d996cff0e21a952a4807415e7f96e829b3c9236fa7281a5c503094b",
+   "status": "ok"
+  },
   "streaming_leading_bits": {
    "cycles": [
     "CYCLE 0 source=101010110101 hi=1010 lo=1011 procedural_hi=1010 procedural_lo=1011",
@@ -7701,6 +7738,13 @@
     "CYCLE 1 source=x0 out=xxx0"
    ],
    "hash": "79e0d6e5c1e65b1ae8dcc00fe7ef579cac6ce8c39217ef8456e4327ee7d93cd7",
+   "status": "ok"
+  },
+  "unsupported_part_target_e": {
+   "cycles": [
+    "CYCLE 0 d=1101111010101111 o=101011111101111010101111xxxxxxxx"
+   ],
+   "hash": "4abf63c6a56000b3e71180a21d2adbf8afc13f519900a654e5b56e4da12637bc",
    "status": "ok"
   },
   "ux_expr": {
@@ -15239,15 +15283,6 @@
     "CYCLE 3 ua=00000000 ub=11111111 same=00000000 mixed=1111111100000000"
    ],
    "hash": "ac55f26c518e9e61fc31159ddfe5e33f51c1d2316b61ae27d592602a0a872c4a",
-   "status": "ok"
-  },
-  "o3_gen_f3": {
-   "cycles": [
-    "CYCLE 0 o=xxxxxx11 w=00000000000000000000000000000010 e=1",
-    "CYCLE 1 o=xxxxxx10 w=00000000000000000000000000000010 e=1",
-    "CYCLE 2 o=xxxxxx00 w=00000000000000000000000000000010 e=0"
-   ],
-   "hash": "fce3d210a346c6f6b467ed3b0eb20c3bb87fd16cbe75c3922b27a605b9b4ea71",
    "status": "ok"
   }
  },
