@@ -1473,6 +1473,23 @@ def extract(path, source_name=None, standard="c23"):
             for child in node:
                 collect_decl_offsets(child)
     collect_decl_offsets(tu)
+
+    def join_bound_expr(value):
+        if isinstance(value, dict):
+            out = {key: join_bound_expr(item) for key, item in value.items()}
+            offset = out.pop("decl_offset", None)
+            if offset is not None:
+                if not isinstance(offset, int) or offset < 0:
+                    die("record layout probe returned an invalid bound declaration offset")
+                declaration = decl_ids_by_offset.get(offset)
+                if declaration is None:
+                    die("record layout probe bound declaration has no parser identity")
+                out["decl_id"] = declaration
+            return out
+        if isinstance(value, list):
+            return [join_bound_expr(item) for item in value]
+        return value
+
     for record in ex.type_layouts:
         offset = record.get("offset")
         candidates = var_decl_ranges_by_offset.get(offset, [])
@@ -1493,6 +1510,8 @@ def extract(path, source_name=None, standard="c23"):
             bound_id = decl_ids_by_offset.get(bound_offset)
             if bound_id is not None:
                 record["bound_decl_id"] = bound_id
+        if record.get("bound_expr") is not None:
+            record["bound_expr"] = join_bound_expr(record["bound_expr"])
 
     # Join structured QualType observations by the parser node IDs from the
     # same Clang invocation.  Offsets remain provenance for diagnostics only.

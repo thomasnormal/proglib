@@ -540,6 +540,27 @@
     "sanitize": true
   },
   {
+    "id": "vla-nested-parameter-bound-array-refusal",
+    "source": "int f(int n, int a[][n++]) { (void)a; return n; } int main(void) { int b[2][4] = {{0}}; return f(3, b); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation",
+    "sanitize": true
+  },
+  {
+    "id": "vla-nested-parameter-bound-pointer-refusal",
+    "source": "int f(int n, int (*a)[n++]) { (void)a; return n; } int main(void) { int b[2][4] = {{0}}; return f(3, b); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation",
+    "sanitize": true
+  },
+  {
+    "id": "vla-nested-parameter-bound-call-pointer-refusal",
+    "source": "int g; int bump(void) { return ++g; } int f(int (*a)[bump()]) { (void)a; return g; } int main(void) { int b[2][1] = {{0}}; return f(b) * 10 + g; }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation",
+    "sanitize": true
+  },
+  {
     "id": "vla-nonpositive-bound-ub",
     "source": "void f(int n) { int v[n]; } int main(void) { f(0); return 0; }",
     "expect": "refuse",

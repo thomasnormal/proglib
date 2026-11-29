@@ -19,8 +19,6 @@
 #include "llvm/Support/JSON.h"
 #include "llvm/Support/raw_ostream.h"
 #include <memory>
-#include <sstream>
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -33,13 +31,9 @@
 
 namespace {
 
-std::string nodeId(const void *node) {
-  std::ostringstream text;
-  text << "0x" << std::hex << reinterpret_cast<uintptr_t>(node);
-  return text.str();
-}
-
-std::optional<llvm::json::Value> boundExprJson(const clang::Expr *expression) {
+std::optional<llvm::json::Value>
+boundExprJson(const clang::Expr *expression,
+             const clang::SourceManager &sources) {
   if (!expression) return std::nullopt;
   const auto type = expression->getType().getAsString();
   if (const auto *literal = llvm::dyn_cast<clang::IntegerLiteral>(expression)) {
@@ -49,30 +43,35 @@ std::optional<llvm::json::Value> boundExprJson(const clang::Expr *expression) {
                               {"type", type}};
   }
   if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression)) {
-    return llvm::json::Object{{"kind", "DeclRefExpr"}, {"decl_id", nodeId(ref->getDecl())},
+    const auto loc = sources.getExpansionLoc(ref->getDecl()->getBeginLoc());
+    const auto offset = sources.isWrittenInMainFile(loc)
+                            ? sources.getFileOffset(loc)
+                            : 0;
+    return llvm::json::Object{{"kind", "DeclRefExpr"},
+                              {"decl_offset", static_cast<int64_t>(offset)},
                               {"name", ref->getDecl()->getNameAsString()},
                               {"decl_kind", ref->getDecl()->getDeclKindName()}, {"type", type}};
   }
   if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
-    auto lhs = boundExprJson(binary->getLHS());
-    auto rhs = boundExprJson(binary->getRHS());
+    auto lhs = boundExprJson(binary->getLHS(), sources);
+    auto rhs = boundExprJson(binary->getRHS(), sources);
     if (!lhs || !rhs) return std::nullopt;
     return llvm::json::Object{{"kind", "BinaryOperator"}, {"op", binary->getOpcodeStr().str()},
                               {"lhs", std::move(*lhs)}, {"rhs", std::move(*rhs)}, {"type", type}};
   }
   if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
-    auto sub = boundExprJson(unary->getSubExpr());
+    auto sub = boundExprJson(unary->getSubExpr(), sources);
     if (!sub) return std::nullopt;
     return llvm::json::Object{{"kind", "UnaryOperator"}, {"op", clang::UnaryOperator::getOpcodeStr(unary->getOpcode()).str()},
                               {"sub", std::move(*sub)}, {"postfix", unary->isPostfix()}, {"type", type}};
   }
   if (const auto *paren = llvm::dyn_cast<clang::ParenExpr>(expression)) {
-    auto sub = boundExprJson(paren->getSubExpr());
+    auto sub = boundExprJson(paren->getSubExpr(), sources);
     if (!sub) return std::nullopt;
     return llvm::json::Object{{"kind", "ParenExpr"}, {"sub", std::move(*sub)}, {"type", type}};
   }
   if (const auto *cast = llvm::dyn_cast<clang::ImplicitCastExpr>(expression)) {
-    auto sub = boundExprJson(cast->getSubExpr());
+    auto sub = boundExprJson(cast->getSubExpr(), sources);
     if (!sub) return std::nullopt;
     return llvm::json::Object{{"kind", "ImplicitCastExpr"},
                               {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)}, {"type", type}};
@@ -91,6 +90,27 @@ public:
   llvm::json::Array records;
   const clang::ASTContext *context = nullptr;
   unsigned recordIndex = 0;
+
+  // Parameter array declarators are adjusted to pointers in the ordinary
+  // type, but their original QualType still contains the VLA node. Walk the
+  // parser's type graph so a bound nested below a pointer or another array is
+  // retained with the parameter observation.
+  const clang::VariableArrayType *findVariableArray(clang::QualType type) const {
+    if (const auto *variable =
+            llvm::dyn_cast_or_null<clang::VariableArrayType>(
+                type.getTypePtrOrNull()))
+      return variable;
+    if (const auto *array = llvm::dyn_cast_or_null<clang::ArrayType>(
+            type.getTypePtrOrNull()))
+      return findVariableArray(array->getElementType());
+    if (const auto *pointer = llvm::dyn_cast_or_null<clang::PointerType>(
+            type.getTypePtrOrNull()))
+      return findVariableArray(pointer->getPointeeType());
+    if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(
+            type.getTypePtrOrNull()))
+      return findVariableArray(paren->getInnerType());
+    return nullptr;
+  }
 
   void emitTypeLayout(clang::QualType type, clang::SourceLocation beginLoc,
                       clang::SourceLocation endLoc) {
@@ -129,7 +149,7 @@ public:
       if (const auto *variable = llvm::dyn_cast<clang::VariableArrayType>(
               type.getTypePtrOrNull())) {
         const auto *boundExpr = variable->getSizeExpr()->IgnoreParenImpCasts();
-        if (auto boundPayload = boundExprJson(boundExpr))
+        if (auto boundPayload = boundExprJson(boundExpr, sources))
           item["bound_expr"] = std::move(*boundPayload);
         if (const auto *bound = llvm::dyn_cast<clang::DeclRefExpr>(boundExpr)) {
           const auto boundLoc = sources.getExpansionLoc(bound->getDecl()->getBeginLoc());
@@ -207,8 +227,7 @@ public:
 
   bool VisitParmVarDecl(clang::ParmVarDecl *decl) {
     if (decl->isImplicit()) return true;
-    const auto *array = llvm::dyn_cast<clang::VariableArrayType>(
-        decl->getOriginalType().getTypePtrOrNull());
+    const auto *array = findVariableArray(decl->getOriginalType());
     if (!array) return true;
     const auto &sources = context->getSourceManager();
     const auto loc = sources.getExpansionLoc(decl->getBeginLoc());
@@ -223,7 +242,8 @@ public:
         {"token_length", static_cast<int64_t>(finish - begin)},
         {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
         {"alignment_bytes", 1}};
-    if (auto payload = boundExprJson(array->getSizeExpr()->IgnoreParenImpCasts()))
+    if (auto payload = boundExprJson(
+            array->getSizeExpr()->IgnoreParenImpCasts(), sources))
       item["bound_expr"] = std::move(*payload);
     records.push_back(std::move(item));
     return true;
