@@ -8834,10 +8834,13 @@ def _convert_real_integral_cast(sm, expr):
 
 
 def _cast_size_is_fixed(expr):
-    """Whether an explicit cast names its target by a literal size (`8'(e)`)
-    or by a keyword type (`int'(e)`, `signed'(e)`): the target is then the
-    same at every parameter point.  A size expression or a type name may
-    depend on a parameter, so slang's width for it is the default point's."""
+    """Whether an explicit cast has a target width stable across points.
+
+    Literal and keyword types are fixed directly.  A named typedef is fixed
+    when its source-shaped declaration is point-independent, including a
+    package-scoped typedef.  Parameter-dependent typedefs remain loud rather
+    than freezing slang's default-point width.
+    """
     try:
         syntax = expr.syntax
         # slang hands an inner cast the parenthesized operand of the outer one.
@@ -8847,7 +8850,14 @@ def _cast_size_is_fixed(expr):
         kind = str(left.kind).split(".")[-1]
         if kind == "IntegerLiteralExpression":
             return True
-        return kind.endswith("Type") and kind != "NamedType"
+        if kind.endswith("Type") and kind != "NamedType":
+            return True
+        if kind in ("ScopedName", "IdentifierName", "NamedType"):
+            if _SYM is None:
+                return False
+            scope = getattr(expr, "parentScope", None) or _SYM.scope
+            return not _sym_syntax_point_dependent(left, scope)
+        return False
     except Exception:
         return False
 
@@ -37965,6 +37975,21 @@ def _sym_package_param_entry(sm, package, member):
         has_package_param_ref(bound)
         for dim in (packed_type.get("packed") or [])
         for bound in (dim.get("msb", {}), dim.get("lsb", {})))
+    # A constant declared through a package typedef has a stable source
+    # type even when the typedef's own packed bounds mention that package's
+    # parameter.  Retain the typedef reference with slang's elaborated width
+    # instead of dropping the package constant.  The use-site evaluator
+    # resolves the typedef in the declaring package scope (§6.18, §10.8).
+    if (has_parametric_width and type(t).__name__ == "TypeAliasType"
+            and isinstance(getattr(t, "bitWidth", None), int)
+            and 1 <= t.bitWidth <= 256):
+        node = dict(node)
+        node["type"] = {
+            "kind": "TypeRef", "name": getattr(t, "name", ""),
+            "from_package": _pkg_of(t), "resolved": t.bitWidth,
+        }
+        packed_type = node["type"]
+        has_parametric_width = False
     if ((aggregate_shape is None or aggregate_shape.get("kind") == "scalar")
             and packed_type.get("kind") == "PackedType"
             and has_parametric_width):
@@ -38136,7 +38161,8 @@ def _sym_package_params(sm):
             if str(getattr(package, "kind", "")).split(".")[-1] != "Package":
                 continue
             for member in package:
-                if str(getattr(member, "kind", "")).split(".")[-1] != "Parameter":
+                if str(getattr(member, "kind", "")).split(".")[-1] not in (
+                        "Parameter", "LocalParameter"):
                     continue
                 try:
                     entry = _sym_package_param_entry(sm, package, member)

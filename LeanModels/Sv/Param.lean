@@ -4484,7 +4484,17 @@ def bindLocal (env : IEnv) (lp : PLocalParam) : Except String IEnv := do
           -- Round 4 folds: an `integer`/`int` localparam is a 32-bit target
           -- (`evalIntTarget`, repro `rf_int`); an enum-typed one keeps `evalInt`.
           let v ← match ty with
-            | .typeRef .. => evalInt env lp.expr
+            | .typeRef .. =>
+                -- A typedef name can denote a non-INT packed type.  A
+                -- package-qualified constant of that type is therefore not
+                -- in the unbounded INT evaluator.  Preserve the source
+                -- context and evaluate it at its self-determined declared
+                -- width (§6.18, §10.8, §11.8.1).
+                match evalInt env lp.expr with
+                | .ok v => .ok v
+                | .error _ => do
+                    let (w, _) ← ctype env lp.expr
+                    evalAssign env w lp.expr
             | _ => evalIntTarget env lp.expr
           if env.int32 then
             match lp.expr with

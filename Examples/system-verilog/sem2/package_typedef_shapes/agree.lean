@@ -18,7 +18,7 @@ constants. -/
 
 /-- Declared widths at a parameter point (`BITS` row at `P = 2`). -/
 private def widths (p : Int) : List (String × Nat) :=
-  let d := ptsLeaf.pdesign
+  let d : PDesign := ptsLeaf.pdesign
   match bindPackageParams { functions := d.functions } d.packageParams with
   | .ok envP =>
       match bindParams envP d.params [p] with

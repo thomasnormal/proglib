@@ -96,8 +96,10 @@ class LogicalImplication(unittest.TestCase):
         design = symbolic(
             "module divider(input logic signed [3:0] a, output logic signed [7:0] y); "
             "typedef logic signed [7:0] wide_t; always_comb y = wide_t'(a); endmodule")
-        self.assertTrue(any(n.get("sv_kind") == "ConversionExpression:Explicit"
+        self.assertTrue(any(n.get("kind") == "Resize" and n.get("width") == 8
                             for n in nodes(design)))
+        self.assertFalse(any(n.get("sv_kind") == "ConversionExpression:Explicit"
+                             for n in nodes(design)))
 
     def test_symbolic_fixed_width_two_state_cast_squashes(self):
         design = symbolic(
