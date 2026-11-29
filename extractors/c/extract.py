@@ -1299,6 +1299,8 @@ def extract(path, source_name=None, standard="c23"):
         identity chain rather than matching function names."""
         if not node.get("inline") or node.get("storageClass") == "static":
             return False
+        if any(child.get("kind") == "AlwaysInlineAttr" for child in kids(node)):
+            return False
         if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             return False
         node_id = node.get("id")
