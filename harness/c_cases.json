@@ -679,6 +679,62 @@
     "layout_error": "indeterminate lvalue read requires a representation choice"
   },
   {
+    "id": "union-partial-compound-store-unspecified",
+    "source": "int main(void) { union { int i; char c; } x; x.i = 0x01020304; x.c += 1; return (x.i >> 8) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-increment-store-unspecified",
+    "source": "int main(void) { union { int i; char c; } x; x.i = 0x01020304; x.c++; return (x.i >> 8) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-nested-member-store-unspecified",
+    "source": "union U { struct { int i; } a; struct { short s; } b; }; int main(void) { union U u; u.a.i = 0x01020304; u.b.s = 5; return (u.a.i >> 16) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-pointer-store-unspecified",
+    "source": "int main(void) { union { int i; short s; } x; x.i = 0x01020304; short *p = &x.s; *p = 5; return (x.i >> 16) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-array-member-store-unspecified",
+    "source": "union U { short a[2]; long long l; }; int main(void) { union U u; u.l = 0x0102030405060708LL; u.a[0] = 9; return (int)((u.l >> 32) & 0xff); }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-nested-stale-store-unspecified",
+    "source": "union O { union I { char c; long long i; } in; short l; }; int main(void) { union O o = {.in.i = 0x0102030405060708LL}; o.l = 5; return (int)((o.in.i >> 16) & 0xff); }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-partial-copy-store-unspecified",
+    "source": "union U { int i; char c; }; int main(void) { union U b = {.i = 0x01020304}; union U a = b; a.c = 5; b = a; return (b.i >> 8) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
     "id": "static-local",
     "source": "int f(void) { static int n = 0; return ++n; } int main(void) { return f(); }",
     "expect": "match",

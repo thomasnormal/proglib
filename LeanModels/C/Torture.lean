@@ -475,6 +475,22 @@ def layoutFor (envl : Envelope) : Layout :=
     match observedPointeeFor t with
     | some (_, _, layout) => recordFieldSize layout f
     | none => none
+  let fieldDeclForRecord := fun (rid : DeclarationId) (f : String) =>
+    match ds.find? (fun q : Decl => match q with
+      | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+      | _ => false) with
+    | some (.record _ _ fields _ ..) =>
+        fields.find? (fun q : Decl => match q with
+          | .field name _ _ _ _ _ _ => name.getD "" == f
+          | _ => false) |>.bind (fun q => match q with
+            | .field _ _ _ (some fieldId) _ _ _ => some fieldId
+            | _ => none)
+    | _ => none
+  let fieldTypeSizeFor := fun (rid : DeclarationId) (f : String) =>
+    (fieldDeclForRecord rid f).bind (fun fieldId =>
+      (envl.structuredTypeFor fieldId).bind (fun type =>
+        objectSizeOfStructured type (fun handle =>
+          (observedRecordLayout? envl { value := handle.value }).map (·.sizeBytes))))
   let observedFieldSizeDeclFor := fun (did : DeclarationId) (f : String) =>
     match ds.find? (fun q => match q with
       | .record (some rrid) _ _ (some _) _ _ => rrid == did
@@ -483,12 +499,16 @@ def layoutFor (envl : Envelope) : Layout :=
             | .record (some rrid) _ _ (some _) _ _ => rrid == rid
             | _ => false)
       | _ => false) with
-    | some (.record _ _ _ (some layout) ..) => recordFieldSize layout f
+    | some (.record _ _ _ (some layout) ..) =>
+        fieldTypeSizeFor did f |>.orElse (fun _ =>
+          if layout.tagKind == "union" then none else recordFieldSize layout f)
     | some (.var _ _ _ _ _ (some rid) _ _ _) =>
         match ds.find? (fun q => match q with
           | .record (some rrid) _ _ (some _) _ _ => rrid == rid
           | _ => false) with
-        | some (.record _ _ _ (some layout) ..) => recordFieldSize layout f
+        | some (.record _ _ _ (some layout) ..) =>
+            fieldTypeSizeFor rid f |>.orElse (fun _ =>
+              if layout.tagKind == "union" then none else recordFieldSize layout f)
         | _ => none
     | _ => none
   let observedFieldDeclFor := fun (did : DeclarationId) (f : String) =>

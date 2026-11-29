@@ -1320,7 +1320,7 @@ def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
 
 def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
   match e with
-  | .member _ field _ _ _ (some owner) _ =>
+  | .member base field _ _ _ (some owner) _ =>
       if ctx.layout.isUnionDecl owner then
         let some offset := ctx.layout.fieldOffDecl owner field
           | refuseUnsupported "union member store lacks parser-native offset"
@@ -1336,8 +1336,43 @@ def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
           writeMem (fun m => m.markBytesIndet base (offset + memberSize)
             (unionSize - offset - memberSize))
         else pure ()
+      else if memberPathContainsUnion ctx base then
+        markContainingObjectIndet p
+      else pure ()
+  | .member base _ _ _ _ _ _ =>
+      if memberPathContainsUnion ctx base then
+        markContainingObjectIndet p
+      else pure ()
+  | .unop "*" _ _ _ _ _ =>
+      -- A pointer into a union carries no syntactic owner. Conservatively
+      -- mark its containing union object. Ordinary non-union objects are
+      -- left untouched by markContainingObjectIndet.
+      markContainingObjectIndet p
+  | .index base _ _ _ _ =>
+      if memberPathContainsUnion ctx base then
+        markContainingObjectIndet p
       else pure ()
   | _ => pure ()
+
+where
+  memberPathContainsUnion (ctx : Ctx) : Expr → Bool
+    | .member base _ _ _ _ (some owner) _ =>
+        ctx.layout.isUnionDecl owner || memberPathContainsUnion ctx base
+    | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. =>
+        memberPathContainsUnion ctx sub
+    | _ => false
+
+  markContainingObjectIndet (p : Ptr) : EvalM Unit :=
+    writeMem (fun m => do
+      let (o, c, _) ← m.resolve p 0
+      let isUnion := (m.structuredType? o).any (fun q =>
+        match q.unqualified with
+        | .record handle => ctx.layout.isUnionDecl { value := handle.value }
+        | _ => false)
+      if isUnion then
+        let base := { p with obj := some o, off := 0, bound := some (c.size : Int) }
+        m.markBytesIndet base 0 c.size
+      else pure m)
 
 /-- Peel the conversions clang wraps a callee in and read its name.
 `none` is an INDIRECT call — measured 19, every one through `movecb`. -/
@@ -2196,16 +2231,19 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
             let nv ← evalArith ctx (if op == "++" then "+" else "-") old
               (.int IntTy.int_ 1) sub.ty none (some sub) subStructured
             storeAt ctx.aliasModel p sub.ty nv subStructured
+            markUnionUnspecified ctx sub p
             pure (if post then old else nv)
         | .float32 f => do
             let one := Float32.Model.ofInt 1
             let nv ← float32Binop (if op == "++" then "+" else "-") f one
             storeAt ctx.aliasModel p sub.ty nv subStructured
+            markUnionUnspecified ctx sub p
             pure (if post then old else nv)
         | .float64 f => do
             let one := Float.Model.ofInt 1
             let nv ← float64Binop (if op == "++" then "+" else "-") f one
             storeAt ctx.aliasModel p sub.ty nv subStructured
+            markUnionUnspecified ctx sub p
             pure (if post then old else nv)
         | _ =>
             let (storageT, n) ← asInt old
@@ -2232,6 +2270,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
                   | none =>
                       storeAt ctx.aliasModel p sub.ty stored subStructured
                       pure stored
+                markUnionUnspecified ctx sub p
                 pure (if post then old else updated)
             | .ok _ => refuseUnsupported "increment of a non-integer value"
       else refuseUnsupported s!"unary operator '{op}'"
@@ -2264,14 +2303,17 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           -- performs the provenance, bound, and element-size checks.
           let nv ← evalArith ctx (compoundBase op) old rv computeResultType none (some l) lStructured
           storeAt ctx.aliasModel p l.ty nv lStructured
+          markUnionUnspecified ctx l p
           pure nv
       | .float32 a, .float32 b => do
           let nv ← float32Binop (compoundBase op) a b
           storeAt ctx.aliasModel p l.ty nv lStructured
+          markUnionUnspecified ctx l p
           pure nv
       | .float64 a, .float64 b => do
           let nv ← float64Binop (compoundBase op) a b
           storeAt ctx.aliasModel p l.ty nv lStructured
+          markUnionUnspecified ctx l p
           pure nv
       | .int oldT oldN, .int _ rvN => do
           match computeLhsNodeType.bind intTyOfStructured,
@@ -2286,12 +2328,14 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
               match computed with
               | .int _ n =>
                   let stored := convert storedTy n
-                  match bits with
+                  let updated ← match bits with
                   | some (offsetBits, width) =>
                       storeBitField l.ty p offsetBits width lStructured stored
                   | none =>
                       storeAt ctx.aliasModel p l.ty stored lStructured
                       pure stored
+                  markUnionUnspecified ctx l p
+                  pure updated
               | _ => refuseUnsupported "integer compound assignment produced a non-integer value"
           | _, _, _ =>
               refuseUnsupported
@@ -2301,12 +2345,14 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           | some resultBits =>
               let computed ← compoundFloatResult (compoundBase op) resultBits old rv
               let stored ← convertCompoundResult computed lNodeType
-              match bits with
+              let updated ← match bits with
               | some (offsetBits, width) =>
                   storeBitField l.ty p offsetBits width lStructured stored
               | none =>
                   storeAt ctx.aliasModel p l.ty stored lStructured
                   pure stored
+              markUnionUnspecified ctx l p
+              pure updated
           | none =>
               refuseUnsupported
                 "compound assignment lacks parser-native compute type observations"

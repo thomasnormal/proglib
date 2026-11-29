@@ -9,12 +9,11 @@ A store into one member uses the ordinary memory store path. C23 §6.2.6.1p7
 makes bytes outside the stored member's representation unspecified, and
 §6.2.6.1p6 leaves padding bytes unspecified. The implementation marks those
 ranges as `CByte.indet`. A later typed read that touches an indeterminate byte
-uses the existing representation refusal. This is keyed by object provenance
-and byte offsets, so member syntax, pointer access, compound assignment, and
-increment paths share the same representation rule as they converge on the
-memory bytes. A direct member store with incomplete layout evidence refuses
-loudly. Pointer stores whose containing union range cannot be established stay
-conservative and are open for the byte-layout follow-up.
+uses the existing representation refusal. Member syntax, nested submember
+syntax, array subscripts, compound assignment, increment, pointer stores, and
+aggregate copies now converge on this byte-state rule. A pointer store whose
+containing union cannot be identified conservatively marks the containing
+object when the parser-native object identity proves it is a union.
 
 Default and designated initialization write through the same typed store path.
 The first named member rule and empty/static initialization paragraph numbers
@@ -30,5 +29,6 @@ behaviour and must become a dedicated UB refusal before the union family is
 complete.
 
 Pinned differential coverage includes defined same-representation reads,
-designated and default initialization, and a partial-member store whose
-unspecified bytes now refuse. The local anonymous union row remains MATCH.
+designated and default initialization, seven partial-store paths whose
+unspecified bytes now refuse, and the local anonymous union row remains
+MATCH.
