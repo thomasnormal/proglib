@@ -1322,47 +1322,56 @@ def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
   match e with
   | .member base field _ _ _ (some owner) _ =>
       if ctx.layout.isUnionDecl owner then
-        let some offset := ctx.layout.fieldOffDecl owner field
-          | refuseUnsupported "union member store lacks parser-native offset"
-        let some unionSize := ctx.layout.recordSizeDecl owner
-          | refuseUnsupported "union member store lacks parser-native extent"
-        let some memberSize := ctx.layout.fieldSizeDecl owner field
-          | refuseUnsupported "union member store lacks parser-native member extent"
-        let base := { p with off := p.off - offset, bound := some (unionSize : Int) }
-        if offset > 0 then
-          writeMem (fun m => m.markBytesIndet base 0 offset)
-        else pure ()
-        if offset + memberSize < unionSize then
-          writeMem (fun m => m.markBytesIndet base (offset + memberSize)
-            (unionSize - offset - memberSize))
-        else pure ()
-      else if memberPathContainsUnion ctx base then
-        markContainingObjectIndet p
-      else pure ()
+        markUnionMemberOutside ctx owner field p
+      else
+        match unionMemberBase ctx base with
+        | some (unionOwner, unionField) =>
+            markUnionMemberOutside ctx unionOwner unionField p
+        | none => pure ()
   | .member base _ _ _ _ _ _ =>
-      if memberPathContainsUnion ctx base then
-        markContainingObjectIndet p
-      else pure ()
+      match unionMemberBase ctx base with
+      | some (unionOwner, unionField) =>
+          markUnionMemberOutside ctx unionOwner unionField p
+      | none => pure ()
   | .unop "*" _ _ _ _ _ =>
       -- A pointer into a union carries no syntactic owner. Conservatively
       -- mark its containing union object. Ordinary non-union objects are
       -- left untouched by markContainingObjectIndet.
-      markContainingObjectIndet p
+      markContainingObjectIndet ctx p
   | .index base _ _ _ _ =>
-      if memberPathContainsUnion ctx base then
-        markContainingObjectIndet p
-      else pure ()
+      match unionMemberBase ctx base with
+      | some (unionOwner, unionField) =>
+          markUnionMemberOutside ctx unionOwner unionField p
+      | none => pure ()
   | _ => pure ()
 
 where
-  memberPathContainsUnion (ctx : Ctx) : Expr → Bool
-    | .member base _ _ _ _ (some owner) _ =>
-        ctx.layout.isUnionDecl owner || memberPathContainsUnion ctx base
+  unionMemberBase (ctx : Ctx) : Expr → Option (LeanModels.C.DeclarationId × String)
+    | .member base field _ _ _ (some owner) _ =>
+        if ctx.layout.isUnionDecl owner then some (owner, field)
+        else unionMemberBase ctx base
     | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. =>
-        memberPathContainsUnion ctx sub
-    | _ => false
+        unionMemberBase ctx sub
+    | _ => none
 
-  markContainingObjectIndet (p : Ptr) : EvalM Unit :=
+  markUnionMemberOutside (ctx : Ctx) (owner : LeanModels.C.DeclarationId)
+      (field : String) (p : Ptr) : EvalM Unit := do
+    let some offset := ctx.layout.fieldOffDecl owner field
+      | refuseUnsupported "union member store lacks parser-native offset"
+    let some unionSize := ctx.layout.recordSizeDecl owner
+      | refuseUnsupported "union member store lacks parser-native extent"
+    let some memberSize := ctx.layout.fieldSizeDecl owner field
+      | refuseUnsupported "union member store lacks parser-native member extent"
+    let base := { p with off := p.off - offset, bound := some (unionSize : Int) }
+    if offset > 0 then
+      writeMem (fun m => m.markBytesIndet base 0 offset)
+    else pure ()
+    if offset + memberSize < unionSize then
+      writeMem (fun m => m.markBytesIndet base (offset + memberSize)
+        (unionSize - offset - memberSize))
+    else pure ()
+
+  markContainingObjectIndet (ctx : Ctx) (p : Ptr) : EvalM Unit :=
     writeMem (fun m => do
       let (o, c, _) ← m.resolve p 0
       let isUnion := (m.structuredType? o).any (fun q =>

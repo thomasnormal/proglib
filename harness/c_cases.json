@@ -56,6 +56,34 @@
     "sanitize": true
   },
   {
+    "id": "union-common-initial-sequence",
+    "source": "union U { struct { int tag; int x; } a; struct { int tag; float f; } b; }; int main(void) { union U u; u.a.tag = 7; u.a.x = 1; return u.b.tag; }",
+    "expect": "match",
+    "return_value": 7,
+    "sanitize": true
+  },
+  {
+    "id": "union-same-representation-int",
+    "source": "int main(void) { union { int a; int b; } u; u.a = 1; u.b = 3; return u.a; }",
+    "expect": "match",
+    "return_value": 3,
+    "sanitize": true
+  },
+  {
+    "id": "union-signed-unsigned-representation",
+    "source": "int main(void) { union { int i; unsigned u; } x; x.i = -1; return x.u == 0xffffffffu; }",
+    "expect": "match",
+    "return_value": 1,
+    "sanitize": true
+  },
+  {
+    "id": "union-smaller-member-representation",
+    "source": "int main(void) { union { int i; unsigned char c; } x; x.i = 0x01020304; return x.c; }",
+    "expect": "match",
+    "return_value": 4,
+    "sanitize": true
+  },
+  {
     "id": "redeclared-definition",
     "source": "int f(int); int f(int); int f(int x) { return x + 1; } int main(void) { return f(2) == 3 ? 0 : 1; }",
     "expect": "match",
