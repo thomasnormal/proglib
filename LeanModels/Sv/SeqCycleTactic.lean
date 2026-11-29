@@ -677,7 +677,8 @@ of them, none when negative). `forValues2_up` is the instance `e = P`, a paramet
 theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp} {B : Int} (hc : c = .lt ∨ c = .le)
     (hstep : procStepDelta2 env it step = .ok 1)
     (hri : ∀ v, rhs.isInt (env.bindVal it v) = true) (hrv : ∀ v, evalInt (env.bindVal it v) rhs = .ok B)
-    (hb : evalInt env rhs = .ok B) (s : Int) :
+    (hb : evalInt env rhs = .ok B) (hbound : procBoundInt env rhs = .ok B)
+    (hclosed : procClosedInt rhs = false) (s : Int) :
     forValues2 env it (.int s) (.binary c.op (.genvarRef it) rhs) step =
       .ok (intRange s (c.bound B - s).toNat) := by
   have hf : forFuel2 env it (.int s) (.binary c.op (.genvarRef it) rhs) step =
@@ -685,20 +686,21 @@ theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp}
     rcases hc with rfl | rfl
     · by_cases hsb : s < B
       · have h1 : ¬ (B - s < 0) := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
       · have h1 : (B - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
     · by_cases hsb : s ≤ B
       · have h1 : ¬ (B - s + 1 < 0) := by omega
         have h2 : B + 1 - s = B - s + 1 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1, h2]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1, h2]
         rfl
       · have h1 : (B + 1 - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
-  rw [forValues2, hf]
+  rw [forValues2]
+  simp only [hclosed, Bool.and_false, Bool.false_eq_true, ↓reduceIte, hf]
   simp only [forValuesFuel2, evalInt_int, hstep]
   rw [← TripSchema.toList_arith_one]
   have hg := guard_canon c hri hrv
@@ -730,7 +732,8 @@ theorem forValues2_up_add {env : IEnv} {it p : String} {c : Cmp} (hc : c = .lt �
     rw [vals_lookup_bindVal_ne u hne, hB]
   rw [envVal_of_lookup hB]
   exact forValues2_up_of hc (procStepDelta2_add_one env it) (fun u => isInt_paramRef_of (hl u))
-    (fun u => evalInt_paramRef_of (hl u)) (evalInt_paramRef_of hB) s
+    (fun u => evalInt_paramRef_of (hl u)) (evalInt_paramRef_of hB)
+    (by simp [procBoundInt, procClosedInt, evalInt_paramRef_of hB]) rfl s
 
 theorem forValues2_slt_add {env : IEnv} {it p : String} (h : (env.vals.lookup p).isSome = true) (hne : p ≠ it)
     (s : Int) :
@@ -774,11 +777,12 @@ theorem forValues2_up_nval {env : IEnv} {it p : String} {step : PExpr} {c : Cmp}
       obtain ⟨B, w, sg⟩ := t
       have hval : nvalOf env p = B := by simp [nvalOf, hl]
       rw [hval]
-      refine forValues2_up_of hc hstep (fun u => ?_) (fun u => ?_) ?_ s
+      refine forValues2_up_of hc hstep (fun u => ?_) (fun u => ?_) ?_ ?_ rfl s
       · simp only [PExpr.isInt, hlv u, hnv u, Option.isSome_none, Bool.false_or]
         exact hn
       · simp only [evalInt, hlv u, hnv u, hl, hsu u, ↓reduceIte]
       · simp only [evalInt, hv, hl, hs, ↓reduceIte]
+      · simp [procBoundInt, procClosedInt, evalInt, hv, hl, hs]
 
 /-- `for (it = s; it < P; it++)` against a typed `int` parameter `P`. -/
 theorem forValues2_slt_nval {env : IEnv} {it p : String} (h : nvalInt env p = true) (hne : p ≠ it) (s : Int) :
