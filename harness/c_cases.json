@@ -2145,14 +2145,16 @@
     "source": "int main(void) { int x; { int x = 4; int *p = &x; if (*p != 4) return 7; } return x != 4; }",
     "expect": "refuse",
     "error": "indetAutomatic",
-    "sanitize": true
+    "sanitize": true,
+    "allow_nondet": true
   },
   {
     "id": "indeterminate-register-eligible-compound-assignment",
     "source": "int main(void) { int x; x &= 255; return x; }",
     "expect": "refuse",
     "error": "indetAutomatic",
-    "sanitize": true
+    "sanitize": true,
+    "allow_nondet": true
   },
   {
     "id": "canonical-nested-record-array-initializers",
