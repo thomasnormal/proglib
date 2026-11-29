@@ -347,6 +347,18 @@ class LoopHeaders(Base):
                  if st.get("symbolic_for_unrolled")]
         self.assertEqual([st["symbolic_for_iterations"] for st in loops], [7])
 
+    def test_wide_signed_unary_minus_keeps_operand_width(self):
+        # IEEE 1800-2023 §§5.7.1, 11.6 and 11.8 evaluate the sized operand
+        # at its own width.  -(-64'sd2147483648) is +2^31, so this loop has
+        # zero trips and the extracted block records that result.
+        m = self.module(
+            "module t (output logic [31:0] y); always_comb begin y = '0; "
+            "for (int i = -2147483641; i > -(-64'sd2147483648); i--) "
+            "y = y + 32'd1; end endmodule")
+        loops = [st for st in always_comb_body(m)["stmts"]
+                 if st.get("symbolic_for_unrolled")]
+        self.assertEqual([st["symbolic_for_iterations"] for st in loops], [0])
+
     def test_two_loops_share_one_iterator(self):
         m = self.module("module t (input logic [3:0] a, output logic [3:0] y, z); integer i; always_comb begin y = '0; z = '0;"
                         " for (i = 0; i < 4; i = i + 1) y[i] = a[i]; for (i = 3; i >= 0; i--) z[i] = a[3-i]; end endmodule")
