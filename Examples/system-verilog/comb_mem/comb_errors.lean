@@ -92,7 +92,7 @@ example : CombDesign readmemh_lit_scalar := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: procedural process (`initial`): outside the combinational-assign fragment (the `initial` is a `$readmemh` the extractor refuses, below the tactics: `SystemTask:readmemh:missing-file`: literal file 'coeff.mem' is not present beside the source)
+error: sv_structure: outside the supported fragment — site `plain#0`: procedural process (`initial`): outside the combinational-assign fragment (the `initial` is a `$readmemh` ROM load, which the semantic-tier family `X.sem` keeps as the loud process `T2:Initial`, the ROM's cells uninitialized declarations; the file contents are loaded only on the source-shaped memory route, `runMem2`, which has no proof layer the tactics could be sound against)
 -/
 #guard_msgs (whitespace := lax) in
 example (n : Nat) : CombDesign (readmemh_rom_scalar n) := by
