@@ -93,6 +93,20 @@ def evalExprPNVI (ctx : Ctx) : LeanModels.C.Expr → EvalM CVal
       | _ => refuseUnsupported "pointer-to-integer PNVI transition requires an object pointer"
   | e => evalExpr ctx e
 
+inductive EvalMode where
+  | legacy
+  | pnvi
+deriving Repr, Inhabited, BEq, DecidableEq
+
+def evalExprMode (mode : EvalMode) (ctx : Ctx) (e : LeanModels.C.Expr) : EvalM CVal :=
+  match mode with
+  | .legacy => evalExpr ctx e
+  | .pnvi => evalExprPNVI ctx e
+
+theorem evalExprMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
+    evalExprMode .legacy ctx e = evalExpr ctx e := by
+  rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
