@@ -345,9 +345,14 @@ def zeroInitStructured : Nat → Ctx → Ptr → String →
                   (ctx.layout.fieldBitsDecl owner member).isSome || width > size then
                 refuseUnsupported "default union initialization lacks byte-aligned member layout"
               pure (max extent width)
-            let padding := List.replicate (size - memberExtent) (CByte.conc 0)
-            unless padding.isEmpty do
-              liftEval (writeMem (fun m => m.storeBytes (Mem.member p memberExtent) padding))
+            -- C23 §6.7.11 default initialization gives the union's
+            -- first named member the zero value.  Under the pinned profile
+            -- the remaining representation bytes are padding and receive
+            -- the same zero state as static zero initialization, so an
+            -- empty automatic initializer agrees with an omitted static
+            -- initializer when read through an unsigned-character lvalue.
+            liftEval (writeMem (fun m => m.storeBytes p
+              (List.replicate size (CByte.conc 0))))
             zeroMembers fuel ctx p ty [(name, memberTy)] (some owner)
           else
             zeroStructurePadding ctx p owner size members

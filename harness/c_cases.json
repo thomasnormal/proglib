@@ -14,6 +14,20 @@
     "sanitize": true
   },
   {
+    "id": "union-empty-auto-zero-padding",
+    "source": "union U { char c; int i; }; int main(void) { union U u = {}; unsigned char *p = (unsigned char *)&u; return p[1] + p[2] + p[3]; }",
+    "expect": "match",
+    "return_value": 0,
+    "sanitize": true
+  },
+  {
+    "id": "union-static-default-zero-padding",
+    "source": "static union U { char c; int i; } u; int main(void) { unsigned char *p = (unsigned char *)&u; return p[1] + p[2] + p[3]; }",
+    "expect": "match",
+    "return_value": 0,
+    "sanitize": true
+  },
+  {
     "id": "forward-declaration-definition",
     "source": "int f(int); int f(int x) { return x; } int main(void) { return f(3) == 3 ? 0 : 1; }",
     "expect": "match",
