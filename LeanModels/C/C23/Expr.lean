@@ -1224,6 +1224,29 @@ def loadCharacterAt (p : Ptr) (t : IntTy)
       else refuseUnsupported "pointer byte read requires an address placement oracle"
   | _ => readMem (fun m => m.loadCharacter p t) couldBeUninitializedRegister
 
+def pointerBytesValue : List CByte → Option Ptr
+  | [] => none
+  | first :: rest =>
+      match first with
+      | .ptrByte p 0 | .ptrIntByte p 0 =>
+          let expected := rest.zipWith (fun byte index =>
+            match byte with
+            | .ptrByte q k | .ptrIntByte q k => q == p && k == index + 1
+            | _ => false) (List.range rest.length)
+          if expected.all id then some p else none
+      | _ => none
+
+def unionMemberIntegerAt (ctx : Ctx) (p : Ptr) (t : IntTy) (ty : String)
+    (structured : Option LeanModels.Clang.QualType)
+    (couldBeUninitializedRegister : Unit → Bool) : EvalM CVal :=
+  readMem (fun m => do
+    let (o, c, off) ← m.resolve p t.storageBytes
+    let bytes := (c.bytes.drop off).take t.storageBytes
+    match pointerBytesValue bytes with
+    | some pointer => pure (.int t (ctx.pointerToInteger pointer))
+    | none => Mem.loadIntChecked m ctx.aliasModel p t ty structured)
+    couldBeUninitializedRegister
+
 /-- Load whatever an lvalue of this type holds — an integer or a pointer.
 §6.3.2.1p2, the lvalue conversion: **1837 sites, the load-bearing
 implicit of the whole corpus.** -/
@@ -1269,6 +1292,10 @@ private def directVariable : Expr → Option DeclarationId
   | .paren sub .. => directVariable sub
   | _ => none
 
+private def isUnionMemberLValue (ctx : Ctx) : Option Expr → Bool
+  | some (.member _ _ _ _ _ (some owner) _) => ctx.layout.isUnionDecl owner
+  | _ => false
+
 abbrev Ctx.loadAt (ctx : Ctx) (p : Ptr) (ty : String) (size : Option Nat)
     (structured : Option LeanModels.Clang.QualType := none)
     (lvalue : Option Expr := none) : EvalM CVal :=
@@ -1287,8 +1314,16 @@ abbrev Ctx.loadAt (ctx : Ctx) (p : Ptr) (ty : String) (size : Option Nat)
           pure (.aggregate ty bs)
     | _, _ => refuseUnsupported s!"aggregate load lacks parser-native layout '{ty}'"
   else
-    LeanModels.C.C23.loadAt ctx.aliasModel p ty size structured ctx.layout.zeroNullPointer
-      (fun _ => (lvalue.bind directVariable).any ctx.uninitializedRegisterCandidate)
+    if isUnionMemberLValue ctx lvalue then
+      match structured.bind intTyOfStructured with
+      | some t => unionMemberIntegerAt ctx p t ty structured
+          (fun _ => (lvalue.bind directVariable).any ctx.uninitializedRegisterCandidate)
+      | none => LeanModels.C.C23.loadAt ctx.aliasModel p ty size structured
+          ctx.layout.zeroNullPointer
+          (fun _ => (lvalue.bind directVariable).any ctx.uninitializedRegisterCandidate)
+    else
+      LeanModels.C.C23.loadAt ctx.aliasModel p ty size structured ctx.layout.zeroNullPointer
+        (fun _ => (lvalue.bind directVariable).any ctx.uninitializedRegisterCandidate)
 
 /-- Store a value at an address, at the lvalue's type. -/
 def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
@@ -1889,8 +1924,9 @@ def pointerValueAt (ctx : Ctx) (expression : Expr) : EvalM (Option Ptr) := do
               let sourcePtr := match ctx.layout.sizeAt (some sourceId) source.ty with
                 | some size => Ptr.toObjectBound sourceObject size
                 | none => Ptr.toObject sourceObject
-              let sourceValue ← ctx.loadAt sourcePtr source.ty
-                (ctx.layout.sizeAt (some sourceId) source.ty) sourceType (some source)
+              let sourceValue ← LeanModels.C.C23.loadAt ctx.aliasModel sourcePtr source.ty
+                (ctx.layout.sizeAt (some sourceId) source.ty) sourceType ctx.layout.zeroNullPointer
+                (fun _ => false)
               match sourceValue with
               | .ptr source => pure (some source)
               | _ => pure none
@@ -3382,6 +3418,15 @@ they simply have to be recognised as impossible, and `contradiction` is
 the tactic that does it by `noConfusion`. Without it a fallback path that
 opens more than it needs to leaves goals nothing else in the list can
 speak to. -/
+theorem MemInvariant.unionMemberIntegerAt' (ctx : Ctx) (p : Ptr) (t : IntTy)
+    (ty : String) (structured : Option LeanModels.Clang.QualType)
+    (couldBeUninitializedRegister : Unit → Bool) :
+    MemInvariant (unionMemberIntegerAt ctx p t ty structured
+      couldBeUninitializedRegister) := by
+  unfold unionMemberIntegerAt
+  exact MemInvariant.readMem' _ _
+
+
 macro "mem_inv" : tactic => `(tactic|
   repeat (any_goals (first
     | assumption
@@ -3399,6 +3444,8 @@ macro "mem_inv" : tactic => `(tactic|
     | (with_reducible apply MemInvariant.asPtr')
     | (with_reducible apply MemInvariant.asInt')
     | (with_reducible apply MemInvariant.loadAt')
+    | (with_reducible apply MemInvariant.ctxLoadAt')
+    | (with_reducible apply MemInvariant.unionMemberIntegerAt')
     | (with_reducible apply MemInvariant.pointerValueAt')
     | (with_reducible apply MemInvariant.intBinop')
     | (with_reducible apply MemInvariant.float32ToInt')
@@ -3411,6 +3458,22 @@ macro "mem_inv" : tactic => `(tactic|
     | (simp only [letFun])
     | intro _
     | split)))
+
+
+theorem MemInvariant.pointerValueAt' (ctx : Ctx) (expression : Expr) :
+    MemInvariant (pointerValueAt ctx expression) := by
+  simp only [pointerValueAt]
+  mem_inv
+
+theorem MemInvariant.ctxLoadAt' (ctx : Ctx) (p : Ptr) (ty : String)
+    (size : Option Nat) (structured : Option LeanModels.Clang.QualType)
+    (lvalue : Option Expr) :
+    MemInvariant (ctx.loadAt p ty size structured lvalue) := by
+  unfold Ctx.loadAt
+  repeat (any_goals split)
+  all_goals mem_inv
+
+
 
 /-- Open `evalExpr`'s clause at a KNOWN head. Two spellings because Lean
 generates per-clause equations where the patterns are constructors and a
@@ -3438,13 +3501,6 @@ theorem MemInvariant.indexAddr' {ctx : Ctx} {base idx : Expr} {ty : String}
     (hb : MemInvariant (evalExpr ctx base)) (hi : MemInvariant (evalExpr ctx idx)) :
     MemInvariant (indexAddr ctx base idx ty) := by
   first | simp only [indexAddr] | rw [indexAddr.eq_def]
-  mem_inv
-
-/-- The aggregate-overlap probe only loads a parser-bound pointer object and
-never writes memory. -/
-theorem MemInvariant.pointerValueAt' (ctx : Ctx) (expression : Expr) :
-    MemInvariant (pointerValueAt ctx expression) := by
-  simp only [pointerValueAt]
   mem_inv
 
 /-! ### THE THEOREM

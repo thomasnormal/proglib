@@ -193,6 +193,12 @@
     "sanitize": true
   },
   {
+    "id": "union-pointer-integer-representation",
+    "source": "int main(void) { int y = 0; union { int *p; unsigned long l; } x; x.p = &y; return x.l != 0; }",
+    "expect": "match",
+    "return_value": 1
+  },
+  {
     "id": "union-aggregate-copy-reinterprets",
     "source": "union U { int i; char c; }; int main(void) { union U a = {.c = 5}, b = {.i = 1}; b = a; return b.c; }",
     "expect": "match",
