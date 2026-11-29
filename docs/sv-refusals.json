@@ -8065,6 +8065,27 @@
    "decided_by": "ls-sv"
   },
   {
+   "id": "boundary-extractor-memberaccessexpression-packed-array-member",
+   "tag": "MemberAccessExpression:packed-array-member",
+   "group": "expressions",
+   "layers": [
+    "extractor"
+   ],
+   "trigger": "a packed-array element followed by a packed-struct or packed-union member access",
+   "why": "The source-shaped element/member composition needs the approved W1 selectWindow contract. Refusing it avoids a wrong bit window while preserving the parser's distinct element and member nodes for the later implementation.",
+   "category": "later",
+   "proposed": false,
+   "prerequisite": "W1 selectWindow for declared packed-array labels, base type, member windows, and four-state/out-of-range cases",
+   "kinds": {
+    "extractor": [
+     "MemberAccessExpression:packed-array-member"
+    ]
+   },
+   "evidence": "Examples/system-verilog/sem2/packed_struct_array_member_read_e/check.py",
+   "verified_by_run": true,
+   "decided_by": "ls-sv3"
+  },
+  {
    "id": "boundary-extractor-portsymbol-type",
    "tag": "PortSymbol:type",
    "group": "declarations",

@@ -74548,6 +74548,21 @@
       "measured": "2026-11-28: nested loops reuse one module-scope integer iterator. The inner loop overwrites the outer iterator, so the outer post-step revisits its condition and the simulators do not terminate. Canonical E retains the source-shaped loops and refuses this shared mutable control state."
     },
     {
+      "name": "packed_struct_array_member_read_e",
+      "example": "sem2/packed_struct_array_member_read_e",
+      "top": "packed_struct_array_member_read_e",
+      "signals": [
+        "o_ent",
+        "o_v"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "refusal": "MemberAccessExpression:packed-array-member",
+      "measured": "2026-11-29: IEEE 1800-2023 §§7.2.1, 7.4.1, and 11.5.1 require a packed-array element/member read to use one declared field window. The extractor now refuses this composed node until the W1 selectWindow contract is implemented. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five source rows in the fixture checker."
+    },
+    {
       "name": "ansi_port_inherit_default",
       "example": "ansi_port_inherit",
       "top": "ansi_port_inherit",

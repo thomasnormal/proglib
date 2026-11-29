@@ -1,0 +1,270 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "packed_struct_array_member_read_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/packed_struct_array_member_read_e/packed_struct_array_member_read_e.sv",
+      "sha256": "6f3b5c62756eca3547df6a9ae85312a91d552691eb9c17c3f7fad342238ed17b"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 9,
+          "col": 1,
+          "end_line": 17,
+          "end_col": 10
+        },
+        "name": "packed_struct_array_member_read_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 10,
+              "col": 56,
+              "end_line": 10,
+              "end_col": 59
+            },
+            "name": "tbl",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 18,
+                      "end_line": 6,
+                      "end_col": 19
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 20,
+                      "end_line": 6,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                },
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 8,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 36
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 11,
+              "col": 23,
+              "end_line": 11,
+              "end_col": 26
+            },
+            "name": "idx",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 11,
+                      "col": 18,
+                      "end_line": 11,
+                      "end_col": 19
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 11,
+                      "col": 20,
+                      "end_line": 11,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 57,
+              "end_line": 12,
+              "end_col": 62
+            },
+            "name": "o_ent",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 8,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 9
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 13,
+              "col": 18,
+              "end_line": 13,
+              "end_col": 21
+            },
+            "name": "o_v",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 15,
+              "col": 10,
+              "end_line": 15,
+              "end_col": 26
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 15,
+                "col": 10,
+                "end_line": 15,
+                "end_col": 15
+              },
+              "width": 9,
+              "name": "o_ent"
+            },
+            "value": {
+              "kind": "BitSel",
+              "span": {
+                "line": 15,
+                "col": 18,
+                "end_line": 15,
+                "end_col": 26
+              },
+              "width": 9,
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 15,
+                  "col": 18,
+                  "end_line": 15,
+                  "end_col": 21
+                },
+                "width": 36,
+                "name": "tbl"
+              },
+              "index": {
+                "kind": "Ident",
+                "span": {
+                  "line": 15,
+                  "col": 22,
+                  "end_line": 15,
+                  "end_col": 25
+                },
+                "width": 2,
+                "name": "idx"
+              }
+            }
+          },
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 16,
+              "col": 10,
+              "end_line": 16,
+              "end_col": 24
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 16,
+                "col": 10,
+                "end_line": 16,
+                "end_col": 13
+              },
+              "width": 1,
+              "name": "o_v"
+            },
+            "value": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 16,
+                "col": 16,
+                "end_line": 16,
+                "end_col": 24
+              },
+              "sv_kind": "MemberAccessExpression:packed-array-member",
+              "text": "packed-array element/member read requires the W1 selectWindow contract"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

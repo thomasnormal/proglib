@@ -8535,6 +8535,9 @@ def _convert_expr(sm, e):
         if _SYM is not None and _has_unpacked_aggregate_path(e):
             return unsupported(sm, e, "MemberAccessExpression:aggregate",
                                "source-shaped aggregate member path is retained until the E aggregate relation")
+        packed_array_member = _packed_array_struct_member_refusal(sm, e)
+        if packed_array_member is not None:
+            return packed_array_member
         unpacked_member = _unpacked_struct_member(sm, e)
         if unpacked_member is not None:
             return signed_metadata({
@@ -11720,6 +11723,33 @@ def _packed_struct_member(sm, expression):
         if offset < 0 or offset + width > base.type.canonicalType.bitWidth:
             return None
         return base, width, offset, two_state
+    except Exception:
+        return None
+
+
+def _packed_array_struct_member_refusal(sm, expression):
+    """Keep packed-array element/member chains loud until W1 selectWindow.
+
+    A packed-array element has one flat storage vector, while a member access
+    names a field inside that element.  The current E lowering has no one
+    source-shaped window operation for that composition, so admitting it
+    would silently select the wrong bit interval (§§7.2.1, 7.4.1, 11.5.1).
+    """
+    try:
+        if type(expression).__name__ != "MemberAccessExpression":
+            return None
+        value = expression.value
+        if type(value).__name__ != "ElementSelectExpression":
+            return None
+        packed = value.value.type.canonicalType
+        if type(packed).__name__ != "PackedArrayType":
+            return None
+        elem = packed.elementType.canonicalType
+        if type(elem).__name__ not in ("PackedStructType", "PackedUnionType"):
+            return None
+        return unsupported(
+            sm, expression, "MemberAccessExpression:packed-array-member",
+            "packed-array element/member read requires the W1 selectWindow contract")
     except Exception:
         return None
 
