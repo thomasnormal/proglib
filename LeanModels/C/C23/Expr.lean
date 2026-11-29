@@ -1318,6 +1318,27 @@ def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
   | .aggregate _ bs => writeMem (fun m => Mem.storeBytes m p bs)
   | .undef => refuseUnsupported "storing an indeterminate value"
 
+def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
+  match e with
+  | .member _ field _ _ _ (some owner) _ =>
+      if ctx.layout.isUnionDecl owner then
+        let some offset := ctx.layout.fieldOffDecl owner field
+          | refuseUnsupported "union member store lacks parser-native offset"
+        let some unionSize := ctx.layout.recordSizeDecl owner
+          | refuseUnsupported "union member store lacks parser-native extent"
+        let some memberSize := ctx.layout.fieldSizeDecl owner field
+          | refuseUnsupported "union member store lacks parser-native member extent"
+        let base := { p with off := p.off - offset, bound := some (unionSize : Int) }
+        if offset > 0 then
+          writeMem (fun m => m.markBytesIndet base 0 offset)
+        else pure ()
+        if offset + memberSize < unionSize then
+          writeMem (fun m => m.markBytesIndet base (offset + memberSize)
+            (unionSize - offset - memberSize))
+        else pure ()
+      else pure ()
+  | _ => pure ()
+
 /-- Peel the conversions clang wraps a callee in and read its name.
 `none` is an INDIRECT call — measured 19, every one through `movecb`. -/
 def calleeName : Expr → Option String
@@ -2086,9 +2107,12 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         let lStructured := ctx.layout.structuredTypeAt l
         match ctx.layout.bitFieldOf l with
         | some (offsetBits, width) =>
-            storeBitField l.ty p offsetBits width lStructured v
+            let stored ← storeBitField l.ty p offsetBits width lStructured v
+            markUnionUnspecified ctx l p
+            pure stored
         | none =>
             storeAt ctx.aliasModel p l.ty v lStructured
+            markUnionUnspecified ctx l p
             match lStructured.bind intTyOfStructured, v with
             | some t, .int _ n => pure (convert t n)
             | _, _ => pure v

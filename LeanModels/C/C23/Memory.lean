@@ -1877,6 +1877,15 @@ def storeBytes (m : Mem) (p : Ptr) (bs : List CByte) : MRes Mem := do
   let bytes := (c.bytes.take off) ++ bs ++ (c.bytes.drop (off + bs.length))
   return { m with objs := m.objs.set o { c with bytes := bytes } }
 
+/-- Mark a representation range unspecified after a union-member store.
+C23 §6.2.6.1p7 gives the bytes outside the stored member unspecified. -/
+def markBytesIndet (m : Mem) (p : Ptr) (start count : Nat) : MRes Mem := do
+  let (o, c, off) ← m.resolve p (start + count)
+  let absolute := off + start
+  let bytes := c.bytes.take absolute ++ List.replicate count CByte.indet ++
+    c.bytes.drop (absolute + count)
+  return { m with objs := m.objs.set o { c with bytes := bytes } }
+
 theorem storeBytes_renameAddresses
     (rename : ObjId → Nat) (m : Mem) (p : Ptr) (bs : List CByte) :
     (m.renameAddresses rename).storeBytes (Ptr.renameAddress rename p)

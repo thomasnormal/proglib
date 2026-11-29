@@ -671,6 +671,14 @@
     "layout_return_value": 5
   },
   {
+    "id": "union-partial-member-store-unspecified",
+    "source": "union U { int i; char c; }; int main(void) { union U u; u.c = 5; return u.i; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice",
+    "layout_expect": "refuse",
+    "layout_error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
     "id": "static-local",
     "source": "int f(void) { static int n = 0; return ++n; } int main(void) { return f(); }",
     "expect": "match",
