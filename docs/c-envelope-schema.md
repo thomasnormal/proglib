@@ -389,6 +389,11 @@ as prose.
   by that identity. A declaration without a definition in this registry or
   the source translation unit remains a loud refusal. Header source bytes
   are never reparsed by the extractor.
+  The registry is conservative. When a call's parser declaration identity
+  resolves to a source-translation-unit definition, adding or removing a
+  registry entry cannot change its result because the call handler checks the
+  source definition first. Registry entries can supply only identities absent
+  from that source definition set.
 * **VLA layout rows retain parser bound evidence.** A `type_layouts` row for
   a variable-length array may carry `bound_decl_id` and `bound_expr`. The
   latter is a node-for-node parser payload and is never reconstructed from a

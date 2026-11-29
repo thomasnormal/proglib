@@ -1293,7 +1293,7 @@ def extract(path, source_name=None, standard="c23"):
             previous = predecessor.get("previousDecl")
 
     def inline_without_external_definition(node):
-        """C23 §6.7.4p7: only external-linkage inline-only definitions lack
+        """C23 §6.7.5p7: only external-linkage inline-only definitions lack
         the required external definition. Static inline definitions are
         ordinary internal-linkage functions. Follow clang's declaration
         identity chain rather than matching function names."""
