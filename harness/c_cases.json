@@ -119,6 +119,34 @@
     "sanitize": true
   },
   {
+    "id": "union-anonymous-other-member-punning",
+    "source": "struct S { int k; union { int a; float f; }; }; int main(void) { struct S s; s.f = 1.0f; return s.a == 0x3f800000; }",
+    "expect": "match",
+    "return_value": 1,
+    "sanitize": true
+  },
+  {
+    "id": "union-pointer-inactive-representation",
+    "source": "int main(void) { union { float f; int i; } x; x.f = 1.0f; int *p = &x.i; return (*p >> 24) & 0xff; }",
+    "expect": "match",
+    "return_value": 63,
+    "sanitize": true
+  },
+  {
+    "id": "union-aggregate-copy-reinterprets",
+    "source": "union U { int i; char c; }; int main(void) { union U a = {.c = 5}, b = {.i = 1}; b = a; return b.c; }",
+    "expect": "match",
+    "return_value": 5,
+    "sanitize": true
+  },
+  {
+    "id": "union-bitfield-inactive-representation",
+    "source": "int main(void) { union { unsigned a : 3; unsigned b : 5; } u; u.b = 21; return u.a; }",
+    "expect": "match",
+    "return_value": 5,
+    "sanitize": true
+  },
+  {
     "id": "incomplete-record-after-complete",
     "source": "struct S { char c; int x; }; struct F; int main(void) { struct S s = {1, 2}; return s.x; }",
     "expect": "match",

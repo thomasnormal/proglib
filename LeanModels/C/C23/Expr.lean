@@ -750,10 +750,11 @@ def Layout.valueBytesKnown? (layout : Layout) (fuel : Nat)
 
 def Layout.loadAggregateValue (layout : Layout) (m : Mem) (p : Ptr)
     (type : LeanModels.Clang.QualType) (n : Nat) : MRes (List CByte) := do
-  let (o, c, off) ← m.resolve p n
-  match layout.valueBytesKnown? 64 type c.bytes off with
-  | some false => .error (.indeterminateRead o off)
-  | some true | none => .ok ((c.bytes.drop off).take n)
+  -- C23 §6.2.6.1p4 permits copying an aggregate representation through
+  -- character storage even when some bytes are indeterminate. The later
+  -- typed read decides whether those bytes form a usable value.
+  let (_, c, off) ← m.resolve p n
+  .ok ((c.bytes.drop off).take n)
 
 /-- Resolve a pointer stride at the pointer operand. -/
 def Layout.pointeeSizeAt (layout : Layout) (base : Option Expr) (ty : String) :
