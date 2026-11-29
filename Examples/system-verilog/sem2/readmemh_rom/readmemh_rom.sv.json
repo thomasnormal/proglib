@@ -317,8 +317,8 @@
                     "end_line": 7,
                     "end_col": 31
                   },
-                  "sv_kind": "SystemTask:readmemh:missing-file",
-                  "text": "literal file 'rom.hex' is not present beside the source"
+                  "sv_kind": "SystemTask:readmemh",
+                  "text": "file=rom.hex;target=rom;data=00,11,22,33"
                 }
               ]
             }
@@ -573,6 +573,20 @@
         ],
         "generates": [],
         "others": [],
+        "readmemh": [
+          {
+            "file": "rom.hex",
+            "target": "rom",
+            "words": [
+              "00",
+              "11",
+              "22",
+              "33"
+            ],
+            "path": "Examples/system-verilog/sem2/readmemh_rom/rom.hex",
+            "sha256": "ea5bdf97fbec08e40323333d74ee35135038630c6a0cec91e07be7ac049e2746"
+          }
+        ],
         "cell_refs": [
           {
             "name": "rom[0]",
@@ -599,5 +613,11 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "data_files": [
+    {
+      "path": "Examples/system-verilog/sem2/readmemh_rom/rom.hex",
+      "sha256": "ea5bdf97fbec08e40323333d74ee35135038630c6a0cec91e07be7ac049e2746"
+    }
+  ]
 }

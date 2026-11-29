@@ -132,7 +132,8 @@ def envelopes():
 def plan(env_path):
     """Read the envelope's OWN record of how it was produced.
 
-    Returns (schema, top, retain_loops, retain_proc_rewrites, defines, [abs source paths]).  Raises Skip if a recorded
+    Returns (schema, top, retain_loops, retain_proc_rewrites, defines, data_files,
+    recorded sources, resolved sources, resolved data files).  Raises Skip if a recorded
     source is not present in this tree.
     """
     with open(env_path, encoding="utf-8") as f:
@@ -157,6 +158,7 @@ def plan(env_path):
         retain_loops = False
         retain_proc_rewrites = False
         defines = list(env.get("defines") or [])
+        data_files = list(env.get("data_files") or [])
     else:
         top = env.get("top")
         if not top:
@@ -169,6 +171,7 @@ def plan(env_path):
         retain_loops = bool(env.get("retain_loops", has_for(env)))
         retain_proc_rewrites = bool(env.get("retain_proc_rewrites", False))
         defines = list(env.get("defines") or [])
+        data_files = list(env.get("data_files") or [])
     if not recorded or any(s is None for s in recorded):
         raise ValueError("envelope records no usable source list")
 
@@ -186,10 +189,23 @@ def plan(env_path):
             resolved.append(sib)
             continue
         raise Skip(s)
-    return schema, top, retain_loops, retain_proc_rewrites, defines, recorded, resolved
+    data_recorded = [d.get("path") if isinstance(d, dict) else d for d in data_files]
+    data_resolved = []
+    for path in data_recorded:
+        cand = os.path.join(REPO, path)
+        if os.path.exists(cand):
+            data_resolved.append(cand)
+            continue
+        sib = os.path.join(os.path.dirname(env_path), os.path.basename(path))
+        if os.path.exists(sib):
+            data_resolved.append(sib)
+            continue
+        raise Skip(path)
+    return schema, top, retain_loops, retain_proc_rewrites, defines, data_files, recorded, resolved, data_resolved
 
 
-def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, recorded, sources, workdir):
+def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, data_files,
+               recorded, sources, data_sources, workdir):
     """Run the extractor as a subprocess; return the produced bytes.
 
     THE PATH STRING IS PART OF THE ENVELOPE.  ``source_file`` /
@@ -208,6 +224,10 @@ def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, recorde
     for rec, real in zip(recorded, sources):
         if os.path.isabs(rec):
             raise RuntimeError("recorded source path is absolute: %s" % rec)
+        dst = os.path.join(workdir, rec)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(real, dst)
+    for rec, real in zip([d.get("path") if isinstance(d, dict) else d for d in data_files], data_sources):
         dst = os.path.join(workdir, rec)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(real, dst)
@@ -283,7 +303,7 @@ def main():
     for env_path in found:
         rel = os.path.relpath(env_path, REPO)
         try:
-            schema, top, retain_loops, retain_proc_rewrites, defines, recorded, sources = plan(env_path)
+            schema, top, retain_loops, retain_proc_rewrites, defines, data_files, recorded, sources, data_sources = plan(env_path)
         except Skip as exc:
             rows.append(("REFUSE", False, rel,
                          "sources-not-in-tree: %s" % exc))
@@ -306,7 +326,7 @@ def main():
         workdir = tempfile.mkdtemp(prefix="sv_round_trip.")
         try:
             produced = regenerate(schema, top, retain_loops, retain_proc_rewrites, defines,
-                                  recorded, sources, workdir)
+                                  data_files, recorded, sources, data_sources, workdir)
         except RuntimeError as exc:
             detail = str(exc)
             if "timed out" in detail:

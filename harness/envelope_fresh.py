@@ -284,6 +284,13 @@ def check_tier(man: dict, root: str, frontend: str) -> tuple[int, list]:
             missing = [c for c, r in zip(recorded, resolved) if r is None]
             rows.append(("SOURCES-MISSING", rel, "absent: %s" % ", ".join(missing[:3])))
             continue
+        data_files = list(env.get("data_files") or [])
+        data_recorded = [d.get("path") if isinstance(d, dict) else d for d in data_files]
+        data_resolved = [_resolve(r, envpath, root) for r in data_recorded]
+        if any(r is None for r in data_resolved):
+            missing = [c for c, r in zip(data_recorded, data_resolved) if r is None]
+            rows.append(("DATA-MISSING", rel, "absent: %s" % ", ".join(missing[:3])))
+            continue
 
         recipe = _argv_for(man, env)
         if recipe is None:
@@ -303,6 +310,10 @@ def check_tier(man: dict, root: str, frontend: str) -> tuple[int, list]:
             cwd = tmp if man.get("mirror") else root
             if man.get("mirror"):
                 for rec, real in zip(recorded, resolved):
+                    dst = os.path.join(tmp, rec)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copyfile(real, dst)
+                for rec, real in zip(data_recorded, data_resolved):
                     dst = os.path.join(tmp, rec)
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     shutil.copyfile(real, dst)
@@ -346,7 +357,7 @@ def check_tier(man: dict, root: str, frontend: str) -> tuple[int, list]:
             else:
                 rows.append(("STALE", rel, "content differs from a re-extraction"))
     bad = sum(1 for v, _, _ in rows
-              if v in ("STALE", "EXTRACT-FAILED", "UNREADABLE", "SOURCES-MISSING", "NO-RECIPE", "UNSAFE-SOURCE"))
+              if v in ("STALE", "EXTRACT-FAILED", "UNREADABLE", "SOURCES-MISSING", "DATA-MISSING", "NO-RECIPE", "UNSAFE-SOURCE"))
     return bad, rows
 
 

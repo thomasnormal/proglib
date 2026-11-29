@@ -26986,6 +26986,8 @@ def _convert_syscall(sm, s, e):
             if _SYM is not None:
                 _SYM_READMEMH_PENDING.append({
                     "file": filename, "target": target, "words": words,
+                    "path": rel_posix(path),
+                    "sha256": hashlib.sha256(contents.encode("utf-8")).hexdigest(),
                 })
             marker = f"file={filename};target={target};data={','.join(words)}"
             return unsupported(sm, s, "SystemTask:readmemh", marker)
@@ -38592,6 +38594,15 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
                        "others": def_others},
             "lean_blocks": [],
         }
+        data_files = []
+        for item in _SYM_READMEMH_PENDING:
+            if item.get("sha256") is None:
+                continue
+            entry = {"path": item["path"], "sha256": item["sha256"]}
+            if entry not in data_files:
+                data_files.append(entry)
+        if data_files:
+            envelope["data_files"] = data_files
         if defines:
             # The preprocessor configuration is part of the source-shaped
             # extraction recipe.  Recording it keeps a symbolic envelope
