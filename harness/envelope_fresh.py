@@ -224,16 +224,16 @@ def _argv_for(man: dict, env: dict) -> dict | None:
 def _sv_retain_loops(env: dict) -> bool:
     """Recover the symbolic loop mode from the source-shaped envelope.
 
-    Older sv-0.2 envelopes predate an explicit mode field; a retained loop is
-    still recorded as a `For` node, so that structural fact is the compatible
-    mode record for freshness checks.
+    Older sv-0.2 envelopes predate an explicit mode field; a loop retained by
+    this option carries `symbolic_for_retained`, while parameter-bound loops
+    can remain as `For` nodes in either mode.
     """
     if "retain_loops" in env:
         return bool(env["retain_loops"])
 
     def has_for(node):
         if isinstance(node, dict):
-            if node.get("kind") == "For":
+            if node.get("kind") == "For" and node.get("symbolic_for_retained"):
                 return True
             return any(has_for(v) for v in node.values())
         if isinstance(node, list):

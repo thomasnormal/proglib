@@ -140,7 +140,7 @@ def plan(env_path):
 
     def has_for(node):
         if isinstance(node, dict):
-            if node.get("kind") == "For":
+            if node.get("kind") == "For" and node.get("symbolic_for_retained"):
                 return True
             return any(has_for(v) for v in node.values())
         if isinstance(node, list):
@@ -163,9 +163,9 @@ def plan(env_path):
             raise ValueError("sv-0.2 envelope with no 'top' field")
         recorded = [s.get("path") if isinstance(s, dict) else s
                     for s in env.get("source_files") or []]
-        # The source-shaped envelope is the mode record: a retained loop has a
-        # `For` node. This keeps old envelopes reproducible after the CLI default
-        # returned to unrolling, without guessing from a filename or source.
+        # Older envelopes predate an explicit mode field. A loop retained by
+        # this option carries `symbolic_for_retained`; parameter-bound loops
+        # can remain as For nodes in either mode.
         retain_loops = bool(env.get("retain_loops", has_for(env)))
         retain_proc_rewrites = bool(env.get("retain_proc_rewrites", False))
         defines = list(env.get("defines") or [])

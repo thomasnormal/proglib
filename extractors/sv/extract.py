@@ -38568,7 +38568,6 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
             "design": {"kind": "Design", "modules": [module] + defs,
                        "others": def_others},
             "lean_blocks": [],
-            "retain_loops": bool(retain_loops),
         }
         if defines:
             # The preprocessor configuration is part of the source-shaped

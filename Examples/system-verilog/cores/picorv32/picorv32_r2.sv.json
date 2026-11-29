@@ -89102,7 +89102,6 @@
     "others": []
   },
   "lean_blocks": [],
-  "retain_loops": false,
   "defines": [
     "RISCV_FORMAL"
   ]
