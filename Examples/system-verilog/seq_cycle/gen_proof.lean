@@ -152,7 +152,7 @@ theorem gb_reg_ports (W REG : Nat) (h1 : 1 ≤ W) (h2 : W < 2 ^ 30) (h3 : 1 ≤ 
 /-! ## 2. The register arm (`1 ≤ REG`) -/
 
 /-- The view of the register arm, in declaration order (the generate block's `r` after the ports). -/
-def regView (c e d q r : LVec) : SvState := [("clk", c), ("en", e), ("d", d), ("q", q), ("r", r)]
+def regView (c e d q r : LVec) : SvState := [("clk", c), ("en", e), ("d", d), ("q", q), ("g_reg.r", r)]
 
 /-- Bit 0 of a signal, as the edge table reads it. -/
 def b0 (x : LVec) : Logic := x.bits[0]?.getD .lx
