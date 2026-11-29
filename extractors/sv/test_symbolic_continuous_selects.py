@@ -609,6 +609,17 @@ class SymbolicContinuousSelects(unittest.TestCase):
         self.assertEqual(envelope["design"]["modules"][0]["processes"][0]["kind"],
                          "Unsupported")
 
+    def test_packed_array_nested_member_chain_stays_loud(self):
+        envelope = self.extract(
+            "module top(input logic [3:0] d, output logic [15:0] out); "
+            "typedef struct packed { logic [1:0] x; logic [1:0] y; } in_t; "
+            "typedef struct packed { in_t inr; logic [3:0] lo; } e_t; "
+            "e_t [1:0] a; assign a[1].inr.x = d[1:0]; assign out = a; "
+            "endmodule")
+        process = envelope["design"]["modules"][0]["processes"][0]
+        self.assertEqual(process["kind"], "Unsupported")
+        self.assertEqual(process["sv_kind"], "AssignmentExpression:target")
+
     def test_fixed_array_pattern_initializer_populates_symbolic_cells(self):
         envelope = self.extract(
             "module top(output logic [3:0] first, output logic [3:0] second); "

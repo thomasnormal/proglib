@@ -8529,6 +8529,11 @@ def _convert_expr(sm, e):
             return _convert_packed_pattern(sm, e)
         return unsupported(sm, e, "AssignmentPattern:default-point")
     if cname == "MemberAccessExpression":
+        if (_SYM is not None
+                and _packed_struct_array_member_chain(e)):
+            return unsupported(
+                sm, e, "MemberAccessExpression:packed-array-chain",
+                "packed-array element member chain is outside the aggregate-target contract")
         retained = _convert_unpacked_aggregate_member(sm, e)
         if retained is not None:
             return retained
@@ -11725,6 +11730,36 @@ def _packed_struct_member(sm, expression):
         return base, width, offset, two_state
     except Exception:
         return None
+
+
+def _packed_struct_array_member_chain(expression):
+    """Whether a member path selects a packed-struct array element first.
+
+    The symbolic flat-state routes do not yet carry the parser's three
+    separate target nodes (element select, member access, part select). A
+    chain such as ``a[1].inr.x`` is therefore refused until the aggregate
+    target relation owns that composition.
+    """
+    try:
+        node = expression
+        saw_member = False
+        while type(node).__name__ == "MemberAccessExpression":
+            saw_member = True
+            node = node.value
+        if not saw_member:
+            return False
+        while type(node).__name__ in ("ElementSelectExpression",
+                                      "RangeSelectExpression"):
+            source = node.value.type.canonicalType
+            if type(source).__name__ == "PackedArrayType":
+                element = source.elementType.canonicalType
+                if type(element).__name__ in ("PackedStructType",
+                                              "PackedUnionType"):
+                    return True
+            node = node.value
+        return False
+    except Exception:
+        return False
 
 
 def _packed_array_struct_member_refusal(sm, expression):
