@@ -431,7 +431,8 @@ endmodule
 
 The route keeps the plain `always` as an event process (read as its edge process, `CoreMemProc.edge?`) and the loop
 with the header as written; the stages read the step `i = i + 1` as they read `i++`. The cycle is the SAME function
-`sfF`, so the claim and the delay hold of this design too. (Oracle rows: 60, at `(W, N)` = (8, 4), (2, 5).) -/
+as `sfF` on the data and memory, with the retained module-level `i` declaration carried as an x-valued scalar in the
+clocked view. The claim and the delay therefore hold for this design too. (Oracle rows: 60, at `(W, N)` = (8, 4), (2, 5).) -/
 
 set_option maxRecDepth 100000 in
 load_design_sv2 sp from "Examples/system-verilog/seq_cycle/shift_v2001.sv.json"
@@ -520,35 +521,96 @@ theorem sp_structure (W N : Nat) (hW1 : 1 ≤ W) (hW2 : W < 2 ^ 30) (h1 : 1 ≤ 
     SeqDesign (sp.e W N) "clk" := by
   sv_structure
 
+/-! The plain-`always` source retains its module-level loop variable in the
+clocked scalar view.  Its value is x in the route's cycle result, so the
+plain-route invariant keeps that declaration explicitly. -/
+
+def spView (c d q i : LVec) : SvState :=
+  [("clk", c), ("d", d), ("q", q), ("i", i)]
+
+def SpInv (W : Nat) (σ : SvState × MemV) : Prop :=
+  ∃ c d q i, σ.1 = spView c d q i ∧ c.width = 1 ∧ d.width = W ∧ q.width = W ∧ i.width = 32 ∧
+    ∀ k, (σ.2 "pipe" k).width = W
+
+def spF (N : Nat) (σ : SvState × MemV) (dt : SvState) :
+    (SvState × MemV) × (SvState × MemV) :=
+  let d := appliedIn dt σ.1 "d"
+  let m' := shiftM N σ.2 d
+  let i := (SvState.lookup σ.1 "i").getD (LVec.xVec 32)
+  ((spView ⟨#[.l0]⟩ d (σ.2 "pipe" ((N : Int) - 1)) i, σ.2),
+    (spView ⟨#[.l1]⟩ d (m' "pipe" ((N : Int) - 1)) i, m'))
+
+theorem spF_inv {W N : Nat} {σ : SvState × MemV} {dt : SvState} (hσ : SpInv W σ)
+    (hd : (appliedIn dt σ.1 "d").width = W) : SpInv W (spF N σ dt).2 := by
+  obtain ⟨c, d, q, i, hv, hc, hdw, hq, hi, hm⟩ := hσ
+  refine ⟨⟨#[.l1]⟩, appliedIn dt (spView c d q i) "d",
+    (shiftM N σ.2 (appliedIn dt σ.1 "d")) "pipe" ((N : Int) - 1), i, ?_, by rfl,
+    (by simpa [hv] using hd), shiftM_width hm hd _, (by simpa using hi), fun k => shiftM_width hm hd k⟩
+  simp [spF, hv, spView, SvState.lookup]
+
+theorem sp_prev_cycle (N : Nat) (σ : SvState × MemV) (ins : List SvState) (c : Nat)
+    (pp : (SvState × MemV) × (SvState × MemV)) (hc : 1 ≤ c)
+    (hpp : (runF (spF N) σ ins)[c - 1]? = some pp) :
+    stF (spF N) σ ins c = pp.2 := by
+  rw [runF_getElem?] at hpp
+  cases hin : ins[c - 1]? with
+  | none => simp [hin] at hpp
+  | some d =>
+      simp only [hin, Option.map_some, Option.some.injEq] at hpp
+      subst hpp
+      obtain ⟨k, rfl⟩ : ∃ k, c = k + 1 := ⟨c - 1, by omega⟩
+      exact stF_succ (spF N) σ ins k d (by simpa using hin)
+
+theorem spClaim_of_runF (N : Nat) (σ : SvState × MemV) (ins : List SvState) :
+    SfClaim N (runF (spF N) σ ins) := by
+  intro c pc hpc
+  have hpc' := hpc
+  rw [runF_getElem?] at hpc
+  cases hin : ins[c]? with
+  | none => simp [hin] at hpc
+  | some dt =>
+      simp only [hin, Option.map_some, Option.some.injEq] at hpc
+      subst hpc
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro k hk0 hkN
+        simp [spF, shiftM, lk, spView, SvState.lookup, hk0, hkN]
+      · intro pp hpp hc
+        rw [show (spF N (stF (spF N) σ ins c) dt).1.2 = (stF (spF N) σ ins c).2 from rfl,
+          sp_prev_cycle N σ ins c pp hc hpp]
+      · simp [spF, lk, spView, SvState.lookup]
+      · simp [spF, lk, spView, SvState.lookup]
+
 set_option maxHeartbeats 4000000 in
 /-- **The cycle equations** of the plain-`always` design: the same cycle function. -/
 theorem sp_cycle (W N : Nat) (hW1 : 1 ≤ W) (hW2 : W < 2 ^ 30) (h1 : 1 ≤ N) (h2 : N ≤ 4000) {E : CoreMemDesign}
-    (hE : sp.e W N = .ok E) (σ : SvState × MemV) (dt : SvState) (hσ : SfInv W σ) (hd : E.DataTyped "clk" dt) :
-    E.cycleMV "clk" σ dt = .ok (sfF N σ dt) ∧ SfInv W (sfF N σ dt).2 := by
+    (hE : sp.e W N = .ok E) (σ : SvState × MemV) (dt : SvState) (hσ : SpInv W σ) (hd : E.DataTyped "clk" dt) :
+    E.cycleMV "clk" σ dt = .ok (spF N σ dt) ∧ SpInv W (spF N σ dt).2 := by
   obtain ⟨E', hE', hP, -⟩ := sp_structure W N hW1 hW2 h1 h2
   rw [hE] at hE'
   cases hE'
   obtain ⟨v, mv⟩ := σ
-  obtain ⟨c, d, q, hv, hc, hdw, hq, hmw⟩ := hσ
+  obtain ⟨c, d, q, i, hv, hc, hdw, hq, hi, hmw⟩ := hσ
   dsimp only at hv hmw
   subst hv
   have hE0 : sp.mirror W N = E := Res.ok.inj ((sp.mirror_eq W N hW1 hW2 h1 h2).symm.trans hE)
-  have hshape : E.ShapeV (view c d q) := by
-    subst hE0; simp [sp.mirror_def, CoreMemDesign.ShapeV, view, hc, hdw, hq]
+  have hshape : E.ShapeV (spView c d q i) := by
+    subst hE0; simp [sp.mirror_def, CoreMemDesign.ShapeV, spView, hc, hdw, hq, hi]
   have hdi : E.dataInputs "clk" = ["d"] := by
     subst hE0; simp [sp.mirror_def, CoreMemDesign.dataInputs, Elab.toDesign2, Design2.inputNames]
-  have hd' : (appliedIn dt (view c d q) "d").width = W :=
+  have hd' : (appliedIn dt (spView c d q i) "d").width = W :=
     CoreMemDesign.appliedIn_width hd (by simp [hdi])
-      (by subst hE0; simp [sp.mirror_def, Elab.toDesign2, Design2.declWidth]) (by simp [view, SvState.lookup]) hdw
-  refine ⟨?_, sfF_inv hmw hd'⟩
+      (by subst hE0; simp [sp.mirror_def, Elab.toDesign2, Design2.declWidth])
+      (by simp [spView, SvState.lookup]) hdw
+  refine ⟨?_, spF_inv ⟨c, d, q, i, rfl, hc, hdw, hq, hi, hmw⟩ hd'⟩
   rw [CoreMemDesign.cycleMV_applied hP mv hshape dt, CoreMemDesign.appliedEntry, hdi]
   simp only [List.map_cons, List.map_nil]
-  unfold sfF
-  generalize appliedIn dt (view c d q) "d" = d' at hd' ⊢
-  sv_seq_cycle hcyc : E.cycleMV "clk" (view c d q, mv) [("d", d')] using hE0
-    [sp.mirror_def, view, hc, hdw, hq, hd', hmw]
+  unfold spF
+  generalize appliedIn dt (spView c d q i) "d" = d' at hd' ⊢
+  sv_seq_cycle hcyc : E.cycleMV "clk" (spView c d q i, mv) [("d", d')] using hE0
+    [sp.mirror_def, spView, hc, hdw, hq, hi, hd', hmw]
   rw [hcyc]
-  simp only [sf_post h1 h2, sf_last h1 h2, view]
+  simp only [sf_post h1 h2, sf_last h1 h2, spView, SvState.lookup]
+  rfl
 
 set_option maxHeartbeats 1000000 in
 /-- **THE CLAIM** of the plain-`always` design, over every run. -/
@@ -557,8 +619,8 @@ theorem sp_runs (W N : Nat) (hW1 : 1 ≤ W) (hW2 : W < 2 ^ 30) (h1 : 1 ≤ N) (h
   obtain ⟨E, hE, hP, hO⟩ := sp_structure W N hW1 hW2 h1 h2
   have hE0 : sp.mirror W N = E := Res.ok.inj ((sp.mirror_eq W N hW1 hW2 h1 h2).symm.trans hE)
   refine SeqRunsM.of_cycleFn hE hP hO (by subst hE0; simp [sp.mirror_def, Elab.toDesign2, Design2.declWidth])
-    (SfInv W) ?_ (sfF N) (fun σ dt hσ hd => sp_cycle W N hW1 hW2 h1 h2 hE σ dt hσ hd)
-    (fun σ ins _ _ => sfClaim_of_runF N σ ins)
+    (SpInv W) ?_ (spF N) (fun σ dt hσ hd => sp_cycle W N hW1 hW2 h1 h2 hE σ dt hσ hd)
+    (fun σ ins _ _ => spClaim_of_runF N σ ins)
   intro st hc hmc
   have hs := hc.shape
   have hms := CoreMemDesign.MemCoherent.shape hP.mems hmc
@@ -567,9 +629,12 @@ theorem sp_runs (W N : Nat) (hW1 : 1 ≤ W) (hW2 : W < 2 ^ 30) (h1 : 1 ≤ N) (h
   generalize E.memOf st.memory = mv at hms ⊢
   subst hE0
   simp [sp.mirror_def, CoreMemDesign.MemShapeV] at hms
-  rcases v with _ | ⟨⟨n1, x1⟩, _ | ⟨⟨n2, x2⟩, _ | ⟨⟨n3, x3⟩, _ | ⟨_, _⟩⟩⟩⟩ <;> simp [sp.mirror_def] at hk hw
-  obtain ⟨rfl, rfl, rfl⟩ := hk
-  exact ⟨x1, x2, x3, rfl, hw.1, hw.2.1, hw.2.2, fun k => hms k⟩
+  rcases v with _ | ⟨⟨n1, x1⟩, _ | ⟨⟨n2, x2⟩, _ | ⟨⟨n3, x3⟩, _ | ⟨⟨n4, x4⟩, _ | ⟨_, _⟩⟩⟩⟩⟩ <;>
+    simp [sp.mirror_def] at hk hw
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hk
+  refine ⟨x1, x2, x3, x4, ?_, hw.1, hw.2.1, hw.2.2.1, hw.2.2.2, ?_⟩
+  · rfl
+  · exact fun k => hms k
 
 /-- **THE DELAY** of the plain-`always` design, over every run. -/
 theorem sp_runs_delay (W N : Nat) (hW1 : 1 ≤ W) (hW2 : W < 2 ^ 30) (h1 : 1 ≤ N) (h2 : N ≤ 4000) :
