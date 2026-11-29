@@ -84,6 +84,27 @@
     "sanitize": true
   },
   {
+    "id": "union-float-integer-representation",
+    "source": "int main(void) { union { float f; unsigned u; } x; x.f = 1.0f; return x.u >> 24; }",
+    "expect": "match",
+    "return_value": 63,
+    "sanitize": true
+  },
+  {
+    "id": "union-memcpy-into-union",
+    "source": "void *memcpy(void *, const void *, unsigned long); union U { int i; char c; }; int main(void) { union U u = {.i = 1}; int v = 0x01020304; memcpy(&u, &v, sizeof v); return u.i == v; }",
+    "expect": "match",
+    "return_value": 1,
+    "sanitize": true
+  },
+  {
+    "id": "union-memcpy-into-fresh-union",
+    "source": "void *memcpy(void *, const void *, unsigned long); union U { int i; char c; }; int main(void) { union U u; int v = 7; memcpy(&u, &v, sizeof v); return u.i; }",
+    "expect": "match",
+    "return_value": 7,
+    "sanitize": true
+  },
+  {
     "id": "redeclared-definition",
     "source": "int f(int); int f(int); int f(int x) { return x + 1; } int main(void) { return f(2) == 3 ? 0 : 1; }",
     "expect": "match",
