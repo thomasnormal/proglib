@@ -77,6 +77,12 @@ std::optional<llvm::json::Value> boundExprJson(const clang::Expr *expression) {
     return llvm::json::Object{{"kind", "ImplicitCastExpr"},
                               {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)}, {"type", type}};
   }
+  if (const auto *call = llvm::dyn_cast<clang::CallExpr>(expression)) {
+    return llvm::json::Object{{"kind", "CallExpr"}, {"type", type},
+                              {"callee", call->getDirectCallee()
+                                  ? call->getDirectCallee()->getNameAsString() : ""},
+                              {"unsupported", true}};
+  }
   return std::nullopt;
 }
 
@@ -196,6 +202,30 @@ public:
   bool VisitVarDecl(clang::VarDecl *decl) {
     if (decl->isImplicit()) return true;
     emitTypeLayout(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
+    return true;
+  }
+
+  bool VisitParmVarDecl(clang::ParmVarDecl *decl) {
+    if (decl->isImplicit()) return true;
+    const auto *array = llvm::dyn_cast<clang::VariableArrayType>(
+        decl->getOriginalType().getTypePtrOrNull());
+    if (!array) return true;
+    const auto &sources = context->getSourceManager();
+    const auto loc = sources.getExpansionLoc(decl->getBeginLoc());
+    if (!sources.isWrittenInMainFile(loc)) return true;
+    const auto end = clang::Lexer::getLocForEndOfToken(
+        sources.getExpansionLoc(decl->getEndLoc()), 0, sources,
+        clang::LangOptions());
+    const auto begin = sources.getFileOffset(loc);
+    const auto finish = end.isValid() ? sources.getFileOffset(end) : begin;
+    llvm::json::Object item{
+        {"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(begin)},
+        {"token_length", static_cast<int64_t>(finish - begin)},
+        {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
+        {"alignment_bytes", 1}};
+    if (auto payload = boundExprJson(array->getSizeExpr()->IgnoreParenImpCasts()))
+      item["bound_expr"] = std::move(*payload);
+    records.push_back(std::move(item));
     return true;
   }
 

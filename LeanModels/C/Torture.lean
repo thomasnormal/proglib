@@ -630,7 +630,8 @@ def layoutFor (envl : Envelope) : Layout :=
   let observedVlaBoundDecl := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.boundDeclaration)
   let observedVlaBoundExprKind := fun id : DeclarationId =>
-    envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.boundExpressionKind)
+    envl.typeLayouts.find? (fun row => row.declaration == some id && row.boundExpressionKind.isSome)
+      |>.bind (·.boundExpressionKind)
   let observedExprType := fun offset : Nat =>
     envl.structuredExprTypes.find? (fun row => row.offset == offset) |>.map (·.type)
   let observedExprTypeAt := fun (offset : Nat) (endOffset : Option Nat) (kind : String) (_expected : String) =>

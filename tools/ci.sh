@@ -104,6 +104,15 @@ cpp_extractor_step() {
   fi
 }
 
+c_differential_step() {
+  if [ -n "${LEAN_C_CLANG:-}" ] && [ -n "${LEAN_C_STRUCTURED_TYPE_PLUGIN:-}" ]; then
+    step "c-differential-tests" python3 harness/c_diff_test.py
+  else
+    echo "=== [c-differential-tests] SKIP (pinned C toolchain is not configured)"
+    skip+=("c-differential-tests")
+  fi
+}
+
 # THE TOOLS' OWN REFUSAL PATHS.  None of them ran in CI, so a gate could rot
 # silently between audits — which is how four of this lane's tools shipped with
 # defects the 2026-08-23 audit had to find by reading.
@@ -771,6 +780,7 @@ step  "py-examples-axioms" py_examples_axioms
 step  "extractor-tests" python3 extractors/python/test_extract.py
 cpp_extractor_step
 step "cpp-comparison-tests" python3 extractors/cpp/test_compare_ast.py
+c_differential_step
 step  "leanpy-cache-tests" python3 tools/test_leanpy.py
 step  "spice-extractor-tests" python3 extractors/spice/test_extract.py
 sv_round_trip_step

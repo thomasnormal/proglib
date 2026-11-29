@@ -1451,6 +1451,8 @@ def extract(path, source_name=None, standard="c23"):
             record["decl_id"] = candidates[0][1]
         elif offset in var_decl_ids_by_offset and not candidates:
             record["decl_id"] = var_decl_ids_by_offset[offset]
+        elif offset in decl_ids_by_offset and not candidates:
+            record["decl_id"] = decl_ids_by_offset[offset]
         bound_offset = record.get("bound_decl_offset")
         if isinstance(bound_offset, int):
             bound_id = decl_ids_by_offset.get(bound_offset)

@@ -169,6 +169,21 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     if compiled.returncode:
         return "ORACLE", "native compile failed: " + compiled.stderr[-800:]
     native_run = run([str(native)], timeout=30)
+    optimized = work / (row["id"] + "-o2")
+    optimized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
+                            ["-O2", "-I", str(work), str(source), "-o", str(optimized)])
+    if optimized_compile.returncode:
+        return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
+    optimized_run = run([str(optimized)], timeout=30)
+    sanitized = work / (row["id"] + "-san")
+    sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
+                            ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
+                             "-I", str(work), str(source), "-o", str(sanitized)])
+    if sanitized_compile.returncode:
+        return "ORACLE", "sanitizer compile failed: " + sanitized_compile.stderr[-800:]
+    sanitized_run = run([str(sanitized)], timeout=30)
+    sanitizer_ub = any(marker in sanitized_run.stderr for marker in
+                        ("runtime error:", "AddressSanitizer", "UndefinedBehaviorSanitizer"))
 
     envelope = work / (row["id"] + ".json")
     extracted = run([sys.executable, "extractors/c/extract.py", str(source),
@@ -200,6 +215,9 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     expected_kind = selected(row, "expect", record_layout_plugin,
                              structured_type_plugin, floating_bits_plugin)
     if expected_kind == "refuse":
+        if (not sanitizer_ub and optimized_run.returncode != native_run.returncode) or \
+                (not sanitizer_ub and optimized_run.stdout != native_run.stdout):
+            return "NONDET", "O0 and O2 native results differ"
         if model.returncode == 3:
             detail = model.stderr.strip() or "native exit %d" % native_run.returncode
             expected_error = selected(row, "error", record_layout_plugin,
@@ -213,6 +231,8 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
 
     if model.returncode != 0:
         return "DIVERGE", "model refused: " + (model.stderr or model.stdout)[-800:]
+    if sanitizer_ub:
+        return "DIVERGE", "sanitizer reported UB while model returned a value"
     try:
         marker = model.stdout.rfind("ok\t")
         line = model.stdout[marker:].splitlines()[0] if marker >= 0 else ""
