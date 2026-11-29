@@ -8086,6 +8086,27 @@
    "decided_by": "ls-sv3"
   },
   {
+   "id": "boundary-extractor-memberaccessexpression-packed-array-chain",
+   "tag": "MemberAccessExpression:packed-array-chain",
+   "group": "expressions",
+   "layers": [
+    "extractor"
+   ],
+   "trigger": "a nested packed-array element/member chain reaching the symbolic extractor",
+   "why": "The parser-native chain remains a loud boundary until the aggregate target contract supplies one exact window interpretation for every route.",
+   "category": "later",
+   "proposed": false,
+   "prerequisite": "the aggregate target contract and differential rows for nested packed-array/member chains",
+   "kinds": {
+    "extractor": [
+     "MemberAccessExpression:packed-array-chain"
+    ]
+   },
+   "evidence": "wall-fix-audit3 nested member-chain rows",
+   "verified_by_run": false,
+   "decided_by": "ls-sv"
+  },
+  {
    "id": "boundary-extractor-portsymbol-type",
    "tag": "PortSymbol:type",
    "group": "declarations",

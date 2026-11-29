@@ -420,3 +420,6 @@ Examples/system-verilog/sem2/mixed_array_edge_e/agree.lean
 Examples/system-verilog/sem2/unsupported_part_target_e/agree.lean
 Examples/system-verilog/sem2/signed_packed_array_target_e/agree.lean
 Examples/system-verilog/opentitan/proof.lean
+Examples/system-verilog/sem2/runtime_call_procedural_function_a/agree.lean
+Examples/system-verilog/sem2/runtime_call_procedural_function_b/agree.lean
+Examples/system-verilog/sem2/runtime_call_procedural_function_c/agree.lean

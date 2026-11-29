@@ -14167,6 +14167,29 @@ def _convert_sym_call_expr(sm, e):
                     "args": args,
                     "width": e.type.bitWidth,
                 }
+        # A module-local function with a source-shaped multi-statement body
+        # remains a call at run time.  The canonical E evaluator executes its
+        # retained declaration frame, so do not turn the call into the old
+        # generic CallExpression refusal.  One-expression module helpers keep
+        # their existing symbolic inlining path below.
+        if (subroutine is not None
+                and getattr(parent_scope, "containingInstance", None) is not None
+                and _sym_module_level_function(subroutine)
+                and _literal_function_result(subroutine) is None
+                and _sym_local_return_expression(subroutine) is None
+                and _sym_conditional_function_shape(subroutine) is None
+                and _sym_case_function_shape(subroutine) is None):
+            args = [convert_expr(sm, arg) for arg in list(e.arguments)]
+            if all(arg is not None and arg.get("kind") != "Unsupported"
+                   for arg in args):
+                return {
+                    "kind": "FunctionCall",
+                    "span": node_span(sm, e),
+                    "name": _sym_function_name(subroutine)
+                            or getattr(e, "subroutineName", ""),
+                    "args": args,
+                    "width": e.type.bitWidth,
+                }
         if (_SYM_CONST_CTX > 0 and subroutine is not None
                 and getattr(parent_scope, "containingInstance", None) is not None
                 and _sym_module_level_function(subroutine)
@@ -38309,7 +38332,7 @@ def convert_module_sym(sm, inst):
                     primitives.append(primitive)
                 else:
                     others.append(primitive)
-            elif k == "Subroutine" and _RETAIN_PROC_REWRITES:
+            elif k == "Subroutine":
                 if not _subroutine_is_referenced_in_functional_members(body, m):
                     i += 1
                     continue

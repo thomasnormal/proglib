@@ -2429,6 +2429,139 @@ def CoreMemDesign.evalFunctionArgs (E : CoreMemDesign) (env : IEnv) (elems : Lis
       .ok (value :: rest)
   | _ :: _, [] | [], _ :: _ => .unsupported "CallExpression:user-function:arity"
 
+/-! Runtime execution for the retained function-body nodes.  These helpers
+keep the source `PFnStmt` tree intact and use the ordinary four-state scalar
+evaluator for each expression, so unknown actuals follow the same runtime
+operator rules as the caller.  The subset is deliberately explicit. -/
+
+inductive RuntimeFnFlow where
+  | normal (locals : SvState)
+  | returned (value : LVec)
+
+def runtimeFnSubst (locals : SvState) : PExpr → PExpr
+  | .ident name => match SvState.lookup locals name with
+      | some value => .lit value
+      | none => .ident name
+  | .bitSel base index =>
+      let base' := runtimeFnSubst locals base
+      let index' := runtimeFnSubst locals index
+      match base', index' with
+      | .lit value, .lit iv =>
+          match iv.toNat? with
+          | some i => .lit (value.extract i 1)
+          | none => .bitSel base' index'
+      | _, _ => .bitSel base' index'
+  | .partSel base msb lsb =>
+      let base' := runtimeFnSubst locals base
+      let msb' := runtimeFnSubst locals msb
+      let lsb' := runtimeFnSubst locals lsb
+      match base', msb', lsb' with
+      | .lit value, .lit hi, .lit lo =>
+          match hi.toNat?, lo.toNat? with
+          | some h, some l => .lit (value.extract l (h - l + 1))
+          | _, _ => .partSel base' msb' lsb'
+      | _, _, _ => .partSel base' msb' lsb'
+  | .functionCall name args => .functionCall name (args.map (runtimeFnSubst locals))
+  | .unary op a => .unary op (runtimeFnSubst locals a)
+  | .binary op a b => .binary op (runtimeFnSubst locals a) (runtimeFnSubst locals b)
+  | .ternary c a b => .ternary (runtimeFnSubst locals c)
+      (runtimeFnSubst locals a) (runtimeFnSubst locals b)
+  | .concat xs => .concat (xs.map (runtimeFnSubst locals))
+  | .resize w a => .resize w (runtimeFnSubst locals a)
+  | .signedResize w a => .signedResize w (runtimeFnSubst locals a)
+  | .squash2 w a => .squash2 w (runtimeFnSubst locals a)
+  | .sysCall fn a => .sysCall fn (runtimeFnSubst locals a)
+  | .repl n a => .repl (runtimeFnSubst locals n) (runtimeFnSubst locals a)
+  | .reduce op a => .reduce op (runtimeFnSubst locals a)
+  | .cast signed a => .cast signed (runtimeFnSubst locals a)
+  | .arrayElem name is => .arrayElem name (is.map (runtimeFnSubst locals))
+  | .arrayPart name is mode a b => .arrayPart name (is.map (runtimeFnSubst locals)) mode
+      (runtimeFnSubst locals a) (runtimeFnSubst locals b)
+  | e => e
+
+def CoreMemDesign.evalRuntimeFnExpr (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState)
+    (ctx : Option Nat) (e : PExpr) : Res LVec :=
+  evalPure2 (locals ++ E.scalar.view st.scalar)
+    (instExpr2 env elems ctx (runtimeFnSubst locals e))
+
+mutual
+
+def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → PFnStmt → Res RuntimeFnFlow
+  | 0, _, _ => .timeout
+  | fuel + 1, locals, .decl name ty _ two init => do
+      let width ← match ty.width env with
+        | .ok width => .ok width
+        | .error msg => .unsupported s!"VariableDeclStatement:type: {msg}"
+      let value ← match init with
+        | none => .ok (if two then LVec.replicate width .l0 else LVec.xVec width)
+        | some expr => E.evalRuntimeFnExpr env elems st locals (some width) expr
+      .ok (.normal (SvState.set locals name (value.resizeU width)))
+  | fuel + 1, locals, .assign target value =>
+      match target with
+      | .ident name =>
+          match SvState.lookup locals name with
+          | none => .unsupported s!"AssignmentExpression:function-local: '{name}' is not declared"
+          | some old => do
+              let v ← E.evalRuntimeFnExpr env elems st locals (some old.width) value
+              .ok (.normal (SvState.set locals name (v.resizeU old.width)))
+      | _ => .unsupported "AssignmentExpression:function-local-target"
+  | fuel + 1, locals, .incDec name inc =>
+      match SvState.lookup locals name with
+      | none => .unsupported s!"AssignmentExpression:function-local: '{name}' is not declared"
+      | some old =>
+          let one := LVec.ofNat old.width 1
+          let op := if inc then .m0 .add else .m0 .sub
+          match evalMemBin op old one with
+          | .ok value => .ok (.normal (SvState.set locals name value))
+          | .timeout => .timeout
+          | .unsupported msg => .unsupported msg
+  | fuel + 1, locals, .ifStmt cond yes no => do
+      let cv ← E.evalRuntimeFnExpr env elems st locals (some 1) cond
+      if cv.condTrue then E.execRuntimeFnStmt env elems st fuel locals yes
+      else match no with
+        | some stmt => E.execRuntimeFnStmt env elems st fuel locals stmt
+        | none => .ok (.normal locals)
+  | fuel + 1, locals, .forLoop init cond step body => do
+      match ← E.execRuntimeFnStmts env elems st fuel locals init with
+      | .returned value => .ok (.returned value)
+      | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
+  | fuel + 1, locals, .block body => E.execRuntimeFnStmts env elems st fuel locals body
+  | fuel + 1, locals, .ret (some value) => do
+      let v ← E.evalRuntimeFnExpr env elems st locals none value
+      .ok (.returned v)
+  | fuel + 1, locals, .ret none =>
+      match SvState.lookup locals "" with
+      | some value => .ok (.returned value)
+      | none => .unsupported "ReturnStatement:value: bare return has no result binding"
+  | _, _, .caseStmt .. => .unsupported "CaseStatement:function-body"
+  | _, _, .unsupported kind text => .unsupported s!"{kind}: {text}"
+
+def CoreMemDesign.execRuntimeFnStmts (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (fuel : Nat) (locals : SvState) :
+    List PFnStmt → Res RuntimeFnFlow
+  | [] => .ok (.normal locals)
+  | stmt :: rest => do
+      match ← E.execRuntimeFnStmt env elems st fuel locals stmt with
+      | .returned value => .ok (.returned value)
+      | .normal locals => E.execRuntimeFnStmts env elems st fuel locals rest
+
+def CoreMemDesign.execRuntimeFnLoop (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → PExpr → List PFnStmt → PFnStmt → Res RuntimeFnFlow
+  | 0, _, _, _, _ => .timeout
+  | fuel + 1, locals, cond, step, body => do
+      let cv ← E.evalRuntimeFnExpr env elems st locals (some 1) cond
+      if !cv.condTrue then .ok (.normal locals)
+      else match ← E.execRuntimeFnStmt env elems st fuel locals body with
+        | .returned value => .ok (.returned value)
+        | .normal locals =>
+            match ← E.execRuntimeFnStmts env elems st fuel locals step with
+            | .returned value => .ok (.returned value)
+            | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
+
+end
+
 /-! A source-shaped function call keeps the parser's `PExpr.functionCall`
 node.  IEEE 1800-2023 §§13.4–13.5 define the automatic function's input
 formal binding, expression evaluation, and return conversion; the evaluator
@@ -2450,9 +2583,23 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
         | .error msg => .unsupported s!"SubroutineSymbol:return-type: {msg}"
         | .ok returnWidth => do
             let values ← E.evalFunctionArgs env elems st locals f.formals args
-            let bindings := f.formals.zip values |>.map fun (formal, value) => (formal.name, value)
-            let value ← E.evalScalarLocals env elems st (some returnWidth) bindings f.body
-            .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
+            match f.stmts with
+            | some stmts =>
+                let bindings := f.formals.zip values |>.map fun (formal, value) =>
+                  (formal.name, value)
+                let resultInit := if f.returnTwoState then
+                  LVec.replicate returnWidth .l0 else LVec.xVec returnWidth
+                let locals0 := SvState.set bindings f.name resultInit
+                match ← E.execRuntimeFnStmts env elems st 65536 locals0 stmts with
+                | .returned value => .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
+                | .normal locals =>
+                    match SvState.lookup locals f.name with
+                    | some value => .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
+                    | none => .unsupported s!"SubroutineSymbol:return: function '{name}' has no result variable"
+            | none =>
+                let bindings := f.formals.zip values |>.map fun (formal, value) => (formal.name, value)
+                let value ← E.evalScalarLocals env elems st (some returnWidth) bindings f.body
+                .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
 
 /-! `$test$plusargs` takes a source string pattern.  String literals are
     represented by the parser as known packed vectors, with the first source
