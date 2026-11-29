@@ -673,12 +673,12 @@ namespace LeanModels.Sv.Loop2
 /-- **`for (it = s; it < e; step)` and `it <= e` against an INT-class bound `e`**, for a step of `+1` (`it++`,
 `it = it + 1`): the bound evaluates to `B` whatever the iterator's value; the trips are `s, s+1, …` (`c.bound B - s`
 of them, none when negative). `forValues2_up` is the instance `e = P`, a parameter bound in `IEnv.vals`, step
-`it++`. -/
-theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp} {B : Int} (hc : c = .lt ∨ c = .le)
+`it++`. The header's fuel (`forFuel2`) reads the bound with `evalInt`, so `hb` is the only premise on the bound. -/
+theorem forValues2_up_of_evalInt {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp} {B : Int}
+    (hc : c = .lt ∨ c = .le)
     (hstep : procStepDelta2 env it step = .ok 1)
     (hri : ∀ v, rhs.isInt (env.bindVal it v) = true) (hrv : ∀ v, evalInt (env.bindVal it v) rhs = .ok B)
-    (hb : evalInt env rhs = .ok B) (hbound : procBoundInt env rhs = .ok B)
-    (hclosed : procClosedInt rhs = false) (s : Int) :
+    (hb : evalInt env rhs = .ok B) (s : Int) :
     forValues2 env it (.int s) (.binary c.op (.genvarRef it) rhs) step =
       .ok (intRange s (c.bound B - s).toNat) := by
   have hf : forFuel2 env it (.int s) (.binary c.op (.genvarRef it) rhs) step =
@@ -686,21 +686,21 @@ theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp}
     rcases hc with rfl | rfl
     · by_cases hsb : s < B
       · have h1 : ¬ (B - s < 0) := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
       · have h1 : (B - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
     · by_cases hsb : s ≤ B
       · have h1 : ¬ (B - s + 1 < 0) := by omega
         have h2 : B + 1 - s = B - s + 1 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1, h2]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1, h2]
         rfl
       · have h1 : (B + 1 - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hbound, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
   rw [forValues2]
-  simp only [hclosed, Bool.and_false, Bool.false_eq_true, ↓reduceIte, hf]
+  simp only [hf]
   simp only [forValuesFuel2, evalInt_int, hstep]
   rw [← TripSchema.toList_arith_one]
   have hg := guard_canon c hri hrv
@@ -715,6 +715,19 @@ theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp}
     · rw [h0]
     · exact absurd (hiff.mp h0) (by
         rw [Cmp.holds_iff]; rcases hc with rfl | rfl <;> simp [Cmp.sign, Cmp.bound] <;> omega)
+
+set_option linter.unusedVariables false in
+/-- `forValues2_up_of_evalInt` with two further bound premises (`procBoundInt`, `procClosedInt`), written for the
+closed-bound branch `forValues2` had before the exact 32-bit evaluator moved to `forValues2Exact`. The legacy
+`forValues2` no longer branches on them, so they are unused here; the statement is kept as it was. -/
+theorem forValues2_up_of {env : IEnv} {it : String} {rhs step : PExpr} {c : Cmp} {B : Int} (hc : c = .lt ∨ c = .le)
+    (hstep : procStepDelta2 env it step = .ok 1)
+    (hri : ∀ v, rhs.isInt (env.bindVal it v) = true) (hrv : ∀ v, evalInt (env.bindVal it v) rhs = .ok B)
+    (hb : evalInt env rhs = .ok B) (hbound : procBoundInt env rhs = .ok B)
+    (hclosed : procClosedInt rhs = false) (s : Int) :
+    forValues2 env it (.int s) (.binary c.op (.genvarRef it) rhs) step =
+      .ok (intRange s (c.bound B - s).toNat) :=
+  forValues2_up_of_evalInt hc hstep hri hrv hb s
 
 /-- `it = it + 1` steps by `1`. -/
 theorem procStepDelta2_add_one (env : IEnv) (it : String) :
@@ -731,9 +744,8 @@ theorem forValues2_up_add {env : IEnv} {it p : String} {c : Cmp} (hc : c = .lt �
   have hl : ∀ u, (env.bindVal it u).vals.lookup p = some B := fun u => by
     rw [vals_lookup_bindVal_ne u hne, hB]
   rw [envVal_of_lookup hB]
-  exact forValues2_up_of hc (procStepDelta2_add_one env it) (fun u => isInt_paramRef_of (hl u))
-    (fun u => evalInt_paramRef_of (hl u)) (evalInt_paramRef_of hB)
-    (by simp [procBoundInt, procClosedInt, evalInt_paramRef_of hB]) rfl s
+  exact forValues2_up_of_evalInt hc (procStepDelta2_add_one env it) (fun u => isInt_paramRef_of (hl u))
+    (fun u => evalInt_paramRef_of (hl u)) (evalInt_paramRef_of hB) s
 
 theorem forValues2_slt_add {env : IEnv} {it p : String} (h : (env.vals.lookup p).isSome = true) (hne : p ≠ it)
     (s : Int) :
@@ -777,12 +789,11 @@ theorem forValues2_up_nval {env : IEnv} {it p : String} {step : PExpr} {c : Cmp}
       obtain ⟨B, w, sg⟩ := t
       have hval : nvalOf env p = B := by simp [nvalOf, hl]
       rw [hval]
-      refine forValues2_up_of hc hstep (fun u => ?_) (fun u => ?_) ?_ ?_ rfl s
+      refine forValues2_up_of_evalInt hc hstep (fun u => ?_) (fun u => ?_) ?_ s
       · simp only [PExpr.isInt, hlv u, hnv u, Option.isSome_none, Bool.false_or]
         exact hn
       · simp only [evalInt, hlv u, hnv u, hl, hsu u, ↓reduceIte]
       · simp only [evalInt, hv, hl, hs, ↓reduceIte]
-      · simp [procBoundInt, procClosedInt, evalInt, hv, hl, hs]
 
 /-- `for (it = s; it < P; it++)` against a typed `int` parameter `P`. -/
 theorem forValues2_slt_nval {env : IEnv} {it p : String} (h : nvalInt env p = true) (hne : p ≠ it) (s : Int) :
@@ -816,6 +827,21 @@ theorem Expr2.idents_ite {p : Prop} [Decidable p] (t e : Expr2) :
     (if p then t else e).idents = if p then t.idents else e.idents := by
   split <;> rfl
 
+/-! The clocked instantiation (`PDesign.instantiateCoreMem`) sets `exactLoops`, so its declaration widths are
+`PType.widthExact` (`coreMemTypeWidth`) and its constants `evalConstInt`, the signed 32-bit evaluator after the
+constant-function calls are closed (`closeTypeCalls` / `constCalls`, which rebuild a call-free bound or expression node
+for node). Public handles on
+`Param.lean`'s private `dimsWidthExact`, as `Gen2.lean` gives `PType.width`. -/
+
+/-- A scalar packed type is one bit wide (exact evaluator). -/
+theorem PType.widthExact_packed_nil (env : IEnv) (r : Option Nat) :
+    (PType.packed [] r).widthExact env = .ok 1 := rfl
+
+/-- Packed widths multiply, outermost dimension first (exact evaluator). -/
+theorem PType.widthExact_packed_cons (env : IEnv) (d : PDim) (ds : List PDim) (r : Option Nat) :
+    (PType.packed (d :: ds) r).widthExact env =
+      (d.widthExact env >>= fun w => (PType.packed ds r).widthExact env >>= fun ws => .ok (w * ws)) := rfl
+
 end LeanModels.Sv
 
 open LeanModels.Sv LeanModels.Sv.Kernel in
@@ -831,6 +857,13 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.Kernel.coreMemLocalDeclsList, LeanModels.Sv.Kernel.coreMemLocalDeclsCase,
       LeanModels.Sv.Kernel.coreMemExpandList, LeanModels.Sv.bindParams, LeanModels.Sv.declConstType,
       LeanModels.Sv.PType.width_packed_cons, LeanModels.Sv.PType.width_packed_nil, LeanModels.Sv.PDim.width,
+      LeanModels.Sv.Kernel.coreMemTypeWidth, LeanModels.Sv.PType.widthExact_packed_cons,
+      LeanModels.Sv.PType.widthExact_packed_nil, LeanModels.Sv.PDim.widthExact, LeanModels.Sv.evalConstInt,
+      LeanModels.Sv.constCalls, LeanModels.Sv.PExpr.elabConst, LeanModels.Sv.PExpr.elabConstList,
+      LeanModels.Sv.closeTypeCalls, LeanModels.Sv.buildElemsCalls,
+      LeanModels.Sv.evalIntExact, LeanModels.Sv.evalIntExactRec, LeanModels.Sv.IEnv.intVal?,
+      LeanModels.Sv.SymBinOp.intArith, LeanModels.Sv.CombView.canonInt32_of_bounds,
+      LeanModels.Sv.Kernel.coreMemExactSelect,
       LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.IEnv.withPDims, LeanModels.Sv.Kernel.coreMemDeclNamesUnique,
       LeanModels.Sv.Kernel.coreMemMetadataDecls, LeanModels.Sv.Kernel.coreMemMetadataDecl,
       LeanModels.Sv.Kernel.coreMemMetadataType, LeanModels.Sv.Kernel.coreMemMetadataIsOutput,
@@ -944,9 +977,11 @@ equations above is sufficient and keeps each check local to the term being norma
 macro "sv_seq_inst_pass" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| sv_seq_inst_pass_cfg false [$ls,*] at $h:ident)
 
-/-- The arithmetic pass: side conditions on the parameters, by `omega` from the context. -/
+/-- The arithmetic pass: side conditions on the parameters, by `omega` from the context. It gets the instantiation
+passes' step budget: the exact evaluator wraps every constant node in `canonInt 32 true`, and the default budget
+ran out before the last wrap was removed (the caller runs it under `try`, so that left the instantiation stuck). -/
 macro "sv_seq_arith_pass" " at " h:ident : tactic =>
-  `(tactic| simp (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
+  `(tactic| simp (config := {maxSteps := 4000000}) (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
       LeanModels.Sv.Kernel.seqE_natAbs_sub_one_add_one, LeanModels.Sv.Kernel.seqE_natAbs_sub_one,
       Nat.sub_add_cancel] at $h:ident)
 
@@ -972,9 +1007,9 @@ macro "sv_seq_inst_pass2" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:id
       LeanModels.Sv.Kernel.coreMemSubstType, LeanModels.Sv.Kernel.coreMemSubstDim, and_assoc] at $h:ident)
 
 /-- The arithmetic pass after `sv_seq_inst_pass2`: the unsigned 32-bit wraps and the generate conditions, by `omega`
-from the context. -/
+from the context (the same step budget as `sv_seq_arith_pass`). -/
 macro "sv_seq_arith_pass2" " at " h:ident : tactic =>
-  `(tactic| simp (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
+  `(tactic| simp (config := {maxSteps := 4000000}) (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
       LeanModels.Sv.CombView.convertConst32, LeanModels.Sv.CombView.convertConst1_ite,
       LeanModels.Sv.Kernel.seqE_ite_ne_zero, decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq, if_pos, if_neg,
       LeanModels.Sv.Kernel.seqE_canonU32_of_bounds, LeanModels.Sv.Kernel.seqE_convertU32_of_bounds,

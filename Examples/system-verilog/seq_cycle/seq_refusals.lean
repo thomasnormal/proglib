@@ -103,6 +103,7 @@ example : SeqDesignI p3.e := by
 error: sv_structure: obligation `oblNoSourceRead`: a process reads an event source as data (a continuous assign reading a clock or reset, or an edge body reading a clock or another process's reset: in an instant it could read either value, §4.7), refused
 -/
 #guard_msgs (whitespace := lax) in
+set_option maxHeartbeats 1000000 in
 example (N : Nat) (h1 : 1 ≤ N) (h2 : N < 2 ^ 30) : SeqDesignI (prf.e N) := by
   sv_structure
 

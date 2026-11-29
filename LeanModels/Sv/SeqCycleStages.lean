@@ -314,9 +314,14 @@ def mirrorOf (eN : Name) : MetaM (Option (Name × Name × Name)) := do
   if (← getEnv).contains mEq then return some (mN, mEq, mDef) else return none
 
 /-- What an instantiation that did not normalize is stuck on, read off its term: the route's function the pass does not
-evaluate at these parameters and the construct it stands for (in the order checked). -/
+evaluate at these parameters and the construct it stands for (in the order checked). The clocked instantiation sets
+`exactLoops`, so its generate loop is `coreMemGenvarSeq` / `genvarSeqExact`: the same construct, named the same way. -/
 def stuckReasons : List (Name × String) :=
   [(``LeanModels.Sv.genvarSeq,
+     "a generate loop: the clocked instantiation pass does not expand a `for` generate construct (the route's `genvarSeq`; a conditional generate is evaluated)"),
+   (``LeanModels.Sv.Kernel.coreMemGenvarSeq,
+     "a generate loop: the clocked instantiation pass does not expand a `for` generate construct (the route's `genvarSeq`; a conditional generate is evaluated)"),
+   (``LeanModels.Sv.genvarSeqExact,
      "a generate loop: the clocked instantiation pass does not expand a `for` generate construct (the route's `genvarSeq`; a conditional generate is evaluated)"),
    (``coreMemExpandIters,
      "a generate loop: the clocked instantiation pass does not expand a `for` generate construct (the route's `coreMemExpandIters`)"),
