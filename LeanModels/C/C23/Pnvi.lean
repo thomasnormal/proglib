@@ -107,6 +107,11 @@ theorem evalExprMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
     evalExprMode .legacy ctx e = evalExpr ctx e := by
   rfl
 
+theorem evalExprMode_legacy_memInvariant (ctx : Ctx) (e : LeanModels.C.Expr)
+    (h : Expr.isPure e = true) :
+    MemInvariant (evalExprMode .legacy ctx e) := by
+  simpa [evalExprMode] using evalExpr_memInvariant ctx e h
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
