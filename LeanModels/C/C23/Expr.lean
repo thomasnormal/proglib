@@ -1275,6 +1275,11 @@ abbrev Ctx.loadAt (ctx : Ctx) (p : Ptr) (ty : String) (size : Option Nat)
   if structured.any (fun type => type.aggregateObject) && size.isSome then
     match structured, size with
     | some aggregateType, some n => do
+        match p.bound with
+        | some bound =>
+            if p.off + (n : Int) > bound then
+              refuseUnsupported "aggregate assignment overlap requires a complete range proof"
+        | none => pure ()
         let bs ← readMem (fun m => Layout.loadAggregateValue ctx.layout m p aggregateType n)
         pure (.aggregate ty bs)
     | _, _ => refuseUnsupported s!"aggregate load lacks parser-native layout '{ty}'"
@@ -1316,23 +1321,29 @@ def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
           Mem.checkEffectiveAtBounded m alias p o c off 8 ty structured
           m.storeFloat64 p f)
       else refuseUnsupported "floating store without a floating layout"
-  | .aggregate _ bs => writeMem (fun m => Mem.storeBytes m p bs)
+  | .aggregate _ bs =>
+      match p.bound with
+      | some bound =>
+          if p.off + (bs.length : Int) > bound then
+            refuseUnsupported "aggregate assignment overlap requires a complete range proof"
+          else writeMem (fun m => Mem.storeBytes m p bs)
+      | none => writeMem (fun m => Mem.storeBytes m p bs)
   | .undef => refuseUnsupported "storing an indeterminate value"
 
 def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
   match e with
   | .member base field _ _ _ (some owner) _ =>
       if ctx.layout.isUnionDecl owner then
-        markUnionMemberOutside ctx owner field p
+        markUnionMemberOutside ctx owner field e p
       else
         match unionMemberBase ctx base with
         | some (unionOwner, unionField) =>
-            markUnionMemberOutside ctx unionOwner unionField p
+            markUnionMemberOutside ctx unionOwner unionField e p
         | none => pure ()
   | .member base _ _ _ _ _ _ =>
       match unionMemberBase ctx base with
       | some (unionOwner, unionField) =>
-          markUnionMemberOutside ctx unionOwner unionField p
+          markUnionMemberOutside ctx unionOwner unionField e p
       | none => pure ()
   | .unop "*" _ _ _ _ _ =>
       -- A pointer into a union carries no syntactic owner. Conservatively
@@ -1342,7 +1353,7 @@ def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
   | .index base _ _ _ _ =>
       match unionMemberBase ctx base with
       | some (unionOwner, unionField) =>
-          markUnionMemberOutside ctx unionOwner unionField p
+          markUnionMemberOutside ctx unionOwner unionField e p
       | none => pure ()
   | _ => pure ()
 
@@ -1356,14 +1367,15 @@ where
     | _ => none
 
   markUnionMemberOutside (ctx : Ctx) (owner : LeanModels.C.DeclarationId)
-      (field : String) (p : Ptr) : EvalM Unit := do
+      (field : String) (wholeExpr : Expr) (p : Ptr) : EvalM Unit := do
     let some offset := ctx.layout.fieldOffDecl owner field
       | refuseUnsupported "union member store lacks parser-native offset"
     let some unionSize := ctx.layout.recordSizeDecl owner
       | refuseUnsupported "union member store lacks parser-native extent"
     let some memberSize := ctx.layout.fieldSizeDecl owner field
       | refuseUnsupported "union member store lacks parser-native member extent"
-    let base := { p with off := p.off - offset, bound := some (unionSize : Int) }
+    let pathOffset := (memberOffsetFromUnion ctx owner wholeExpr).getD offset
+    let base := { p with off := p.off - (pathOffset : Int), bound := some (unionSize : Int) }
     if offset > 0 then
       writeMem (fun m => m.markBytesIndet base 0 offset)
     else pure ()
@@ -1371,6 +1383,23 @@ where
       writeMem (fun m => m.markBytesIndet base (offset + memberSize)
         (unionSize - offset - memberSize))
     else pure ()
+
+  memberOffsetFromUnion (ctx : Ctx) (owner : LeanModels.C.DeclarationId) :
+      Expr → Option Nat
+    | .member base field _ _ _ recordId _ => do
+        let declaration := recordId.orElse (fun _ => directDeclId base)
+        let off ← ctx.layout.fieldOffDeclAt declaration base.ty field
+        let atUnion := (ctx.layout.structuredTypeAt base).any fun q =>
+          match q.unqualified with
+          | .record handle => { value := handle.value } == owner
+          | _ => false
+        if atUnion then some off
+        else
+          let rest ← memberOffsetFromUnion ctx owner base
+          some (off + rest)
+    | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. =>
+        memberOffsetFromUnion ctx owner sub
+    | _ => none
 
   markContainingObjectIndet (ctx : Ctx) (p : Ptr) : EvalM Unit :=
     writeMem (fun m => do
