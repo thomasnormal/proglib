@@ -308,7 +308,9 @@ def CoreMemDesign.compileAssigns (E : CoreMemDesign) : Array (Option Expr2) :=
     | _ => none
 
 def coreMemTypeWidth (env : IEnv) (ty : PType) : Except String Nat :=
-  if env.exactLoops then ty.widthExact env else ty.width env
+  match closeTypeCalls env ty with
+  | .error e => .error e
+  | .ok ty' => if env.exactLoops then ty'.widthExact env else ty'.width env
 
 def coreMemGenvarSeq (env : IEnv) (g : String) (bound : PExpr) (δ : Int)
     (iterFuel : Nat) (i0 : Int) : Res (List Int) :=
@@ -319,7 +321,9 @@ def instScalarDecl1 (env : IEnv) (pd : PDecl) : Res (Option Decl) :=
   if pd.aggregate?.isSome || !pd.unpackedDims.isEmpty then
     .ok none
   else
-    match coreMemTypeWidth env pd.type with
+    match closeTypeCalls env pd.type with
+    | .error e => .unsupported s!"decl '{pd.name}': {e}"
+    | .ok ty => match coreMemTypeWidth env ty with
     | .error e => .unsupported s!"decl '{pd.name}': {e}"
     | .ok w =>
         match pd.init with
@@ -2055,7 +2059,7 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
               let decls := decls0 ++ (coreMemNetDecls d allForNet).filter
                 (fun dc => !sourceNames.contains dc.name)
               let elementDecls := sourceDecls.filter (fun pd => pd.aggregate?.isNone)
-              let elems ← buildElems env2 elementDecls
+              let elems ← buildElemsCalls env2 elementDecls
               let envP := { env2 with widths := decls.map (fun dc => (dc.name, dc.width)) }
               let memories ← buildMemDecls1 envP (d.decls ++ generatedDecls) 0
               let aggregates ← buildAggDecls1 envP (d.decls ++ generatedDecls) 0

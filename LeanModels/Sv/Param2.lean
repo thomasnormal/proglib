@@ -82,6 +82,18 @@ def buildElems (env : IEnv) : List PDecl → Res (List (String × Nat))
           .ok ((pd.name, ew) :: es)
       | .error e, _ | _, .error e => Res.unsupported s!"decl '{pd.name}': {e}"
 
+def buildElemsCalls (env : IEnv) : List PDecl → Res (List (String × Nat))
+  | [] => .ok []
+  | pd :: rest => do
+      let ty ← match closeTypeCalls env pd.type with
+        | .ok ty => .ok ty
+        | .error e => .unsupported e
+      match ty.width env, ty.elemWidth env with
+      | .ok w, .ok ew => do
+          let es ← buildElemsCalls { env with widths := (pd.name, w) :: env.widths } rest
+          .ok ((pd.name, ew) :: es)
+      | .error e, _ | _, .error e => Res.unsupported s!"decl '{pd.name}': {e}"
+
 /-- Element width of a select *base* expression: a declared signal's
 `elemW`; one level of select strips one dimension (the LEGACY nested
 `BitSel`/`PartSel` encoding is exact only up to 2-D, so a chunk's elements
@@ -2022,8 +2034,8 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
-    let decls ← buildDecls env2 d.decls
-    let elems ← buildElems env2 d.decls
+    let decls ← buildDeclsCalls env2 d.decls
+    let elems ← buildElemsCalls env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
     let gens ← expandEList2 envP elems iterFuel d.generates
     .ok { name := d.name

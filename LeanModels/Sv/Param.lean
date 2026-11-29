@@ -2822,7 +2822,14 @@ variables' initial values (§13.4.3), so a static function is evaluated like
 an automatic one. -/
 def constCallAt (d : Nat) (active : List String) (env : IEnv) (exact : Bool) (name : String)
     (args : List PExpr) : Except String (LVec × Bool) :=
-  match env.functions.find? (fun f => f.name == name) with
+  let f? := match env.functions.find? (fun f => f.name == name) with
+    | some f => some f
+    | none =>
+        match env.functions.filter (fun (f : PFunction) =>
+            f.name.endsWith ("::" ++ name)) with
+        | [f] => some f
+        | _ => none
+  match f? with
   | none => .error s!"function '{name}' in a constant context"
   | some f =>
       match d with
@@ -2865,6 +2872,19 @@ def constCallAt (d : Nat) (active : List String) (env : IEnv) (exact : Bool) (na
 `evalVec`: the expression is a package's. -/
 def constCalls (env : IEnv) (e : PExpr) (exact : Bool := false) : Except String PExpr :=
   e.elabConst env exact false (constCallAt env.functions.length [] env) []
+
+/-! Close parser-native constant-function calls in packed declaration bounds
+before the scalar declaration builder reads their widths.  The call remains
+source-shaped in the envelope and is evaluated only at this elaboration
+point (§13.4.3). -/
+def closeTypeCalls (env : IEnv) : PType → Except String PType
+  | .packed dims s => do
+      let dims' ← dims.mapM fun d => do
+        let msb ← constCalls env d.msb env.int32
+        let lsb ← constCalls env d.lsb env.int32
+        pure { d with msb, lsb }
+      .ok (.packed dims' s)
+  | ty => .ok ty
 
 /-- A constant expression with calls, evaluated by `use` after its calls;
 `msg` (the refusal of the call-free reading) when it has none. -/
@@ -3145,7 +3165,9 @@ def evalIntExact (env : IEnv) (e : PExpr) : Except String Int :=
 
 /-! Constant-context sites use the same evaluator in exact mode. -/
 def evalConstInt (env : IEnv) (e : PExpr) : Except String Int :=
-  if env.int32 then evalIntExact env e else evalInt env e
+  do
+    let closed ← constCalls env e env.int32
+    if env.int32 then evalIntExact env closed else evalInt env closed
 
 #guard (evalIntExact ({ nvals := [("N", (5, 32, true))], int32 := true } : IEnv)
     (.binary (.m0 .add) (.paramRef "N" none) (.int 1))).toOption == some 6
@@ -3918,6 +3940,16 @@ def buildDecls (env : IEnv) : List PDecl → Res (List Decl)
   | pd :: rest => do
       let dc ← instDecl env pd
       let ds ← buildDecls { env with widths := (pd.name, dc.width) :: env.widths } rest
+      .ok (dc :: ds)
+
+def buildDeclsCalls (env : IEnv) : List PDecl → Res (List Decl)
+  | [] => .ok []
+  | pd :: rest => do
+      let ty ← match closeTypeCalls env pd.type with
+        | .ok ty => .ok ty
+        | .error e => .unsupported e
+      let dc ← instDecl env { pd with type := ty }
+      let ds ← buildDeclsCalls { env with widths := (pd.name, dc.width) :: env.widths } rest
       .ok (dc :: ds)
 
 def instDeclExact (env : IEnv) (pd : PDecl) : Res Decl :=
