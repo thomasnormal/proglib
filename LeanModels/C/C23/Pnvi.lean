@@ -209,6 +209,23 @@ theorem execExprStmtMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
       pure .normal) := by
   rfl
 
+def execReturnMode (mode : EvalMode) (ctx : Ctx)
+    (e : Option LeanModels.C.Expr) : ExecM Flow :=
+  match e with
+  | none => pure (.ret none)
+  | some expression => do
+      let value ← evalExprMode mode ctx expression
+      pure (.ret (some value))
+
+theorem execReturnMode_legacy (ctx : Ctx) (e : Option LeanModels.C.Expr) :
+    execReturnMode .legacy ctx e =
+      (match e with
+      | none => pure (.ret none)
+      | some expression => (do
+          let value ← evalE ctx expression
+          pure (.ret (some value)))) := by
+  cases e <;> rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
