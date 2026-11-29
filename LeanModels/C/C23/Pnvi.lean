@@ -226,6 +226,15 @@ theorem execReturnMode_legacy (ctx : Ctx) (e : Option LeanModels.C.Expr) :
           pure (.ret (some value)))) := by
   cases e <;> rfl
 
+def evalCondMode (mode : EvalMode) (ctx : Ctx)
+    (e : LeanModels.C.Expr) : ExecM Bool := do
+  let value ← evalExprMode mode ctx e
+  truthy value
+
+theorem evalCondMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
+    evalCondMode .legacy ctx e = evalCond ctx e := by
+  rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
