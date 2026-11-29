@@ -20,10 +20,8 @@ and stimulus produced the same seven rows.  The harness's Xcelium invocation
 was license-unavailable during this run, so the pinned Xcelium comparison is
 recorded from that direct run and is not claimed as a harness-gated receipt.
 
-The phase-2 runners use the same row protocol as `gen_tb2.py`.  For each row,
-they drive data while the clock is at its inactive level and settle that input
-step, apply the requested active edge and settle its NBA work, then apply the
-opposite edge and sample there.  A `posedge` row therefore samples after the
-following negedge, while a `negedge` row samples after the following posedge.
-The active edge and data drive are separate semantic steps, matching the
-testbench's blocking input assignments before its delayed clock edge.
+The phase-2 runners and `gen_tb2.py` use two environment actions for each row.
+They first drive data inputs and settle that step, then change clock or reset
+inputs, settle the requested edge and its NBA work, and sample after that
+edge.  The active edge and data drive are separate semantic steps, matching
+the testbench's blocking input assignments before its delayed clock edge.

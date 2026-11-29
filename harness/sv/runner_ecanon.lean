@@ -121,21 +121,15 @@ def main (argv : List String) : IO UInt32 := do
               let rec loop (k : Nat) (_first : Bool) (st : CoreMemState) : List SvState → IO UInt32
                 | [] => pure 0
                 | row :: rest => do
-                    -- Match gen_tb2's event order: drive data while the
-                    -- clock is inactive, settle, apply the active edge,
-                    -- settle, then apply the opposite edge where the TB
-                    -- samples.  Data and the active edge are separate
-                    -- steps, so an edge process never sees a same-step input.
-                    let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+                    -- The row protocol has two environment actions.  Drive
+                    -- data and settle, then change clock/reset inputs, settle
+                    -- the active edge and its NBA work, and sample there.
                     let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-                    let beforeR := d.step st (driveClock d hasClock clock inactive row)
+                    let beforeR := d.step st row
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
                     | .ok before => match d.step before (driveClock d hasClock clock active row) with
-                    | .timeout => err "canonical E step: timeout"
-                    | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok activeState => match d.step activeState (driveClock d hasClock clock inactive row) with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
                     | .ok sampled => do

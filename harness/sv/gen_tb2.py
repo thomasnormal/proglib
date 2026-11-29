@@ -196,12 +196,6 @@ def generate_tb2(mod_name, ports, case):
     lines.append("  integer cycle = 0;")
     fmt = "CYCLE %0d " + " ".join("%s=%%b" % n for n in signals)
     args = ", ".join(["cycle"] + ["dut.%s" % n for n in signals])
-    sample_edge = "posedge" if edge == "negedge" else "negedge"
-    lines.append("  always @(%s %s) begin" % (sample_edge, clock))
-    lines.append('    $display("%s", %s);' % (fmt, args))
-    lines.append("    cycle = cycle + 1;")
-    lines.append("  end")
-    lines.append("")
     lines.append("  initial begin")
     for k, entry in enumerate(stimulus):
         lines.append("    // cycle %d" % k)
@@ -209,11 +203,15 @@ def generate_tb2(mod_name, ports, case):
             lines.append("    %s = %d'b%s;" % (name, len(bits), bits))
         if edge == "negedge":
             lines.append("    #1 %s = 1'b0;" % clock)
-            lines.append("    #1 %s = 1'b1;" % clock)
         else:
             lines.append("    #1 %s = 1'b1;" % clock)
-            lines.append("    #1 %s = 1'b0;" % clock)
         lines.append("    #1;")
+        lines.append('    $display("%s", %s);' % (fmt, args))
+        lines.append("    cycle = cycle + 1;")
+        if edge == "negedge":
+            lines.append("    #1 %s = 1'b1;" % clock)
+        else:
+            lines.append("    #1 %s = 1'b0;" % clock)
     lines.append("    $finish;")
     lines.append("  end")
     lines.append("endmodule")
