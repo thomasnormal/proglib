@@ -4,7 +4,7 @@ namespace Examples.«system-verilog».sem2.package_array_function_e.agree
 open LeanModels.Sv LeanModels.Sv.Kernel
 load_design_sv2 packageArrayFunction from
   "Examples/system-verilog/sem2/package_array_function_e/package_array_function_e.sv.json"
-#guard packageArrayFunction.pdesign.crossCheckFull == ([], 3)
+#guard packageArrayFunction.pdesign.crossCheckFull == ([], 4)
 def outputs : Res (List String) := do
   let d ← packageArrayFunction.e
   let rows ← runCoreMemRows d d.initial
