@@ -284,80 +284,52 @@
         ],
         "decls": [
           {
-            "kind": "Var",
+            "kind": "UnpackedDecl",
             "span": {
               "line": 13,
               "col": 9,
               "end_line": 13,
               "end_col": 14
             },
-            "name": "m[0]",
+            "name": "m",
             "width": {
               "kind": "PackedType",
               "packed": [],
               "resolved": 1
             },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 0,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 13,
-              "col": 9,
-              "end_line": 13,
-              "end_col": 14
-            },
-            "name": "m[1]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [],
-              "resolved": 1
-            },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 1,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 13,
-              "col": 9,
-              "end_line": 13,
-              "end_col": 14
-            },
-            "name": "m[2]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [],
-              "resolved": 1
-            },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 2,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 13,
-              "col": 9,
-              "end_line": 13,
-              "end_col": 14
-            },
-            "name": "m[3]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [],
-              "resolved": 1
-            },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 3,
-            "init": null
+            "unpacked": [
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": null,
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Binary",
+                  "span": null,
+                  "width": null,
+                  "op": "-",
+                  "left": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 12,
+                      "end_line": 13,
+                      "end_col": 13
+                    },
+                    "value": 4,
+                    "resolved_width": null
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 1,
+                    "resolved_width": null
+                  }
+                }
+              }
+            ]
           }
         ],
         "processes": [
@@ -370,7 +342,7 @@
               "end_col": 21
             },
             "target": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 14,
                 "col": 10,
@@ -378,7 +350,22 @@
                 "end_col": 14
               },
               "width": 1,
-              "name": "m[0]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 14,
+                    "col": 12,
+                    "end_line": 14,
+                    "end_col": 13
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             },
             "value": {
               "kind": "BitSel",
@@ -422,7 +409,7 @@
               "end_col": 21
             },
             "target": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 15,
                 "col": 10,
@@ -430,7 +417,22 @@
                 "end_col": 14
               },
               "width": 1,
-              "name": "m[1]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 15,
+                    "col": 12,
+                    "end_line": 15,
+                    "end_col": 13
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             },
             "value": {
               "kind": "BitSel",
@@ -474,7 +476,7 @@
               "end_col": 21
             },
             "target": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 16,
                 "col": 10,
@@ -482,7 +484,21 @@
                 "end_col": 14
               },
               "width": 1,
-              "name": "m[2]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 16,
+                    "col": 12,
+                    "end_line": 16,
+                    "end_col": 13
+                  },
+                  "name": "L"
+                }
+              ],
+              "part": null,
+              "unpacked": true
             },
             "value": {
               "kind": "BitSel",
@@ -526,7 +542,7 @@
               "end_col": 21
             },
             "target": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 17,
                 "col": 10,
@@ -534,7 +550,22 @@
                 "end_col": 14
               },
               "width": 1,
-              "name": "m[3]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 17,
+                    "col": 12,
+                    "end_line": 17,
+                    "end_col": 13
+                  },
+                  "value": 3,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             },
             "value": {
               "kind": "BitSel",
@@ -599,7 +630,7 @@
               "width": 4,
               "parts": [
                 {
-                  "kind": "Ident",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 18,
                     "col": 15,
@@ -607,10 +638,25 @@
                     "end_col": 19
                   },
                   "width": 1,
-                  "name": "m[3]"
+                  "name": "m",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 18,
+                        "col": 17,
+                        "end_line": 18,
+                        "end_col": 18
+                      },
+                      "value": 3,
+                      "resolved_width": 32
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
                 },
                 {
-                  "kind": "Ident",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 18,
                     "col": 21,
@@ -618,10 +664,24 @@
                     "end_col": 25
                   },
                   "width": 1,
-                  "name": "m[2]"
+                  "name": "m",
+                  "indices": [
+                    {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 18,
+                        "col": 23,
+                        "end_line": 18,
+                        "end_col": 24
+                      },
+                      "name": "L"
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
                 },
                 {
-                  "kind": "Ident",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 18,
                     "col": 27,
@@ -629,10 +689,25 @@
                     "end_col": 31
                   },
                   "width": 1,
-                  "name": "m[1]"
+                  "name": "m",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 18,
+                        "col": 29,
+                        "end_line": 18,
+                        "end_col": 30
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
                 },
                 {
-                  "kind": "Ident",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 18,
                     "col": 33,
@@ -640,7 +715,22 @@
                     "end_col": 37
                   },
                   "width": 1,
-                  "name": "m[0]"
+                  "name": "m",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 18,
+                        "col": 35,
+                        "end_line": 18,
+                        "end_col": 36
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
                 }
               ]
             }
@@ -694,7 +784,7 @@
                 "width": 1,
                 "parts": [
                   {
-                    "kind": "Ident",
+                    "kind": "ArraySel",
                     "span": {
                       "line": 19,
                       "col": 17,
@@ -702,7 +792,22 @@
                       "end_col": 21
                     },
                     "width": 1,
-                    "name": "m[0]"
+                    "name": "m",
+                    "indices": [
+                      {
+                        "kind": "Int",
+                        "span": {
+                          "line": 19,
+                          "col": 19,
+                          "end_line": 19,
+                          "end_col": 20
+                        },
+                        "value": 0,
+                        "resolved_width": 32
+                      }
+                    ],
+                    "part": null,
+                    "unpacked": true
                   }
                 ]
               }
@@ -710,29 +815,7 @@
           }
         ],
         "generates": [],
-        "others": [],
-        "cell_refs": [
-          {
-            "name": "m[0]",
-            "base": "m",
-            "index": 0
-          },
-          {
-            "name": "m[1]",
-            "base": "m",
-            "index": 1
-          },
-          {
-            "name": "m[2]",
-            "base": "m",
-            "index": 2
-          },
-          {
-            "name": "m[3]",
-            "base": "m",
-            "index": 3
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

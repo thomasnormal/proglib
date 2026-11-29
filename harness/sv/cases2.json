@@ -75148,5 +75148,7 @@
       "stimulus": [{}, {}],
       "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an always_comb for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
     }
+    ,{"name":"genvar_indexed_unpacked_chain_a_ecanon","example":"sem2/genvar_indexed_unpacked_chain","top":"giuc_a","file":"giuc_a","params":{"W":8},"clock":"clk","signals":["q"],"stimulus":[{},{},{},{}],"canonical_e":true,"measured":"IEEE 1800-2023 §§7.4 and 27.4: generated genvar indices remain source-shaped and are bound at each generated point. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."}
+    ,{"name":"genvar_indexed_unpacked_chain_b_ecanon","example":"sem2/genvar_indexed_unpacked_chain","top":"giuc_b","file":"giuc_b","params":{"WIDTH":8,"TAPS":165},"clock":"clk","signals":["state"],"stimulus":[{"rstn":"0","en":"0"},{"rstn":"0","en":"0"},{"rstn":"1","en":"1"},{"rstn":"1","en":"1"}],"canonical_e":true,"measured":"IEEE 1800-2023 §§7.4 and 27.4: a genvar-indexed unpacked chain is retained as parser-shaped array selections through canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."}
   ]
 }

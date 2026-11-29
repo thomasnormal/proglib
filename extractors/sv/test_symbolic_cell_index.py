@@ -1,15 +1,11 @@
-"""Unpacked-array cell indices that are default-point folds (sv-0.2,
-2026-10-28, WP2 repair).
+"""Unpacked-array indices and default-point folds (sv-0.2, 2026-10-28).
 
-A fixed unpacked array is one declaration per cell in symbolic mode, and a
-constant element select names its cell (`Ident "m[2]"`). slang elaborates a
-module once, at its default parameters and at one iteration of each
-generate loop, so the constant it reports for `m[i]` (genvar) or `m[K]`
-(overridable parameter) is the DEFAULT point's: before this guard every
-iteration read `m[0]` and every K wrote `m[0]`, silently. Such a select is
-now refused (`ElementSelect:default-point-index`); literal and localparam
-indices, and packed bit-selects with a genvar index inside a cell, keep
-their encoding.
+Slang elaborates a module once, at its default parameters and at one
+iteration of each generate loop. A fixed unpacked array therefore uses
+source-shaped ``UnpackedDecl``/``ArraySel`` nodes when a generated genvar
+selects an element. Parameter-dependent selects that still collapse to the
+default point are refused (``ElementSelect:default-point-index``). Packed
+bit-selects with a genvar index inside a cell remain symbolic as well.
 """
 import json
 import tempfile
@@ -54,12 +50,14 @@ class SymbolicCellIndex(unittest.TestCase):
     CELLS = ("logic m [4]; assign m[0] = a[0]; assign m[1] = a[1];"
              " assign m[2] = a[2]; assign m[3] = a[3];")
 
-    def test_genvar_read_is_refused(self):
+    def test_genvar_read_keeps_source_shape(self):
         module = self.extract(
             "module top (input logic [3:0] a, output logic [3:0] y); " + self.CELLS +
             " for (genvar i = 0; i < 4; i++) begin : g assign y[i] = m[i]; end"
             " endmodule")
-        self.assertIn(KIND, kinds(module))
+        self.assertNotIn(KIND, kinds(module))
+        self.assertTrue(find(module, lambda n: n.get("kind") == "ArraySel"
+                             and n.get("name") == "m"))
 
     def test_parameter_read_is_refused(self):
         module = self.extract(
@@ -74,16 +72,20 @@ class SymbolicCellIndex(unittest.TestCase):
             " endmodule")
         self.assertEqual(kinds(module), [KIND])
 
-    def test_genvar_procedural_write_is_refused(self):
+    def test_genvar_procedural_write_keeps_source_shape(self):
         module = self.extract(
             "module top (input logic clk, input logic [3:0] a, output logic [3:0] y);"
             " logic m [4];"
             " for (genvar i = 0; i < 4; i++) begin : g"
             " always_ff @(posedge clk) m[i] <= a[i]; end"
             " assign y = {m[3], m[2], m[1], m[0]}; endmodule")
-        self.assertIn(KIND, kinds(module))
+        self.assertNotIn(KIND, kinds(module))
+        self.assertTrue(find(module, lambda n: n.get("kind") == "UnpackedDecl"
+                             and n.get("name") == "m"))
+        self.assertTrue(find(module, lambda n: n.get("kind") == "ArraySel"
+                             and n.get("name") == "m"))
 
-    def test_fixed_indices_keep_their_cells(self):
+    def test_fixed_indices_keep_source_shape(self):
         module = self.extract(
             "module top #(parameter int W = 1) (input logic [3:0] a,"
             " output logic [3:0] y, output logic [W-1:0] z); localparam int L = 2;"
@@ -91,7 +93,10 @@ class SymbolicCellIndex(unittest.TestCase):
             " assign m[L] = a[2]; assign m[3] = a[3];"
             " assign y = {m[3], m[L], m[1], m[0]}; assign z = {W{m[0]}}; endmodule")
         self.assertEqual(kinds(module), [])
-        self.assertTrue({"m[0]", "m[1]", "m[2]", "m[3]"} <= set(idents(module)))
+        self.assertTrue(find(module, lambda n: n.get("kind") == "UnpackedDecl"
+                             and n.get("name") == "m"))
+        self.assertTrue(find(module, lambda n: n.get("kind") == "ArraySel"
+                             and n.get("name") == "m"))
 
     def test_genvar_bit_inside_a_cell_is_symbolic(self):
         module = self.extract(

@@ -423,3 +423,4 @@ Examples/system-verilog/opentitan/proof.lean
 Examples/system-verilog/sem2/runtime_call_procedural_function_a/agree.lean
 Examples/system-verilog/sem2/runtime_call_procedural_function_b/agree.lean
 Examples/system-verilog/sem2/runtime_call_procedural_function_c/agree.lean
+Examples/system-verilog/sem2/genvar_indexed_unpacked_chain/agree.lean

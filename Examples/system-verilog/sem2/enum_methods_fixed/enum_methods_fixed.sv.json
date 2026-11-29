@@ -377,7 +377,7 @@
                 },
                 "width": 2,
                 "operand": {
-                  "kind": "Squash2",
+                  "kind": "Resize",
                   "span": {
                     "line": 13,
                     "col": 18,
@@ -386,17 +386,28 @@
                   },
                   "width": 2,
                   "operand": {
-                    "kind": "Ident",
+                    "kind": "Squash2",
                     "span": {
                       "line": 13,
-                      "col": 21,
+                      "col": 18,
                       "end_line": 13,
-                      "end_col": 26
+                      "end_col": 27
                     },
                     "width": 2,
-                    "name": "value"
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 13,
+                        "col": 21,
+                        "end_line": 13,
+                        "end_col": 26
+                      },
+                      "width": 2,
+                      "name": "value"
+                    }
                   }
-                }
+                },
+                "explicit": true
               }
             }
           },

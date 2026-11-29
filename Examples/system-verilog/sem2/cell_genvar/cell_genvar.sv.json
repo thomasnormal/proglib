@@ -518,15 +518,29 @@
                   }
                 },
                 "value": {
-                  "kind": "Unsupported",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 17,
                     "col": 19,
                     "end_line": 17,
                     "end_col": 23
                   },
-                  "sv_kind": "ElementSelect:default-point-index",
-                  "text": "m[i]"
+                  "width": 1,
+                  "name": "m",
+                  "indices": [
+                    {
+                      "kind": "GenvarRef",
+                      "span": {
+                        "line": 17,
+                        "col": 21,
+                        "end_line": 17,
+                        "end_col": 22
+                      },
+                      "name": "i"
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
                 }
               }
             ]

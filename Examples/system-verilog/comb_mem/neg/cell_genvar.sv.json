@@ -211,14 +211,14 @@
         ],
         "decls": [
           {
-            "kind": "Var",
+            "kind": "UnpackedDecl",
             "span": {
               "line": 6,
               "col": 19,
               "end_line": 6,
               "end_col": 30
             },
-            "name": "stage[0]",
+            "name": "stage",
             "width": {
               "kind": "PackedType",
               "packed": [
@@ -270,205 +270,32 @@
               ],
               "resolved": 8
             },
-            "two_state": false,
-            "flat_base": "stage",
-            "flat_index": 0,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 6,
-              "col": 19,
-              "end_line": 6,
-              "end_col": 30
-            },
-            "name": "stage[1]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Binary",
-                    "span": {
-                      "line": 6,
-                      "col": 12,
-                      "end_line": 6,
-                      "end_col": 15
-                    },
-                    "width": null,
-                    "op": "-",
-                    "left": {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 6,
-                        "col": 12,
-                        "end_line": 6,
-                        "end_col": 13
-                      },
-                      "name": "W"
-                    },
-                    "right": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 14,
-                        "end_line": 6,
-                        "end_col": 15
-                      },
-                      "value": 1,
-                      "resolved_width": null
-                    }
+            "unpacked": [
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 6,
+                    "col": 26,
+                    "end_line": 6,
+                    "end_col": 27
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 6,
-                      "col": 16,
-                      "end_line": 6,
-                      "end_col": 17
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            },
-            "two_state": false,
-            "flat_base": "stage",
-            "flat_index": 1,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 6,
-              "col": 19,
-              "end_line": 6,
-              "end_col": 30
-            },
-            "name": "stage[2]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Binary",
-                    "span": {
-                      "line": 6,
-                      "col": 12,
-                      "end_line": 6,
-                      "end_col": 15
-                    },
-                    "width": null,
-                    "op": "-",
-                    "left": {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 6,
-                        "col": 12,
-                        "end_line": 6,
-                        "end_col": 13
-                      },
-                      "name": "W"
-                    },
-                    "right": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 14,
-                        "end_line": 6,
-                        "end_col": 15
-                      },
-                      "value": 1,
-                      "resolved_width": null
-                    }
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 6,
+                    "col": 28,
+                    "end_line": 6,
+                    "end_col": 29
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 6,
-                      "col": 16,
-                      "end_line": 6,
-                      "end_col": 17
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
+                  "value": 3,
+                  "resolved_width": null
                 }
-              ],
-              "resolved": 8
-            },
-            "two_state": false,
-            "flat_base": "stage",
-            "flat_index": 2,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 6,
-              "col": 19,
-              "end_line": 6,
-              "end_col": 30
-            },
-            "name": "stage[3]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Binary",
-                    "span": {
-                      "line": 6,
-                      "col": 12,
-                      "end_line": 6,
-                      "end_col": 15
-                    },
-                    "width": null,
-                    "op": "-",
-                    "left": {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 6,
-                        "col": 12,
-                        "end_line": 6,
-                        "end_col": 13
-                      },
-                      "name": "W"
-                    },
-                    "right": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 14,
-                        "end_line": 6,
-                        "end_col": 15
-                      },
-                      "value": 1,
-                      "resolved_width": null
-                    }
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 6,
-                      "col": 16,
-                      "end_line": 6,
-                      "end_col": 17
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            },
-            "two_state": false,
-            "flat_base": "stage",
-            "flat_index": 3,
-            "init": null
+              }
+            ]
           }
         ],
         "processes": [
@@ -481,7 +308,7 @@
               "end_col": 24
             },
             "target": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 7,
                 "col": 12,
@@ -489,7 +316,22 @@
                 "end_col": 20
               },
               "width": 8,
-              "name": "stage[0]"
+              "name": "stage",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 7,
+                    "col": 18,
+                    "end_line": 7,
+                    "end_col": 19
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             },
             "value": {
               "kind": "Ident",
@@ -523,7 +365,7 @@
               "name": "y"
             },
             "value": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 11,
                 "col": 16,
@@ -531,7 +373,22 @@
                 "end_col": 24
               },
               "width": 8,
-              "name": "stage[3]"
+              "name": "stage",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 11,
+                    "col": 22,
+                    "end_line": 11,
+                    "end_col": 23
+                  },
+                  "value": 3,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             }
           }
         ],
@@ -613,32 +470,101 @@
             "resolved_count": 3,
             "body": [
               {
-                "kind": "Unsupported",
+                "kind": "Assign",
                 "span": {
                   "line": 9,
                   "col": 14,
                   "end_line": 9,
                   "end_col": 36
                 },
-                "sv_kind": "ElementSelect:default-point-index",
-                "text": "stage[i+1] = ~stage[i]"
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 9,
+                    "col": 14,
+                    "end_line": 9,
+                    "end_col": 24
+                  },
+                  "width": 8,
+                  "name": "stage",
+                  "indices": [
+                    {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 9,
+                        "col": 20,
+                        "end_line": 9,
+                        "end_col": 23
+                      },
+                      "width": 32,
+                      "op": "+",
+                      "left": {
+                        "kind": "GenvarRef",
+                        "span": {
+                          "line": 9,
+                          "col": 20,
+                          "end_line": 9,
+                          "end_col": 21
+                        },
+                        "name": "i"
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 9,
+                          "col": 22,
+                          "end_line": 9,
+                          "end_col": 23
+                        },
+                        "value": 1,
+                        "resolved_width": 32
+                      }
+                    }
+                  ],
+                  "part": null,
+                  "unpacked": true
+                },
+                "value": {
+                  "kind": "Unary",
+                  "span": {
+                    "line": 9,
+                    "col": 27,
+                    "end_line": 9,
+                    "end_col": 36
+                  },
+                  "width": 8,
+                  "op": "~",
+                  "operand": {
+                    "kind": "ArraySel",
+                    "span": {
+                      "line": 9,
+                      "col": 28,
+                      "end_line": 9,
+                      "end_col": 36
+                    },
+                    "width": 8,
+                    "name": "stage",
+                    "indices": [
+                      {
+                        "kind": "GenvarRef",
+                        "span": {
+                          "line": 9,
+                          "col": 34,
+                          "end_line": 9,
+                          "end_col": 35
+                        },
+                        "name": "i"
+                      }
+                    ],
+                    "part": null,
+                    "unpacked": true
+                  }
+                }
               }
             ]
           }
         ],
-        "others": [],
-        "cell_refs": [
-          {
-            "name": "stage[0]",
-            "base": "stage",
-            "index": 0
-          },
-          {
-            "name": "stage[3]",
-            "base": "stage",
-            "index": 3
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

@@ -3060,11 +3060,20 @@ def _sym_source_shaped_fixed_array(symbol):
             nonlocal found
             if found:
                 return
+            if type(node).__name__ == "ContinuousAssignSymbol":
+                node = getattr(node, "assignment", None)
             if type(node).__name__ != "AssignmentExpression":
                 return
-            if not getattr(node, "isNonBlocking", False):
-                return
             lhs = getattr(node, "left", None)
+            if not getattr(node, "isNonBlocking", False):
+                base = lhs
+                while type(base).__name__ == "ElementSelectExpression":
+                    base = getattr(base, "value", None)
+                if (getattr(getattr(base, "symbol", None), "name", None)
+                        == getattr(symbol, "name", None)
+                        and _sym_genvar_indexed_array(lhs)):
+                    found = True
+                return
             # A packed bit/range select may wrap the unpacked element select;
             # walk the parser nodes without lowering them.
             while type(lhs).__name__ in ("RangeSelectExpression",
@@ -3085,6 +3094,65 @@ def _sym_source_shaped_fixed_array(symbol):
 
         instance.visit(inspect)
         return found
+    except Exception:
+        return False
+
+
+def _sym_genvar_indexed_array(expression):
+    """Whether a fixed unpacked-array select is indexed by an enclosing genvar.
+
+    Generate elaboration binds this source-shaped selector at each generated
+    point under IEEE 1800-2023 §§7.4 and 27.4.  Preserve the parser's
+    ``ArraySel`` node so canonical E can apply that binding instead of using
+    Slang's default-point cell.
+    """
+    if _SYM is None:
+        return False
+    try:
+        def contains_genvar(node):
+            symbol = getattr(node, "symbol", None)
+            name = getattr(symbol, "name", None)
+            if (type(symbol).__name__ == "GenvarSymbol"
+                    or name in getattr(_SYM, "genvars", ())
+                    or (type(symbol).__name__ == "ParameterSymbol"
+                        and getattr(symbol, "isLocalParam", False))):
+                return True
+            return any(contains_genvar(getattr(node, child, None))
+                       for child in ("operand", "left", "right")
+                       if getattr(node, child, None) is not None)
+
+        current = expression
+        while type(current).__name__ == "ElementSelectExpression":
+            selector = getattr(current, "selector", None)
+            if contains_genvar(selector):
+                root = getattr(current, "value", None)
+                while type(root).__name__ == "ElementSelectExpression":
+                    root = getattr(root, "value", None)
+                symbol = getattr(root, "symbol", None)
+                if symbol is None:
+                    return False
+                source_type = getattr(symbol.type, "canonicalType", None)
+                if type(source_type).__name__ != "FixedSizeUnpackedArrayType":
+                    return False
+                if (type(source_type.elementType.canonicalType).__name__
+                        == "FixedSizeUnpackedArrayType"):
+                    return False
+                shape = _fixed_array_dimensions(source_type, max_cells=None)
+                if shape is None:
+                    return False
+                declared_width, _declared_two_state, declared_reason = \
+                    type_width_2s(shape[1])
+                if (declared_width is None or declared_reason is not None
+                        or declared_width <= 0):
+                    return False
+                array_type = source_type
+                while (array_type is not None
+                       and type(array_type).__name__ == "FixedSizeUnpackedArrayType"):
+                    array_type = array_type.elementType.canonicalType
+                width, _two_state, reason = type_width_2s(array_type)
+                return width is not None and reason is None and width > 0
+            current = getattr(current, "value", None)
+        return False
     except Exception:
         return False
 
@@ -14747,7 +14815,8 @@ def _convert_sym_select_expr(sm, e, cname):
                         root.type.canonicalType, max_cells=None)
                     if (shape is not None and len(shape[0]) == 1
                             and (_RETAIN_PROC_REWRITES
-                                 or _sym_source_shaped_fixed_array(root.symbol))):
+                                 or _sym_source_shaped_fixed_array(root.symbol)
+                                 or _sym_genvar_indexed_array(e))):
                         with _SymPos():
                             index = _convert_expr(sm, e.selector)
                         return {
@@ -25732,7 +25801,8 @@ def _convert_assignment_expr(sm, expr, span_node=None):
     # generated point (§§7.4.6, 27.4).  The default symbolic path continues
     # to reject a select folded to slang's default cell.
     if (_sym_cell_index_point_dependent(expr.left)
-            and not _RETAIN_PROC_REWRITES):
+            and not (_RETAIN_PROC_REWRITES
+                     or _sym_genvar_indexed_array(expr.left))):
         return unsupported(sm, span_node or expr, "ElementSelect:default-point-index")
     if (_SYM is not None and _sym_runtime_unpacked_lhs(expr.left)
             and not _RETAIN_PROC_REWRITES):
@@ -29666,7 +29736,8 @@ def convert_continuous_assign(sm, m):
     # its index at the concrete point.  The established symbolic path still
     # rejects a default-point-folded fixed-array cell.
     if (_sym_cell_index_point_dependent(e.left)
-            and not _RETAIN_PROC_REWRITES):
+            and not (_RETAIN_PROC_REWRITES
+                     or _sym_genvar_indexed_array(e.left))):
         return unsupported(sm, m, "ElementSelect:default-point-index")
     initialized = _sym_initialized_target_info(e.left) if _SYM is not None else None
     if initialized is not None:

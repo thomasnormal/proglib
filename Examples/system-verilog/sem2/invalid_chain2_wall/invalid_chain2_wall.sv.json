@@ -471,15 +471,29 @@
                       "name": "chain[$genvar:row].running_sum"
                     },
                     "value": {
-                      "kind": "Unsupported",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 6,
                         "col": 30,
                         "end_line": 6,
                         "end_col": 40
                       },
-                      "sv_kind": "ElementSelect:default-point-index",
-                      "text": "terms[row]"
+                      "width": 4,
+                      "name": "terms",
+                      "indices": [
+                        {
+                          "kind": "GenvarRef",
+                          "span": {
+                            "line": 6,
+                            "col": 36,
+                            "end_line": 6,
+                            "end_col": 39
+                          },
+                          "name": "row"
+                        }
+                      ],
+                      "part": null,
+                      "unpacked": true
                     },
                     "continuous_net_target": true
                   }

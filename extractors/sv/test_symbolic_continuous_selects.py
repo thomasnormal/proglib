@@ -620,6 +620,22 @@ class SymbolicContinuousSelects(unittest.TestCase):
         self.assertEqual(process["kind"], "Unsupported")
         self.assertEqual(process["sv_kind"], "AssignmentExpression:target")
 
+    def test_genvar_indexed_unpacked_chain_keeps_source_shape(self):
+        envelope = self.extract(
+            "module top #(parameter int W = 8) (input logic clk, "
+            "output logic [W-1:0] q); "
+            "logic [W-1:0] s [0:2]; assign s[0] = q; "
+            "for (genvar i = 0; i < 2; i++) begin : step "
+            "assign s[i+1] = s[i] >> 1; end "
+            "always_ff @(posedge clk) q <= s[2]; endmodule")
+        generated = envelope["design"]["modules"][0]["generates"][0]
+        target = generated["body"][0]["target"]
+        source = generated["body"][0]["value"]["left"]
+        self.assertEqual(target["kind"], "ArraySel")
+        self.assertEqual(target["name"], "s")
+        self.assertEqual(source["kind"], "ArraySel")
+        self.assertEqual(source["name"], "s")
+
     def test_fixed_array_pattern_initializer_populates_symbolic_cells(self):
         envelope = self.extract(
             "module top(output logic [3:0] first, output logic [3:0] second); "
