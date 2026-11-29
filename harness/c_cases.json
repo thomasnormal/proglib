@@ -1,5 +1,26 @@
 [
   {
+    "id": "header-registry-inline-single-file-refusal",
+    "source": "inline int h(int x) { return x + 1; } int main(void) { return h(4); }",
+    "expect": "extract",
+    "error": "C99 inline function definition has no external definition"
+  },
+  {
+    "id": "header-registry-inline-header-refusal",
+    "source": "#include \"inline-header.h\" int main(void) { return h(4); }",
+    "headers": {
+      "inline-header.h": "inline int h(int x) { return x + 1; }"
+    },
+    "expect": "extract",
+    "error": "C99 inline function definition has no external definition"
+  },
+  {
+    "id": "header-registry-system-header-body-excluded",
+    "source": "#include <byteswap.h>\nint main(void) { return 0; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
     "id": "union-partial-overlap-assignment",
     "source": "struct P { int a, b; }; union W { struct P p; struct { int z; struct P q; } w; }; int main(void) { union W u; u.p.a = 1; u.p.b = 2; struct P *src = &u.p; struct P *dst = &u.w.q; *dst = *src; return u.w.q.a * 10 + u.w.q.b; }",
     "expect": "refuse",

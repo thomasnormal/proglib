@@ -152,6 +152,8 @@ def selected(row, key, record_layout_plugin, structured_type_plugin=None,
 
 def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin=None,
              floating_bits_plugin=None):
+    expected_kind = selected(row, "expect", record_layout_plugin,
+                             structured_type_plugin, floating_bits_plugin)
     for name, contents in row.get("headers", {}).items():
         header = work / name
         header.parent.mkdir(parents=True, exist_ok=True)
@@ -166,24 +168,28 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     if row.get("sanitize"):
         flags += ["-fsanitize=undefined", "-fno-sanitize-recover=all"]
     compiled = run([clang] + flags + ["-I", str(work), str(source), "-o", str(native)])
-    if compiled.returncode:
+    if compiled.returncode and expected_kind != "extract":
         return "ORACLE", "native compile failed: " + compiled.stderr[-800:]
-    native_run = run([str(native)], timeout=30)
-    optimized = work / (row["id"] + "-o2")
-    optimized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
-                            ["-O2", "-I", str(work), str(source), "-o", str(optimized)])
-    if optimized_compile.returncode:
-        return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
-    optimized_run = run([str(optimized)], timeout=30)
-    sanitized = work / (row["id"] + "-san")
-    sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
-                            ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
-                             "-I", str(work), str(source), "-o", str(sanitized)])
-    if sanitized_compile.returncode:
-        return "ORACLE", "sanitizer compile failed: " + sanitized_compile.stderr[-800:]
-    sanitized_run = run([str(sanitized)], timeout=30)
-    sanitizer_ub = any(marker in sanitized_run.stderr for marker in
-                        ("runtime error:", "AddressSanitizer", "UndefinedBehaviorSanitizer"))
+    if expected_kind == "extract":
+        native_run = optimized_run = sanitized_run = None
+        sanitizer_ub = False
+    else:
+        native_run = run([str(native)], timeout=30)
+        optimized = work / (row["id"] + "-o2")
+        optimized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
+                                ["-O2", "-I", str(work), str(source), "-o", str(optimized)])
+        if optimized_compile.returncode:
+            return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
+        optimized_run = run([str(optimized)], timeout=30)
+        sanitized = work / (row["id"] + "-san")
+        sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
+                                ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
+                                 "-I", str(work), str(source), "-o", str(sanitized)])
+        if sanitized_compile.returncode:
+            return "ORACLE", "sanitizer compile failed: " + sanitized_compile.stderr[-800:]
+        sanitized_run = run([str(sanitized)], timeout=30)
+        sanitizer_ub = any(marker in sanitized_run.stderr for marker in
+                            ("runtime error:", "AddressSanitizer", "UndefinedBehaviorSanitizer"))
 
     envelope = work / (row["id"] + ".json")
     extracted = run([sys.executable, "extractors/c/extract.py", str(source),
@@ -191,7 +197,17 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
                      env=model_env(clang, record_layout_plugin, structured_type_plugin,
                                    floating_bits_plugin))
     if extracted.returncode:
+        if expected_kind == "extract":
+            expected_error = selected(row, "error", record_layout_plugin,
+                                      structured_type_plugin, floating_bits_plugin)
+            detail = extracted.stderr[-800:]
+            if expected_error and expected_error not in detail:
+                return "DIVERGE", "expected extraction refusal %r, got %r" % (
+                    expected_error, detail)
+            return "REFUSE", detail
         return "EXTRACT", extracted.stderr[-800:]
+    if expected_kind == "extract":
+        return "DIVERGE", "extractor accepted a row expected to refuse"
     payload = json.loads(envelope.read_text(encoding="utf-8"))
     checks = list(row.get("envelope_checks", []))
     if record_layout_plugin:
@@ -212,8 +228,6 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     model = run(command + ["--single", str(envelope), "512"],
                 env=model_env(clang, record_layout_plugin, structured_type_plugin,
                               floating_bits_plugin), timeout=180)
-    expected_kind = selected(row, "expect", record_layout_plugin,
-                             structured_type_plugin, floating_bits_plugin)
     if expected_kind == "refuse":
         if (not sanitizer_ub and optimized_run.returncode != native_run.returncode) or \
                 (not sanitizer_ub and optimized_run.stdout != native_run.stdout):
