@@ -755,22 +755,6 @@ def exitIsAlwaysZero (envl : Envelope) : Bool :=
         else true
     | _ => true
 
-/-- C23 §6.7.11p11 gives a zero-initialized union its first named member.
-The byte store is already zeroed by `allocZeroedStructured`, while the
-active-member table needs the same parser-native declaration identity so a
-later read is checked against the selected member. -/
-def markDefaultUnionMember (lay : Layout) (m : Mem) (p : Ptr)
-    (declaration : Option LeanModels.C.DeclarationId) : Mem :=
-  match declaration.bind lay.structuredTypeDecl with
-  | some (.record handle) =>
-      let owner : LeanModels.C.DeclarationId := { value := handle.value }
-      if lay.isUnionDecl owner then
-        match lay.membersDecl owner |>.bind List.head? with
-        | some (name, _) => m.setUnionActive p owner name
-        | none => m
-      else m
-  | _ => m
-
 /-- **§6.2.1p4 + §6.7.10p10 — build the unit's file-scope objects.**
 
 Returns the environment a frame starts in. Three cases, and the third is
@@ -826,7 +810,7 @@ def setupGlobalsWithIds (fuel : Nat) (lay : Layout)
                   let (m', o) := m.allocZeroedStructured .static_ sz
                     (lay.storageTypeAt declaration ty)
                     (declaration.bind lay.structuredTypeDecl)
-                  set (markDefaultUnionMember lay m' (Ptr.toObject o) declaration)
+                  set m'
                   setupGlobalsWithIds fuel lay enumIds ds ((nm, o) :: acc)
                     (match declaration with
                     | some id => (id, o) :: ids
@@ -875,7 +859,7 @@ def setupStaticsWithIds (fuel : Nat) (lay : Layout) :
               | some _ => m.allocStructured .static_ sz
                   (lay.storageTypeAt (some declaration) ty)
                   (some declaration |>.bind lay.structuredTypeDecl)
-            set (markDefaultUnionMember lay m' (Ptr.toObject o) (some declaration))
+            set m'
             let ids' := (declaration, o) :: ids
             match init with
             | none => setupStaticsWithIds fuel lay ds acc ids'

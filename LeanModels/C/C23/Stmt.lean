@@ -349,7 +349,6 @@ def zeroInitStructured : Nat → Ctx → Ptr → String →
             unless padding.isEmpty do
               liftEval (writeMem (fun m => m.storeBytes (Mem.member p memberExtent) padding))
             zeroMembers fuel ctx p ty [(name, memberTy)] (some owner)
-            liftEval (writeMem (fun m => .ok (m.setUnionActive p owner name)))
           else
             zeroStructurePadding ctx p owner size members
             zeroMembers fuel ctx p ty members (some owner)
@@ -456,7 +455,6 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
                     match ctx.layout.fieldBitsDecl owner name with
                     | some (offsetBits, width) =>
                         initBitField ctx p owner name fieldTy offsetBits width (some value)
-                        liftEval (writeMem (fun m => .ok (m.setUnionActive p owner name)))
                     | none =>
                         let some (offset, memberType, fieldId) := initializerField ctx.layout owner name
                           | refuseUnsupported s!"initializer lacks layout for union member '{name}'"
@@ -465,7 +463,6 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
                           | refuseUnsupported s!"initializer lacks extent for union member '{name}'"
                         initObject fuel ctx (Mem.memberRange p offset width) fieldTy value
                           (some memberType) fieldId
-                        liftEval (writeMem (fun m => .ok (m.setUnionActive p owner name)))
                 | _, _ => refuseUnsupported "union initializer has no single selected member"
               else if !members.isEmpty &&
                   members.all (fun (name, _) => (ctx.layout.fieldBitsDecl owner name).isSome) &&

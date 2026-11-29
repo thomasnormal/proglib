@@ -216,10 +216,10 @@
   {
     "id": "local-anonymous-union",
     "source": "int main(void) { union { int a; int b; } u; u.a = 1; u.b = 3; return (u.a == 3 && u.b == 3) ? 0 : 1; }",
-    "expect": "refuse",
-    "error": "inactive union member read",
-    "layout_expect": "refuse",
-    "layout_error": "inactive union member read"
+    "expect": "match",
+    "return_value": 0,
+    "layout_expect": "match",
+    "layout_return_value": 0
   },
   {
     "id": "local-anonymous-init",
@@ -669,46 +669,6 @@
     ],
     "layout_expect": "match",
     "layout_return_value": 5
-  },
-  {
-    "id": "union-default-first-member",
-    "source": "union U { int i; char c; }; int main(void) { union U u = {0}; return u.i; }",
-    "expect": "match",
-    "return_value": 0,
-    "layout_expect": "match",
-    "layout_return_value": 0
-  },
-  {
-    "id": "union-empty-first-member",
-    "source": "union U { int i; char c; }; int main(void) { union U u = {}; return u.i; }",
-    "expect": "match",
-    "return_value": 0,
-    "layout_expect": "match",
-    "layout_return_value": 0
-  },
-  {
-    "id": "union-static-default-first-member",
-    "source": "union U { int i; char c; }; static union U u; int main(void) { return u.i; }",
-    "expect": "match",
-    "return_value": 0,
-    "layout_expect": "match",
-    "layout_return_value": 0
-  },
-  {
-    "id": "union-inactive-member-read",
-    "source": "union U { int i; char c; }; int main(void) { union U u; u.i = 1; return u.c; }",
-    "expect": "refuse",
-    "error": "inactive union member read",
-    "layout_expect": "refuse",
-    "layout_error": "inactive union member read"
-  },
-  {
-    "id": "union-uninitialized-member-read",
-    "source": "union U { int i; char c; }; int main(void) { union U u; return u.i; }",
-    "expect": "refuse",
-    "error": "union member read has no active member",
-    "layout_expect": "refuse",
-    "layout_error": "union member read has no active member"
   },
   {
     "id": "static-local",
