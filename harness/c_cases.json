@@ -461,6 +461,25 @@
     "sanitize": true
   },
   {
+    "id": "vla-parameter-bound-side-effect-audit",
+    "source": "int f(int n, int a[n++]) { (void)a; return n; } int main(void) { int b[4] = {0}; return f(3, b); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation"
+  },
+  {
+    "id": "vla-parameter-bound-call-audit",
+    "source": "int g; int bump(void) { return ++g; } int f(int a[bump()]) { (void)a; return g; } int main(void) { int b[4] = {0}; return f(b) * 10 + g; }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation"
+  },
+  {
+    "id": "vla-parameter-bound-zero-audit",
+    "source": "int f(int n, int a[n]) { (void)a; return 7; } int main(void) { int b[1] = {0}; return f(0, b); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation",
+    "sanitize": true
+  },
+  {
     "id": "vla-nonpositive-bound-ub",
     "source": "void f(int n) { int v[n]; } int main(void) { f(0); return 0; }",
     "expect": "refuse",
