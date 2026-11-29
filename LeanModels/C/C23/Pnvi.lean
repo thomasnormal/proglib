@@ -27,6 +27,19 @@ def pnviChangedExpr (e : LeanModels.C.Expr) : Bool :=
 def pnviChangedStmt (s : LeanModels.C.Stmt) : Bool :=
   LeanModels.C.Stmt.ownExprs s |>.any pnviChangedExpr
 
+def PNVIState.expose (state : PNVIState) (p : Ptr) : PNVIState :=
+  match p.obj with
+  | none => state
+  | some object =>
+      let evidence := (p.exposedAddress, object)
+      if state.exposed.contains evidence then state
+      else { state with exposed := evidence :: state.exposed }
+
+def PNVIState.isExposed (state : PNVIState) (p : Ptr) : Bool :=
+  match p.obj with
+  | none => true
+  | some object => state.exposed.contains (p.exposedAddress, object)
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
