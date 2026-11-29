@@ -72,6 +72,18 @@ def addClock (clock : String) (edge : String) : List SvState → List SvState
       let value := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
       SvState.set row clock value :: addClock clock edge rest
 
+def emitProbeChecks (out : IO.FS.Stream) (envPath probePath : String) : IO (Except String Unit) := do
+  let envText ← IO.FS.readFile ⟨envPath⟩
+  let probeText ← IO.FS.readFile ⟨probePath⟩
+  match parseEnvelope2String envText, parseProbes2String probeText with
+  | .ok env, .ok probes =>
+      for (label, verdict) in env.probeReport probes do
+        if verdict.ok then out.putStrLn s!"XCHECK ok   {label}"
+        else out.putStrLn s!"XCHECK {verdict.status} {label}: {verdict.render}"
+      pure (.ok ())
+  | .error e, _ => pure (.error s!"probe envelope: {e}")
+  | _, .error e => pure (.error s!"probe sidecar: {e}")
+
 end SvCanonicalEHarness
 
 open SvCanonicalEHarness in
@@ -79,9 +91,17 @@ def main (argv : List String) : IO UInt32 := do
   let err (msg : String) : IO UInt32 := do
     (← IO.getStderr).putStrLn s!"ERROR: {msg}"
     return 1
+  let probePath := match argv with | [_, _, _, _, p] => some p | _ => none
   let argv := match argv with | [e, c, n, s, _p] => [e, c, n, s] | xs => xs
   match argv with
   | [envPath, casesPath, caseName, _sigma] => do
+      let out ← IO.getStdout
+      match probePath with
+      | some p =>
+          match ← emitProbeChecks out envPath p with
+          | .error e => return ← err e
+          | .ok () => pure ()
+      | none => pure ()
       let envText ← IO.FS.readFile ⟨envPath⟩
       let casesText ← IO.FS.readFile ⟨casesPath⟩
       let r : Except String (CoreMemDesign × List SvState × List String × Nat × String × String) := do
@@ -103,7 +123,6 @@ def main (argv : List String) : IO UInt32 := do
       match r with
       | .error e => err e
       | .ok (d, stim, signals, fuel, clock, edge) =>
-          let out ← IO.getStdout
           for dc in d.scalar.decls.toList do
             let sign := if dc.isSigned then "signed" else "unsigned"
             if dc.isInput then out.putStrLn s!"PORT {dc.name} in {dc.width} {sign}"
@@ -119,11 +138,11 @@ def main (argv : List String) : IO UInt32 := do
                 | [] => pure 0
                 | row :: rest => do
                     let beforeR := if first || edge == "posedge" then .ok st else
-                      d.step st (SvState.set (d.scalar.view st.scalar) clock (LVec.ofNat 1 1))
+                      d.stepRoute st (SvState.set (d.scalar.view st.scalar) clock (LVec.ofNat 1 1))
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok before => match d.step before row with
+                    | .ok before => match d.stepRoute before row with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
                     | .ok next => do
@@ -132,7 +151,7 @@ def main (argv : List String) : IO UInt32 := do
                           out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
                           loop (k + 1) false sampled rest
                         if hasClock && edge == "posedge" then
-                          match d.step next (SvState.set row clock (LVec.ofNat 1 0)) with
+                          match d.stepRoute next (SvState.set row clock (LVec.ofNat 1 0)) with
                           | .timeout => err "canonical E step: timeout"
                           | .unsupported m => err s!"canonical E step: unsupported: {m}"
                           | .ok after => emit after

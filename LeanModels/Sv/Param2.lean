@@ -1410,7 +1410,7 @@ def instLhsLeaf2 (env : IEnv) (elems : List (String × Nat)) :
       match elems.lookup n with
       | none => .error s!"assignment target '{n}' undeclared"
       | some ew =>
-          match evalInt env idx with
+      match evalInt env idx with
           | .ok i =>
               if 0 ≤ i then .ok (.slice n (i.toNat * ew) ew, ew)
               else .error "negative constant index"
@@ -1477,19 +1477,17 @@ def procClosedInt : PExpr → Bool
   | _ => false
 
 def procBoundInt (env : IEnv) (e : PExpr) : Except String Int :=
-  if procClosedInt e then
-    if env.int32 then evalIntExact env e else evalInt env e
-  else evalInt env e
+  evalConstInt env e
 
 def procConditionInt (env : IEnv) (e : PExpr) : Except String Int :=
   match e with
   | .binary op left rhs =>
-      if env.int32 && procClosedInt rhs then
-        match evalInt env left, evalIntExact env rhs with
+      if env.int32 then
+        match evalConstInt env left, evalConstInt env rhs with
         | .ok a, .ok b => evalInt env (.binary op (.int a) (.int b))
         | .error e, _ | _, .error e => .error e
-      else evalInt env e
-  | _ => evalInt env e
+      else evalConstInt env e
+  | _ => evalConstInt env e
 
 /-- Decode the step of a symbolic procedural `for` loop. Generate loops keep
 the narrower `Param.stepDelta` vocabulary; procedural loops also admit a
@@ -1521,6 +1519,27 @@ def procLoopIterator : PExpr → Option String
   | .genvarRef g => some g
   | .resize _ (.genvarRef g) | .signedResize _ (.genvarRef g) => some g
   | _ => none
+
+/-! Exact procedural-loop step evaluation. This is a separate entry point so
+the historical `procStepDelta2` and its theorem keep their original meaning. -/
+def procStepDelta2Exact (env : IEnv) (iterator : String) : PExpr → Except String Int
+  | .unary .inc (.genvarRef g) =>
+      if g == iterator then .ok 1
+      else .error s!"step increments '{g}', loop iterator is '{iterator}'"
+  | .unary .dec (.genvarRef g) =>
+      if g == iterator then .ok (-1)
+      else .error s!"step decrements '{g}', loop iterator is '{iterator}'"
+  | .binary (.m0 .add) (.genvarRef g) amount =>
+      if g != iterator then .error s!"step updates '{g}', loop iterator is '{iterator}'"
+      else match evalConstInt env amount with
+        | .ok n => if n > 0 then .ok n else .error "for step must add a positive value"
+        | .error e => .error s!"for step amount: {e}"
+  | .binary (.m0 .sub) (.genvarRef g) amount =>
+      if g != iterator then .error s!"step updates '{g}', loop iterator is '{iterator}'"
+      else match evalConstInt env amount with
+        | .ok n => if n > 0 then .ok (-n) else .error "for step must subtract a positive value"
+        | .error e => .error s!"for step amount: {e}"
+  | _ => .error "for step outside the ++/--/literal-compound tier"
 
 /-! The finite iterator trace for a symbolic procedural `for`.  Unlike the
 literal-unroll path in the extractor, this runs after parameter binding, so
@@ -1565,7 +1584,7 @@ def forFuel2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
       let some g := procLoopIterator left
         | throw "for condition is not a source-shaped iterator comparison"
       if g != iterator then throw "for condition reads a different iterator"
-      let bound ← procBoundInt env rhs
+      let bound ← evalInt env rhs
       let trips : Int ← match op with
         | .m0 .lt | .slt =>
             if delta > 0 then
@@ -1610,7 +1629,7 @@ def forValuesFuel2Exact (env : IEnv) (iterator : String) (init condition step : 
     Nat → Res (List Int)
   | 0 => .timeout
   | fuel + 1 =>
-      match evalIntExact env init, procStepDelta2 env iterator step with
+      match evalConstInt env init, procStepDelta2Exact env iterator step with
       | .ok i0, .ok delta =>
           let rec go (fuel : Nat) (i : Int) : Res (List Int) :=
             match fuel with
@@ -1627,18 +1646,66 @@ def forValuesFuel2Exact (env : IEnv) (iterator : String) (init condition step : 
       | .error e, _ => .unsupported s!"for initializer: {e}"
       | _, .error e => .unsupported s!"for step: {e}"
 
-/-- Fuel-free entry point for procedural loop instantiation. -/
 def forValues2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
     Res (List Int) :=
   match forFuel2 env iterator init condition step with
-  | .ok fuel =>
-      match condition with
-      | .binary _ _ rhs =>
-          if env.int32 && procClosedInt rhs then
-            forValuesFuel2Exact env iterator init condition step fuel
-          else forValuesFuel2 env iterator init condition step fuel
-      | _ => forValuesFuel2 env iterator init condition step fuel
+  | .ok fuel => forValuesFuel2 env iterator init condition step fuel
   | .error e => .unsupported s!"for fuel: {e}"
+
+def forFuel2Exact (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Except String Nat := do
+  let start ← evalConstInt env init
+  let delta ← procStepDelta2Exact env iterator step
+  if delta == 0 then throw "for step is zero"
+  match condition with
+  | .binary op left rhs =>
+      let some g := procLoopIterator left
+        | throw "for condition is not a source-shaped iterator comparison"
+      if g != iterator then throw "for condition reads a different iterator"
+      let bound ← evalConstInt env rhs
+      let trips : Int ← match op with
+        | .m0 .lt | .slt => if delta > 0 then if start < bound then .ok ((bound-start+delta-1).tdiv delta) else .ok 0 else .ok 0
+        | .m0 .le | .sle => if delta > 0 then if start ≤ bound then .ok ((bound-start).tdiv delta+1) else .ok 0 else .ok 0
+        | .m0 .gt | .sgt => if delta < 0 then if start > bound then .ok ((start-bound+(-delta)-1).tdiv (-delta)) else .ok 0 else .ok 0
+        | .m0 .ge | .sge => if delta < 0 then if start ≥ bound then .ok ((start-bound).tdiv (-delta)+1) else .ok 0 else .ok 0
+        | .m0 .eq => .ok (if start == bound then 1 else 0)
+        | _ => throw "for condition outside the linear comparison tier"
+      if trips < 0 then throw "for loop has a negative trip count"
+      pure (trips.toNat + 2)
+  | _ => throw "for condition outside the linear comparison tier"
+
+def forValues2Exact (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Res (List Int) :=
+  match forFuel2Exact env iterator init condition step with
+  | .ok fuel => forValuesFuel2Exact env iterator init condition step fuel
+  | .error e => .unsupported s!"for fuel: {e}"
+
+def forValues2Legacy (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Res (List Int) :=
+  forValues2 env iterator init condition step
+
+/-! The executable scalar route opts into exact INT-class constant evaluation.
+The public `forValues2` name remains the retained legacy definition so the
+existing loop theorem and its callers retain their original contract. -/
+def forValues2Route (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Res (List Int) :=
+  if env.exactLoops then forValues2Exact env iterator init condition step
+  else forValues2 env iterator init condition step
+
+private def f3ParamEnv : IEnv :=
+  { int32 := true, exactLoops := true, nvals := [("P", (2147483647, 32, true))] }
+
+private def f3ParamBound : PExpr :=
+  .binary (.m0 .add) (.paramRef "P" none) (.int 1)
+
+#guard (forFuel2Exact f3ParamEnv "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound)
+    (.unary .dec (.genvarRef "i"))).toOption == some 9
+#guard (forValues2Exact f3ParamEnv "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound)
+    (.unary .dec (.genvarRef "i")) matches
+  .ok [-2147483641, -2147483642, -2147483643, -2147483644,
+    -2147483645, -2147483646, -2147483647])
 
 mutual
 /-- Lower a statement to `Stmt2`. -/
@@ -1664,7 +1731,7 @@ def instStmt2 (env : IEnv) (elems : List (String × Nat)) : PStmt → Stmt2
          | none => none)
   | .block body => .block (instStmts2 env elems body).toArray
   | .forLoop iterator init condition step body =>
-      match forValues2 env iterator init condition step with
+      match forValues2Route env iterator init condition step with
       | .ok values =>
           .block (values.map fun i => instStmt2 (env.bindVal iterator i) elems body).toArray
       | .unsupported e => .unsupported "ForLoopStatement" e
@@ -1908,9 +1975,9 @@ def GenItem.expandE2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat
       | .ok v => if v != 0 then expandEList2 env elems iterFuel thenB
                  else expandEList2 env elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
+      match evalConstInt env initE, stepDelta g step with
       | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ iterFuel i0
+          let vs ← genvarSeqExact env g bound δ iterFuel i0
           expandE env elems iterFuel g vs body
       | .error e, _ => .unsupported s!"generate for: {e}"
       | _, .error e => .unsupported s!"generate for: {e}"
@@ -1940,7 +2007,9 @@ end
 
 def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res EDesign2 :=
-  if args.length != d.params.length then
+  if envI.exactLoops && !(d.crossCheckFull.1.isEmpty) then
+    .unsupported s!"crossCheck: {String.intercalate " | " d.crossCheckFull.1}"
+  else if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
   else do
     let envP ← bindPackageEnums { envI with functions := d.functions } d.enums
@@ -1964,7 +2033,7 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
 
 def PDesign.instantiateE2Scalar (d : PDesign) (args : List Int) (iterFuel : Nat := 4096) :
     Res EDesign2 :=
-  d.instantiateE2From { int32 := true } args iterFuel
+  d.instantiateE2From { int32 := true, exactLoops := true } args iterFuel
 
 def PDesign.instantiateDE2 (d : PDesign) (args : List Int) : EDesign2 :=
   match d.instantiateE2Scalar args (PDesign.surfaceFuel args) with

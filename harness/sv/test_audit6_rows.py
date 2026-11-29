@@ -23,6 +23,13 @@ class Audit6Rows(unittest.TestCase):
         nested = rows["audit6_nest_same_ext"]
         self.assertEqual(nested["kind"], "refusal")
         self.assertEqual(nested["refusal"], "ForLoopStatement")
+        for name in ("o3_param_f3", "o3_lparam_f3"):
+            self.assertEqual(rows[name]["kind"], "answer")
+            self.assertEqual(rows[name]["iverilog"], "00000007,00000007")
+            self.assertEqual(rows[name]["iverilog"], rows[name]["xcelium"])
+        self.assertEqual(rows["o3_gen_f3"]["kind"], "answer")
+        self.assertEqual(rows["o3_gen_f3"]["iverilog"], "zz111111/zz000010/zz100000, w=18, e=1/0/1")
+        self.assertEqual(rows["o3_gen_f3"]["xcelium"], "xxxxxx11/xxxxxx10/xxxxxx00, w=2, e=1/1/0")
 
 
 if __name__ == "__main__":

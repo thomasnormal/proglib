@@ -919,6 +919,8 @@ structure IEnv where
   (the proof-facing family); the differential runner and the load gate
   compare the two instantiations. -/
   int32 : Bool := false
+  /-- Selects the width-exact procedural-loop evaluator on executable routes. -/
+  exactLoops : Bool := false
   /-- The packed range of every TYPED parameter/localparam whose declared
   bounds are not all literals (`localparam logic [N-1:0] P`), evaluated at
   THIS point (`bindParams`/`bindLocal`, round 3 folds). The extractor keeps
@@ -3141,6 +3143,10 @@ def evalIntExactRec (env : IEnv) : PExpr → Except String Int
 def evalIntExact (env : IEnv) (e : PExpr) : Except String Int :=
   if !env.int32 then evalInt env e else evalIntExactRec env e
 
+/-! Constant-context sites use the same evaluator in exact mode. -/
+def evalConstInt (env : IEnv) (e : PExpr) : Except String Int :=
+  if env.int32 then evalIntExact env e else evalInt env e
+
 #guard (evalIntExact ({ nvals := [("N", (5, 32, true))], int32 := true } : IEnv)
     (.binary (.m0 .add) (.paramRef "N" none) (.int 1))).toOption == some 6
 #guard (evalIntExact ({ nvals := [("N", (2147483647, 32, true))], int32 := true } : IEnv)
@@ -3303,6 +3309,26 @@ private def dimsWidth (env : IEnv) : List PDim → Except String Nat
 — a packed array is one bit vector at M0 level). -/
 def PType.width (env : IEnv) : PType → Except String Nat
   | .packed dims _ => dimsWidth env dims
+  | .typeRef n pkg _ =>
+      match env.enumWidth n pkg with
+      | some w => .ok w
+      | none => .error s!"unknown type '{n}'"
+  | .unrecoverable _ => .error "unrecoverable packed dimensions"
+
+def PDim.widthExact (env : IEnv) (d : PDim) : Except String Nat := do
+  let m ← evalConstInt env d.msb
+  let l ← evalConstInt env d.lsb
+  .ok ((m - l).natAbs + 1)
+
+private def dimsWidthExact (env : IEnv) : List PDim → Except String Nat
+  | [] => .ok 1
+  | d :: rest => do
+      let w ← d.widthExact env
+      let ws ← dimsWidthExact env rest
+      .ok (w * ws)
+
+def PType.widthExact (env : IEnv) : PType → Except String Nat
+  | .packed dims _ => dimsWidthExact env dims
   | .typeRef n pkg _ =>
       match env.enumWidth n pkg with
       | some w => .ok w
@@ -3892,6 +3918,37 @@ def buildDecls (env : IEnv) : List PDecl → Res (List Decl)
   | pd :: rest => do
       let dc ← instDecl env pd
       let ds ← buildDecls { env with widths := (pd.name, dc.width) :: env.widths } rest
+      .ok (dc :: ds)
+
+def instDeclExact (env : IEnv) (pd : PDecl) : Res Decl :=
+  if !pd.unpackedDims.isEmpty || pd.isInout then
+    .unsupported (if pd.isInout then
+      s!"decl '{pd.name}': bidirectional inout net requires IEEE 1800-2023 §6.6 driver resolution (PortSymbol:InOut)"
+      else s!"decl '{pd.name}': unpacked array storage outside E (UnpackedDecl:memory)")
+  else match pd.type.widthExact env with
+  | .error e => .unsupported s!"decl '{pd.name}': {e}"
+  | .ok w =>
+      match pd.init with
+      | none => .ok { name := pd.name, width := w, isSigned := pd.isSigned,
+                      isNet := pd.isNet, twoState := pd.twoState,
+                      isInput := pd.isInput, isOutput := pd.isOutput }
+      | some ie =>
+          match instExpr env (some w) ie with
+          | .lit v => .ok { name := pd.name, width := w, isSigned := pd.isSigned,
+                            isNet := pd.isNet, twoState := pd.twoState,
+                            isInput := pd.isInput, isOutput := pd.isOutput, init := some v }
+          | _ => match evalConstInt env ie with
+              | .ok v => .ok { name := pd.name, width := w, isSigned := pd.isSigned,
+                               isNet := pd.isNet, twoState := pd.twoState,
+                               isInput := pd.isInput, isOutput := pd.isOutput,
+                               init := some (LVec.ofInt w v) }
+              | .error _ => .unsupported s!"decl '{pd.name}': non-literal initializer outside the M0 tier"
+
+def buildDeclsExact (env : IEnv) : List PDecl → Res (List Decl)
+  | [] => .ok []
+  | pd :: rest => do
+      let dc ← instDeclExact env pd
+      let ds ← buildDeclsExact { env with widths := (pd.name, dc.width) :: env.widths } rest
       .ok (dc :: ds)
 
 /-- Whether every declared bound of a type is a literal, so that its width
@@ -4520,6 +4577,19 @@ def genvarSeq (env : IEnv) (g : String) (bound : PExpr) (δ : Int) :
             let rest ← genvarSeq env g bound δ fuel (i + δ)
             .ok (i :: rest)
 
+/-! Exact generate-bound evaluation used by the executable E route. -/
+def genvarSeqExact (env : IEnv) (g : String) (bound : PExpr) (δ : Int) :
+    Nat → Int → Res (List Int)
+  | 0, _ => .timeout
+  | fuel + 1, i =>
+      match evalConstInt (env.bindVal g i) bound with
+      | .error e => .unsupported s!"generate bound: {e}"
+      | .ok v =>
+          if v == 0 then .ok []
+          else do
+            let rest ← genvarSeqExact env g bound δ fuel (i + δ)
+            .ok (i :: rest)
+
 mutual
 /-- Expand one generate item into M0 processes. Generate-local
 declarations are outside this slice (they need per-instance scoping) —
@@ -4798,7 +4868,7 @@ private def checkDecls (env : IEnv) : List PDecl → List String
       -- in the loader's defaults cross-check rather than making every
       -- source-shaped memory look like a differential disagreement.
       if pd.unpackedDims.length == 1 then
-        match pd.type.width env with
+        match (if env.int32 then pd.type.widthExact env else pd.type.width env) with
         | .error e => [s!"decl '{pd.name}': {e}"]
         | .ok w =>
             let tail := checkDecls
@@ -4807,7 +4877,7 @@ private def checkDecls (env : IEnv) : List PDecl → List String
             | some r => if r == w then tail
                         else s!"decl '{pd.name}': our width {w} ≠ resolved {r}" :: tail
             | none => tail
-      else match pd.type.width env with
+      else match (if env.int32 then pd.type.widthExact env else pd.type.width env) with
       | .error e => [s!"decl '{pd.name}': {e}"]
       | .ok w =>
           -- A runtime declaration initializer is source-shaped state at
@@ -4834,9 +4904,9 @@ private def checkGenerateLocals (env : IEnv) (iterFuel : Nat) : Nat → List Gen
         | .error _ => []
       checkGenerateLocals env iterFuel fuel branch ++ checkGenerateLocals env iterFuel fuel rest
   | fuel + 1, .genFor _label g initE bound step _rc body :: rest =>
-      let branch := match evalInt env initE, stepDelta g step with
+      let branch := match evalConstInt env initE, stepDelta g step with
         | .ok i0, .ok δ =>
-            match genvarSeq env g bound δ iterFuel i0 with
+            match (if env.int32 then genvarSeqExact env g bound δ iterFuel i0 else genvarSeq env g bound δ iterFuel i0) with
             | .ok (i :: _) => checkGenerateLocals (env.bindVal g i) iterFuel fuel body
             | .ok [] | .timeout | .unsupported _ => []
         | .error _, _ | _, .error _ => []
@@ -4848,9 +4918,9 @@ private def checkGenerates (env : IEnv) (iterFuel : Nat) : List GenItem → List
   | .genFor label g initE bound step rc? body :: rest =>
       let name := label.getD g
       let here :=
-        match evalInt env initE, stepDelta g step with
+        match evalConstInt env initE, stepDelta g step with
         | .ok i0, .ok δ =>
-            match genvarSeq env g bound δ iterFuel i0, rc? with
+            match (if env.int32 then genvarSeqExact env g bound δ iterFuel i0 else genvarSeq env g bound δ iterFuel i0), rc? with
             | .ok vs, some rc =>
                 if vs.length == rc then []
                 else [s!"generate '{name}': our count {vs.length} ≠ resolved {rc}"]
@@ -4941,10 +5011,12 @@ where
                 | .ok env' => bindDefaultParams env' ps
                 | .error _ => bindDefaultParams env ps
 
-  declWidths (env : IEnv) (decls : List PDecl) : List (String × Nat) :=
-    match buildDecls env decls with
-    | .ok ds => ds.map fun dc => (dc.name, dc.width)
-    | _ => []
+  declWidths (env : IEnv) : List PDecl → List (String × Nat)
+    | [] => []
+    | pd :: rest =>
+        match (if env.int32 then pd.type.widthExact env else pd.type.width env) with
+        | .ok w => (pd.name, w) :: declWidths { env with widths := (pd.name, w) :: env.widths } rest
+        | .error _ => declWidths env rest
 
 /-- How many metadata fields `crossCheck` can actually COMPARE.
 

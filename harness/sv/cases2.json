@@ -74478,8 +74478,14 @@
       "example": "loopfuel_audit6",
       "top": "a6_ovf",
       "clock": "clk",
-      "signals": ["q"],
-      "stimulus": [{}, {}, {}],
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {},
+        {}
+      ],
       "measured": "2026-11-28: IEEE 1800-2023 §§11.4 and 6.11 require INT-class 2147483647 + 1 to wrap to signed INT_MIN. Xcelium 24.03-s004 and canonical E produce q=00000007; Icarus Verilog 13.0 produces q=00000000 and is pinned below as a simulator disagreement.",
       "oracle_disagreement": {
         "id": "iverilog-int32-overflow-loop-bound",
@@ -74710,27 +74716,320 @@
       ],
       "measured": "2026-11-28: IEEE 1800-2023 §§5.7.1, 11.6, 11.8 operand-width signed unary-negation row; pinned Icarus Verilog 13.0 and Xcelium 24.03-s004 are the oracle."
     },
-    {"name": "n3_nest_memory","example": "sem2/n3_nest","top": "n3_nest","signals": ["o","q"],"stimulus": [{"d": "1010"},{"d": "0011"},{"d": "x1z0"}],"memory": true,"refusal": "AssignmentExpression:target","measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: a packed-array element followed by nested packed-struct member accesses is retained as separate source nodes. The current aggregate-target contract is not implemented, so mem2 refuses the chain instead of writing the wrong flat window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source values o=1010xxxx01011010, 1100xxxx11000011, z0x1xxxxx0x1x1z0."},
-    {"name": "n3_nest16b_memory","example": "sem2/n3_nest16b","top": "n3_nest16b","signals": ["o"],"stimulus": [{"d": "1010"},{"d": "0011"},{"d": "x1z0"}],"memory": true,"refusal": "AssignmentExpression:target","measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: mem2 refuses the packed-array element/member chain rather than writing elements 7 and 6 for the intended bit window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."},
-    {"name": "n3_nest3b_memory","example": "sem2/n3_nest3b","top": "n3_nest3b","signals": ["o"],"stimulus": [{"d": "1010"},{"d": "0011"},{"d": "x1z0"}],"memory": true,"refusal": "AssignmentExpression:target","measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: three-level packed-array/member chains are outside the current aggregate-target contract and are refused before mem2 can compute a flat offset. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."},
-    {"name": "n3_nestff_memory","example": "sem2/n3_nestff","top": "n3_nestff","signals": ["o"],"stimulus": [{"clk": "0","d": "1010"},{"clk": "1","d": "0011"},{"clk": "0","d": "x1z0"},{"clk": "1","d": "0110"}],"memory": true,"refusal": "AssignmentExpression:target","measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: the always_ff twin is refused at its packed-array element/member target, avoiding the same wrong flat window on the memory route. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."},
-    {"name": "n1p_latch2_memory","example": "sem2/n1p_latch2","top": "n1p_latch2","signals": ["en","d","o"],"stimulus": [{"en": "1","d": "10100101"},{"en": "0","d": "00111100"},{"en": "1","d": "11111111"},{"en": "0","d": "00000000"}],"memory": true,"measured": "IEEE 1800-2023 \u00a79.2.2.3: always_latch is a level-sensitive procedural process. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=A5, A5, FF, FF."},
-    {"name": "n1m_negonly_memory","example": "sem2/n1m_negonly","top": "n1m_negonly","signals": ["d","o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"memory": true,"refusal": "AlwaysPosedge:edge","measured": "IEEE 1800-2023 \u00a79.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=xx01, 0210, 11FF, 0003."},
-    {"name": "n1m_neg_memory","example": "sem2/n1m_neg","top": "n1m_neg","signals": ["d","o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"memory": true,"refusal": "AlwaysPosedge:edge","measured": "IEEE 1800-2023 \u00a79.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."},
-    {"name": "n1m_neg_pmix_ecanon","example": "sem2/n1m_neg_pmix","top": "n1m_neg_pmix","signals": ["o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"clock_edge": "negedge","canonical_e": true,"measured": "IEEE 1800-2023 \u00a79.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."}    ,{
+    {
+      "name": "n3_nest_memory",
+      "example": "sem2/n3_nest",
+      "top": "n3_nest",
+      "signals": [
+        "o",
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "1010"
+        },
+        {
+          "d": "0011"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "memory": true,
+      "refusal": "AssignmentExpression:target",
+      "measured": "IEEE 1800-2023 §§7.4.6, 11.5.1: a packed-array element followed by nested packed-struct member accesses is retained as separate source nodes. The current aggregate-target contract is not implemented, so mem2 refuses the chain instead of writing the wrong flat window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source values o=1010xxxx01011010, 1100xxxx11000011, z0x1xxxxx0x1x1z0."
+    },
+    {
+      "name": "n3_nest16b_memory",
+      "example": "sem2/n3_nest16b",
+      "top": "n3_nest16b",
+      "signals": [
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "1010"
+        },
+        {
+          "d": "0011"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "memory": true,
+      "refusal": "AssignmentExpression:target",
+      "measured": "IEEE 1800-2023 §§7.4.6, 11.5.1: mem2 refuses the packed-array element/member chain rather than writing elements 7 and 6 for the intended bit window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+    },
+    {
+      "name": "n3_nest3b_memory",
+      "example": "sem2/n3_nest3b",
+      "top": "n3_nest3b",
+      "signals": [
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "1010"
+        },
+        {
+          "d": "0011"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "memory": true,
+      "refusal": "AssignmentExpression:target",
+      "measured": "IEEE 1800-2023 §§7.4.6, 11.5.1: three-level packed-array/member chains are outside the current aggregate-target contract and are refused before mem2 can compute a flat offset. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+    },
+    {
+      "name": "n3_nestff_memory",
+      "example": "sem2/n3_nestff",
+      "top": "n3_nestff",
+      "signals": [
+        "o"
+      ],
+      "stimulus": [
+        {
+          "clk": "0",
+          "d": "1010"
+        },
+        {
+          "clk": "1",
+          "d": "0011"
+        },
+        {
+          "clk": "0",
+          "d": "x1z0"
+        },
+        {
+          "clk": "1",
+          "d": "0110"
+        }
+      ],
+      "memory": true,
+      "refusal": "AssignmentExpression:target",
+      "measured": "IEEE 1800-2023 §§7.4.6, 11.5.1: the always_ff twin is refused at its packed-array element/member target, avoiding the same wrong flat window on the memory route. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+    },
+    {
+      "name": "n1p_latch2_memory",
+      "example": "sem2/n1p_latch2",
+      "top": "n1p_latch2",
+      "signals": [
+        "en",
+        "d",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "en": "1",
+          "d": "10100101"
+        },
+        {
+          "en": "0",
+          "d": "00111100"
+        },
+        {
+          "en": "1",
+          "d": "11111111"
+        },
+        {
+          "en": "0",
+          "d": "00000000"
+        }
+      ],
+      "memory": true,
+      "measured": "IEEE 1800-2023 §9.2.2.3: always_latch is a level-sensitive procedural process. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=A5, A5, FF, FF."
+    },
+    {
+      "name": "n1m_negonly_memory",
+      "example": "sem2/n1m_negonly",
+      "top": "n1m_negonly",
+      "signals": [
+        "d",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000010"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "00000011"
+        }
+      ],
+      "memory": true,
+      "refusal": "AlwaysPosedge:edge",
+      "measured": "IEEE 1800-2023 §9.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=xx01, 0210, 11FF, 0003."
+    },
+    {
+      "name": "n1m_neg_memory",
+      "example": "sem2/n1m_neg",
+      "top": "n1m_neg",
+      "signals": [
+        "d",
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000010"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "00000011"
+        }
+      ],
+      "memory": true,
+      "refusal": "AlwaysPosedge:edge",
+      "measured": "IEEE 1800-2023 §9.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+    },
+    {
+      "name": "n1m_neg_pmix_ecanon",
+      "example": "sem2/n1m_neg_pmix",
+      "top": "n1m_neg_pmix",
+      "signals": [
+        "o"
+      ],
+      "stimulus": [
+        {
+          "d": "00000001"
+        },
+        {
+          "d": "00000010"
+        },
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "00000011"
+        }
+      ],
+      "clock_edge": "negedge",
+      "canonical_e": true,
+      "measured": "IEEE 1800-2023 §9.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."
+    },
+    {
       "name": "comb_shift_signed_extend",
       "example": "comb_shift",
       "top": "shift_signed",
       "file": "shift_signed",
-      "params": {"W": 8},
-      "signals": ["y_wide", "y_sum"],
+      "params": {
+        "W": 8
+      },
+      "signals": [
+        "y_wide",
+        "y_sum"
+      ],
       "stimulus": [
-        {"a": "11111111", "b": "00000000", "s": "000"},
-        {"s": "001"},
-        {"a": "10000000", "s": "010"},
-        {"a": "01100100", "s": "000"}
+        {
+          "a": "11111111",
+          "b": "00000000",
+          "s": "000"
+        },
+        {
+          "s": "001"
+        },
+        {
+          "a": "10000000",
+          "s": "010"
+        },
+        {
+          "a": "01100100",
+          "s": "000"
+        }
       ],
       "measured": "2026-11-29: IEEE 1800-2023 §§11.6.1, 11.8.1, and 11.4.10 require a signed left operand widened for a shift to be sign-extended before evaluation. Xcelium 24.03-s004 and Icarus Verilog 13.0 are the pinned oracles."
+    },
+    {
+      "name": "o3_param_f3",
+      "example": "loopfuel_audit6",
+      "top": "o3_param",
+      "file": "o3_param",
+      "params": {
+        "P": 2147483647
+      },
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-11-29: parameter P = INT_MAX in the INT-class bound P + 1. IEEE 1800-2023 §§6.11 and 11.4 require signed 32-bit wrapping before the loop test. Xcelium 24.03-s004 and Icarus Verilog 13.0 give q=7,7."
+    },
+    {
+      "name": "o3_lparam_f3",
+      "example": "loopfuel_audit6",
+      "top": "o3_lparam",
+      "file": "o3_lparam",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-11-29: localparam L = INT_MAX in the INT-class bound L + 1. IEEE 1800-2023 §§6.11 and 11.4 require signed 32-bit wrapping before the loop test. Xcelium 24.03-s004 and Icarus Verilog 13.0 give q=7,7."
+    },
+    {
+      "name": "o3_gen_f3",
+      "example": "loopfuel_audit6",
+      "top": "o3_gen",
+      "file": "o3_gen",
+      "signals": [
+        "o",
+        "w",
+        "e"
+      ],
+      "stimulus": [
+        {
+          "d": "11111111"
+        },
+        {
+          "d": "00000010"
+        },
+        {
+          "d": "00100000"
+        }
+      ],
+      "canonical_e": true,
+      "measured": "2026-11-29: INT-class generate bound, packed width, and constant index now use the exact route rather than the defaults cross-check. Xcelium 24.03-s004 and Icarus Verilog 13.0 agree on the source rows. The canonical E route and Xcelium 24.03-s004 agree. Icarus Verilog 13.0 is recorded as a simulator disagreement below.",
+      "oracle_disagreement": {
+        "id": "iverilog-int32-generate-bound-width-index",
+        "sim": "iverilog",
+        "declared": "2026-11-29",
+        "reference": "IEEE 1800-2023 §§6.11, 11.4, 11.6, 11.8, and 27.4 require INT-class constant subexpressions to use the signed 32-bit type before generate bounds, packed dimensions, and constant indices are consumed. Xcelium follows the 32-bit result. Icarus 13.0 retains a wider 18-bit packed dimension and z startup on the undriven output net.",
+        "observed": "For the same source and three input rows, Icarus Verilog 13.0 reports o=zz111111/zz000010/zz100000, w=18, e=1/0/1, while the canonical E route and Xcelium 24.03-s004 report o=xxxxxx11/xxxxxx10/xxxxxx00, w=2, e=1/1/0.",
+        "retirement_condition": "Retire when Icarus reports the same 32-bit INT-class width and four-state startup as the canonical E route on this fixture.",
+        "source_sha256": "3fdd2635d5afb3de91da11cb61046e60b0c217659d2d7e87ab3c63263a2fe1f5",
+        "envelope_sha256": "ad5baa725b7f1c8d8485f873c66879cfb3b21f54bcb24f82a8d2361726a7948d",
+        "case_sha256": "0250a31bf419b127dc7a72d5ffac4407246abe4099bec72b36c73fd287a1fdd4",
+        "testbench_sha256": "8bd6f1a6d510c9663dbc660d93296c4bba3bc52539982edf77012a5363e4bca5",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 o=zz111111 w=00000000000000000000000000010010 e=1",
+          "CYCLE 1 o=zz000010 w=00000000000000000000000000010010 e=0",
+          "CYCLE 2 o=zz100000 w=00000000000000000000000000010010 e=1"
+        ],
+        "lean_trace": [
+          "CYCLE 0 o=xxxxxx11 w=00000000000000000000000000000010 e=1",
+          "CYCLE 1 o=xxxxxx10 w=00000000000000000000000000000010 e=1",
+          "CYCLE 2 o=xxxxxx00 w=00000000000000000000000000000010 e=0"
+        ]
+      }
     }
   ]
 }

@@ -29,6 +29,24 @@
       "kind": "answer",
       "iverilog": "00000000,00000000,00000000",
       "xcelium": "00000007,00000007,00000007"
+    },
+    {
+      "name": "o3_param_f3",
+      "kind": "answer",
+      "iverilog": "00000007,00000007",
+      "xcelium": "00000007,00000007"
+    },
+    {
+      "name": "o3_lparam_f3",
+      "kind": "answer",
+      "iverilog": "00000007,00000007",
+      "xcelium": "00000007,00000007"
+    },
+    {
+      "name": "o3_gen_f3",
+      "kind": "answer",
+      "iverilog": "zz111111/zz000010/zz100000, w=18, e=1/0/1",
+      "xcelium": "xxxxxx11/xxxxxx10/xxxxxx00, w=2, e=1/1/0"
     }
   ]
 }

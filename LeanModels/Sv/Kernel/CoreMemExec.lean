@@ -289,20 +289,37 @@ def CoreMemDesign.hasComb (E : CoreMemDesign) : Bool :=
     | .comb _ | .latch _ => true
     | _ => false
 
+def coreMemExactSelect (env : IEnv) : PExpr → PExpr
+  | .bitSel base idx =>
+      match evalConstInt env idx with
+      | .ok i => .bitSel base (.int i)
+      | .error _ => .bitSel base idx
+  | e => e
+
 def CoreMemDesign.compileAssigns (E : CoreMemDesign) : Array (Option Expr2) :=
   E.processes.map fun p =>
     match p with
     | .assign (.ident name) value =>
         match E.scalarWidth? name with
-        | some width => some (instExpr2 E.env E.elems (some width) value)
+        | some width =>
+            let value := if E.env.exactLoops then coreMemExactSelect E.env value else value
+            some (instExpr2 E.env E.elems (some width) value)
         | none => none
     | _ => none
+
+def coreMemTypeWidth (env : IEnv) (ty : PType) : Except String Nat :=
+  if env.exactLoops then ty.widthExact env else ty.width env
+
+def coreMemGenvarSeq (env : IEnv) (g : String) (bound : PExpr) (δ : Int)
+    (iterFuel : Nat) (i0 : Int) : Res (List Int) :=
+  if env.exactLoops then genvarSeqExact env g bound δ iterFuel i0
+  else genvarSeq env g bound δ iterFuel i0
 
 def instScalarDecl1 (env : IEnv) (pd : PDecl) : Res (Option Decl) :=
   if pd.aggregate?.isSome || !pd.unpackedDims.isEmpty then
     .ok none
   else
-    match pd.type.width env with
+    match coreMemTypeWidth env pd.type with
     | .error e => .unsupported s!"decl '{pd.name}': {e}"
     | .ok w =>
         match pd.init with
@@ -330,7 +347,7 @@ def instScalarDecl1 (env : IEnv) (pd : PDecl) : Res (Option Decl) :=
                 -- such as `logic [1:0] value = -1` is context-sized at the
                 -- declaration width (§6.8, §11.8).  Signal-dependent
                 -- initializers remain a loud refusal.
-                match evalInt env init with
+                match evalConstInt env init with
                 | .ok v =>
                     let dc : Decl :=
                       { name := pd.name, width := w, isSigned := pd.isSigned,
@@ -361,7 +378,7 @@ def coreMemDeclInitializers (env : IEnv) : List PDecl → Res (List (String × P
   | [] => .ok []
   | pd :: rest => do
       let tail ← coreMemDeclInitializers env rest
-      match pd.init, pd.type.width env with
+      match pd.init, coreMemTypeWidth env pd.type with
       | some init, .ok width =>
           match instExpr env (some width) init with
           | .lit _ => .ok tail
@@ -1138,9 +1155,9 @@ def coreMemGeneratedDeclsItem (env : IEnv) (iterFuel : Nat)
               pure ds
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
-      match evalInt env' initE, stepDelta g step with
+      match evalConstInt env' initE, stepDelta g step with
       | .ok i0, .ok δ => do
-          let vs ← genvarSeq env' g bound δ iterFuel i0
+          let vs ← coreMemGenvarSeq env' g bound δ iterFuel i0
           vs.foldlM (init := []) fun acc v => do
             let labelName : String := label.getD ""
             let labels := (labelName, v) :: scope.genLabels
@@ -1192,9 +1209,9 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
               pure ps
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
-      match evalInt env' initE, stepDelta g step with
+      match evalConstInt env' initE, stepDelta g step with
       | .ok i0, .ok δ => do
-          let vs ← genvarSeq env' g bound δ iterFuel i0
+          let vs ← coreMemGenvarSeq env' g bound δ iterFuel i0
           vs.foldlM (init := []) fun acc v => do
             let labelName : String := label.getD ""
             let labels := (labelName, v) :: scope.genLabels
@@ -2348,7 +2365,7 @@ def CoreMemDesign.compileImplicitReads (E : CoreMemDesign) :
 
 def PDesign.instantiateCoreMem (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res CoreMemDesign := do
-  let result ← PDesign.instantiateCoreMemFrom { int32 := true } d args iterFuel
+  let result ← PDesign.instantiateCoreMemFrom { int32 := true, exactLoops := true } d args iterFuel
   .ok { result with
     compiledCombReads := result.compileCombReads
     compiledImplicitReads := result.compileImplicitReads }
@@ -3697,9 +3714,72 @@ def CoreMemDesign.execLoopValuesFuel (E : CoreMemDesign) (env : IEnv) (elems : L
 
 end
 
+/-! The executable memory route keeps the source-shaped loop evaluator exact
+for INT-class constant expressions.  The proof-facing `execStmtFuel` above
+retains the historical definition used by the SeqCycle lemmas. -/
+mutual
+
+def CoreMemDesign.execStmtFuelExact (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → PStmt → CoreMemExec
+  | 0, _ => .timeout
+  | fuel + 1, stmt@(.ifStmt cond yes no) => do
+      let cv ← E.evalExprLocals env elems st (some 1) locals cond
+      if cv.condTrue then E.execStmtFuelExact env elems st locals fuel yes
+      else match no with
+        | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+        | some s => E.execStmtFuelExact env elems st locals fuel s
+  | fuel + 1, .block body => E.execStmtsFuelExact env elems st locals fuel body
+  | fuel + 1, .forLoop iterator init condition step body =>
+      match forValues2Route env iterator init condition step with
+      | .timeout => .timeout
+      | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
+      | .ok values => E.execLoopValuesFuelExact env elems st locals fuel values body iterator
+  | fuel + 1, .caseStmt subject items default? mode check => do
+      let sv ← E.evalExprLocals env elems st none locals subject
+      match check with
+      | .none =>
+          let selected ← coreMemSelectCase E env elems st sv mode items default?
+          match selected with
+          | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+          | some body => E.execStmtFuelExact env elems st locals fuel body
+      | qualifier =>
+          let n ← coreMemCaseHits E env elems st sv mode items
+          if caseClaimOk qualifier default?.isSome n then
+            let selected ← coreMemSelectCase E env elems st sv mode items default?
+            match selected with
+            | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+            | some body => E.execStmtFuelExact env elems st locals fuel body
+          else .unsupported s!"12.5.3: {caseCheckName qualifier}"
+  | fuel + 1, stmt => E.execStmtFuel env elems st locals (fuel + 1) stmt
+
+def CoreMemDesign.execStmtsFuelExact (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
+  | 0, _ => .timeout
+  | fuel + 1, [] => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, stmt :: rest => do
+      let a ← E.execStmtFuelExact env elems st locals fuel stmt
+      let b ← E.execStmtsFuelExact env elems a.state a.locals fuel rest
+      .ok (CoreMemExec.append a b)
+
+def CoreMemDesign.execLoopValuesFuelExact (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → List Int → PStmt → String → CoreMemExec
+  | 0, _, _, _ => .timeout
+  | fuel + 1, [], _, _ => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, i :: rest, body, iterator => do
+      let a ← E.execStmtFuelExact (env.bindVal iterator i) elems st locals fuel body
+      let b ← E.execLoopValuesFuelExact env elems a.state a.locals fuel rest body iterator
+      .ok (CoreMemExec.append a b)
+
+end
+
 def CoreMemDesign.execStmt (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (stmt : PStmt) : CoreMemExec :=
   E.execStmtFuel env elems st [] 4096 stmt
+
+def CoreMemDesign.execStmtRoute (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (stmt : PStmt) : CoreMemExec :=
+  if env.exactLoops then E.execStmtFuelExact env elems st [] 4096 stmt
+  else E.execStmtFuel env elems st [] 4096 stmt
 
 def CoreMemDesign.execStmts (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (stmts : List PStmt) : CoreMemExec :=
@@ -4433,6 +4513,25 @@ def CoreMemDesign.runEdges (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
   | .implicit _ :: rest => E.runEdges env elems st before after rest
   | _ :: rest => E.runEdges env elems st before after rest
 
+def CoreMemDesign.runEdgesRoute (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (before after : SvState) : List CoreMemProc → CoreMemExec
+  | [] => .ok { state := st, scalarQ := [], memoryQ := [] }
+  | .edge p :: rest =>
+      if p.fires before after then do
+        let a ← E.execStmtRoute env elems st p.body
+        let b ← E.runEdgesRoute env elems a.state before after rest
+        .ok (CoreMemExec.append a b)
+      else E.runEdgesRoute env elems st before after rest
+  | .event events body :: rest =>
+      if coreMemEventsFire before after events then do
+        let a ← E.execStmtRoute env elems st body
+        let b ← E.runEdgesRoute env elems a.state before after rest
+        .ok (CoreMemExec.append a b)
+      else E.runEdgesRoute env elems st before after rest
+  | .initial _ :: rest => E.runEdgesRoute env elems st before after rest
+  | .implicit _ :: rest => E.runEdgesRoute env elems st before after rest
+  | _ :: rest => E.runEdgesRoute env elems st before after rest
+
 def CoreMemDesign.applyMemoryInputs (E : CoreMemDesign) (entry : SvState)
     (memory : MemState) : MemState :=
   E.memories.toList.foldl (fun mem md =>
@@ -4553,6 +4652,31 @@ theorem CoreMemDesign.step_eq_stepOnePass_of_no_followup
 
 #print axioms CoreMemDesign.step_eq_stepOnePass_of_no_followup
 
+
+def CoreMemDesign.edgePassRoute (E : CoreMemDesign)
+    (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) : Res CoreMemState := do
+  let edge ← E.runEdgesRoute E.env E.elems st before after E.processes.toList
+  let committedStore := E.scalarEdge.commit edge.state.scalar edge.scalarQ
+  let memory ← match edge.state.memory.commitNba edge.memoryQ with
+    | some m => .ok m
+    | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
+  let committed := E.normalizeScalar edge.state committedStore
+  let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
+  let activated ← if E.hasImplicit then E.runImplicit st settled E.processes.toList else .ok settled
+  let combed ← if E.hasComb then E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
+    else E.settleCanonical E.env E.elems activated E.processes.toList
+  .ok combed
+
+def CoreMemDesign.stepRoute (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) : Res CoreMemState := do
+  let (pre, before, after) ← E.prepareStep st entry
+  match 4096 with
+  | 0 => .unsupported "4.5: event slot did not quiesce within the canonical E bound"
+  | n + 1 =>
+      let next ← E.edgePassRoute pre before after pre
+      let nextView := E.scalar.view next.scalar
+      let caused := E.processes.toList.any (CoreMemProc.firesIn after nextView)
+      if caused then .unsupported "4.5: event slot did not quiesce within the canonical E bound"
+      else .ok next
 
 def runCoreMemRepeat (st : CoreMemState) : List SvState → Res (List CoreMemState)
   | [] => .ok []

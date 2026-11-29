@@ -5220,6 +5220,22 @@
    "hash": "0aa7854efdcf8496edac0ac10b3d5f11c9885f0d1e2d1c53f70993ca705fca15",
    "status": "ok"
   },
+  "o3_lparam_f3": {
+   "cycles": [
+    "CYCLE 0 q=00000000000000000000000000000111",
+    "CYCLE 1 q=00000000000000000000000000000111"
+   ],
+   "hash": "7a9e53dbe8548fc0edd85ce355d5bb90537b4dac35dd8daf159a280bc4302e8d",
+   "status": "ok"
+  },
+  "o3_param_f3": {
+   "cycles": [
+    "CYCLE 0 q=00000000000000000000000000000111",
+    "CYCLE 1 q=00000000000000000000000000000111"
+   ],
+   "hash": "40f5630507d9554460ea1e00ebea445bcf10e74c3b396063ee14734323bf6c2d",
+   "status": "ok"
+  },
   "onehot_dec": {
    "cycles": [
     "CYCLE 0 sel=00 en=1 y=0001",
@@ -15223,6 +15239,15 @@
     "CYCLE 3 ua=00000000 ub=11111111 same=00000000 mixed=1111111100000000"
    ],
    "hash": "ac55f26c518e9e61fc31159ddfe5e33f51c1d2316b61ae27d592602a0a872c4a",
+   "status": "ok"
+  },
+  "o3_gen_f3": {
+   "cycles": [
+    "CYCLE 0 o=xxxxxx11 w=00000000000000000000000000000010 e=1",
+    "CYCLE 1 o=xxxxxx10 w=00000000000000000000000000000010 e=1",
+    "CYCLE 2 o=xxxxxx00 w=00000000000000000000000000000010 e=0"
+   ],
+   "hash": "fce3d210a346c6f6b467ed3b0eb20c3bb87fd16cbe75c3922b27a605b9b4ea71",
    "status": "ok"
   }
  },
