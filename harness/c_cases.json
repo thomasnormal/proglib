@@ -945,6 +945,18 @@
     "layout_error": "indeterminate lvalue read requires a representation choice"
   },
   {
+    "id": "union-array-member-element-store",
+    "source": "union U { char c[5]; int i; }; int main(void) { union U u; u.c[1] = 2; return u.c[1]; }",
+    "expect": "match",
+    "return_value": 2
+  },
+  {
+    "id": "union-array-member-element-store-memset",
+    "source": "#include <string.h>\nunion U { char c[5]; int i; }; int main(void) { union U u; memset(&u, 0, sizeof u); u.c[0] = 1; u.c[1] = 2; u.c[2] = 3; u.c[3] = 4; return u.i == 0x04030201 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
     "id": "union-partial-nested-stale-store-unspecified",
     "source": "union O { union I { char c; long long i; } in; short l; }; int main(void) { union O o = {.in.i = 0x0102030405060708LL}; o.l = 5; return (int)((o.in.i >> 16) & 0xff); }",
     "expect": "refuse",

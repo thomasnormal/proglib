@@ -1386,6 +1386,14 @@ where
 
   memberOffsetFromUnion (ctx : Ctx) (owner : LeanModels.C.DeclarationId) :
       Expr → Option Nat
+    | .index base idx _ _ _ => do
+        let baseOffset ← memberOffsetFromUnion ctx owner base
+        let stride ← ctx.layout.elementSizeAt base idx.ty
+        let index ← match idx with
+          | .intLit value .. => value.toInt?
+          | _ => none
+        if index < 0 then none
+        else some (baseOffset + index.toNat * stride)
     | .member base field _ _ _ recordId _ => do
         let declaration := recordId.orElse (fun _ => directDeclId base)
         let off ← ctx.layout.fieldOffDeclAt declaration base.ty field
