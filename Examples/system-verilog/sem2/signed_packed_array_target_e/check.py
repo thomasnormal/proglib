@@ -12,6 +12,6 @@ def main():
         run(['python3','extractors/sv/extract.py','--top','signed_packed_array_target_e','-o',f.name,str(HERE/'signed_packed_array_target_e.sv')])
         if Path(f.name).read_bytes() != (HERE/'signed_packed_array_target_e.sv.json').read_bytes(): raise RuntimeError('stale envelope')
     run(['lake','env','lean',str(HERE/'agree.lean')])
-    print('ordinary memory route: signed packed-array target refusal MATCH')
+    print('ordinary memory route: exact AssignmentExpression:target: non-select assign target refusal MATCH')
     print('No simulator value row claimed because the ordinary route refuses before execution.')
 if __name__ == '__main__': main()
