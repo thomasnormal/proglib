@@ -67,28 +67,30 @@ def parseEntry (d : MemDesign2) (j : Json) : Except String SvState := do
       return st
   | _ => .error "stimulus entry is not an object"
 
-def addClock : Option String → String → List SvState → List SvState
-  | _, _, [] => []
-  | none, _, s :: rest => s :: addClock none "posedge" rest
-  | some name, edge, s :: rest =>
-      let value := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-      SvState.set s name value :: addClock (some name) edge rest
+def addClock : List SvState → List SvState
+  | [] => []
+  | s :: rest => s :: addClock rest
 
 def setClock (clock : String) (value : LVec) (st : MemCycleState) : MemCycleState :=
   { st with scalar := SvState.set st.scalar clock value }
 
+def driveClock (hasClock : Bool) (clock : String) (value : LVec) (row : SvState) : SvState :=
+  if hasClock then SvState.set row clock value else row
+
 def runMemEdges (d : MemDesign2) (fuel : Nat) (clock edge : String)
-    (hasClock first : Bool) (st : MemCycleState) : List SvState → Res (List SvState)
+    (hasClock _first : Bool) (st : MemCycleState) : List SvState → Res (List SvState)
   | [] => .ok []
   | input :: rest => do
-      let before ← if first || edge == "posedge" then pure st else
-        memStep d fuel (SvState.set st.scalar clock (LVec.ofNat 1 1)) st
-      let sampled ← memStep d fuel input before
-      let after ← if hasClock && edge == "posedge" then
-        memStep d fuel (SvState.set input clock (LVec.ofNat 1 0)) sampled
-      else pure sampled
+      -- Match gen_tb2's event order.  Data is driven at the inactive level,
+      -- then the active edge and its opposite sampling edge are separate
+      -- process steps.
+      let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+      let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
+      let settled ← memStep d fuel (driveClock hasClock clock inactive input) st
+      let activeState ← memStep d fuel (driveClock hasClock clock active input) settled
+      let after ← memStep d fuel (driveClock hasClock clock inactive input) activeState
       let trace ← runMemEdges d fuel clock edge hasClock false after rest
-      return (if edge == "posedge" then after.scalar else sampled.scalar) :: trace
+      return after.scalar :: trace
 
 end SvMemHarness
 
@@ -125,7 +127,7 @@ def main (argv : List String) : IO UInt32 := do
         let stim0 ← (← getArr case "stimulus").toList.mapM (parseEntry d)
         let clock := (getOpt case "clock").bind (·.getStr?.toOption)
         let edge := (getOpt case "clock_edge").bind (·.getStr?.toOption) |>.getD "posedge"
-        let stim := addClock clock edge stim0
+        let stim := addClock stim0
         let signals ← (← getArr case "signals").toList.mapM (·.getStr?)
         let fuel := (getOpt cj "fuel").bind (·.getNat?.toOption) |>.getD 1000
         pure (d, stim, signals, fuel, clock.getD "clk", edge)

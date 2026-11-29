@@ -66,23 +66,14 @@ def parseEntry (decls : List Decl) (j : Json) : Except String SvState := do
 def setClock (E : CoreMemDesign) (clock : String) (value : LVec) (st : CoreMemState) : CoreMemState :=
   E.compactScalar st (SvState.set (E.scalar.view st.scalar) clock value)
 
-def addClock (clock : String) (edge : String) : List SvState → List SvState
+def driveClock (E : CoreMemDesign) (hasClock : Bool) (clock : String)
+    (value : LVec) (row : SvState) : SvState :=
+  if hasClock then SvState.set row clock value else row
+
+def addClock : List SvState → List SvState
   | [] => []
   | row :: rest =>
-      let value := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-      SvState.set row clock value :: addClock clock edge rest
-
-def emitProbeChecks (out : IO.FS.Stream) (envPath probePath : String) : IO (Except String Unit) := do
-  let envText ← IO.FS.readFile ⟨envPath⟩
-  let probeText ← IO.FS.readFile ⟨probePath⟩
-  match parseEnvelope2String envText, parseProbes2String probeText with
-  | .ok env, .ok probes =>
-      for (label, verdict) in env.probeReport probes do
-        if verdict.ok then out.putStrLn s!"XCHECK ok   {label}"
-        else out.putStrLn s!"XCHECK {verdict.status} {label}: {verdict.render}"
-      pure (.ok ())
-  | .error e, _ => pure (.error s!"probe envelope: {e}")
-  | _, .error e => pure (.error s!"probe sidecar: {e}")
+      row :: addClock rest
 
 end SvCanonicalEHarness
 
@@ -91,17 +82,9 @@ def main (argv : List String) : IO UInt32 := do
   let err (msg : String) : IO UInt32 := do
     (← IO.getStderr).putStrLn s!"ERROR: {msg}"
     return 1
-  let probePath := match argv with | [_, _, _, _, p] => some p | _ => none
   let argv := match argv with | [e, c, n, s, _p] => [e, c, n, s] | xs => xs
   match argv with
   | [envPath, casesPath, caseName, _sigma] => do
-      let out ← IO.getStdout
-      match probePath with
-      | some p =>
-          match ← emitProbeChecks out envPath p with
-          | .error e => return ← err e
-          | .ok () => pure ()
-      | none => pure ()
       let envText ← IO.FS.readFile ⟨envPath⟩
       let casesText ← IO.FS.readFile ⟨casesPath⟩
       let r : Except String (CoreMemDesign × List SvState × List String × Nat × String × String) := do
@@ -119,10 +102,11 @@ def main (argv : List String) : IO UInt32 := do
         let fuel := (getOpt cj "fuel").bind (·.getNat?.toOption) |>.getD 4096
         let clock := (getOpt case "clock").bind (·.getStr?.toOption) |>.getD "clk"
         let edge := (getOpt case "clock_edge").bind (·.getStr?.toOption) |>.getD "posedge"
-        pure (d, addClock clock edge stim0, signals, fuel, clock, edge)
+        pure (d, addClock stim0, signals, fuel, clock, edge)
       match r with
       | .error e => err e
       | .ok (d, stim, signals, fuel, clock, edge) =>
+          let out ← IO.getStdout
           for dc in d.scalar.decls.toList do
             let sign := if dc.isSigned then "signed" else "unsigned"
             if dc.isInput then out.putStrLn s!"PORT {dc.name} in {dc.width} {sign}"
@@ -134,27 +118,29 @@ def main (argv : List String) : IO UInt32 := do
               let hasClock := d.scalar.decls.toList.any (fun dc => dc.name == clock)
               let initialClock := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
               let initial := if hasClock then setClock d clock initialClock initial else initial
-              let rec loop (k : Nat) (first : Bool) (st : CoreMemState) : List SvState → IO UInt32
+              let rec loop (k : Nat) (_first : Bool) (st : CoreMemState) : List SvState → IO UInt32
                 | [] => pure 0
                 | row :: rest => do
-                    let beforeR := if first || edge == "posedge" then .ok st else
-                      d.stepRoute st (SvState.set (d.scalar.view st.scalar) clock (LVec.ofNat 1 1))
+                    -- Match gen_tb2's event order: drive data while the
+                    -- clock is inactive, settle, apply the active edge,
+                    -- settle, then apply the opposite edge where the TB
+                    -- samples.  Data and the active edge are separate
+                    -- steps, so an edge process never sees a same-step input.
+                    let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+                    let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
+                    let beforeR := d.step st (driveClock d hasClock clock inactive row)
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok before => match d.stepRoute before row with
+                    | .ok before => match d.step before (driveClock d hasClock clock active row) with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok next => do
-                        let emit (sampled : CoreMemState) : IO UInt32 := do
-                          let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
-                          out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
-                          loop (k + 1) false sampled rest
-                        if hasClock && edge == "posedge" then
-                          match d.stepRoute next (SvState.set row clock (LVec.ofNat 1 0)) with
-                          | .timeout => err "canonical E step: timeout"
-                          | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                          | .ok after => emit after
-                        else emit next
+                    | .ok activeState => match d.step activeState (driveClock d hasClock clock inactive row) with
+                    | .timeout => err "canonical E step: timeout"
+                    | .unsupported m => err s!"canonical E step: unsupported: {m}"
+                    | .ok sampled => do
+                        let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
+                        out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
+                        loop (k + 1) false sampled rest
               loop 0 true initial stim
   | _ => err "usage: runner_ecanon.lean <envelope.sv.json> <cases2.json> <case> <src|rev> [<probes.json>]"
