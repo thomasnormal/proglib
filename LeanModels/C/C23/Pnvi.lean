@@ -81,6 +81,18 @@ theorem evalPointerToInteger_pnviInvariant (p : Ptr) :
   cases h
   exact Mem.withPNVI_sameExceptPNVI m _
 
+/-- Changed-syntax evaluator layer. Pointer-to-integer casts use the PNVI
+state transition. Every other parser node delegates to the legacy evaluator
+until its own PNVI stage is admitted. -/
+def evalExprPNVI (ctx : Ctx) : LeanModels.C.Expr → EvalM CVal
+  | .implicitCast "PointerToIntegral" sub _ _ _
+  | .cast "PointerToIntegral" sub _ _ _ => do
+      let value ← evalExpr ctx sub
+      match value with
+      | .ptr p => evalPointerToInteger p
+      | _ => refuseUnsupported "pointer-to-integer PNVI transition requires an object pointer"
+  | e => evalExpr ctx e
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
