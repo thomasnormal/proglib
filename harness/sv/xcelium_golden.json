@@ -914,6 +914,16 @@
    "hash": "99901e3706eff1c87432e26352de80b8c9b0e7ac0166af82da467fd83873d0c7",
    "status": "ok"
   },
+  "comb_shift_signed_extend": {
+   "cycles": [
+    "CYCLE 0 y_wide=111111111 y_sum=11111111",
+    "CYCLE 1 y_wide=111111111 y_sum=11111111",
+    "CYCLE 2 y_wide=111100000 y_sum=11000000",
+    "CYCLE 3 y_wide=001100100 y_sum=00110010"
+   ],
+   "hash": "664ddd1aefd63b4750d4bf930481369c7d5ee672c8dfd607ee9c489a825e8882",
+   "status": "ok"
+  },
   "concat_add": {
    "cycles": [
     "CYCLE 0 a=1011 b=0110 cin=1 s=0010 cout=1",

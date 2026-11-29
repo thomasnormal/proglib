@@ -74717,6 +74717,20 @@
     {"name": "n1p_latch2_memory","example": "sem2/n1p_latch2","top": "n1p_latch2","signals": ["en","d","o"],"stimulus": [{"en": "1","d": "10100101"},{"en": "0","d": "00111100"},{"en": "1","d": "11111111"},{"en": "0","d": "00000000"}],"memory": true,"measured": "IEEE 1800-2023 \u00a79.2.2.3: always_latch is a level-sensitive procedural process. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=A5, A5, FF, FF."},
     {"name": "n1m_negonly_memory","example": "sem2/n1m_negonly","top": "n1m_negonly","signals": ["d","o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"memory": true,"refusal": "AlwaysPosedge:edge","measured": "IEEE 1800-2023 \u00a79.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 produce o=xx01, 0210, 11FF, 0003."},
     {"name": "n1m_neg_memory","example": "sem2/n1m_neg","top": "n1m_neg","signals": ["d","o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"memory": true,"refusal": "AlwaysPosedge:edge","measured": "IEEE 1800-2023 \u00a79.4.2: the memory cycle route refuses the negative-edge process rather than silently leaving its element unwritten. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."},
-    {"name": "n1m_neg_pmix_ecanon","example": "sem2/n1m_neg_pmix","top": "n1m_neg_pmix","signals": ["o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"clock_edge": "negedge","canonical_e": true,"measured": "IEEE 1800-2023 \u00a79.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."}
+    {"name": "n1m_neg_pmix_ecanon","example": "sem2/n1m_neg_pmix","top": "n1m_neg_pmix","signals": ["o"],"stimulus": [{"d": "00000001"},{"d": "00000010"},{"d": "11111111"},{"d": "00000011"}],"clock_edge": "negedge","canonical_e": true,"measured": "IEEE 1800-2023 \u00a79.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."}    ,{
+      "name": "comb_shift_signed_extend",
+      "example": "comb_shift",
+      "top": "shift_signed",
+      "file": "shift_signed",
+      "params": {"W": 8},
+      "signals": ["y_wide", "y_sum"],
+      "stimulus": [
+        {"a": "11111111", "b": "00000000", "s": "000"},
+        {"s": "001"},
+        {"a": "10000000", "s": "010"},
+        {"a": "01100100", "s": "000"}
+      ],
+      "measured": "2026-11-29: IEEE 1800-2023 §§11.6.1, 11.8.1, and 11.4.10 require a signed left operand widened for a shift to be sign-extended before evaluation. Xcelium 24.03-s004 and Icarus Verilog 13.0 are the pinned oracles."
+    }
   ]
 }

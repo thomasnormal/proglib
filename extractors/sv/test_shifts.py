@@ -64,6 +64,17 @@ class Shifts(unittest.TestCase):
         self.assertEqual((shift["width"], shift["left"]["width"], shift["right"]["width"]),
                          (16, 16, 4))
 
+    def test_signed_widening_sign_extends_shift_left_operand(self):
+        design = symbolic(
+            "module divider #(parameter W = 8) "
+            "(input logic signed [W-1:0] a, input logic [2:0] s, "
+            "output logic signed [W:0] y); "
+            "assign y = a >>> s; endmodule"
+        )
+        shift = next(node for node in nodes(design) if node.get("op") == "s>>>")
+        self.assertEqual(shift["left"]["kind"], "SignedResize")
+        self.assertEqual((shift["left"]["width"], shift["left"]["operand"]["width"]), (9, 8))
+
     def test_narrowing_follows_the_shift(self):
         design = lower("module top; logic [7:0] value; logic [3:0] amount, result; "
                        "initial result = value >> amount; endmodule")

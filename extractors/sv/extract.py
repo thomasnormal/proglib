@@ -10862,7 +10862,15 @@ def _convert_binary_core(sm, e, sym):
     # operator's existing signedness test below and avoids threading a new
     # signedness argument through Param2's frozen lowering API.
     if _SYM is not None:
-        common_signed = bool(e.left.type.isSigned and e.right.type.isSigned)
+        # Shift amounts are unsigned by definition, but they do not decide
+        # the signedness of the shifted operand's context conversion.  The
+        # left operand is context-determined (§11.6.1), and a signed left
+        # operand must therefore be sign-extended before shift evaluation
+        # (§11.8.1, §11.4.10).  Other binary operators use the common signed
+        # type of both operands (§11.8.1).
+        common_signed = bool(e.left.type.isSigned) if sym in (
+            "<<", ">>", "<<<", ">>>") else bool(
+                e.left.type.isSigned and e.right.type.isSigned)
         left = _sym_retype_conversion(left, e.left, common_signed)
         right = _sym_retype_conversion(right, e.right, common_signed)
     if sym in ("==", "!=", "===", "!=="):
