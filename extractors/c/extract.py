@@ -1325,6 +1325,8 @@ def extract(path, source_name=None, standard="c23"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
+            if d.get("kind") == "FunctionDecl" and d.get("inline"):
+                die("C99 inline function definition has no external definition")
             ex.loc.file, ex.loc.line = loc.file, loc.line
             top.append(ex.node(d))
         else:
@@ -1363,6 +1365,10 @@ def extract(path, source_name=None, standard="c23"):
         all_loc.absorb((raw.get("range") or {}).get("begin"))
         if raw.get("kind") != "FunctionDecl":
             continue
+        if not is_user_header(all_loc.file):
+            continue
+        if raw.get("inline"):
+            die("C99 inline function definition has no external definition")
         body = next((c for c in kids(raw) if c.get("kind") == "CompoundStmt"), None)
         if body is None or all_loc.mine() or not all_loc.file:
             continue
