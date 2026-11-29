@@ -184,6 +184,20 @@ theorem evalExprMode_legacy_memInvariant (ctx : Ctx) (e : LeanModels.C.Expr)
     MemInvariant (evalExprMode .legacy ctx e) := by
   simpa [evalExprMode] using evalExpr_memInvariant ctx e h
 
+/-- Statement-level mode seam. Legacy execution remains the existing recursive
+interpreter. PNVI statement recursion is admitted only after every control-flow
+edge selects the mode-aware expression entrypoint, so the current boundary is
+a loud refusal rather than a partial semantic claim. -/
+def execStmtMode (mode : EvalMode) (fuel : Nat) (ctx : Ctx)
+    (stmt : LeanModels.C.Stmt) : ExecM Flow :=
+  match mode with
+  | .legacy => execStmt fuel ctx stmt
+  | .pnvi => refuseUnsupported "PNVI statement execution is not integrated"
+
+theorem execStmtMode_legacy (fuel : Nat) (ctx : Ctx) (stmt : LeanModels.C.Stmt) :
+    execStmtMode .legacy fuel ctx stmt = execStmt fuel ctx stmt := by
+  rfl
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
