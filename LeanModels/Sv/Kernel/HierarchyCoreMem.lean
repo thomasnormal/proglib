@@ -532,8 +532,11 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
 /-! Ordinary hierarchy entry: the same canonical memory representation is
 used after parser-native child elaboration and port connection merging. -/
 def PDesign.instantiateE2H (d : PDesign) (lib : List PDesign) (args : List Int) :
-    Res CoreMemDesign :=
-  CoreMemDesign.ofHierarchy d lib args
+    Res CoreMemDesign := do
+  -- Containment (as `PDesign.instantiateCoreMem`): edge-process loops run the unbounded
+  -- `forValues2` and must carry the loop range certificate.
+  let E ← CoreMemDesign.ofHierarchy d lib args
+  if E.loopsCert then .ok E else .unsupported coreMemLoopRefusal
   /- The old one-child path is retained in the source below as a reference for
      the port-connection shape; generated instances use the same hProcess rule. -/
   /-

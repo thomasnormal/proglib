@@ -1699,10 +1699,242 @@ def forValues2Legacy (env : IEnv) (iterator : String) (init condition step : PEx
 /-! The executable scalar route opts into exact INT-class constant evaluation.
 The public `forValues2` name remains the retained legacy definition so the
 existing loop theorem and its callers retain their original contract. -/
+/-! ### Containment: the unbounded evaluator only where it agrees with the 32-bit one
+
+Two loop evaluators are still in the tree: `forValues2` (unbounded `Int` header arithmetic) and
+`forValues2Exact` (`int` arithmetic, wrapping at 32 bits).  Until one evaluator runs every route, a
+route that still runs `forValues2` answers only where the two agree, and REFUSES loudly elsewhere
+(`int32RangeRefusal`).  Two gates, one per kind of route:
+
+* `forValues2Checked` (run2, and every `forValues2Route` caller without `exactLoops`): computes both
+  and returns `forValues2`'s list only when `forValues2Exact` returns the same list (or, where the
+  exact evaluator refuses the header, e.g. `!=`, when the header carries the range certificate);
+* `forLoopCert` / `PStmt.loopsCert` (canonical E's edge and event processes, checked once at
+  instantiation, `PDesign.instantiateCoreMem`): a decidable range certificate on the header's
+  constants, which the clocked tactics discharge by `omega` at symbolic parameters.
+
+The changed set of this landing is exactly where these gates refuse; outside it nothing changed
+(`forValues2Checked_of_exact`, `forValues2Checked_of_not_ok`, and `CoreMemExec`'s
+`PDesign.instantiateCoreMem_eq_of_loopsCert`). -/
+
+/-- **The width of `int`** (IEEE 1800-2023 §6.11: `int` is a 2-state 32-bit signed integer; §5.7.1:
+an unsized decimal literal is a signed integer, decided here at `int`'s 32 bits, so
+`2147483647 + 1` wraps to `-2147483648`).  The one place the width is stated. -/
+def intWidth : Nat := 32
+
+/-- `v` is a value of `int`: `intWidth`-bit two's complement. -/
+def inIntRange (v : Int) : Bool :=
+  decide (-(2 : Int) ^ (intWidth - 1) ≤ v) && decide (v < (2 : Int) ^ (intWidth - 1))
+
+/-- `inIntRange` from its two bounds (the clocked tactics discharge them by `omega`). -/
+theorem inIntRange_eq_true {v : Int} (h1 : -2147483648 ≤ v) (h2 : v < 2147483648) :
+    inIntRange v = true := by
+  have e : (2 : Int) ^ (32 - 1) = 2147483648 := by decide
+  simp only [inIntRange, intWidth, e, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by omega, by omega⟩
+
+/-- The loud refusal of a loop header the unbounded evaluator cannot be trusted on. -/
+def int32RangeRefusal : String :=
+  "int32 range: the loop header leaves the 32-bit `int` range (IEEE 1800-2023 §5.7.1, §6.11), where this route's unbounded header evaluator and the exact 32-bit one disagree; refused until one evaluator runs every route"
+
+/-- The comparisons whose trip count the unbounded `forFuel2` reads correctly on `int` values: the
+orderings (where `forFuel2Exact` uses the same formula) and `!=` (which `forFuel2Exact` refuses;
+on `int` values the unbounded count reaches the bound without wrapping, or refuses). -/
+def loopCmpCert : SymBinOp → Bool
+  | .m0 .lt | .slt | .m0 .le | .sle | .m0 .gt | .sgt | .m0 .ge | .sge | .m0 .ne => true
+  | _ => false
+
+/-- **The range certificate** of a loop header (canonical E's gate): the iterator is not already a
+name of the environment (so neither the bound nor the initialiser can read it), the condition is an
+iterator comparison with the same trip formula on both evaluators, the start, the bound and the step
+are the same on both evaluators, and the start, the bound and the bound plus or minus one step are
+`int` values, so every iterate up to the exit test is one too.  The comparison is then the same on
+both: an INT-class bound against the bare iterator, or every value non-negative (where a signed and
+an unsigned reading coincide). -/
+def forLoopCert (env : IEnv) (iterator : String) (init condition step : PExpr) : Bool :=
+  (env.vals.lookup iterator).isNone && (env.nvals.lookup iterator).isNone &&
+  match condition with
+  | .binary op left rhs =>
+      loopCmpCert op && procLoopIterator left == some iterator &&
+      match evalInt env init, evalConstInt env init, evalInt env rhs, evalConstInt env rhs,
+          procStepDelta2 env iterator step, procStepDelta2Exact env iterator step with
+      | .ok s, .ok s', .ok b, .ok b', .ok d, .ok d' =>
+          s == s' && b == b' && d == d' && inIntRange s && inIntRange b && inIntRange (b + d) &&
+            inIntRange (b - d) &&
+            (((match left with | .genvarRef g => g == iterator | _ => false) && rhs.isInt env) ||
+              (decide (0 ≤ s) && decide (0 ≤ b - d.natAbs)))
+      | _, _, _, _, _, _ => false
+  | _ => false
+
+/-- The run2 gate: `forValues2`'s list when `forValues2Exact` returns the same list, or when the
+exact evaluator refuses the header (`!=`) and the header carries the range certificate; a loud
+refusal otherwise; `forValues2`'s own refusal or timeout where it has one. -/
+def forValues2Checked (env : IEnv) (iterator : String) (init condition step : PExpr) :
+    Res (List Int) :=
+  match forValues2 env iterator init condition step with
+  | .ok values =>
+      match forValues2Exact env iterator init condition step with
+      | .ok exact => if exact == values then .ok values else .unsupported int32RangeRefusal
+      | _ =>
+          if forLoopCert env iterator init condition step then .ok values
+          else .unsupported int32RangeRefusal
+  | .timeout => .timeout
+  | .unsupported e => .unsupported e
+
+mutual
+/-- Whether a statement contains a procedural `for` loop. -/
+def PStmt.hasLoop : PStmt → Bool
+  | .forLoop .. => true
+  | .ifStmt _ y n => PStmt.hasLoop y || PStmt.optHasLoop n
+  | .block body => PStmt.listHasLoop body
+  | .caseStmt _ items d _ _ => PStmt.itemsHasLoop items || PStmt.optHasLoop d
+  | _ => false
+termination_by structural s => s
+
+def PStmt.optHasLoop : Option PStmt → Bool
+  | none => false
+  | some s => PStmt.hasLoop s
+termination_by structural s => s
+
+def PStmt.listHasLoop : List PStmt → Bool
+  | [] => false
+  | s :: ss => PStmt.hasLoop s || PStmt.listHasLoop ss
+termination_by structural xs => xs
+
+def PStmt.itemsHasLoop : List (List PExpr × PStmt) → Bool
+  | [] => false
+  | (_, s) :: rest => PStmt.hasLoop s || PStmt.itemsHasLoop rest
+termination_by structural xs => xs
+end
+
+/-- A source process that canonical E runs as an edge or event process (through `execStmtFuel`) and
+whose body has a loop. -/
+def PProcess.edgeHasLoop : PProcess → Bool
+  | .alwaysFF _ b | .alwaysFFNegedge _ b | .alwaysPlain _ b | .alwaysEvent _ b | .alwaysFFR _ _ b _ =>
+      PStmt.hasLoop b
+  | _ => false
+
+/-- `PProcess.edgeHasLoop` of some process of a list (structural). -/
+def PProcess.listEdgeHasLoop : List PProcess → Bool
+  | [] => false
+  | p :: ps => PProcess.edgeHasLoop p || PProcess.listEdgeHasLoop ps
+
+mutual
+/-- `PProcess.edgeHasLoop` anywhere in a generate item (an instance counts: its module is not looked into). -/
+def GenItem.edgeHasLoop : GenItem → Bool
+  | .process p => PProcess.edgeHasLoop p
+  | .genFor _ _ _ _ _ _ body => GenItem.listEdgeHasLoop body
+  | .genIf _ t e => GenItem.listEdgeHasLoop t || GenItem.listEdgeHasLoop e
+  | .inst _ => true
+  | _ => false
+termination_by structural g => g
+
+def GenItem.listEdgeHasLoop : List GenItem → Bool
+  | [] => false
+  | g :: gs => GenItem.edgeHasLoop g || GenItem.listEdgeHasLoop gs
+termination_by structural gs => gs
+end
+
+/-- The cheap syntactic pre-check of canonical E's loop gate: a design none of whose edge-kind
+processes (module level or generated) has a loop never evaluates the certificate. -/
+def PDesign.edgeHasLoop (d : PDesign) : Bool :=
+  PProcess.listEdgeHasLoop d.processes || GenItem.listEdgeHasLoop d.generates
+
+mutual
+/-- Every loop of a statement has a range certificate (`forLoopCert`), a nested loop at every value
+of the enclosing one. -/
+def PStmt.loopsCert (env : IEnv) : PStmt → Bool
+  | .forLoop it init cond step body =>
+      forLoopCert env it init cond step &&
+        (if PStmt.hasLoop body then
+          match forValues2 env it init cond step with
+          | .ok vs => vs.all fun v => PStmt.loopsCert (env.bindVal it v) body
+          | _ => true
+        else true)
+  | .ifStmt _ y n => PStmt.loopsCert env y && PStmt.optLoopsCert env n
+  | .block body => PStmt.listLoopsCert env body
+  | .caseStmt _ items d _ _ => PStmt.itemsLoopsCert env items && PStmt.optLoopsCert env d
+  | _ => true
+termination_by structural s => s
+
+def PStmt.optLoopsCert (env : IEnv) : Option PStmt → Bool
+  | none => true
+  | some s => PStmt.loopsCert env s
+termination_by structural s => s
+
+def PStmt.listLoopsCert (env : IEnv) : List PStmt → Bool
+  | [] => true
+  | s :: ss => PStmt.loopsCert env s && PStmt.listLoopsCert env ss
+termination_by structural xs => xs
+
+def PStmt.itemsLoopsCert (env : IEnv) : List (List PExpr × PStmt) → Bool
+  | [] => true
+  | (_, s) :: rest => PStmt.loopsCert env s && PStmt.itemsLoopsCert env rest
+termination_by structural xs => xs
+end
+
+/-! The executable scalar route opts into exact INT-class constant evaluation; without it the header
+runs through the gated unbounded evaluator (`forValues2Checked`).  The public `forValues2` name
+remains the retained legacy definition so the existing loop theorems keep their contract. -/
 def forValues2Route (env : IEnv) (iterator : String) (init condition step : PExpr) :
     Res (List Int) :=
   if env.exactLoops then forValues2Exact env iterator init condition step
-  else forValues2 env iterator init condition step
+  else forValues2Checked env iterator init condition step
+
+/-- Outside the changed set (the two evaluators return the same list), the gate is `forValues2`. -/
+theorem forValues2Checked_of_exact {env : IEnv} {it : String} {init cond step : PExpr} {vs : List Int}
+    (h : forValues2 env it init cond step = .ok vs) (he : forValues2Exact env it init cond step = .ok vs) :
+    forValues2Checked env it init cond step = .ok vs := by
+  simp [forValues2Checked, h, he]
+
+/-- Where `forValues2` refuses or times out, the gate gives the same outcome. -/
+theorem forValues2Checked_of_not_ok {env : IEnv} {it : String} {init cond step : PExpr}
+    (h : ∀ vs, forValues2 env it init cond step ≠ .ok vs) :
+    forValues2Checked env it init cond step = forValues2 env it init cond step := by
+  unfold forValues2Checked
+  cases hv : forValues2 env it init cond step with
+  | ok vs => exact absurd hv (h vs)
+  | timeout => rfl
+  | unsupported e => rfl
+
+/-- **Soundness of the gate**: every list it returns is `forValues2`'s, and either the exact
+evaluator's too or (where the exact one refuses the header) certified in range. -/
+theorem forValues2Checked_ok {env : IEnv} {it : String} {init cond step : PExpr} {vs : List Int}
+    (h : forValues2Checked env it init cond step = .ok vs) :
+    forValues2 env it init cond step = .ok vs ∧
+      (forValues2Exact env it init cond step = .ok vs ∨ forLoopCert env it init cond step = true) := by
+  unfold forValues2Checked at h
+  cases hv : forValues2 env it init cond step with
+  | timeout => simp [hv] at h
+  | unsupported e => simp [hv] at h
+  | ok values =>
+      cases he : forValues2Exact env it init cond step with
+      | timeout =>
+          by_cases hc : forLoopCert env it init cond step = true
+          · simp [hv, he, hc] at h
+            subst h
+            exact ⟨rfl, .inr hc⟩
+          · simp [hv, he, hc] at h
+      | unsupported e =>
+          by_cases hc : forLoopCert env it init cond step = true
+          · simp [hv, he, hc] at h
+            subst h
+            exact ⟨rfl, .inr hc⟩
+          · simp [hv, he, hc] at h
+      | ok exact =>
+          simp only [hv, he] at h
+          by_cases hq : exact = values
+          · subst hq
+            simp at h
+            subst h
+            exact ⟨rfl, .inl rfl⟩
+          · simp [hq] at h
+
+/-- Without `exactLoops` the route is the gate. -/
+theorem forValues2Route_of_not_exact {env : IEnv} (h : env.exactLoops = false) (it : String)
+    (init cond step : PExpr) :
+    forValues2Route env it init cond step = forValues2Checked env it init cond step := by
+  simp [forValues2Route, h]
 
 private def f3ParamEnv : IEnv :=
   { int32 := true, exactLoops := true, nvals := [("P", (2147483647, 32, true))] }
@@ -1718,6 +1950,40 @@ private def f3ParamBound : PExpr :=
     (.unary .dec (.genvarRef "i")) matches
   .ok [-2147483641, -2147483642, -2147483643, -2147483644,
     -2147483645, -2147483646, -2147483647])
+
+/-! Containment rows.  `o3_param` (`P + 1`, `P = INT_MAX`) and `a6_ovf` (`2147483647 + 1`): the
+unbounded evaluator gives no trip where every simulator that follows §5.7.1/§6.11 gives seven, so
+the gate refuses and the certificate fails; an in-range header passes both unchanged. -/
+private def f3Run2Env : IEnv := { int32 := true, nvals := [("P", (2147483647, 32, true))] }
+private def a6OvfBound : PExpr := .binary (.m0 .add) (.int 2147483647) (.int 1)
+private def inRangeEnv : IEnv := { int32 := true, nvals := [("N", (4, 32, true))] }
+
+#guard forValues2 f3Run2Env "i" (.int (-2147483641)) (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound)
+    (.unary .dec (.genvarRef "i")) matches .ok []
+#guard forValues2Checked f3Run2Env "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound) (.unary .dec (.genvarRef "i")) matches
+  .unsupported "int32 range: the loop header leaves the 32-bit `int` range (IEEE 1800-2023 §5.7.1, §6.11), where this route's unbounded header evaluator and the exact 32-bit one disagree; refused until one evaluator runs every route"
+#guard forValues2Checked { int32 := true } "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") a6OvfBound) (.unary .dec (.genvarRef "i")) matches .unsupported _
+#guard !forLoopCert f3Run2Env "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound) (.unary .dec (.genvarRef "i"))
+#guard !forLoopCert { int32 := true } "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") a6OvfBound) (.unary .dec (.genvarRef "i"))
+#guard forValues2Checked inRangeEnv "i" (.int 0) (.binary .slt (.genvarRef "i") (.paramRef "N" none))
+    (.unary .inc (.genvarRef "i")) matches .ok [0, 1, 2, 3]
+-- `!=` (sem2/symbolic_parameter_for_ne): the exact evaluator refuses it, the certificate admits it
+#guard forValues2Checked inRangeEnv "i" (.int 0) (.binary (.m0 .ne) (.genvarRef "i") (.paramRef "N" none))
+    (.unary .inc (.genvarRef "i")) matches .ok [0, 1, 2, 3]
+#guard forLoopCert inRangeEnv "i" (.int 0) (.binary .slt (.genvarRef "i") (.paramRef "N" none))
+    (.unary .inc (.genvarRef "i"))
+#guard forLoopCert inRangeEnv "i" (.int 0) (.binary (.m0 .lt) (.genvarRef "i") (.paramRef "N" none))
+    (.binary (.m0 .add) (.genvarRef "i") (.int 2))
+-- the iterator already a name of the environment (a nested loop reusing it): no certificate
+#guard !forLoopCert { inRangeEnv with vals := [("i", 0)] } "i" (.int 0)
+    (.binary .slt (.genvarRef "i") (.paramRef "N" none)) (.unary .inc (.genvarRef "i"))
+-- the last iterate before the exit leaves the range: no certificate
+#guard !forLoopCert { int32 := true } "i" (.int 0)
+    (.binary (.m0 .le) (.genvarRef "i") (.int 2147483647)) (.unary .inc (.genvarRef "i"))
 
 mutual
 /-- Lower a statement to `Stmt2`. -/
@@ -2959,5 +3225,75 @@ private def int32BitGuardEnv : IEnv := { nvals := [("N", (5, 32, true))] }
 #guard (evalGenGuard int32BitGuardEnv
     (.binary (.m0 .and)
       (.binary (.m0 .sub) (.paramRef "N" none) (.int 6)) (.int 1))).toOption == some 1
+
+/-! ### Containment for widths and generate bounds (run2 and the memory route)
+
+run2 (`instantiate2From`) and the memory route (`instantiateMem2`) still read declared widths with
+`PType.width` and generate trips with `genvarSeq`, both on the unbounded tier, where canonical E reads
+`PType.widthExact` / `genvarSeqExact`.  Their runners call `PDesign.int32ConstChecks` at the case's
+parameter point and refuse loudly (`int32 range: ...`) when the two readings differ.  A reading the
+exact evaluator refuses is left to the route's own refusal; constant select indices are not yet
+compared here. -/
+
+private def int32RangeConst (what : String) (old exact : String) : String :=
+  s!"int32 range: {what}: {old} on the unbounded constant tier but {exact} with 32-bit `int` arithmetic (IEEE 1800-2023 §5.7.1, §6.11)"
+
+/-- Declared packed widths and unpacked bounds, old against exact, in declaration order. -/
+def int32DeclChecks (env : IEnv) : List PDecl → List String
+  | [] => []
+  | pd :: rest =>
+      let here := match pd.type.width env, pd.type.widthExact env with
+        | .ok w, .ok w' =>
+            if w == w' then [] else [int32RangeConst s!"decl '{pd.name}' width" (toString w) (toString w')]
+        | _, _ => []
+      let dims := pd.unpackedDims.filterMap fun dm =>
+        match evalInt env dm.msb, evalInt env dm.lsb, evalConstInt env dm.msb, evalConstInt env dm.lsb with
+        | .ok m, .ok l, .ok m', .ok l' =>
+            if m == m' && l == l' then none
+            else some (int32RangeConst s!"decl '{pd.name}' unpacked range" s!"[{m}:{l}]" s!"[{m'}:{l'}]")
+        | _, _, _, _ => none
+      let env' := match pd.type.width env with
+        | .ok w => { env with widths := (pd.name, w) :: env.widths }
+        | .error _ => env
+      here ++ dims ++ int32DeclChecks env' rest
+
+/-- Generate-for trips (and nested generate items at every trip), old against exact. -/
+def int32GenChecks (env : IEnv) (iterFuel : Nat) : Nat → List GenItem → List String
+  | 0, _ => []
+  | _ + 1, [] => []
+  | fuel + 1, .genFor label g initE bound step _rc body :: rest =>
+      let name := label.getD g
+      let here := match evalInt env initE, evalConstInt env initE, stepDelta g step with
+        | .ok i0, .ok i0', .ok δ =>
+            if i0 != i0' then [int32RangeConst s!"generate '{name}' start" (toString i0) (toString i0')]
+            else match genvarSeq env g bound δ iterFuel i0, genvarSeqExact env g bound δ iterFuel i0 with
+              | .ok vs, .ok vs' =>
+                  if vs == vs' then
+                    vs.foldr (fun v acc => int32GenChecks (env.bindVal g v) iterFuel fuel body ++ acc) []
+                  else [int32RangeConst s!"generate '{name}' trips" (toString vs.length) (toString vs'.length)]
+              | _, _ => []
+        | _, _, _ => []
+      here ++ int32GenChecks env iterFuel fuel rest
+  | fuel + 1, .genIf cond thenB elseB :: rest =>
+      (match evalGenGuard env cond with
+        | .ok v => int32GenChecks env iterFuel fuel (if v != 0 then thenB else elseB)
+        | .error _ => []) ++ int32GenChecks env iterFuel fuel rest
+  | fuel + 1, .decl pd :: rest => int32DeclChecks env [pd] ++ int32GenChecks env iterFuel fuel rest
+  | fuel + 1, _ :: rest => int32GenChecks env iterFuel fuel rest
+
+/-- **The runner gate of run2 and the memory route**: every declared width, unpacked bound and
+generate trip list the route reads on the unbounded tier, compared with the 32-bit reading at
+`args` (the binding of `instantiate2From`).  `[]` = agree (or the route refuses on its own). -/
+def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
+  let envR : Res IEnv := do
+    let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
+    let envP ← bindPackageParams envP d.packageParams
+    let env0 ← bindParamsRes envP d.params args
+    let env1 ← bindLocals env0 d.localParams
+    bindEnums env1 d.enums
+  match envR with
+  | .ok env =>
+      int32DeclChecks env d.decls ++ int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
+  | _ => []
 
 end LeanModels.Sv

@@ -2367,12 +2367,74 @@ def CoreMemDesign.compileImplicitReads (E : CoreMemDesign) :
         else none
     | _ => none
 
-def PDesign.instantiateCoreMem (d : PDesign) (args : List Int)
+/-- Canonical E's instantiation before the loop containment check: the old side of
+`PDesign.instantiateCoreMem_eq_of_loopsCert`. -/
+def PDesign.instantiateCoreMemUnchecked (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res CoreMemDesign := do
   let result ← PDesign.instantiateCoreMemFrom { int32 := true, exactLoops := true } d args iterFuel
   .ok { result with
     compiledCombReads := result.compileCombReads
     compiledImplicitReads := result.compileImplicitReads }
+
+/-- Containment: an edge or event process runs its loops through `execStmtFuel`, whose header
+evaluator is the unbounded `forValues2`; every such loop must carry the range certificate
+(`PStmt.loopsCert`, Param2.lean).  The other process kinds run `forValues2Route`, exact here. -/
+def CoreMemProc.loopsCert (env : IEnv) : CoreMemProc → Bool
+  | .edge p => PStmt.loopsCert env p.body
+  | .event _ body => PStmt.loopsCert env body
+  | _ => true
+
+/-- `CoreMemProc.loopsCert` of every process of a list (structural, so the clocked tactics unfold it
+one process at a time). -/
+def CoreMemProc.listLoopsCert (env : IEnv) : List CoreMemProc → Bool
+  | [] => true
+  | p :: ps => CoreMemProc.loopsCert env p && CoreMemProc.listLoopsCert env ps
+
+/-- Every edge and event process of the design carries the loop range certificate at `E.env`. -/
+def CoreMemDesign.loopsCert (E : CoreMemDesign) : Bool :=
+  CoreMemProc.listLoopsCert E.env E.processes.toList
+
+/-- The loud refusal of a design with an uncertified edge-process loop. -/
+def coreMemLoopRefusal : String :=
+  "ForLoopStatement:" ++ int32RangeRefusal
+
+def PDesign.instantiateCoreMem (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : Res CoreMemDesign := do
+  let E ← PDesign.instantiateCoreMemUnchecked d args iterFuel
+  -- The syntactic pre-check first: a design without an edge-kind loop never forces the
+  -- instantiated process bodies (concrete `rfl` proofs of `X.e = .ok E` stay as cheap as before).
+  if !d.edgeHasLoop || E.loopsCert then .ok E else .unsupported coreMemLoopRefusal
+
+/-- Outside the changed set (every edge-process loop certified) the instantiation is the old one. -/
+theorem PDesign.instantiateCoreMem_eq_of_loopsCert {d : PDesign} {args : List Int} {iterFuel : Nat}
+    {E : CoreMemDesign} (h : PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E)
+    (hc : E.loopsCert = true) : PDesign.instantiateCoreMem d args iterFuel = .ok E := by
+  simp [PDesign.instantiateCoreMem, h, hc]
+
+/-- A design without an edge-kind loop instantiates exactly as before. -/
+theorem PDesign.instantiateCoreMem_eq_of_noLoop {d : PDesign} {args : List Int} {iterFuel : Nat}
+    {E : CoreMemDesign} (h : PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E)
+    (hd : d.edgeHasLoop = false) : PDesign.instantiateCoreMem d args iterFuel = .ok E := by
+  simp [PDesign.instantiateCoreMem, h, hd]
+
+/-- A design the instantiation admits is the old instantiation's, and when it has an edge-kind loop,
+every edge-process loop is certified. -/
+theorem PDesign.instantiateCoreMem_ok {d : PDesign} {args : List Int} {iterFuel : Nat}
+    {E : CoreMemDesign} (h : PDesign.instantiateCoreMem d args iterFuel = .ok E) :
+    PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E ∧
+      (d.edgeHasLoop = true → E.loopsCert = true) := by
+  unfold PDesign.instantiateCoreMem at h
+  cases hu : PDesign.instantiateCoreMemUnchecked d args iterFuel with
+  | timeout => simp [hu] at h
+  | unsupported m => simp [hu] at h
+  | ok E' =>
+      rw [hu] at h
+      simp only [Res.ok_bind] at h
+      split at h
+      · rename_i hc
+        cases h
+        exact ⟨rfl, fun hd => by simpa [hd] using hc⟩
+      · cases h
 
 /-! The ordinary E entry.  Parameterized unpacked declarations are canonical
 E storage, so callers must not silently fall back to the scalar `EDesign2`

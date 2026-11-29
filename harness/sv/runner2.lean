@@ -214,6 +214,11 @@ def main (argv : List String) : IO UInt32 := do
       -- family is not the circuit a simulator elaborates here.
       unless (if lib.isEmpty then pd.int32Agrees args else pd.int32AgreesH lib args) do
         .error "int32: an INT-class constant expression leaves the 32-bit range at these parameters (exact 32-bit `int` arithmetic and the unbounded constant tier build different designs)"
+      -- Containment: run2 reads declared widths and generate trips on the unbounded tier; where
+      -- that reading differs from the 32-bit `int` one (`PDesign.int32ConstChecks`) the route refuses.
+      match pd.int32ConstChecks args with
+      | [] => pure ()
+      | msgs => .error (String.intercalate " | " msgs)
       -- A hierarchical envelope flattens through `instantiateH` (Hier2.lean);
       -- an instance-free top through `instantiateG2`, `instantiate2` under
       -- the same one-driver rule (`name.sem`'s family, 2026-10-28 WP2).

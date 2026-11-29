@@ -74501,6 +74501,7 @@
     },
     {
       "name": "audit6_ovf",
+      "refusal": "int32 range",
       "example": "loopfuel_audit6",
       "top": "a6_ovf",
       "clock": "clk",
@@ -75044,6 +75045,7 @@
     },
     {
       "name": "o3_param_f3",
+      "refusal": "int32 range",
       "example": "loopfuel_audit6",
       "top": "o3_param",
       "file": "o3_param",
@@ -75062,6 +75064,7 @@
     },
     {
       "name": "o3_lparam_f3",
+      "refusal": "int32 range",
       "example": "loopfuel_audit6",
       "top": "o3_lparam",
       "file": "o3_lparam",
@@ -75283,6 +75286,8 @@
     },
     {
       "name": "o3c_comb_f3",
+      "refusal": "int32 range",
+      "canonical_e": true,
       "example": "loopfuel_audit6",
       "top": "o3c_comb",
       "signals": [
@@ -75348,6 +75353,26 @@
       ],
       "canonical_e": true,
       "measured": "IEEE 1800-2023 §§7.4 and 27.4: a genvar-indexed unpacked chain is retained as parser-shaped array selections through canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 both pass the four-cycle canonical-E row."
+    },
+    {
+      "name": "x5_comb_f3",
+      "example": "loopfuel_audit6",
+      "top": "x5_comb",
+      "file": "x5_comb",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "00000000"
+        },
+        {
+          "d": "00000101"
+        }
+      ],
+      "refusal": "int32 range",
+      "canonical_e": true,
+      "measured": "2026-11-29 audit reproducer x5_comb: always_comb loop bound P + 1, P = INT_MAX, q = d + 7. Xcelium 26.09-s001 gives q=7, 12. 2026-11-29 loop containment: run2 and the memory route read this construct on the unbounded constant tier, which disagrees with 32-bit int arithmetic here (IEEE 1800-2023 §5.7.1, §6.11), so they refuse loudly (int32 range); canonical E runs the exact evaluator."
     }
   ]
 }

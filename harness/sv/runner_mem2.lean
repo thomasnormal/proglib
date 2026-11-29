@@ -158,6 +158,11 @@ def main (argv : List String) : IO UInt32 := do
         let cj ← Json.parse casesText
         let case ← findCase (← getArr cj "cases") caseName
         let (pd, args) ← resolvePoint pd (getOpt case "params")
+        -- Containment: the memory route reads declared widths and generate trips on the unbounded
+        -- tier; where that differs from the 32-bit `int` reading (`PDesign.int32ConstChecks`) it refuses.
+        match pd.int32ConstChecks args with
+        | [] => pure ()
+        | msgs => .error (String.intercalate " | " msgs)
         let d ← match instantiateMem2 pd args with
           | .ok d => pure d
           | .timeout => .error "instantiateMem2: timeout"

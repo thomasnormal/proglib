@@ -861,6 +861,16 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.PType.widthExact_packed_nil, LeanModels.Sv.PDim.widthExact, LeanModels.Sv.evalConstInt,
       LeanModels.Sv.constCalls, LeanModels.Sv.PExpr.elabConst, LeanModels.Sv.PExpr.elabConstList,
       LeanModels.Sv.closeTypeCalls, LeanModels.Sv.buildElemsCalls,
+      LeanModels.Sv.Kernel.CoreMemDesign.loopsCert, LeanModels.Sv.Kernel.CoreMemProc.loopsCert,
+      LeanModels.Sv.Kernel.CoreMemProc.listLoopsCert, LeanModels.Sv.PDesign.edgeHasLoop,
+      LeanModels.Sv.PProcess.edgeHasLoop, LeanModels.Sv.PProcess.listEdgeHasLoop, LeanModels.Sv.GenItem.edgeHasLoop,
+      LeanModels.Sv.GenItem.listEdgeHasLoop,
+      LeanModels.Sv.PStmt.loopsCert, LeanModels.Sv.PStmt.optLoopsCert, LeanModels.Sv.PStmt.listLoopsCert,
+      LeanModels.Sv.PStmt.itemsLoopsCert, LeanModels.Sv.PStmt.hasLoop, LeanModels.Sv.PStmt.optHasLoop,
+      LeanModels.Sv.PStmt.listHasLoop, LeanModels.Sv.PStmt.itemsHasLoop, LeanModels.Sv.forLoopCert,
+      LeanModels.Sv.loopCmpCert, LeanModels.Sv.procLoopIterator, LeanModels.Sv.procStepDelta2,
+      LeanModels.Sv.procStepDelta2Exact,
+      LeanModels.Sv.PExpr.isInt,
       LeanModels.Sv.evalIntExact, LeanModels.Sv.evalIntExactRec, LeanModels.Sv.IEnv.intVal?,
       LeanModels.Sv.SymBinOp.intArith, LeanModels.Sv.CombView.canonInt32_of_bounds,
       LeanModels.Sv.Kernel.coreMemExactSelect,
@@ -979,11 +989,15 @@ macro "sv_seq_inst_pass" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ide
 
 /-- The arithmetic pass: side conditions on the parameters, by `omega` from the context. It gets the instantiation
 passes' step budget: the exact evaluator wraps every constant node in `canonInt 32 true`, and the default budget
-ran out before the last wrap was removed (the caller runs it under `try`, so that left the instantiation stuck). -/
+ran out before the last wrap was removed (the caller runs it under `try`, so that left the instantiation stuck).
+It also closes the loop range certificate of `PDesign.instantiateCoreMem` (each `inIntRange` atom by
+`inIntRange_eq_true`, its bounds by `omega`): when the first pass already reaches the normal form, the second pass
+makes no progress and its arithmetic pass never runs. -/
 macro "sv_seq_arith_pass" " at " h:ident : tactic =>
   `(tactic| simp (config := {maxSteps := 4000000}) (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
       LeanModels.Sv.Kernel.seqE_natAbs_sub_one_add_one, LeanModels.Sv.Kernel.seqE_natAbs_sub_one,
-      Nat.sub_add_cancel] at $h:ident)
+      Nat.sub_add_cancel, decide_eq_true_eq, LeanModels.Sv.inIntRange_eq_true, eq_self, true_and, and_true,
+      ite_true] at $h:ident)
 
 /-- The instantiation pass with the sized constant expressions (a parameter of an unsigned type, the condition of a
 conditional generate construct) and the route's generate expansion of a conditional arm. Run only on an instantiation
@@ -1016,7 +1030,8 @@ macro "sv_seq_arith_pass2" " at " h:ident : tactic =>
       LeanModels.Sv.Kernel.seqE_emod_32,
       LeanModels.Sv.Kernel.seqE_clog2_pos, LeanModels.Sv.CombView.clog2_le,
       LeanModels.Sv.Kernel.seqE_natAbs_sub_one_add_one, LeanModels.Sv.Kernel.seqE_natAbs_sub_one,
-      LeanModels.Sv.Kernel.seqE_natAbs_add_sub_one_add_one, Nat.sub_add_cancel] at $h:ident)
+      LeanModels.Sv.Kernel.seqE_natAbs_add_sub_one_add_one, Nat.sub_add_cancel,
+      LeanModels.Sv.inIntRange_eq_true, eq_self, true_and, and_true, ite_true] at $h:ident)
 
 open Lean Elab Tactic Meta in
 /-- Succeeds when `h` is an instantiation in normal form, `<the design as a structure literal> = E` (then no further
@@ -1032,7 +1047,8 @@ elab "sv_seq_inst_done " h:ident : tactic => withMainContext do
 macro "sv_seq_inst" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
     simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
-      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom, $ls,*] at $h:ident
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked, $ls,*] at $h:ident
     sv_seq_inst_pass [$ls,*] at $h:ident
     (try sv_seq_arith_pass at $h:ident)
     -- short of the normal form: the sized constant expressions and the conditional generate constructs (a condition,
@@ -1048,7 +1064,8 @@ conditional generate arms. -/
 macro "sv_seq_inst_fast" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
     simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
-      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom, $ls,*] at $h:ident
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked, $ls,*] at $h:ident
     sv_seq_inst_pass_cfg false [$ls,*] at $h:ident
     (try sv_seq_arith_pass at $h:ident)
     repeat (
