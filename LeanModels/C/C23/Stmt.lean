@@ -502,10 +502,10 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
             liftEval (writeMem (fun m => m.storeBytes p padded))
         | _ =>
             let value ← evalE ctx e
-            liftEval (storeAt Mem.cAliasModel p ty value structured)
+            liftEval (storeAtCtx ctx p ty value structured)
     | _ => do
         let value ← evalE ctx e
-        liftEval (storeAt Mem.cAliasModel p ty value structured)
+        liftEval (storeAtCtx ctx p ty value structured)
 
 /-- Initialize positional array entries and then default-initialize the tail. -/
 def initElems : Nat → Ctx → Ptr → String → Nat → Nat → Nat → List Expr →
@@ -1173,7 +1173,7 @@ def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CVal →
             let storageTy := lay.storageTypeAt id ty
             let (m', o) := m.allocStructured .automatic sz storageTy structuredType
             set m'
-            liftEval (storeAt Mem.cAliasModel (Ptr.toObject o) ty v
+            liftEval (storeAtCtx ctx (Ptr.toObject o) ty v
               structuredType)
             -- …and the ONLY difference an unnamed parameter makes is that
             -- no identifier denotes the object, which in this model is

@@ -969,6 +969,30 @@
     "return_value": 0
   },
   {
+    "id": "union-pointer-store-in-struct-refusal",
+    "source": "struct S { int k; union { int i; short s; } u; }; int main(void) { struct S x; x.k = 0; x.u.i = 0x01020304; short *p = &x.u.s; *p = 5; return (x.u.i >> 16) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-pointer-store-in-array-refusal",
+    "source": "union U { int i; short s; }; int main(void) { union U a[2]; a[1].i = 0x01020304; short *p = &a[1].s; *p = 5; return (a[1].i >> 16) & 0xff; }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-pointer-index-store-refusal",
+    "source": "union U { short a[2]; long long l; }; int main(void) { union U u; u.l = 0x0102030405060708LL; short *p = u.a; p[0] = 9; return (int)((u.l >> 32) & 0xff); }",
+    "expect": "refuse",
+    "error": "indeterminate lvalue read requires a representation choice"
+  },
+  {
+    "id": "union-pointer-store-same-member",
+    "source": "union U { int i; short s; }; int main(void) { union U u; int *p = &u.i; *p = 7; return u.i; }",
+    "expect": "match",
+    "return_value": 7
+  },
+  {
     "id": "union-partial-nested-stale-store-unspecified",
     "source": "union O { union I { char c; long long i; } in; short l; }; int main(void) { union O o = {.in.i = 0x0102030405060708LL}; o.l = 5; return (int)((o.in.i >> 16) & 0xff); }",
     "expect": "refuse",

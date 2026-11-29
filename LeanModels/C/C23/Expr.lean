@@ -1333,96 +1333,111 @@ def storeAt (alias : Mem.AliasModel) (p : Ptr) (ty : String) (v : CVal)
       | none => writeMem (fun m => Mem.storeBytes m p bs)
   | .undef => refuseUnsupported "storing an indeterminate value"
 
-def markUnionUnspecified (ctx : Ctx) (e : Expr) (p : Ptr) : EvalM Unit := do
-  match e with
-  | .member base field _ _ _ (some owner) _ =>
-      if ctx.layout.isUnionDecl owner then
-        markUnionMemberOutside ctx owner field e p
-      else
-        match unionMemberBase ctx base with
-        | some (unionOwner, unionField) =>
-            markUnionMemberOutside ctx unionOwner unionField e p
-        | none => pure ()
-  | .member base _ _ _ _ _ _ =>
-      match unionMemberBase ctx base with
-      | some (unionOwner, unionField) =>
-          markUnionMemberOutside ctx unionOwner unionField e p
+/-! A typed store carries the declared object type in the memory table. Use
+that parser-native type and the observed field layout to find every union
+subobject enclosing the written byte range. This keeps representation marking
+independent of whether the source reached the address through member syntax,
+an array index, or a pointer. -/
+private def unionRegions (layout : Layout) (fuel : Nat)
+    (type : LeanModels.Clang.QualType) (base : Nat) :
+    List (Nat × Nat × List (Nat × Nat)) :=
+  match fuel with
+  | 0 => []
+  | fuel + 1 =>
+      let resolved := type.resolveTypedefs
+        (fun handle => layout.structuredType { value := handle.value }) 32 |>.getD type
+      match resolved.unqualified with
+      | .record handle =>
+          let owner : DeclarationId := { value := handle.value }
+          let nested := match layout.membersDecl owner with
+            | some members => members.flatMap fun (field, _) =>
+                match layout.fieldOffDecl owner field, layout.fieldStructuredDecl owner field,
+                    layout.fieldSizeDecl owner field with
+                | some offset, some fieldType, some size =>
+                    unionRegions layout fuel fieldType (base + offset)
+                | _, _, _ => []
+            | none => []
+          if layout.isUnionDecl owner then
+            match layout.recordSizeDecl owner, layout.membersDecl owner with
+            | some size, some members =>
+                let ranges := members.filterMap fun (field, _) => do
+                  let offset ← layout.fieldOffDecl owner field
+                  let memberSize ← layout.fieldSizeDecl owner field
+                  some (offset, memberSize)
+                (base, size, ranges) :: nested
+            | _, _ => nested
+          else nested
+      | .array element (some extent) =>
+          let stride := objectSizeOfStructured element
+            (fun handle => layout.recordSizeDecl { value := handle.value })
+          match stride with
+          | some width => (List.range extent).flatMap fun index =>
+              unionRegions layout fuel element (base + index * width)
+          | none => []
+      | .qualified _ _ inner | .restrictQualified inner =>
+          unionRegions layout fuel inner base
+      | _ => []
+
+private def markUnionBytesAt (ctx : Ctx) (p : Ptr) (width : Nat) : EvalM Unit := do
+  let m ← get
+  match p.obj with
+  | some object =>
+      match m.structuredType? object with
+      | some rootType =>
+          let regions := unionRegions ctx.layout 32 rootType 0
+          for (base, size, members) in regions do
+            let writeStart := p.off.toNat
+            let writeEnd := writeStart + width
+            let unionEnd := base + size
+            if writeStart < unionEnd && base < writeEnd then
+              if writeStart ≤ base && unionEnd ≤ writeEnd then
+                pure ()
+              else
+                let matching := members.filter (fun (offset, memberSize) =>
+                    base + offset ≤ writeStart && writeEnd ≤ base + offset + memberSize)
+                let chosen := matching.foldl (fun best candidate =>
+                  match best with
+                  | none => some candidate
+                  | some current =>
+                      if candidate.2 < current.2 then some candidate else some current) none
+                match chosen with
+                | some (offset, memberSize) =>
+                    if offset > 0 then
+                      writeMem (fun mem => mem.markBytesIndet
+                        (Ptr.toObjectBound object (m.get? object |>.map CObj.size |>.getD 0))
+                        base offset)
+                    if offset + memberSize < size then
+                      writeMem (fun mem => mem.markBytesIndet
+                        (Ptr.toObjectBound object (m.get? object |>.map CObj.size |>.getD 0))
+                        (base + offset + memberSize) (size - offset - memberSize))
+                | _ =>
+                    let knownStart := max base writeStart
+                    let knownEnd := min unionEnd writeEnd
+                    if knownStart > base then
+                      writeMem (fun mem => mem.markBytesIndet
+                        (Ptr.toObjectBound object (m.get? object |>.map CObj.size |>.getD 0))
+                        base (knownStart - base))
+                    if knownEnd < unionEnd then
+                      writeMem (fun mem => mem.markBytesIndet
+                        (Ptr.toObjectBound object (m.get? object |>.map CObj.size |>.getD 0))
+                        knownEnd (unionEnd - knownEnd))
       | none => pure ()
-  | .unop "*" _ _ _ _ _ =>
-      -- A pointer into a union carries no syntactic owner. Conservatively
-      -- mark its containing union object. Ordinary non-union objects are
-      -- left untouched by markContainingObjectIndet.
-      markContainingObjectIndet ctx p
-  | .index base _ _ _ _ =>
-      match unionMemberBase ctx base with
-      | some (unionOwner, unionField) =>
-          markUnionMemberOutside ctx unionOwner unionField e p
-      | none => pure ()
-  | _ => pure ()
+  | none => pure ()
 
-where
-  unionMemberBase (ctx : Ctx) : Expr → Option (LeanModels.C.DeclarationId × String)
-    | .member base field _ _ _ (some owner) _ =>
-        if ctx.layout.isUnionDecl owner then some (owner, field)
-        else unionMemberBase ctx base
-    | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. =>
-        unionMemberBase ctx sub
-    | _ => none
+def storeAtCtx (ctx : Ctx) (p : Ptr) (ty : String) (v : CVal)
+    (structured : Option LeanModels.Clang.QualType := none) : EvalM Unit := do
+  storeAt ctx.aliasModel p ty v structured
+  let width := structured.bind (objectSizeOfStructured ·
+      (fun handle => ctx.layout.recordSizeDecl { value := handle.value }))
+    |>.orElse (fun _ => ctx.layout.sizeAt none ty) |>.getD 0
+  markUnionBytesAt ctx p width
 
-  markUnionMemberOutside (ctx : Ctx) (owner : LeanModels.C.DeclarationId)
-      (field : String) (wholeExpr : Expr) (p : Ptr) : EvalM Unit := do
-    let some offset := ctx.layout.fieldOffDecl owner field
-      | refuseUnsupported "union member store lacks parser-native offset"
-    let some unionSize := ctx.layout.recordSizeDecl owner
-      | refuseUnsupported "union member store lacks parser-native extent"
-    let some memberSize := ctx.layout.fieldSizeDecl owner field
-      | refuseUnsupported "union member store lacks parser-native member extent"
-    let pathOffset := (memberOffsetFromUnion ctx owner wholeExpr).getD offset
-    let base := { p with off := p.off - (pathOffset : Int), bound := some (unionSize : Int) }
-    if offset > 0 then
-      writeMem (fun m => m.markBytesIndet base 0 offset)
-    else pure ()
-    if offset + memberSize < unionSize then
-      writeMem (fun m => m.markBytesIndet base (offset + memberSize)
-        (unionSize - offset - memberSize))
-    else pure ()
-
-  memberOffsetFromUnion (ctx : Ctx) (owner : LeanModels.C.DeclarationId) :
-      Expr → Option Nat
-    | .index base idx _ _ _ => do
-        let baseOffset ← memberOffsetFromUnion ctx owner base
-        let stride ← ctx.layout.elementSizeAt base idx.ty
-        let index ← match idx with
-          | .intLit value .. => value.toInt?
-          | _ => none
-        if index < 0 then none
-        else some (baseOffset + index.toNat * stride)
-    | .member base field _ _ _ recordId _ => do
-        let declaration := recordId.orElse (fun _ => directDeclId base)
-        let off ← ctx.layout.fieldOffDeclAt declaration base.ty field
-        let atUnion := (ctx.layout.structuredTypeAt base).any fun q =>
-          match q.unqualified with
-          | .record handle => { value := handle.value } == owner
-          | _ => false
-        if atUnion then some off
-        else
-          let rest ← memberOffsetFromUnion ctx owner base
-          some (off + rest)
-    | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. =>
-        memberOffsetFromUnion ctx owner sub
-    | _ => none
-
-  markContainingObjectIndet (ctx : Ctx) (p : Ptr) : EvalM Unit :=
-    writeMem (fun m => do
-      let (o, c, _) ← m.resolve p 0
-      let isUnion := (m.structuredType? o).any (fun q =>
-        match q.unqualified with
-        | .record handle => ctx.layout.isUnionDecl { value := handle.value }
-        | _ => false)
-      if isUnion then
-        let base := { p with obj := some o, off := 0, bound := some (c.size : Int) }
-        m.markBytesIndet base 0 c.size
-      else pure m)
+def markUnionForStore (ctx : Ctx) (p : Ptr) (ty : String)
+    (structured : Option LeanModels.Clang.QualType := none) : EvalM Unit := do
+  let width := structured.bind (objectSizeOfStructured ·
+      (fun handle => ctx.layout.recordSizeDecl { value := handle.value }))
+    |>.orElse (fun _ => ctx.layout.sizeAt none ty) |>.getD 0
+  markUnionBytesAt ctx p width
 
 /-- Peel the conversions clang wraps a callee in and read its name.
 `none` is an INDIRECT call — measured 19, every one through `movecb`. -/
@@ -2250,11 +2265,10 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         match ctx.layout.bitFieldOf l with
         | some (offsetBits, width) =>
             let stored ← storeBitField l.ty p offsetBits width lStructured v
-            markUnionUnspecified ctx l p
+            markUnionForStore ctx p l.ty lStructured
             pure stored
         | none =>
-            storeAt ctx.aliasModel p l.ty v lStructured
-            markUnionUnspecified ctx l p
+            storeAtCtx ctx p l.ty v lStructured
             match lStructured.bind intTyOfStructured, v with
             | some t, .int _ n => pure (convert t n)
             | _, _ => pure v
@@ -2337,20 +2351,17 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
             -- arithmetic rule, so one-past and object bounds stay exact.
             let nv ← evalArith ctx (if op == "++" then "+" else "-") old
               (.int IntTy.int_ 1) sub.ty none (some sub) subStructured
-            storeAt ctx.aliasModel p sub.ty nv subStructured
-            markUnionUnspecified ctx sub p
+            storeAtCtx ctx p sub.ty nv subStructured
             pure (if post then old else nv)
         | .float32 f => do
             let one := Float32.Model.ofInt 1
             let nv ← float32Binop (if op == "++" then "+" else "-") f one
-            storeAt ctx.aliasModel p sub.ty nv subStructured
-            markUnionUnspecified ctx sub p
+            storeAtCtx ctx p sub.ty nv subStructured
             pure (if post then old else nv)
         | .float64 f => do
             let one := Float.Model.ofInt 1
             let nv ← float64Binop (if op == "++" then "+" else "-") f one
-            storeAt ctx.aliasModel p sub.ty nv subStructured
-            markUnionUnspecified ctx sub p
+            storeAtCtx ctx p sub.ty nv subStructured
             pure (if post then old else nv)
         | _ =>
             let (storageT, n) ← asInt old
@@ -2375,9 +2386,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
                   | some (offsetBits, width) =>
                       storeBitField sub.ty p offsetBits width subStructured stored
                   | none =>
-                      storeAt ctx.aliasModel p sub.ty stored subStructured
+                      storeAtCtx ctx p sub.ty stored subStructured
                       pure stored
-                markUnionUnspecified ctx sub p
+                markUnionForStore ctx p sub.ty subStructured
                 pure (if post then old else updated)
             | .ok _ => refuseUnsupported "increment of a non-integer value"
       else refuseUnsupported s!"unary operator '{op}'"
@@ -2409,18 +2420,15 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           -- operator, with the lvalue evaluated once.  `evalArith` already
           -- performs the provenance, bound, and element-size checks.
           let nv ← evalArith ctx (compoundBase op) old rv computeResultType none (some l) lStructured
-          storeAt ctx.aliasModel p l.ty nv lStructured
-          markUnionUnspecified ctx l p
+          storeAtCtx ctx p l.ty nv lStructured
           pure nv
       | .float32 a, .float32 b => do
           let nv ← float32Binop (compoundBase op) a b
-          storeAt ctx.aliasModel p l.ty nv lStructured
-          markUnionUnspecified ctx l p
+          storeAtCtx ctx p l.ty nv lStructured
           pure nv
       | .float64 a, .float64 b => do
           let nv ← float64Binop (compoundBase op) a b
-          storeAt ctx.aliasModel p l.ty nv lStructured
-          markUnionUnspecified ctx l p
+          storeAtCtx ctx p l.ty nv lStructured
           pure nv
       | .int oldT oldN, .int _ rvN => do
           match computeLhsNodeType.bind intTyOfStructured,
@@ -2439,9 +2447,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
                   | some (offsetBits, width) =>
                       storeBitField l.ty p offsetBits width lStructured stored
                   | none =>
-                      storeAt ctx.aliasModel p l.ty stored lStructured
+                      storeAtCtx ctx p l.ty stored lStructured
                       pure stored
-                  markUnionUnspecified ctx l p
+                  markUnionForStore ctx p l.ty lStructured
                   pure updated
               | _ => refuseUnsupported "integer compound assignment produced a non-integer value"
           | _, _, _ =>
@@ -2456,9 +2464,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
               | some (offsetBits, width) =>
                   storeBitField l.ty p offsetBits width lStructured stored
               | none =>
-                  storeAt ctx.aliasModel p l.ty stored lStructured
+                  storeAtCtx ctx p l.ty stored lStructured
                   pure stored
-              markUnionUnspecified ctx l p
+              markUnionForStore ctx p l.ty lStructured
               pure updated
           | none =>
               refuseUnsupported
