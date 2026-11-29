@@ -75124,6 +75124,23 @@
     ,{"name":"runtime_call_procedural_function_b_memory","example":"sem2/runtime_call_procedural_function_b","top":"rcpf_b","file":"runtime_call_procedural_function_b","signals":["d","y"],"stimulus":[{"d":"0000"},{"d":"0001"},{"d":"0101"},{"d":"1111"},{"d":"x1z0"}],"memory":true,"canonical_e":true,"measured":"IEEE 1800-2023 \u00a7\u00a713.4, 13.4.1, 12.7: canonical E executes the retained automatic module-function body and its local for-loop. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on y=00000000, 00000001, 00000010, 00000100, xxxxxxxx."}
     ,{"name":"runtime_call_procedural_function_c_memory","example":"sem2/runtime_call_procedural_function_c","top":"rcpf_c","file":"runtime_call_procedural_function_c","clock":"clk","signals":["d","q"],"stimulus":[{"d":"00000000"},{"d":"00000000"},{"d":"00000001"},{"d":"00000001"},{"d":"01010101"},{"d":"01010101"},{"d":"11111111"},{"d":"11111111"},{"d":"x1z00000"}],"memory":true,"canonical_e":true,"measured":"IEEE 1800-2023 \u00a7\u00a713.4, 13.4.1: canonical E preserves the package function call and executes its local declaration. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=00000001, 00000002, 01010110, 00000000, xxxxxxxx."},
     {
+      "name": "o3_star_f3",
+      "example": "loopfuel_audit6",
+      "top": "o3_star",
+      "signals": ["q"],
+      "refusal": "TimedStatement:ImplicitEventControl",
+      "stimulus": [{}, {}],
+      "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an always @* for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
+    },
+    {
+      "name": "o3_initial_f3",
+      "example": "loopfuel_audit6",
+      "top": "o3_initial",
+      "signals": ["q"],
+      "stimulus": [{}, {}],
+      "measured": "2026-11-29: IEEE 1800-2023 §§6.11 and 11.4 require P + 1 to wrap as signed INT arithmetic in an initial for loop. Xcelium 24.03-s004 and Icarus Verilog 13.0 produce q=7, and canonical E uses the same exact evaluator."
+    },
+    {
       "name": "o3c_comb_f3",
       "example": "loopfuel_audit6",
       "top": "o3c_comb",

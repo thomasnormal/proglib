@@ -144,14 +144,120 @@
       }
      }
     ],
-    "generates": [],
-    "others": [
+    "generates": [
      {
-      "kind": "Unsupported",
-      "sv_kind": "ExtractorInternal:TypeError",
-      "text": "'NoneType' object is not iterable"
+      "kind": "GenerateFor",
+      "label": "g",
+      "genvar": "i",
+      "init": {
+       "kind": "Int",
+       "value": 0,
+       "resolved_width": 32
+      },
+      "bound": {
+       "kind": "Binary",
+       "width": 1,
+       "op": "s<",
+       "left": {
+        "kind": "GenvarRef",
+        "name": "i"
+       },
+       "right": {
+        "kind": "ParamRef",
+        "name": "N"
+       }
+      },
+      "step": {
+       "kind": "Unary",
+       "width": null,
+       "op": "++",
+       "operand": {
+        "kind": "GenvarRef",
+        "name": "i"
+       }
+      },
+      "resolved_count": 3,
+      "body": [
+       {
+        "kind": "GenerateIf",
+        "label": "hit",
+        "else_label": null,
+        "cond": {
+         "kind": "Binary",
+         "width": 1,
+         "op": "==",
+         "left": {
+          "kind": "GenvarRef",
+          "name": "i"
+         },
+         "right": {
+          "kind": "Int",
+          "value": 1,
+          "resolved_width": 32
+         }
+        },
+        "then": [
+         {
+          "kind": "Instance",
+          "name": "u",
+          "module": "generate_if_instance_fixed_child",
+          "path": [
+           {
+            "label": "g",
+            "genvar": "i"
+           },
+           {
+            "label": "hit",
+            "genvar": null
+           }
+          ],
+          "params": [],
+          "ports": [
+           {
+            "kind": "PortConn",
+            "port": "a",
+            "dir": "in",
+            "expr": {
+             "kind": "BitSel",
+             "width": 1,
+             "value": {
+              "kind": "Ident",
+              "width": 3,
+              "name": "a"
+             },
+             "index": {
+              "kind": "GenvarRef",
+              "name": "i"
+             }
+            }
+           },
+           {
+            "kind": "PortConn",
+            "port": "y",
+            "dir": "out",
+            "target": {
+             "kind": "BitSel",
+             "width": 1,
+             "value": {
+              "kind": "Ident",
+              "width": 3,
+              "name": "y"
+             },
+             "index": {
+              "kind": "GenvarRef",
+              "name": "i"
+             }
+            }
+           }
+          ]
+         }
+        ],
+        "else": null
+       }
+      ]
      }
-    ]
+    ],
+    "others": []
    },
    "instances": [
     {
