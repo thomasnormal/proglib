@@ -40,6 +40,24 @@ def PNVIState.isExposed (state : PNVIState) (p : Ptr) : Bool :=
   | none => true
   | some object => state.exposed.contains (p.exposedAddress, object)
 
+/-- Memory equality for PNVI transitions. Every byte, object identity, parser
+type fact, cursor, compound-object identity, placement, stdout byte, and
+allocation fact is fixed. Only the PNVI exposure state may change. -/
+def Mem.sameExceptPNVI (before after : Mem) : Prop :=
+  before.objs = after.objs ∧
+  before.structuredTypes = after.structuredTypes ∧
+  before.stdout = after.stdout ∧
+  before.vaCursors = after.vaCursors ∧
+  before.compoundObjects = after.compoundObjects ∧
+  before.placements = after.placements
+
+def Mem.withPNVI (m : Mem) (state : PNVIState) : Mem :=
+  { m with pnvi := state }
+
+theorem Mem.withPNVI_sameExceptPNVI (m : Mem) (state : PNVIState) :
+    m.sameExceptPNVI (m.withPNVI state) := by
+  simp [Mem.sameExceptPNVI, Mem.withPNVI]
+
 /-- C23 §6.3.2.3p6 pointer-to-integer transition. The value retains its
 provenance token while the state records the exposed address/object pair. -/
 def PNVIState.pointerToInteger (state : PNVIState) (p : Ptr) : PNVIState × CVal :=
