@@ -54,14 +54,32 @@ def Mem.sameExceptPNVI (before after : Mem) : Prop :=
 def Mem.withPNVI (m : Mem) (state : PNVIState) : Mem :=
   { m with pnvi := state }
 
-theorem Mem.withPNVI_sameExceptPNVI (m : Mem) (state : PNVIState) :
-    m.sameExceptPNVI (m.withPNVI state) := by
-  simp [Mem.sameExceptPNVI, Mem.withPNVI]
-
 /-- C23 §6.3.2.3p6 pointer-to-integer transition. The value retains its
 provenance token while the state records the exposed address/object pair. -/
 def PNVIState.pointerToInteger (state : PNVIState) (p : Ptr) : PNVIState × CVal :=
   (state.expose p, .ptrInt p)
+
+theorem Mem.withPNVI_sameExceptPNVI (m : Mem) (state : PNVIState) :
+    m.sameExceptPNVI (m.withPNVI state) := by
+  simp [Mem.sameExceptPNVI, Mem.withPNVI]
+
+def evalPointerToInteger (p : Ptr) : EvalM CVal := do
+  let m ← get
+  let (state, value) := m.pnvi.pointerToInteger p
+  set (m.withPNVI state)
+  pure value
+
+structure PNVIInvariant {α : Type} (x : EvalM α) : Prop where
+  out : ∀ (m : Mem) (r : Except Refusal α) (m' : Mem),
+    x m = .ok (r, m') → m.sameExceptPNVI m'
+
+theorem evalPointerToInteger_pnviInvariant (p : Ptr) :
+    PNVIInvariant (evalPointerToInteger p) := by
+  constructor
+  intro m r m' h
+  simp [evalPointerToInteger, PNVIState.pointerToInteger] at h
+  cases h
+  exact Mem.withPNVI_sameExceptPNVI m _
 
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
