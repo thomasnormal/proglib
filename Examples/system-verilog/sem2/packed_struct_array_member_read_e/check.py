@@ -69,9 +69,9 @@ def main():
             raise RuntimeError(f"xrun: {actual!r} != {EXPECTED!r}")
         print("Xcelium 24.03-s004: 5 source rows MATCH")
     receipt = run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    if "MemberAccessExpression:packed-array-member" not in receipt:
+    if "MemberAccessExpression:packed-array-chain" not in receipt:
         raise RuntimeError(f"ordinary E did not report the exact refusal: {receipt}")
-    print("ordinary E: loud MemberAccessExpression:packed-array-member refusal")
+    print("ordinary E: loud MemberAccessExpression:packed-array-chain refusal")
 
 
 if __name__ == "__main__":

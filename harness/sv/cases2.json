@@ -74565,8 +74565,8 @@
         {},
         {}
       ],
-      "refusal": "MemberAccessExpression:packed-array-member",
-      "measured": "2026-11-29: IEEE 1800-2023 §§7.2.1, 7.4.1, and 11.5.1 require a packed-array element/member read to use one declared field window. The extractor now refuses this composed node until the W1 selectWindow contract is implemented. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five source rows in the fixture checker."
+      "refusal": "MemberAccessExpression:packed-array-chain",
+      "measured": "2026-11-29: IEEE 1800-2023 §§7.2.1, 7.4.1, and 11.5.1 require a packed-array element/member read to use one declared field window. The extractor now refuses this packed-array chain until the W1 selectWindow contract is implemented. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five source rows in the fixture checker."
     },
     {
       "name": "ansi_port_inherit_default",

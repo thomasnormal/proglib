@@ -229,7 +229,7 @@
                 "width": 32,
                 "op": "s<<",
                 "left": {
-                  "kind": "Resize",
+                  "kind": "SignedResize",
                   "span": {
                     "line": 7,
                     "col": 14,

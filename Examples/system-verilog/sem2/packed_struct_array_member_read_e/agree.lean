@@ -20,4 +20,11 @@ load_design_sv2 packedStructArrayMemberRead from
   | .unsupported msg => msg
   | .timeout => "instantiate-timeout"
 
+#guard match PDesign.instantiateE2 packedStructArrayMemberRead.pdesign []
+    (PDesign.surfaceFuel []) with
+  | .ok d => match d.initialState with
+      | .unsupported msg => msg == "unsupported expression 'MemberAccessExpression:packed-array-chain'"
+      | _ => false
+  | _ => false
+
 end Examples.«system-verilog».sem2.packed_struct_array_member_read_e

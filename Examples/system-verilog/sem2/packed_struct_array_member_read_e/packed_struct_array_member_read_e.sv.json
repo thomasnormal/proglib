@@ -255,8 +255,8 @@
                 "end_line": 16,
                 "end_col": 24
               },
-              "sv_kind": "MemberAccessExpression:packed-array-member",
-              "text": "packed-array element/member read requires the W1 selectWindow contract"
+              "sv_kind": "MemberAccessExpression:packed-array-chain",
+              "text": "packed-array element member chain is outside the aggregate-target contract"
             }
           }
         ],
