@@ -21,6 +21,39 @@
     "return_value": 0
   },
   {
+    "id": "pnvi-placement-address-observation-cast",
+    "source": "#include <stdint.h>\nint main(void) { int x = 1; uintptr_t u = (uintptr_t)&x; return (int)u; }",
+    "expect": "refuse",
+    "error": "pointer-integer value requires an unchanged cast back",
+    "allow_nondet": true
+  },
+  {
+    "id": "pnvi-placement-address-observation-zero-test",
+    "source": "#include <stdint.h>\nint main(void) { int x = 1; uintptr_t u = (uintptr_t)&x; return u == 0; }",
+    "expect": "refuse",
+    "error": "pointer-integer value requires an unchanged cast back",
+    "allow_nondet": true
+  },
+  {
+    "id": "pnvi-placement-address-observation-arithmetic",
+    "source": "#include <stdint.h>\nint main(void) { int x = 1; uintptr_t u = (uintptr_t)&x; return (int)(u + 1); }",
+    "expect": "refuse",
+    "error": "pointer-integer value requires an unchanged cast back",
+    "allow_nondet": true
+  },
+  {
+    "id": "pnvi-placement-address-observation-order",
+    "source": "#include <stdint.h>\nint main(void) { int x = 1; uintptr_t u = (uintptr_t)&x; return u > 0; }",
+    "expect": "refuse",
+    "error": "pointer-integer value requires an unchanged cast back"
+  },
+  {
+    "id": "pnvi-placement-unrelated-pointer-order",
+    "source": "int main(void) { int x = 1, y = 2; return &x < &y; }",
+    "expect": "refuse",
+    "error": "relationalAcrossObjects"
+  },
+  {
     "id": "union-partial-overlap-assignment",
     "source": "struct P { int a, b; }; union W { struct P p; struct { int z; struct P q; } w; }; int main(void) { union W u; u.p.a = 1; u.p.b = 2; struct P *src = &u.p; struct P *dst = &u.w.q; *dst = *src; return u.w.q.a * 10 + u.w.q.b; }",
     "expect": "refuse",

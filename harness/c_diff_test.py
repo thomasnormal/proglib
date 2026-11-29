@@ -229,8 +229,10 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
                 env=model_env(clang, record_layout_plugin, structured_type_plugin,
                               floating_bits_plugin), timeout=180)
     if expected_kind == "refuse":
-        if (not sanitizer_ub and optimized_run.returncode != native_run.returncode) or \
-                (not sanitizer_ub and optimized_run.stdout != native_run.stdout):
+        if (not row.get("allow_nondet") and not sanitizer_ub and
+                optimized_run.returncode != native_run.returncode) or \
+                (not row.get("allow_nondet") and not sanitizer_ub and
+                 optimized_run.stdout != native_run.stdout):
             return "NONDET", "O0 and O2 native results differ"
         if model.returncode == 3:
             detail = model.stderr.strip() or "native exit %d" % native_run.returncode
