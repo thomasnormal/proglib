@@ -316,6 +316,32 @@
     "return_value": 0
   },
   {
+    "id": "vla-parameter-bound-side-effect-refusal",
+    "source": "int f(int n, int a[n++]) { return n; } int main(void) { int a[4] = {0, 0, 0, 0}; return f(3, a) == 4 ? 0 : 1; }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation"
+  },
+  {
+    "id": "vla-parameter-bound-call-refusal",
+    "source": "int g; int bump(void) { return ++g; } int f(int a[bump()]) { return g; } int main(void) { return f(0); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation"
+  },
+  {
+    "id": "vla-parameter-bound-zero-refusal",
+    "source": "int f(int n, int a[n]) { return 7; } int main(void) { int a[1] = {0}; return f(0, a); }",
+    "expect": "refuse",
+    "error": "variably modified parameter bound evaluation",
+    "sanitize": true
+  },
+  {
+    "id": "vla-nonpositive-bound-ub",
+    "source": "void f(int n) { int v[n]; } int main(void) { f(0); return 0; }",
+    "expect": "refuse",
+    "error": "nonPositiveVLABound",
+    "sanitize": true
+  },
+  {
     "id": "pointer-goto-increment-refusal",
     "source": "int main(void) { char a[2] = {0, 0}; char *p = a; goto out; out: p++; return p == a + 1 ? 0 : 1; }",
     "expect": "match",

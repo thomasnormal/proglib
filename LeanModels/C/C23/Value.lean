@@ -161,6 +161,8 @@ The index is the checklist coordinate and the clause is where the rule
 lives — both are given because Annex J is informative and, in at least
 one place, wrong (`docs/c23-spec-mirror.md` §3.3). -/
 inductive UB where
+  /-- C23 §6.7.7.3: a variably modified bound must be positive. -/
+  | nonPositiveVLABound (value : Int)
   /-- **`J.2(35)`**, §6.5.1p5: an exceptional condition occurs during the
   evaluation of an expression — the result is not in the range of
   representable values for its type. (C17 §6.5p5.) -/

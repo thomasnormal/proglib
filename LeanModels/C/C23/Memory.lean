@@ -5783,6 +5783,7 @@ def j2 : Refusal → Option String
   | .memUB f => f.j2
   | .valueUB u =>
       match u with
+      | .nonPositiveVLABound _ => none
       | .signedOverflow .. => some "J.2(35)"
       | .divideByZero _ => some "J.2(41)"
       | .divideOverflow => some "J.2(35)"

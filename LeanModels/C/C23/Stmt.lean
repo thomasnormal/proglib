@@ -1021,7 +1021,7 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                     let boundValue ← ctx.loadAt boundPtr "int" boundSize boundType
                     let (_, count) ← asInt boundValue
                     if count ≤ 0 then
-                      refuseUnsupported "variable-length array bound is not positive"
+                      refuseValue (.nonPositiveVLABound count)
                     else pure (some (count.toNat * elementSize))
                 | none => refuseUnsupported "variable-length array bound declaration is not in scope"
             | none, some boundId, some elementSize =>
@@ -1035,7 +1035,7 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                     let boundValue ← ctx.loadAt boundPtr "int" boundSize boundType
                     let (_, count) ← asInt boundValue
                     if count ≤ 0 then
-                      refuseUnsupported "variable-length array bound is not positive"
+                      refuseValue (.nonPositiveVLABound count)
                     else pure (some (count.toNat * elementSize))
                 | none =>
                     refuseUnsupported
@@ -1347,6 +1347,9 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
           refuseUnsupported "more arguments than parameters"
         if hasUnnamedPointerParam prog.layout f.params then
           refuseUnsupported "unnamed pointer parameter (array-bound effects are not retained by clang)"
+        if f.params.any fun param =>
+            (Decl.identity? param).any fun id => (prog.layout.vlaBoundExprKind id).isSome then
+          refuseUnsupported "variably modified parameter bound evaluation is not modeled"
         if hasUnretainedParamArrayEffects prog.layout f.params then
           refuseUnsupported "parameter array-bound effects are not retained by clang"
         if hasGotoControlledPointerIncrement body &&
