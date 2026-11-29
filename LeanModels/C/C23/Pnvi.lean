@@ -40,6 +40,11 @@ def PNVIState.isExposed (state : PNVIState) (p : Ptr) : Bool :=
   | none => true
   | some object => state.exposed.contains (p.exposedAddress, object)
 
+/-- C23 §6.3.2.3p6 pointer-to-integer transition. The value retains its
+provenance token while the state records the exposed address/object pair. -/
+def PNVIState.pointerToInteger (state : PNVIState) (p : Ptr) : PNVIState × CVal :=
+  (state.expose p, .ptrInt p)
+
 def pnviChangedExpr_decidable (e : LeanModels.C.Expr) : Decidable (pnviChangedExpr e = true) :=
   inferInstance
 
