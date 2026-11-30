@@ -1837,8 +1837,8 @@ def main():
                     help="the path to record as source_file (the corpus lives "
                          "in another repository, so its own path is not "
                          "relative to this one)")
-    ap.add_argument("--std", choices=("c17", "c23"), default="c23",
-                    help="C language edition for the pinned frontend")
+    ap.add_argument("--std", choices=("c17", "c23", "c++23"), default="c23",
+                    help="language edition for the pinned frontend")
     ap.add_argument("--lang", choices=("c", "c++"), default="c",
                     help="source language, using the shared C envelope")
     ap.add_argument("--selftest", action="store_true",

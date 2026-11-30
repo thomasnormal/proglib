@@ -29,8 +29,13 @@ def clang_path():
     return requested if os.path.sep in requested else shutil.which(requested)
 
 
-def pinned_clang():
-    exe = clang_path()
+def clangxx_path():
+    requested = os.environ.get("LEAN_C_CLANGXX", "clang++")
+    return requested if os.path.sep in requested else shutil.which(requested)
+
+
+def pinned_clang(language="c"):
+    exe = clangxx_path() if language == "cpp" else clang_path()
     if not exe:
         return None, "pinned clang is unavailable"
     p = subprocess.run([exe, "--version"], capture_output=True, text=True)
@@ -40,12 +45,13 @@ def pinned_clang():
     return exe, first
 
 
-def source_digest(path, standard):
+def source_digest(path, standard, language="c"):
     h = hashlib.sha256()
     h.update(Path(path).read_bytes())
     h.update(EXTRACTOR.read_bytes())
     h.update(PINNED.encode())
     h.update(("-std=" + standard).encode())
+    h.update(("-lang=" + language).encode())
     plugin = os.environ.get("LEAN_C_STRING_BYTES_PLUGIN")
     if plugin and Path(plugin).is_file():
         h.update(b"string-bytes-plugin\0")
@@ -65,8 +71,8 @@ def source_digest(path, standard):
     return h.hexdigest()
 
 
-def envelope(path, cache, standard="c23"):
-    out = Path(cache) / (source_digest(path, standard) + ".json")
+def envelope(path, cache, standard="c23", language="c"):
+    out = Path(cache) / (source_digest(path, standard, language) + ".json")
     if out.exists():
         return out, None
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -74,9 +80,12 @@ def envelope(path, cache, standard="c23"):
                                 dir=str(out.parent))
     os.close(fd)
     try:
-        p = subprocess.run([sys.executable, str(EXTRACTOR), str(path),
-                            "--std", standard, "--source-name",
-                            Path(path).name, "-o", tmp],
+        command = [sys.executable, str(EXTRACTOR), str(path),
+                   "--std", standard, "--source-name",
+                   Path(path).name, "-o", tmp]
+        if language == "cpp":
+            command[2:2] = ["--lang", "c++"]
+        p = subprocess.run(command,
                            cwd=str(ROOT), capture_output=True, text=True)
         if p.returncode:
             return None, p.stderr or p.stdout
@@ -194,7 +203,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="leanc")
     ap.add_argument("file", nargs="?")
     ap.add_argument("--lang", choices=("c", "c++"), default="c")
-    ap.add_argument("--std", choices=("c17", "c23"), default="c23",
+    ap.add_argument("--std", choices=("c17", "c23", "c++23"), default="c23",
                     help="C language edition for extraction and the oracle")
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--fuel", type=int, default=512)
@@ -259,23 +268,35 @@ def main(argv=None):
             if env17 == env:
                 print("leanc --self-test: C17/C23 cache keys collided", file=sys.stderr)
                 return 1
+            cpp_source = Path(d) / "ok.cpp"
+            cpp_source.write_text("int main() { return 0; }\n")
+            cpp_env, why = envelope(cpp_source, Path(d) / "cache", "c++23", "cpp")
+            if cpp_env is None:
+                print("leanc --self-test: C++23 extraction failed: %s" % why,
+                      file=sys.stderr)
+                return 1
+            cpp_payload = json.loads(cpp_env.read_text())
+            if (cpp_payload.get("language") != "cpp" or
+                    cpp_payload.get("profile_id") != "c-profile-0.1-cpp23"):
+                print("leanc --self-test: C++23 provenance was not carried",
+                      file=sys.stderr)
+                return 1
         print("leanc --self-test: ok")
         return 0
     if not opts.file:
         ap.error("file is required unless --self-test is used")
-    if opts.lang != "c":
-        detail = "C++ uses the G2 shared pipeline; no C++ runner is admitted yet"
-        print(detail, file=sys.stderr)
-        return 3
+    language = "cpp" if opts.lang == "c++" else "c"
+    if language == "cpp":
+        opts.std = "c++23"
     source = Path(opts.file)
     if not source.is_file():
         print("leanc: no such source: %s" % source, file=sys.stderr)
         return 2
-    clang, detail = pinned_clang()
+    clang, detail = pinned_clang(language)
     if not clang:
         print("leanc: ORACLE: %s" % detail, file=sys.stderr)
         return 2
-    env, why = envelope(source, opts.cache, opts.std)
+    env, why = envelope(source, opts.cache, opts.std, language)
     if env is None:
         print("leanc: EXTRACT: %s" % why, file=sys.stderr)
         return 2
