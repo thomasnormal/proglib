@@ -376,10 +376,6 @@ def instantiateMem2 (d : PDesign) (args : List Int)
   if !int32Checks.isEmpty then
     .unsupported (String.intercalate " | " int32Checks)
   else
-  let rangeChecks := d.parameterRangeChecks env
-  if !rangeChecks.isEmpty then
-    .unsupported (String.intercalate " | " rangeChecks)
-  else
   if d.others.any fun entry => !memAllowedOther entry then
     .unsupported "memory cycle route does not yet admit unsupported module members"
   let (scalarDecls, initializers) ← scalarDeclsMem env d.decls

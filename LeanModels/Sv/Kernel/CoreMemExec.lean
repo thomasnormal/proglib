@@ -1994,10 +1994,6 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls }
     let env2 := { env2 with functions := d.functions }
-    let rangeChecks := d.parameterRangeChecks env2
-    if !rangeChecks.isEmpty then
-      .unsupported (String.intercalate " | " rangeChecks)
-    else
     let (generatedDecls, _) ← coreMemGeneratedDeclsList env2 iterFuel {} d.generates
     let localDecls := d.processes.flatMap coreMemLocalDeclsProc
     let sourceNames := (d.decls ++ generatedDecls ++ localDecls).map (·.name)
