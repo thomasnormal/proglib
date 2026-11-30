@@ -100,6 +100,10 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
                          [("a", "any"), ("b", "any")])
 
+    def test_named_events_are_not_mistaken_for_input_edges(self):
+        path = "Examples/system-verilog/event_named_accept/event_named_accept.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path), [])
+
 
 if __name__ == "__main__":
     unittest.main()
