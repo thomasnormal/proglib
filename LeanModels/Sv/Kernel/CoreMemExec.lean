@@ -1132,6 +1132,13 @@ def coreMemBindVals (env : IEnv) (scope : CoreMemScope) : IEnv :=
     (fun e (n, (v, w, s)) => e.bindNVal n v w s) env
   scope.genvars.reverse.foldl (fun e (n, v) => e.bindVal n v) env
 
+/-! Reachable elaboration `$error`/`$fatal` tasks in generated branches fail
+the concrete elaboration under IEEE 1800-2023 §20.11. -/
+def coreMemGeneratePath (scope : CoreMemScope) : String :=
+  match scope.genLabels with
+  | [] => "<generate>"
+  | (name, value) :: _ => s!"{name}[{value}]"
+
 /-! Active generated declarations are collected from the same source-shaped
 walk as generated processes.  A declaration is copied once for each active
 generate instance, with genvar references substituted in its dimensions;
@@ -1193,7 +1200,15 @@ def coreMemDeclNamesUnique (decls : List PDecl) : Bool :=
 mutual
 def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
     GenItem → Res (List PProcess)
-  | .process p => .ok [coreMemSubstProcess scope p]
+  | .process p =>
+      if env.elabGenerate then
+        match p with
+        | .initial (.unsupported "SysCall:$error" _) =>
+            .unsupported s!"ElabSystemTask:$error: elaboration-time $error is active at generate path {coreMemGeneratePath scope} (IEEE 1800-2023 §20.11)"
+        | .initial (.unsupported "SysCall:$fatal" _) =>
+            .unsupported s!"ElabSystemTask:$fatal: elaboration-time $fatal is active at generate path {coreMemGeneratePath scope} (IEEE 1800-2023 §20.11)"
+        | _ => .ok [coreMemSubstProcess scope p]
+      else .ok [coreMemSubstProcess scope p]
   | .decl _ => .ok []
   | .localParam _ => .ok []
   | .unsupported k t => .ok [.unsupported k t]
@@ -1205,11 +1220,11 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
       | .ok v =>
           if v != 0 then
             do
-              let (ps, _) ← coreMemExpandList env iterFuel scope thenB
+              let (ps, _) ← coreMemExpandList { env with elabGenerate := true } iterFuel scope thenB
               pure ps
           else
             do
-              let (ps, _) ← coreMemExpandList env iterFuel scope elseB
+              let (ps, _) ← coreMemExpandList { env with elabGenerate := true } iterFuel scope elseB
               pure ps
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
@@ -1223,7 +1238,7 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
             let scope1 := { scope0 with genLabels := labels }
             let scope' := { scope1 with generatedDecls :=
               coreMemDirectGeneratedDeclNames body ++ scope.generatedDecls }
-            let (ps, _) ← coreMemExpandList env iterFuel scope' body
+            let (ps, _) ← coreMemExpandList { env with elabGenerate := true } iterFuel scope' body
             .ok (acc ++ ps)
       | .error e, _ => .unsupported s!"generate for: {e}"
       | _, .error e => .unsupported s!"generate for: {e}"

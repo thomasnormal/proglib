@@ -1,0 +1,730 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "elabcheck",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/elab_task_check_e/elab_task_check_e.sv",
+      "sha256": "9a760b0ff3783476a4936e3d7c9744758b2847cfe6ce627c0b02d44e0c57ff3d"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 25,
+          "end_col": 10
+        },
+        "name": "elabcheck",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 43,
+              "end_line": 1,
+              "end_col": 48
+            },
+            "name": "D",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 43,
+                      "end_line": 1,
+                      "end_col": 48
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 43,
+                      "end_line": 1,
+                      "end_col": 48
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 47,
+                "end_line": 1,
+                "end_col": 48
+              },
+              "value": 4,
+              "resolved_width": 32
+            },
+            "resolved": 4,
+            "string": false,
+            "signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 64,
+              "end_line": 1,
+              "end_col": 65
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 24,
+              "col": 10,
+              "end_line": 24,
+              "end_col": 22
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 24,
+                "col": 10,
+                "end_line": 24,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Binary",
+              "span": {
+                "line": 24,
+                "col": 15,
+                "end_line": 24,
+                "end_col": 21
+              },
+              "width": 1,
+              "op": ">=",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 24,
+                  "col": 15,
+                  "end_line": 24,
+                  "end_col": 16
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 24,
+                  "col": 20,
+                  "end_line": 24,
+                  "end_col": 21
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 6
+            },
+            "label": "g_error",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 2,
+                "col": 7,
+                "end_line": 2,
+                "end_col": 12
+              },
+              "width": 1,
+              "op": "<",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 2,
+                  "col": 7,
+                  "end_line": 2,
+                  "end_col": 8
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 2,
+                  "col": 11,
+                  "end_line": 2,
+                  "end_col": 12
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
+            },
+            "then": [
+              {
+                "kind": "Initial",
+                "span": {
+                  "line": 3,
+                  "col": 5,
+                  "end_line": 3,
+                  "end_col": 35
+                },
+                "body": {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 3,
+                    "col": 13,
+                    "end_line": 3,
+                    "end_col": 35
+                  },
+                  "name": "$error",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": [],
+                  "initial_check_diagnostic": true
+                }
+              }
+            ],
+            "else": null
+          },
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "label": "g_fatal",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 5,
+                "col": 7,
+                "end_line": 5,
+                "end_col": 13
+              },
+              "width": 1,
+              "op": "==",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 5,
+                  "col": 7,
+                  "end_line": 5,
+                  "end_col": 8
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 5,
+                  "col": 12,
+                  "end_line": 5,
+                  "end_col": 13
+                },
+                "value": 3,
+                "resolved_width": 32
+              }
+            },
+            "then": [
+              {
+                "kind": "Initial",
+                "span": {
+                  "line": 6,
+                  "col": 5,
+                  "end_line": 6,
+                  "end_col": 41
+                },
+                "body": {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 6,
+                    "col": 13,
+                    "end_line": 6,
+                    "end_col": 41
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 20,
+                        "end_line": 6,
+                        "end_col": 21
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 6,
+                        "col": 23,
+                        "end_line": 6,
+                        "end_col": 39
+                      },
+                      "width": 112,
+                      "bits": "0100010000100000011010010111001100100000011001100110111101110010011000100110100101100100011001000110010101101110"
+                    }
+                  ],
+                  "arg_signed": [
+                    true,
+                    false
+                  ],
+                  "fatal_task": true
+                }
+              }
+            ],
+            "else": null
+          },
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 8,
+              "col": 3,
+              "end_line": 10,
+              "end_col": 6
+            },
+            "label": "g_warning",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 8,
+                "col": 7,
+                "end_line": 8,
+                "end_col": 13
+              },
+              "width": 1,
+              "op": "==",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 8,
+                  "col": 7,
+                  "end_line": 8,
+                  "end_col": 8
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 8,
+                  "col": 12,
+                  "end_line": 8,
+                  "end_col": 13
+                },
+                "value": 5,
+                "resolved_width": 32
+              }
+            },
+            "then": [
+              {
+                "kind": "Initial",
+                "span": {
+                  "line": 9,
+                  "col": 5,
+                  "end_line": 9,
+                  "end_col": 38
+                },
+                "body": {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 9,
+                    "col": 13,
+                    "end_line": 9,
+                    "end_col": 38
+                  },
+                  "name": "$warning",
+                  "format": "D is unusual",
+                  "args": [],
+                  "arg_signed": []
+                }
+              }
+            ],
+            "else": null
+          },
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 11,
+              "col": 3,
+              "end_line": 13,
+              "end_col": 6
+            },
+            "label": "g_info",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 11,
+                "col": 7,
+                "end_line": 11,
+                "end_col": 13
+              },
+              "width": 1,
+              "op": "==",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 11,
+                  "col": 7,
+                  "end_line": 11,
+                  "end_col": 8
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 11,
+                  "col": 12,
+                  "end_line": 11,
+                  "end_col": 13
+                },
+                "value": 6,
+                "resolved_width": 32
+              }
+            },
+            "then": [
+              {
+                "kind": "Initial",
+                "span": {
+                  "line": 12,
+                  "col": 5,
+                  "end_line": 12,
+                  "end_col": 38
+                },
+                "body": {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 12,
+                    "col": 13,
+                    "end_line": 12,
+                    "end_col": 38
+                  },
+                  "name": "$info",
+                  "format": "D is documented",
+                  "args": [],
+                  "arg_signed": []
+                }
+              }
+            ],
+            "else": null
+          },
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 14,
+              "col": 3,
+              "end_line": 18,
+              "end_col": 6
+            },
+            "label": "g_outer",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 14,
+                "col": 7,
+                "end_line": 14,
+                "end_col": 13
+              },
+              "width": 1,
+              "op": "==",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 14,
+                  "col": 7,
+                  "end_line": 14,
+                  "end_col": 8
+                },
+                "name": "D"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 14,
+                  "col": 12,
+                  "end_line": 14,
+                  "end_col": 13
+                },
+                "value": 7,
+                "resolved_width": 32
+              }
+            },
+            "then": [
+              {
+                "kind": "GenerateIf",
+                "span": {
+                  "line": 15,
+                  "col": 5,
+                  "end_line": 17,
+                  "end_col": 8
+                },
+                "label": "g_inner",
+                "else_label": null,
+                "cond": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 15,
+                    "col": 9,
+                    "end_line": 15,
+                    "end_col": 15
+                  },
+                  "width": 1,
+                  "op": "==",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 15,
+                      "col": 9,
+                      "end_line": 15,
+                      "end_col": 10
+                    },
+                    "name": "D"
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 15,
+                      "col": 14,
+                      "end_line": 15,
+                      "end_col": 15
+                    },
+                    "value": 7,
+                    "resolved_width": 32
+                  }
+                },
+                "then": [
+                  {
+                    "kind": "Initial",
+                    "span": {
+                      "line": 16,
+                      "col": 7,
+                      "end_line": 16,
+                      "end_col": 38
+                    },
+                    "body": {
+                      "kind": "SysCall",
+                      "span": {
+                        "line": 16,
+                        "col": 15,
+                        "end_line": 16,
+                        "end_col": 38
+                      },
+                      "name": "$error",
+                      "format": null,
+                      "args": [],
+                      "arg_signed": [],
+                      "initial_check_diagnostic": true
+                    }
+                  }
+                ],
+                "else": null
+              }
+            ],
+            "else": null
+          },
+          {
+            "kind": "GenerateFor",
+            "span": {
+              "line": 19,
+              "col": 3,
+              "end_line": 23,
+              "end_col": 6
+            },
+            "label": "g_for",
+            "genvar": "i",
+            "init": {
+              "kind": "Int",
+              "span": {
+                "line": 19,
+                "col": 19,
+                "end_line": 19,
+                "end_col": 20
+              },
+              "value": 0,
+              "resolved_width": 32
+            },
+            "bound": {
+              "kind": "Binary",
+              "span": {
+                "line": 19,
+                "col": 22,
+                "end_line": 19,
+                "end_col": 27
+              },
+              "width": 1,
+              "op": "s<",
+              "left": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 19,
+                  "col": 22,
+                  "end_line": 19,
+                  "end_col": 23
+                },
+                "name": "i"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 19,
+                  "col": 26,
+                  "end_line": 19,
+                  "end_col": 27
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
+            },
+            "step": {
+              "kind": "Unary",
+              "span": {
+                "line": 19,
+                "col": 29,
+                "end_line": 19,
+                "end_col": 32
+              },
+              "width": null,
+              "op": "++",
+              "operand": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 19,
+                  "col": 29,
+                  "end_line": 19,
+                  "end_col": 30
+                },
+                "name": "i"
+              }
+            },
+            "resolved_count": 2,
+            "body": [
+              {
+                "kind": "GenerateIf",
+                "span": {
+                  "line": 20,
+                  "col": 5,
+                  "end_line": 22,
+                  "end_col": 8
+                },
+                "label": "g_for_check",
+                "else_label": null,
+                "cond": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 20,
+                    "col": 9,
+                    "end_line": 20,
+                    "end_col": 15
+                  },
+                  "width": 1,
+                  "op": "==",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 20,
+                      "col": 9,
+                      "end_line": 20,
+                      "end_col": 10
+                    },
+                    "name": "D"
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 20,
+                      "col": 14,
+                      "end_line": 20,
+                      "end_col": 15
+                    },
+                    "value": 8,
+                    "resolved_width": 32
+                  }
+                },
+                "then": [
+                  {
+                    "kind": "Initial",
+                    "span": {
+                      "line": 21,
+                      "col": 7,
+                      "end_line": 21,
+                      "end_col": 35
+                    },
+                    "body": {
+                      "kind": "SysCall",
+                      "span": {
+                        "line": 21,
+                        "col": 15,
+                        "end_line": 21,
+                        "end_col": 35
+                      },
+                      "name": "$error",
+                      "format": null,
+                      "args": [],
+                      "arg_signed": [],
+                      "initial_check_diagnostic": true
+                    }
+                  }
+                ],
+                "else": null
+              }
+            ]
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

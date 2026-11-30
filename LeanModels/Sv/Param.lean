@@ -940,6 +940,8 @@ structure IEnv where
   scopedVals : Nat := 0
   /-- The same count for `nvals`. -/
   scopedNVals : Nat := 0
+  /-- A source-shaped initial check inside an elaborated generate branch. -/
+  elabGenerate : Bool := false
 deriving Repr, Inhabited
 
 /-- The environment of the module scope: `env` without the generate-scope

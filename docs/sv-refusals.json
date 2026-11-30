@@ -7564,6 +7564,32 @@
       "prerequisite": "SEQ"
     },
     {
+      "id": "boundary-elab-system-task",
+      "tag": "ElabSystemTask:$error | ElabSystemTask:$fatal",
+      "group": "processes",
+      "layers": [
+        "lean-loader"
+      ],
+      "trigger": "reachable elaboration system task in an active generate branch",
+      "why": "IEEE 1800-2023 §20.11 makes reachable $error and $fatal elaboration failures. Canonical E refuses the instantiated point with its severity and generate path.",
+      "category": "later",
+      "proposed": false,
+      "principle": "P-SAME-PROGRAM",
+      "decided_by": "ls-sv3",
+      "since": "2026-11-30",
+      "kinds": {},
+      "where": [],
+      "match": [
+        {"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "text": "ElabSystemTask:$error"},
+        {"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "text": "ElabSystemTask:$fatal"}
+      ],
+      "evidence": "Examples/system-verilog/sem2/elab_task_check_e/agree.lean and Icarus Verilog 13.0 rows",
+      "verified_by_run": true,
+      "notes": "$warning and $info remain diagnostic-only and do not refuse.",
+      "plan": "SEQ",
+      "prerequisite": "SEQ"
+    },
+    {
       "id": "boundary-extractor-expression",
       "tag": "*:expression",
       "group": "meta",

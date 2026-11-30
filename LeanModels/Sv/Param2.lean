@@ -2152,6 +2152,8 @@ private def initialCheckTask : PStmt → Option String
   | .unsupported k text =>
       if k == "SysCall:$fatal" then some "$fatal"
       else if k == "SysCall:$error" then some "$error"
+      else if k == "SysCall:$warning" then some "$warning"
+      else if k == "SysCall:$info" then some "$info"
       else if k == "TimedStatement:DelayControl" && literalDelayText text then some "delay"
       else none
   | _ => none
@@ -2165,7 +2167,7 @@ private def initialDiagnosticOnly : PStmt → Except String Unit
       | some branch => initialDiagnosticOnly branch
   | .unsupported k text =>
       match initialCheckTask (.unsupported k text) with
-      | some "$error" | some "delay" => pure ()
+      | some "$error" | some "$warning" | some "$info" | some "delay" => pure ()
       | some "$fatal" => throw "elaboration check executes $fatal"
       | _ => throw "initial process is not an elaboration check"
   | _ => throw "initial process is not an elaboration check"
@@ -2185,7 +2187,7 @@ private def initialCheckStmt (env : IEnv) : PStmt → Except String Unit
       | .error _ => initialDiagnosticOnly (.ifStmt cond yes no)
   | .unsupported k text =>
       match initialCheckTask (.unsupported k text) with
-      | some "$error" => pure ()
+      | some "$error" | some "$warning" | some "$info" => pure ()
       | some "$fatal" => throw "elaboration check executes $fatal"
       | some "delay" => pure ()
       | _ => throw "initial process is not an elaboration check"
@@ -2200,6 +2202,31 @@ end
 
 def initialCheckAdmits (env : IEnv) (body : PStmt) : Except String Unit :=
   initialCheckStmt env body
+
+private def containsErrorTask : PStmt → Bool
+  | .unsupported k _ => k == "SysCall:$error"
+  | .block [] => false
+  | .block (stmt :: rest) => containsErrorTask stmt || containsErrorList rest
+  | .ifStmt _ yes none => containsErrorTask yes
+  | .ifStmt _ yes (some no) => containsErrorTask yes || containsErrorTask no
+  | _ => false
+
+where
+  containsErrorList : List PStmt → Bool
+    | [] => false
+    | stmt :: rest => containsErrorTask stmt || containsErrorList rest
+
+private def containsFatalTask : PStmt → Bool
+  | .unsupported k _ => k == "SysCall:$fatal"
+  | .block [] => false
+  | .block (stmt :: rest) => containsFatalTask stmt || containsFatalList rest
+  | .ifStmt _ yes none => containsFatalTask yes
+  | .ifStmt _ yes (some no) => containsFatalTask yes || containsFatalTask no
+  | _ => false
+where
+  containsFatalList : List PStmt → Bool
+    | [] => false
+    | stmt :: rest => containsFatalTask stmt || containsFatalList rest
 
 /-! Diagnostic-only initial checks may use a literal delay before `$error`.
 The delay and any signal-dependent condition affect only diagnostic output,
@@ -2232,7 +2259,13 @@ timed procedural statements never enter this adapter. -/
 def instEProcess2 (env : IEnv) (elems : List (String × Nat)) : PProcess → EProcess2
   | .alwaysImplicit b => .alwaysImplicit (instStmt2 env elems b)
   | .initial b =>
-      match initialCheckAdmits env b with
+      if env.elabGenerate && containsErrorTask b then
+        .ordinary (.unsupported "ElabSystemTask:$error"
+          "elaboration-time $error is active in a generate branch")
+      else if env.elabGenerate && containsFatalTask b then
+        .ordinary (.unsupported "ElabSystemTask:$fatal"
+          "elaboration-time $fatal is active in a generate branch")
+      else match initialCheckAdmits env b with
       | .ok () => .ordinary (.alwaysComb (.block #[]))
       | .error msg => .ordinary (.unsupported "Initial:check" msg)
   | p => .ordinary (instProcess2 env elems p)
@@ -2267,8 +2300,8 @@ def GenItem.expandE2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat
   | .genIf cond thenB elseB =>
       match evalGenGuard env cond with
       | .error e => .unsupported s!"generate if: {e}"
-      | .ok v => if v != 0 then expandEList2 env elems iterFuel thenB
-                 else expandEList2 env elems iterFuel elseB
+      | .ok v => if v != 0 then expandEList2 { env with elabGenerate := true } elems iterFuel thenB
+                 else expandEList2 { env with elabGenerate := true } elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
       match evalConstInt env initE, stepDelta g step with
       | .ok i0, .ok δ => do
@@ -2293,7 +2326,7 @@ def expandE (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
     (g : String) : List Int → List GenItem → Res (List EProcess2)
   | [], _ => .ok []
   | v :: vs, body => do
-      let ps ← expandEList2 (env.bindVal g v) elems iterFuel body
+      let ps ← expandEList2 { (env.bindVal g v) with elabGenerate := true } elems iterFuel body
       let qs ← expandE env elems iterFuel g vs body
       .ok (ps ++ qs)
   termination_by vs body => (sizeOf body, vs.length + 1)
@@ -2321,10 +2354,13 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     let elems ← buildElemsCalls env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
     let gens ← expandEList2 envP elems iterFuel d.generates
-    .ok { name := d.name
-          decls := decls.toArray
-          processes := ((d.processes.map (instEProcess2 envP elems)) ++ gens
-            ++ d.others.map fun (k, t) => EProcess2.ordinary (.unsupported k t)).toArray }
+    let processes := ((d.processes.map (instEProcess2 envP elems)) ++ gens
+      ++ d.others.map fun (k, t) => EProcess2.ordinary (.unsupported k t)).toArray
+    match processes.toList.find? (fun p => match p with
+      | .ordinary (.unsupported k _) => k == "ElabSystemTask:$error" || k == "ElabSystemTask:$fatal"
+      | _ => false) with
+    | some (.ordinary (.unsupported k msg)) => .unsupported s!"{k}: {msg}"
+    | _ => .ok { name := d.name, decls := decls.toArray, processes }
 
 def PDesign.instantiateE2Scalar (d : PDesign) (args : List Int) (iterFuel : Nat := 4096) :
     Res EDesign2 :=
