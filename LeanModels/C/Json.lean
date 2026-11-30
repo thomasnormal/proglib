@@ -513,6 +513,9 @@ partial def parseStmt (j : Json) : Except String Stmt := do
     | "DefaultStmt" => return .defaultS (← stmt "body") span
     | "GotoStmt" => return .goto (← getStr j "label") span
     | "LabelStmt" => return .label (← getStr j "label") (← stmt "body") span
+    | "AttributedStmt" =>
+        return .attributed (← (← getArr j "attrs").mapM (fun v => v.getStr?))
+          (← stmt "body") span
     | "Unsupported" =>
         return .unsupported (← getStr j "c_kind") (← getStr j "text") span
     | _ =>

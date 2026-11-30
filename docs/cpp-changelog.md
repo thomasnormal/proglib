@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- C++23 `[[unlikely]]` statement wrappers are retained as parser-native nodes and execute transparently through the shared statement semantics.
+
 - Source-derived C++23 object rows now include a function-local `static const` object with a constant initializer through the shared storage model.
 
 - Source-derived C++23 signature rows now cover external `inline` and internal-linkage `static inline` definitions through the shared extractor and evaluator.

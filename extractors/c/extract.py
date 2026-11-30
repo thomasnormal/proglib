@@ -74,7 +74,7 @@ DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "C
          "TypedefDecl", "EnumDecl", "EnumConstantDecl", "EmptyDecl"}
 STMTS = {"CompoundStmt", "DeclStmt", "IfStmt", "ForStmt", "WhileStmt", "DoStmt",
          "ReturnStmt", "BreakStmt", "ContinueStmt", "GotoStmt", "LabelStmt",
-         "NullStmt", "SwitchStmt", "CaseStmt", "DefaultStmt"}
+         "NullStmt", "SwitchStmt", "CaseStmt", "DefaultStmt", "AttributedStmt"}
 EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr", "FloatingLiteral",
          "CXXBoolLiteralExpr",
          "CXXNullPtrLiteralExpr",
@@ -859,6 +859,26 @@ class Extractor:
         c = kids(n)
         return {"label": n.get("name"),
                 "body": self.node(c[0]) if c else None}
+
+    def e_AttributedStmt(self, n):
+        """Retain the parser's statement-attribute wrapper node.
+
+        C++23's ``[[unlikely]]`` has no execution effect. Keep it as an
+        explicit AST case so the semantics can discharge that node without
+        rewriting the source tree. Other statement attributes remain loud
+        unsupported leaves.
+        """
+        children = kids(n)
+        attrs = [child.get("kind") for child in children
+                 if child.get("kind", "").endswith("Attr")]
+        if any(attr not in ("UnlikelyAttr", "LikelyAttr") for attr in attrs):
+            return {"attrs": attrs,
+                    "body": self.unsupported_leaf(n, span_of(n, self.loc))}
+        statements = [child for child in children if child.get("kind") not in attrs]
+        if len(statements) != 1:
+            return {"attrs": attrs,
+                    "body": self.unsupported_leaf(n, span_of(n, self.loc))}
+        return {"attrs": attrs, "body": self.node(statements[0])}
 
     def e_GenericSelectionExpr(self, n):
         c = kids(n)

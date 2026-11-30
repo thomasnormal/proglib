@@ -875,6 +875,11 @@ def execStmt : Nat → Ctx → Stmt → ExecM Flow
     -- A labelled statement runs its body; the LABEL is found by the
     -- enclosing block (`findLabel`), not by the statement itself.
     | .label _ body _ => execStmt fuel ctx body
+    | .attributed attrs body _ =>
+        if attrs.all (fun attr => attr == "UnlikelyAttr" || attr == "LikelyAttr") then
+          execStmt fuel ctx body
+        else
+          refuseUnsupported "unsupported statement attribute"
     -- §6.8.6.2 — `while`. 5 sites.
     | .whileS c body _ => execLoop fuel ctx (some c) none body false
     -- §6.8.6.3 — `do … while`: the body runs BEFORE the first test. 29 sites.

@@ -414,6 +414,9 @@ inductive Stmt where
   | defaultS (body : Stmt) (span : CSpan)
   | goto (label : String) (span : CSpan)
   | label (name : String) (body : Stmt) (span : CSpan)
+  /-- C++23 statement attributes such as `[[likely]]` and `[[unlikely]]`
+      carry no execution effect. The attribute remains an AST node. -/
+  | attributed (attrs : List String) (body : Stmt) (span : CSpan)
   /-- An expression in statement position. -/
   | expr (e : Expr) (span : CSpan)
   | unsupported (cKind : String) (text : String) (span : CSpan)
