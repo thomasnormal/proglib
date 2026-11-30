@@ -2309,6 +2309,8 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     .unsupported s!"crossCheck: {String.intercalate " | " d.crossCheckFull.1}"
   else if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
+  else if !(d.parameterArgRangeChecks args).isEmpty then
+    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else do
     let envP ← bindPackageEnums { envI with functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
@@ -2320,6 +2322,10 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
+    let rangeChecks := d.parameterRangeChecks env2
+    if !rangeChecks.isEmpty then
+      .unsupported (String.intercalate " | " rangeChecks)
+    else
     let decls ← buildDeclsCalls env2 d.decls
     let elems ← buildElemsCalls env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
@@ -2507,6 +2513,8 @@ def PDesign.instantiateFunctions2 (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res Design2 :=
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
+  else if !(d.parameterArgRangeChecks args).isEmpty then
+    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else do
     let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
@@ -2518,6 +2526,10 @@ def PDesign.instantiateFunctions2 (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
+    let rangeChecks := d.parameterRangeChecks env2
+    if !rangeChecks.isEmpty then
+      .unsupported (String.intercalate " | " rangeChecks)
+    else
     let decls ← buildDecls env2 d.decls
     let elems ← buildElems env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
@@ -2553,8 +2565,10 @@ def PDesign.int32Agrees (d : PDesign) (args : List Int) : Bool :=
   -- `instantiate2` is the exact 32-bit `int` semantics.  The historical
   -- unbounded comparison was an admission guard, but it rejected precisely
   -- the programs whose IEEE intermediate wrapping this tier must model.
-  match d.instantiate2From { int32 := true } args (PDesign.surfaceFuel args) with
-  | .ok _ | .unsupported _ | .timeout => true
+  if !(d.parameterArgRangeChecks args).isEmpty then true
+  else
+    match d.instantiate2From { int32 := true } args (PDesign.surfaceFuel args) with
+    | .ok _ | .unsupported _ | .timeout => true
 
 /-- Total `Design2` family (the `load_design_sv2` binder encoding's
 semantic-tier twin): errors collapse to the loud error design. -/
@@ -3275,7 +3289,9 @@ def int32DeclChecks (env : IEnv) : List PDecl → List String
       let dims := pd.unpackedDims.filterMap fun dm =>
         match evalInt env dm.msb, evalInt env dm.lsb, evalConstInt env dm.msb, evalConstInt env dm.lsb with
         | .ok m, .ok l, .ok m', .ok l' =>
-            if m == m' && l == l' then none
+            if m.natAbs > parameterElabBound || l.natAbs > parameterElabBound then
+              some (s!"parameter-range: decl '{pd.name}' unpacked bound [{m}:{l}] exceeds the supported elaboration bound")
+            else if m == m' && l == l' then none
             else some (int32RangeConst s!"decl '{pd.name}' unpacked range" s!"[{m}:{l}]" s!"[{m'}:{l'}]")
         | _, _, _, _ => none
       let env' := match pd.type.width env with
@@ -3319,7 +3335,8 @@ def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
     bindEnums env1 d.enums
   match envR with
   | .ok env =>
-      int32DeclChecks env d.decls ++ int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
+      d.parameterArgRangeChecks args ++
+        int32DeclChecks env d.decls ++ int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
   | _ => []
 
 end LeanModels.Sv

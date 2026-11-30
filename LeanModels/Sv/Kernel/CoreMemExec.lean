@@ -1976,6 +1976,8 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res CoreMemDesign := do
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
+  else if !(d.parameterArgRangeChecks args).isEmpty then
+    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else
     -- Constant functions are evaluated while binding parameter and localparam
     -- defaults.  Carry the parser-retained declarations into that scope
@@ -1994,6 +1996,10 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls }
     let env2 := { env2 with functions := d.functions }
+    let rangeChecks := d.parameterRangeChecks env2
+    if !rangeChecks.isEmpty then
+      .unsupported (String.intercalate " | " rangeChecks)
+    else
     let (generatedDecls, _) ← coreMemGeneratedDeclsList env2 iterFuel {} d.generates
     let localDecls := d.processes.flatMap coreMemLocalDeclsProc
     let sourceNames := (d.decls ++ generatedDecls ++ localDecls).map (·.name)
