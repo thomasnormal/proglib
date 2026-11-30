@@ -212,7 +212,7 @@ def Elab.setName (E : Elab) (s : Store) (n : String) (v : LVec) : Store :=
 /-- Write `part` into window `[lo, …)` of the variable named `n`. -/
 def Elab.writeWin (E : Elab) (s : Store) (n : String) (lo : Nat) (part : LVec) : Store :=
   match E.resolve n with
-  | some x => s.set x ((s x).write lo part)
+  | some x => fun y => if y = x then (s x).write lo part else s y
   | none => s
 
 /-- Write the placed windows of a value, in list order (`((n, lo, w), off)`

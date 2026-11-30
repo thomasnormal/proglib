@@ -223,6 +223,11 @@ theorem Elab.view_writeWin {E : Elab} {s : Store} (hT : E.Typed s) (h4 : AllFour
   | none => rfl
   | some x =>
       simp only [Option.map_some]
+      have hset : (fun y => if y = x then (s x).write lo p else s y) =
+          s.set x ((s x).write lo p) := by
+        funext y
+        rfl
+      rw [hset]
       rw [E.view_set s hx]
       simp only [Val.write, VType.conv_of_four (Elab.fourState_of_resolve hT h4 hx)]
 
