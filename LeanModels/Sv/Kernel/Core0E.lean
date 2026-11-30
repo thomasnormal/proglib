@@ -215,6 +215,17 @@ def Elab.writeWin (E : Elab) (s : Store) (n : String) (lo : Nat) (part : LVec) :
   | some x => fun y => if y = x then (s x).write lo part else s y
   | none => s
 
+theorem Elab.writeWin_eq_set (E : Elab) (s : Store) (n : String) (lo : Nat) (part : LVec) :
+    E.writeWin s n lo part =
+      match E.resolve n with
+      | some x => s.set x ((s x).write lo part)
+      | none => s := by
+  cases h : E.resolve n with
+  | none => simp [Elab.writeWin, h]
+  | some x =>
+      funext y
+      simp [Elab.writeWin, Store.set, h]
+
 /-- Write the placed windows of a value, in list order (`((n, lo, w), off)`
 receives `val.extract off w`): the store image of `SvState.writeWins`. -/
 def Elab.writeWins (E : Elab) (s : Store) (val : LVec) : List (Win × Nat) → Store
