@@ -372,6 +372,14 @@ def instantiateMem2 (d : PDesign) (args : List Int)
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
   let env ← d.paramEnv2 args
+  let int32Checks := d.int32ConstChecks args
+  if !int32Checks.isEmpty then
+    .unsupported (String.intercalate " | " int32Checks)
+  else
+  let rangeChecks := d.parameterRangeChecks env
+  if !rangeChecks.isEmpty then
+    .unsupported (String.intercalate " | " rangeChecks)
+  else
   if d.others.any fun entry => !memAllowedOther entry then
     .unsupported "memory cycle route does not yet admit unsupported module members"
   let (scalarDecls, initializers) ← scalarDeclsMem env d.decls
