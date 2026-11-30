@@ -266,24 +266,26 @@ structured builtin or enumeration leaf and never infer a width from a
 display spelling.  A typedef reference remains unresolved here because the
 envelope carries its declaration identity, while its underlying typedef type
 is a separate declaration observation. -/
+def intTyOfCBuiltin : LeanModels.Clang.CBuiltin → Option IntTy
+  | .bool => some IntTy.bool_
+  | .char | .signedChar => some IntTy.char_
+  | .unsignedChar => some IntTy.uchar
+  | .short => some IntTy.short_
+  | .unsignedShort => some IntTy.ushort
+  | .int => some IntTy.int_
+  | .unsignedInt => some IntTy.uint
+  | .long | .longLong => some IntTy.long_
+  | .unsignedLong | .unsignedLongLong => some IntTy.ulong
+  | .int128 => some IntTy.int128_
+  | .uint128 => some IntTy.uint128
+  | _ => none
+
 def intTyOfStructured : LeanModels.Clang.QualType → Option IntTy
   | .qualified _ _ base => intTyOfStructured base
-  | .cBuiltinKind kind =>
-      match kind with
-      | .bool => some IntTy.bool_
-      | .char | .signedChar => some IntTy.char_
-      | .unsignedChar => some IntTy.uchar
-      | .short => some IntTy.short_
-      | .unsignedShort => some IntTy.ushort
-      | .int => some IntTy.int_
-      | .unsignedInt => some IntTy.uint
-      | .long | .longLong => some IntTy.long_
-      | .unsignedLong | .unsignedLongLong => some IntTy.ulong
-      | .int128 => some IntTy.int128_
-      | .uint128 => some IntTy.uint128
-      | _ => none
+  | .cBuiltinKind kind => intTyOfCBuiltin kind
   | .cBuiltin _ => none
   | .enumeration _ => some IntTy.int_
+  | .enumerationWithUnderlying _ kind => intTyOfCBuiltin kind
   | _ => none
 
 /-- Integer conversion for literal nodes. The node-carried parser type is the
@@ -2184,7 +2186,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         let (_, n) ← asInt v
         let t ← match structuredType.bind intTyOfStructured with
           | some projected => pure projected
-          | none => refuseUnsupported "integral cast lacks parser-native destination type"
+          | none => intTyOfNode sub.structuredType?
         pure (convert t n)
       else if ck == "IntegralToBoolean" then do
         let v ← evalExpr ctx sub
@@ -2626,7 +2628,14 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         match (ctx.enumIds.find? (·.1 == id)).map (·.2) with
         | some n => do
             match structuredType.bind intTyOfStructured with
-            | some t => pure (.int t n)
+            | some t =>
+                -- Clang reports a fixed-underlying unsigned enumerator's
+                -- APInt in its signed interpretation (for example, 200 as
+                -- -56 at width 8).  The parser-native type determines the
+                -- value conversion required by C23's enumeration constant.
+                match convert t n with
+                | .int _ value => pure (.int t value)
+                | _ => refuseUnsupported "enumeration constant conversion"
             | none => refuseUnsupported "enumeration constant lacks parser-native QualType"
         | none => refuseUnsupported s!"unknown enum declaration '{id.value}' (name '{name}')"
       else match ctx.idEnv.lookup? id with
@@ -2641,7 +2650,10 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         match (ctx.enums.find? (·.1 == name)).map (·.2) with
         | some n =>
             match structuredType.bind intTyOfStructured with
-            | some t => pure (.int t n)
+            | some t =>
+                match convert t n with
+                | .int _ value => pure (.int t value)
+                | _ => refuseUnsupported "enumeration constant conversion"
             | none => refuseUnsupported "enumeration constant lacks parser-native QualType"
         | none => refuseUnsupported s!"unknown enum constant '{name}'"
       else match ctx.env.lookup? name with

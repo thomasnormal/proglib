@@ -221,8 +221,11 @@ std::optional<Json> unqualifiedType(clang::QualType unqualified,
   if (const auto *enumeration = llvm::dyn_cast<clang::EnumType>(type)) {
     auto declaration = declarationType(enumeration->getDecl(), context);
     if (!declaration) return std::nullopt;
+    auto underlying = typeTree(enumeration->getDecl()->getIntegerType(), context, depth + 1);
+    if (!underlying) return std::nullopt;
     return llvm::json::Object{{"kind", "enumeration"},
-                              {"declaration", std::move(*declaration)}};
+                              {"declaration", std::move(*declaration)},
+                              {"underlying", std::move(*underlying)}};
   }
   if (const auto *alias = llvm::dyn_cast<clang::TypedefType>(type)) {
     // A use-site QualType must expose the parser-resolved representation to

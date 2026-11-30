@@ -221,7 +221,15 @@ partial def parseStructuredQualType (j : Json) : Except String LeanModels.Clang.
         .ok (.function (← parseStructuredQualType (← getField j "result"))
           params (← getBool j "variadic"))
     | "record" => .ok (.record (← structuredDeclaration j))
-    | "enumeration" => .ok (.enumeration (← structuredDeclaration j))
+    | "enumeration" =>
+        let declaration ← structuredDeclaration j
+        match getOptNode j "underlying" with
+        | some underlying =>
+            let name ← getStr underlying "name"
+            match LeanModels.Clang.CBuiltin.ofName name with
+            | some kind => .ok (.enumerationWithUnderlying declaration kind)
+            | none => .ok (.enumeration declaration)
+        | none => .ok (.enumeration declaration)
     | "typedef" => .ok (.typedefRef (← structuredDeclaration j))
     | "unsupported" =>
         .ok (.cBuiltin ("unsupported QualType: " ++ (← getStr j "reason")))

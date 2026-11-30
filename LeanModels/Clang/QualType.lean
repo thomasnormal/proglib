@@ -89,6 +89,7 @@ inductive QualType where
   | function (result : QualType) (parameters : List QualType) (variadic : Bool)
   | record (declaration : DeclarationHandle)
   | enumeration (declaration : DeclarationHandle)
+  | enumerationWithUnderlying (declaration : DeclarationHandle) (underlying : CBuiltin)
   | typedefRef (declaration : DeclarationHandle)
   deriving Repr, Inhabited, Lean.ToExpr
 
@@ -112,6 +113,7 @@ mutual
         QualType.beq left right && QualType.beqList lp rp && lv == rv
     | .record left, .record right
     | .enumeration left, .enumeration right
+    | .enumerationWithUnderlying left _, .enumerationWithUnderlying right _
     | .typedefRef left, .typedefRef right => left == right
     | _, _ => false
   termination_by structural left
