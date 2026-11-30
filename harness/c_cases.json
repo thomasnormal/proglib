@@ -72,6 +72,24 @@
     "error": "C99 inline function definition has no external definition"
   },
   {
+    "id": "block-vla-typedef-bound-refusal",
+    "source": "int g; int f(void) { typedef int V[g++]; V a; return 0; } int main(void) { return f(); }",
+    "expect": "extract",
+    "error": "variably modified block-scope bound evaluation is not modeled"
+  },
+  {
+    "id": "block-vla-pointer-bound-refusal",
+    "source": "int f(int n) { int (*p)[n++]; return 0; } int main(void) { return f(2); }",
+    "expect": "extract",
+    "error": "variably modified block-scope bound evaluation is not modeled"
+  },
+  {
+    "id": "block-vla-cast-bound-refusal",
+    "source": "int f(int n, int *p) { return *(int (*)[n++])p != 0; } int main(void) { int x = 0; return f(2, &x); }",
+    "expect": "extract",
+    "error": "variably modified block-scope bound evaluation is not modeled"
+  },
+  {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",
     "expect": "match",
@@ -1667,8 +1685,8 @@
   {
     "id": "sizeof-variable-bound-in-fixed-size-operand-refuses",
     "source": "int main(void) { int n = 2; return sizeof((int (*)[++n])0 == 0) == sizeof(int) ? 0 : 1; }",
-    "expect": "refuse",
-    "error": "sizeof: no static ABI size for operand"
+    "expect": "extract",
+    "error": "variably modified block-scope bound evaluation is not modeled"
   },
   {
     "id": "structured-array-compound-literal",

@@ -91,6 +91,18 @@ public:
   const clang::ASTContext *context = nullptr;
   unsigned recordIndex = 0;
 
+  bool boundHasWrite(const clang::Expr *expression) const {
+    if (!expression) return false;
+    expression = expression->IgnoreParenImpCasts();
+    if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
+      if (unary->isIncrementDecrementOp()) return true;
+    }
+    if (llvm::isa<clang::CallExpr>(expression)) return true;
+    for (const clang::Stmt *child : expression->children())
+      if (child && boundHasWrite(llvm::dyn_cast<clang::Expr>(child))) return true;
+    return false;
+  }
+
   // Parameter array declarators are adjusted to pointers in the ordinary
   // type, but their original QualType still contains the VLA node. Walk the
   // parser's type graph so a bound nested below a pointer or another array is
@@ -220,7 +232,12 @@ public:
   }
 
   bool VisitVarDecl(clang::VarDecl *decl) {
-    if (decl->isImplicit()) return true;
+    if (decl->isImplicit() || llvm::isa<clang::ParmVarDecl>(decl)) return true;
+    if (findVariableArray(decl->getType()) &&
+        boundHasWrite(findVariableArray(decl->getType())->getSizeExpr())) {
+      emitVlaDecl(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
+      return true;
+    }
     emitTypeLayout(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
     return true;
   }
@@ -246,6 +263,48 @@ public:
             array->getSizeExpr()->IgnoreParenImpCasts(), sources))
       item["bound_expr"] = std::move(*payload);
     records.push_back(std::move(item));
+    return true;
+  }
+
+  void emitVlaDecl(clang::QualType type, clang::SourceLocation beginLoc,
+                   clang::SourceLocation endLoc) {
+    const auto *array = findVariableArray(type);
+    if (!array) return;
+    const auto &sources = context->getSourceManager();
+    const auto loc = sources.getExpansionLoc(beginLoc);
+    if (!sources.isWrittenInMainFile(loc)) return;
+    const auto end = clang::Lexer::getLocForEndOfToken(
+        sources.getExpansionLoc(endLoc), 0, sources, clang::LangOptions());
+    const auto begin = sources.getFileOffset(loc);
+    const auto finish = end.isValid() ? sources.getFileOffset(end) : begin;
+    llvm::json::Object item{
+        {"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(begin)},
+        {"token_length", static_cast<int64_t>(finish - begin)},
+        {"type", type.getAsString()}, {"size_bytes", 0},
+        {"alignment_bytes", 1}, {"block_vla", true}};
+    const auto *bound = array->getSizeExpr()->IgnoreParenImpCasts();
+    if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(bound)) {
+      const auto boundLoc = sources.getExpansionLoc(ref->getDecl()->getBeginLoc());
+      if (sources.isWrittenInMainFile(boundLoc))
+        item["bound_decl_offset"] = static_cast<int64_t>(sources.getFileOffset(boundLoc));
+    }
+    if (auto payload = boundExprJson(bound, sources))
+      item["bound_expr"] = std::move(*payload);
+    records.push_back(std::move(item));
+  }
+
+  bool VisitTypedefNameDecl(clang::TypedefNameDecl *decl) {
+    if (decl->isImplicit()) return true;
+    if (const auto *array = findVariableArray(decl->getUnderlyingType()); array &&
+        boundHasWrite(array->getSizeExpr()))
+      emitVlaDecl(decl->getUnderlyingType(), decl->getBeginLoc(), decl->getEndLoc());
+    return true;
+  }
+
+  bool VisitCStyleCastExpr(clang::CStyleCastExpr *expr) {
+    if (const auto *array = findVariableArray(expr->getType()); array &&
+        boundHasWrite(array->getSizeExpr()))
+      emitVlaDecl(expr->getType(), expr->getBeginLoc(), expr->getEndLoc());
     return true;
   }
 
