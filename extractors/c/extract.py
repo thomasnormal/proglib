@@ -622,10 +622,13 @@ class Extractor:
     def e_FunctionDecl(self, n):
         body = next((c for c in kids(n) if c.get("kind") == "CompoundStmt"), None)
         params = [c for c in kids(n) if c.get("kind") == "ParmVarDecl"]
+        attributes = [c.get("kind") for c in kids(n)
+                      if isinstance(c.get("kind"), str) and c.get("kind").endswith("Attr")]
         return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
                 "storage": n.get("storageClass"),
                 "constexpr": bool(n.get("constexpr")),
                 "variadic": bool(n.get("variadic")),
+                "attributes": attributes,
                 "params": self.seq(params),
                 "body": self.node(body) if body else None}
 
@@ -637,7 +640,14 @@ class Extractor:
 
     def e_VarDecl(self, n):
         init = None
-        if n.get("init"):
+        attributes = [c for c in kids(n)
+                      if isinstance(c.get("kind"), str) and c.get("kind").endswith("Attr")]
+        if attributes:
+            # Variable attributes have storage/lifetime meaning. Keep the
+            # parser node and make unsupported cases loud at execution rather
+            # than silently dropping the child.
+            init = self.unsupported_leaf(attributes[0], span_of(attributes[0], self.loc))
+        if n.get("init") and not attributes:
             children = kids(n)
             init = next((child for child in children
                          if child.get("kind") in EXPRS), None)

@@ -938,13 +938,52 @@ def hasScalarStorageOrderCompilerShape (envl : Envelope) : Bool :=
     | _ => false
   hasBitfieldRecord && hasAbort
 
+def hasCppDoorUnsupportedTop (items : List TopLevel) : Bool :=
+  items.any fun item => match item with
+    | .decl (.unsupported kind text ..) => kind == "LinkageSpecDecl" && !text.startsWith "__builtin_"
+    | _ => false
+
+def cppStaticInitConstant : Expr → Bool
+  | .intLit .. | .charLit .. | .floatLit .. | .boolLit .. | .nullPtrLit .. => true
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => cppStaticInitConstant sub
+  | .constExpr _ (some sub) .. => cppStaticInitConstant sub
+  | _ => false
+
+def hasCppStaticMember (envl : Envelope) : Bool :=
+  (allDecls envl).any fun decl => match decl with
+    | .record _ _ fields _ _ _ => fields.any fun field =>
+        match field with
+        | .var _ _ _ (some "static") (some init) .. => !cppStaticInitConstant init
+        | .var _ _ _ (some "static") none .. => true
+        | _ => false
+    | _ => false
+
+def hasCppDynamicStatic (envl : Envelope) : Bool :=
+  (allDecls envl).any fun decl => match decl with
+    | .var _ _ _ (some "static") (some init) .. => !cppStaticInitConstant init
+    | _ => false
+
+def hasCppUnsupportedAttribute (envl : Envelope) : Bool :=
+  (envl.unit.functionDefns ++ envl.definitionRegistry).any fun f =>
+    envl.language == "cpp" && f.attributes.any fun attr =>
+      !(attr.endsWith "AlwaysInlineAttr" || attr.endsWith "NoInlineAttr" ||
+        attr.endsWith "ColdAttr" || attr.endsWith "NoReturnAttr")
+
 /-- The one execution path shared by the batch scorer and single-file CLI. -/
 def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=
   let lay := layoutFor envl
-  let prog : Program := { fns := [] }
+  let prog : Program := { fns := [], language := envl.language }
   let prog := { prog with layout := lay }
   let prog := { prog with enumIds := envl.unit.enumBindings }
   do
+    if envl.language == "cpp" && hasCppDoorUnsupportedTop envl.unit.items then
+      refuseUnsupported "C++ linkage declaration is not converted"
+    if envl.language == "cpp" && hasCppStaticMember envl then
+      refuseUnsupported "C++ static data member semantics are not converted"
+    if envl.language == "cpp" && hasCppDynamicStatic envl then
+      refuseUnsupported "C++ dynamic local static initialization is not converted"
+    if envl.language == "cpp" && hasCppUnsupportedAttribute envl then
+      refuseUnsupported "C++ declaration attribute is not converted"
     let functions ← match envl.functionDefns with
       | .ok fs => pure fs
       | .error reason => refuseUnsupported reason

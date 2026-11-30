@@ -440,6 +440,7 @@ structure FunctionDefn where
   /-- Clang's parser-native constexpr declaration marker. -/
   constexpr : Bool := false
   method : Bool := false
+  attributes : List String := []
   body : Option Stmt
   span : CSpan
 deriving Repr, Inhabited

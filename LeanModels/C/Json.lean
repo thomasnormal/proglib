@@ -547,6 +547,9 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
              constexpr := ← getBool j "constexpr"
              method := (← getStr j "kind") == "CXXMethodDecl" &&
                (← getOptStr j "storage") != some "static"
+             attributes := ← match getOptNode j "attributes" with
+               | none => pure []
+               | some value => (← value.getArr?).toList.mapM (·.getStr?)
              body := body
              span := ← nodeSpan j }
 

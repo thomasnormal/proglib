@@ -1116,6 +1116,7 @@ cause that retires by widening the slice, never pooled with the others. -/
 constants they need. -/
 structure Program where
   fns : List LeanModels.C.FunctionDefn
+  language : String := "c"
   layout : Layout := Layout.unknown
   enums : List (String × Int) := []
   enumIds : List (LeanModels.C.DeclarationId × Int) := []
@@ -2535,11 +2536,14 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
             match prog.findId? declaration with
             | some g => callFn fuel prog g arguments
             | none =>
-              match calleeName callee with
-              | some nm =>
-                  if nm == "__builtin_constant_p" then runConstantP arguments
-                  else runExternal nm (arguments.map CallArgument.value)
-              | none => throw (.libc declaration.value)
+              if prog.language == "cpp" then
+                refuseUnsupported "C++ callee identity has no converted definition"
+              else
+                match calleeName callee with
+                | some nm =>
+                    if nm == "__builtin_constant_p" then runConstantP arguments
+                    else runExternal nm (arguments.map CallArgument.value)
+                | none => throw (.libc declaration.value)
           | none =>
             -- A direct call without Clang's resolved declaration identity is
             -- not safely joinable. Do not recover it by matching a spelling

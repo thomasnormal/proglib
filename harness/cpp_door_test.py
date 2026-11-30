@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Source-derived C++ front-door rows that must refuse unsupported facts."""
+
+from __future__ import print_function
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+LEANC = ROOT / "tools" / "leanc"
+
+CASES = [
+    ("namespace-dynamic-init", "namespace n { int seed(){return 42;} int x=seed(); } int main(){return n::x; }"),
+    ("extern-c-dynamic-init", 'int seed(){return 42;} extern "C" { int x=seed(); } int main(){return x; }'),
+    ("namespace-abs", "namespace my { int abs(int x){return x < 0 ? -x : x;} } int main(){return my::abs(-97);}", "MATCH"),
+    ("template-abs", "template<class T> T abs(T x){return x < 0 ? -x : x;} int main(){return abs(-103);}"),
+    ("static-member-global-name", "int n=1; struct S { static int n; }; int S::n=2; int main(){return n*10+S::n;}"),
+    ("local-static-dynamic-init", "int seed(){return 1;} int f(){static int k=seed(); return k;} int main(){return f();}"),
+    ("local-static-read-after-global", "int g=5; int f(){static int k=g; return k;} int main(){g=7; return f();}"),
+    ("constructor-attribute", "int counter=0; __attribute__((constructor)) static void init(){counter=42;} int main(){return counter;}"),
+    ("cleanup-attribute", "void done(int *p){} int main(){__attribute__((cleanup(done))) int x=7; return x;}"),
+    ("destructor-attribute", "__attribute__((destructor)) static void fini(){} int main(){return 0;}"),
+    ("constructor-priority", "int counter=0; __attribute__((constructor(101))) static void a(){counter+=1;} __attribute__((constructor(102))) static void b(){counter+=11;} int main(){return counter;}"),
+]
+
+
+def main():
+    clang = os.environ.get("LEAN_C_CLANGXX", "clang++")
+    with tempfile.TemporaryDirectory(prefix="cpp-door-") as directory:
+        work = Path(directory)
+        for index, case in enumerate(CASES):
+            name, source = case[:2]
+            expected = case[2] if len(case) == 3 else "REFUSE"
+            path = work / (str(index) + ".cpp")
+            path.write_text(source, encoding="utf-8")
+            executable = work / (str(index) + ".native")
+            compiled = subprocess.run(
+                [clang, "--no-default-config", "-std=c++23", "-O0", path, "-o", executable],
+                capture_output=True, text=True, timeout=90)
+            if compiled.returncode:
+                raise SystemExit(name + ": native compile failed\n" + compiled.stderr)
+            result = subprocess.run(
+                [str(LEANC), "--lang", "c++", str(path), "--cache", str(work / "cache"),
+                 "--fuel", "4096", "--compare", "--json"],
+                cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            expected_code = 0 if expected == "MATCH" else 3
+            if result.returncode != expected_code:
+                raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
+    print("C++ door rows: 1 MATCH and 10 loud REFUSE, native Clang compilation succeeds")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

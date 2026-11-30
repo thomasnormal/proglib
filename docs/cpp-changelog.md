@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- The C++ front door now refuses unconverted linkage declarations, static data members, dynamic local statics, constructor/destructor/cleanup attributes, and unresolved parser-resolved callees instead of answering through C rules or a C library spelling. The source-derived door battery records 1 MATCH and 10 loud REFUSE rows.
+
 - Source-derived C++23 plain-class objects now support non-static member calls with parser-resolved `this` receivers, data-member reads and writes, and nested local class objects through the shared evaluator.
 
 - Source-derived C++23 const scalar objects execute through the shared parser-native qualified scalar representation.
