@@ -2316,8 +2316,6 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         -- expressions by inspection (`docs/c-semantics-design.md` §4.4).
         if assignmentHasUnsequencedWrite l r then
           refuseUnsupported "unsequenced side effects in assignment"
-        if l.kindName == "MemberExpr" && r.kindName == "CStyleCastExpr" then
-          refuseUnsupported "overlapping aggregate assignment requires a complete range proof"
         let p ← evalLValue ctx l
         let lStructured := ctx.layout.structuredTypeAt l
         -- C23 §6.5.16.1p3 requires overlapping aggregate assignment
