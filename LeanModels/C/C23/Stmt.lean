@@ -1292,6 +1292,31 @@ def functionCallFree (f : LeanModels.C.FunctionDefn) : Bool :=
           | _ => true
       (body.substmts.flatMap Stmt.ownExprs).all localPure
 
+def functionWritesGlobal (f : LeanModels.C.FunctionDefn) : Bool :=
+  let allowed := (f.params.filterMap Decl.identity?) ++
+    (f.body.map (fun body => Stmt.localIds body) |>.getD [])
+  let rec rootId : Expr → Option DeclarationId
+    | .declRef (some id) .. => some id
+    | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => rootId sub
+    | .member base .. | .index base .. => rootId base
+    | _ => none
+  let writesGlobalExpr (e : Expr) : Bool :=
+    (e.subexprs false).any fun node =>
+      match node with
+      | .binop "=" lhs .. | .compoundAssign _ lhs .. =>
+          (rootId lhs).map (fun id => !allowed.contains id) |>.getD true
+      | .unop op sub .. =>
+          if op == "++" || op == "--" then
+            (rootId sub).map (fun id => !allowed.contains id) |>.getD true
+          else false
+      | .call callee .. =>
+          match calleeName callee with
+          | some nm => !pureBuiltinName nm
+          | none => true
+      | _ => false
+  (f.body.map (fun body =>
+    (body.substmts.flatMap Stmt.ownExprs).any writesGlobalExpr) |>.getD false)
+
 /-- The envelope can omit expressions in variable array bounds. A local
 type with such a bound cannot certify absence of an address use. -/
 private def mayHideArrayBound : LeanModels.Clang.QualType → Bool
@@ -2539,6 +2564,22 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
                    | some g => functionCallFree g
                    | none => false
                | none => false,
+             callHasVlaParam := fun callee =>
+               match calleeId callee with
+               | some declaration =>
+                   match prog.findId? declaration with
+                   | some g => g.params.any fun param =>
+                       (Decl.identity? param).any fun id =>
+                         (prog.layout.vlaBoundExprKind id).isSome
+                   | none => false
+               | none => false,
+             callWritesGlobal := fun callee =>
+               match calleeId callee with
+               | some declaration =>
+                   match prog.findId? declaration with
+                   | some g => functionWritesGlobal g
+                   | none => true
+               | none => true,
              functionBody := some (match body with
                | .compound statements _ => statements
                | statement => [statement]),

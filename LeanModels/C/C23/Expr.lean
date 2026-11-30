@@ -798,6 +798,14 @@ structure Ctx where
   /-- Conservative effect summary for direct calls. `false` means the
   callee may write and must stay in the indeterminate-order refusal path. -/
   callPure : Expr → Bool := fun _ => false
+  /-- A direct callee whose parser-resolved parameter type contains a VLA
+      bound. Its bound evaluation is checked by the call frame itself before
+      the call can contribute an effect. -/
+  callHasVlaParam : Expr → Bool := fun _ => false
+  /-- Effect summary for a resolved callee. Unknown external calls are kept
+      conservative, while a converted body may certify that all writes stay
+      within its parameters and locals. -/
+  callWritesGlobal : Expr → Bool := fun _ => true
   /-- PNVI-ae-udi address exposure hooks.  The default instance is the
   deterministic placement used by the current C runner; a Rust or fully
   quantified memory instance can replace both functions without changing
@@ -1667,26 +1675,39 @@ first (1837 + 405 sites), then the short-circuits whose rule is not
 
 /-! Refuse calls whose indeterminately sequenced arguments can both write.
 The check is conservative and happens before either argument runs. -/
+def pureBuiltinName (nm : String) : Bool :=
+  nm == "__builtin_fabs" || nm == "__builtin_fabsf" || nm == "__builtin_fabsl" ||
+  nm == "__builtin_isinf" || nm == "__builtin_isnan" || nm == "__builtin_isfinite" ||
+  nm == "__builtin_signbit" || nm == "__builtin_isunordered" || nm == "__builtin_inf" ||
+  nm == "__builtin_inff" || nm == "__builtin_huge_val" || nm == "__builtin_huge_valf" ||
+  nm == "__builtin_nanf" || nm == "__builtin_nan" || nm == "__builtin_copysign" ||
+  nm == "__builtin_copysignf" || nm == "fabs" || nm == "floor" || nm == "floorf" ||
+  nm == "sin" || nm == "sinf" || nm == "sinl" || nm == "cos" || nm == "cosf" ||
+  nm == "cosl" || nm == "tan" || nm == "tanf" || nm == "tanl" || nm == "sqrt" ||
+  nm == "sqrtf" || nm == "sqrtl" || nm == "exp" || nm == "expf" || nm == "expl" ||
+  nm == "log" || nm == "logf" || nm == "logl" || nm == "pow" || nm == "powf" ||
+  nm == "powl" || nm == "asin" || nm == "asinf" || nm == "asinl" || nm == "acos" ||
+  nm == "acosf" || nm == "acosl" || nm == "atan" || nm == "atanf" || nm == "atanl" ||
+  nm == "__builtin_bswap16" || nm == "__builtin_bswap32" || nm == "__builtin_bswap64" ||
+  nm == "__builtin_ffs" || nm == "__builtin_ctz" || nm == "__builtin_ctzll" ||
+  nm == "__builtin_clz" || nm == "__builtin_clzll" || nm == "__builtin_clrsb" ||
+  nm == "__builtin_popcount" || nm == "__builtin_popcountll" || nm == "__builtin_abs" ||
+  nm == "abs"
+
+def unknownCall (ctx : Ctx) (e : Expr) : Bool :=
+  (e.subexprs false).any fun n => match n with
+    | .call callee .. =>
+        match calleeName callee with
+        | some nm => !ctx.callPure callee && !pureBuiltinName nm && ctx.callWritesGlobal callee
+        | none => true
+    | _ => false
+
 def mayWrite (ctx : Ctx) (e : Expr) : Bool :=
   (e.subexprs false).any fun n => match n with
     | .call callee .. =>
-        let builtinPure := match calleeName callee with
-          | some nm => nm == "__builtin_fabs" || nm == "__builtin_fabsf" ||
-              nm == "__builtin_isinf" || nm == "__builtin_isnan" ||
-              nm == "__builtin_isfinite" || nm == "__builtin_signbit" ||
-              nm == "__builtin_isunordered" ||
-              nm == "__builtin_inf" || nm == "__builtin_inff" ||
-              nm == "__builtin_huge_val" || nm == "__builtin_huge_valf" ||
-              nm == "__builtin_nanf" || nm == "__builtin_nan" ||
-              nm == "__builtin_copysign" || nm == "__builtin_copysignf" || nm == "fabs" ||
-              nm == "floor" || nm == "floorf" ||
-              nm == "__builtin_bswap16" || nm == "__builtin_bswap32" ||
-              nm == "__builtin_bswap64" || nm == "__builtin_ffs" ||
-              nm.contains "ctz" || nm.contains "clz" || nm.contains "clrsb" ||
-              nm.contains "popcount" || nm.contains "parity" ||
-              nm == "__builtin_abs" || nm == "abs"
-          | none => false
-        !ctx.callPure callee && !builtinPure
+        match calleeName callee with
+        | some nm => !ctx.callPure callee && !pureBuiltinName nm
+        | none => true
     | .compoundAssign .. => true
     | .unop op .. => op == "++" || op == "--"
     | _ => false
@@ -1783,10 +1804,12 @@ def compoundAssignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
 /-! For an unsequenced operator or a pair of call arguments, a modification
 conflicts with a read in the other expression when the same scalar is
 involved. Calls do not interleave, so independent argument updates are
-defined. An unknown write target conflicts with the other expression's
-reads, and a known target conflicts when its key is read or written there.
-This is the sufficient refusal condition from §6.5.1p2-3 and J.2 for the
-scalar cases represented by the envelope. -/
+defined. A resolved call is treated as an unknown global write only when its
+body summary finds one. This keeps local pointer updates and pure external
+math calls out of the conflict relation while retaining the refusal for a
+call whose body writes a global object. The condition is a sufficient
+refusal condition from §6.5.1p2-3 and J.2 for the scalar cases represented by
+the envelope. -/
 def writesKeyIn (writes : List (Option String)) (reads : List String) : Bool :=
   writes.any fun written =>
     match written with
@@ -1807,10 +1830,12 @@ def binaryHasUnsequencedWrite (ctx : Ctx) (lhs rhs : Expr) : Bool :=
   let rightWrites := directWriteTargets rhs
   let leftReads := readKeys lhs
   let rightReads := readKeys rhs
-  (mayWrite ctx lhs && hasObservableReadOrWrite ctx rhs) ||
-    (mayWrite ctx rhs && hasObservableReadOrWrite ctx lhs) ||
-    (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
+  (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
     (hasIndirectWrite rhs && (hasWrite lhs || !(readKeys lhs).isEmpty)) ||
+    (unknownCall ctx lhs && !(ctx.callHasVlaParam lhs) && hasObservableReadOrWrite ctx rhs) ||
+    (unknownCall ctx rhs && !(ctx.callHasVlaParam rhs) && hasObservableReadOrWrite ctx lhs) ||
+    (hasIndirectDesignator lhs && hasWrite rhs) ||
+    (hasIndirectDesignator rhs && hasWrite lhs) ||
     writesOverlap leftWrites rightWrites ||
     writesKeyIn leftWrites rightReads ||
     writesKeyIn rightWrites leftReads
