@@ -2087,6 +2087,31 @@ constant position: `functionCall sizeCastName [.int w, e]`.  No identifier of
 the language can spell it. -/
 def sizeCastName : String := "<size cast>"
 
+/-- Signedness of the self-determined operand of a source-shaped size cast.
+Nested explicit casts retain their source shape as nested reserved calls. -/
+def PExpr.constSigned? (env : IEnv) : PExpr → Option Bool
+  | .int _ | .sysCall .. | .genvarRef _ => some true
+  | .lit _ => some false
+  | .ident _ => none
+  | .paramRef n none =>
+      match env.vals.lookup n with
+      | some _ => some true
+      | none => env.nvals.lookup n |>.map (·.2.2)
+  | .paramRef n (some pkg) =>
+      match env.packageFVal pkg n with
+      | some (_, _, s) => some s
+      | none => env.packageNVal pkg n |>.map (·.2.2)
+  | .cast signed _ => some signed
+  | .functionCall name [_, operand] =>
+      if name == sizeCastName then operand.constSigned? env else none
+  | .signedResize _ operand | .resize _ operand => operand.constSigned? env
+  | .binary _ left right => do
+      let ls ← left.constSigned? env
+      let rs ← right.constSigned? env
+      some (ls && rs)
+  | .unary _ operand => operand.constSigned? env
+  | _ => none
+
 def ConstDep.isCall : ConstDep → Bool
   | .call _ => true
   | .const .. => false
@@ -2276,12 +2301,18 @@ def evalVecM (env : IEnv) (exact : Bool) (mode : Option (Nat × Bool)) (e : PExp
   -- An unbased unsized literal fills the width it is converted to (§5.7.1).
   | none, .resize w (.fill b) | none, .signedResize w (.fill b) => .ok (LVec.replicate w b)
   | none, .squash2 w (.fill b) => .ok (LVec.replicate w b).toTwoState
-  | none, .resize w a | none, .signedResize w a => do
+  | none, .resize w a => do
       let (wa, sa) ← ctype env a
       if !exact && wa != w && !a.isFixedLiteral then .error convPartMsg
       else do
         let v ← evalVecM env exact (some (max w wa, sa)) a
         .ok (v.resizeU w)
+  | none, .signedResize w a => do
+      let (wa, sa) ← ctype env a
+      if !exact && wa != w && !a.isFixedLiteral then .error convPartMsg
+      else do
+        let v ← evalVecM env exact (some (max w wa, sa)) a
+        .ok (if sa then v.resizeSigned w else v.resizeU w)
   | none, .squash2 w a => do
       let (wa, sa) ← ctype env a
       if !exact && wa != w && !a.isFixedLiteral then .error convPartMsg
@@ -2326,7 +2357,7 @@ def evalVecM (env : IEnv) (exact : Bool) (mode : Option (Nat × Bool)) (e : PExp
                 .ok (x.resizeU ty.1)
               else do
                 let x ← evalVecM env exact (some (wa, sa)) a
-                .ok (convertVec ty x)
+                .ok (if sa then x.resizeSigned ty.1 else x.resizeU ty.1)
           | .squash2 _ a => do
               -- 4-state to 2-state (§6.11.2): an x or z bit becomes 0.
               let (wa, sa) ← ctype env a

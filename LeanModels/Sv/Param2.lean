@@ -993,6 +993,23 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
     PExpr → Expr2
   | .lit v => .lit v
   | .ident n => .ident n
+  | .functionCall name [widthExpr, operand] =>
+      if name == sizeCastName then
+        match widthExpr with
+        | .int width =>
+            let signed? := operand.constSigned? env |>.orElse (fun _ =>
+              (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
+            match signed? with
+            | some signed =>
+                if signed then
+                  .resizeSigned width.toNat (instExpr2 env elems (selfWidth2 env elems operand) operand)
+                else
+                  .resize width.toNat (instExpr2 env elems (selfWidth2 env elems operand) operand)
+            | none => .unsupported "ConversionExpression:Explicit" "cannot determine operand signedness"
+        | _ => .unsupported "ConversionExpression:Explicit" "size cast width is not an integer literal"
+      else
+        .unsupported "CallExpression:user-function"
+          s!"source-shaped function '{name}' awaits the E function-body evaluator"
   | .functionCall name _ =>
       .unsupported "CallExpression:user-function"
         s!"source-shaped function '{name}' awaits the E function-body evaluator"

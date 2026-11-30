@@ -424,7 +424,9 @@ def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String 
   | e@(.bitSel base index) =>
       if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems none base ++ E.readsIdxV env elems index
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
-  | .functionCall _ _ => []
+  | e@(.functionCall _ args) =>
+      if LeanModels.Sv.PExpr.hasMemoryReadList args then E.readsListV env elems args
+      else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.unary _ a) =>
       if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
@@ -473,7 +475,8 @@ theorem CoreMemDesign.readsV_eq_instExpr2_idents_of_pure
     E.readsV env elems ctx e =
       (instExpr2 env (E.widthsOf elems) ctx e).idents := by
   cases e <;> simp_all [CoreMemDesign.readsV, CoreMemDesign.readsIdxV,
-    LeanModels.Sv.PExpr.hasMemoryRead, instExpr2, Expr2.idents]
+    LeanModels.Sv.PExpr.hasMemoryRead, instExpr2, Expr2.idents,
+    PExpr.constSigned?]
 
 /-! The same parser-native closure is available at the stateful scalar
  evaluator used by retained combinational statements. -/

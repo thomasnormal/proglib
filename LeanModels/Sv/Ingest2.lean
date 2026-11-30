@@ -335,7 +335,7 @@ partial def parsePExprWith (constPos : Bool) (j : Json) : Except String PExpr :=
         let w ← getNatField j "width"
         let a ← parsePExpr (← getField j "operand")
         let explicit := (getOptField j "explicit").bind (·.getBool?.toOption) |>.getD false
-        if constPos && explicit then
+        if explicit then
           return .functionCall sizeCastName [.int (Int.ofNat w), a]
         else if kind == "Resize" then return .resize w a
         else return .signedResize w a

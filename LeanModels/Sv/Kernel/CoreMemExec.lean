@@ -2758,6 +2758,35 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
             else .ok (LVec.xVec 1)
         | none => .ok (LVec.xVec 1)
       else E.evalScalarLocals env elems st ctx locals e
+  | .functionCall name [widthExpr, operand] =>
+      if name == sizeCastName then
+        match widthExpr with
+        | .int width =>
+            let declType? := match operand with
+              | .ident n =>
+                  match E.scalar.resolve n with
+                  | some x => (E.scalar.declOf x).map fun (d : Decl) => (Decl.width d, d.isSigned)
+                  | none => none
+              | .paramRef n (some pkg) =>
+                  match env.packageFVal pkg n with
+                  | some t => some (t.2.1, t.2.2)
+                  | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
+              | _ => none
+            let operandType? := match operand.constSigned? env with
+              | some signed =>
+                  match declType? with
+                  | some (w, _) => some (w, signed)
+                  | none => some (32, signed)
+              | none => match declType? with
+                  | some t => some t
+                  | none => (ctype env operand).toOption
+            match operandType? with
+            | some (operandWidth, signed) => do
+                let value ← E.evalExprLocals env elems st (some operandWidth) locals operand
+                .ok (if signed then value.resizeSigned width.toNat else value.resizeU width.toNat)
+            | none => .unsupported "ConversionExpression:width"
+        | _ => .unsupported "ConversionExpression:width"
+      else E.evalFunction env elems st locals name [widthExpr, operand]
   | .functionCall name args => E.evalFunction env elems st locals name args
   | e@(.unary op a) =>
       if LeanModels.Sv.PExpr.hasMemoryRead e then do
