@@ -66,6 +66,12 @@
     "return_value": 0
   },
   {
+    "id": "block-extern-does-not-define-inline",
+    "source": "inline int h(int x){return x+1;} int main(void){ extern int h(int); return h(4);}",
+    "expect": "extract",
+    "error": "C99 inline function definition has no external definition"
+  },
+  {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",
     "expect": "match",

@@ -1303,6 +1303,15 @@ def extract(path, source_name=None, standard="c23"):
         elif isinstance(value, list):
             for child in value: collect_called(child)
     collect_called(tu)
+    file_scope_function_ids = set()
+    for top_level in kids(tu):
+        if top_level.get("kind") != "FunctionDecl":
+            continue
+        current = top_level
+        while isinstance(current, dict) and isinstance(current.get("id"), str):
+            file_scope_function_ids.add(current["id"])
+            previous = current.get("previousDecl")
+            current = function_nodes.get(previous) if isinstance(previous, str) else None
     def was_called(node):
         node_id = node.get("id")
         canonical = function_aliases.get(node_id, node_id)
@@ -1320,6 +1329,8 @@ def extract(path, source_name=None, standard="c23"):
             return False
         for candidate_id, candidate in function_nodes.items():
             if candidate_id == node.get("id"):
+                continue
+            if candidate_id not in file_scope_function_ids:
                 continue
             if candidate.get("name") != node.get("name"): continue
             if candidate.get("storageClass") in ("static", "extern") or not candidate.get("inline"):
