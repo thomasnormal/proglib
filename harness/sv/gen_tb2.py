@@ -96,6 +96,10 @@ def edge_inputs_from_envelope(path):
                     add(node["reset_n"], "negedge")
                 if node.get("reset") is not None:
                     add(node["reset"], "posedge")
+                for name in expression_signals(node.get("iff")):
+                    add(name, "any")
+                for name in expression_signals(node.get("reset_iff")):
+                    add(name, "any")
             elif kind == "AlwaysFFExpr":
                 edge = "negedge" if node.get("edge") in ("neg", "negedge") else "posedge"
                 for name in expression_signals(node.get("expression")):

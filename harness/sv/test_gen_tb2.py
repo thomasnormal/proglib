@@ -90,6 +90,11 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(iff_path),
                          [("a", "any"), ("b", "any"), ("en", "any")])
 
+    def test_always_ff_iff_controls_are_edge_inputs(self):
+        path = "Examples/system-verilog/always_ff_event_iff/always_ff_event_iff.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("clk", "posedge"), ("en", "any")])
+
 
 if __name__ == "__main__":
     unittest.main()
