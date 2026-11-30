@@ -85,6 +85,7 @@ EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr"
          "ConditionalOperator", "ParenExpr", "ExprWithCleanups",
          "MaterializeTemporaryExpr",
          "ImplicitCastExpr", "CStyleCastExpr",
+         "CXXStaticCastExpr", "CXXFunctionalCastExpr",
          "InitListExpr", "DesignatedInitUpdateExpr", "ImplicitValueInitExpr", "CompoundLiteralExpr", "UnaryExprOrTypeTraitExpr",
          "ConstantExpr", "VAArgExpr", "OffsetOfExpr", "StmtExpr"}
 TYPES = {"BuiltinType", "PointerType", "RecordType", "TypedefType",
@@ -1037,6 +1038,8 @@ class Extractor:
                 "sub": self.node(c[0]) if c else None, "type": qual(n)}
 
     e_CStyleCastExpr = e_ImplicitCastExpr
+    e_CXXStaticCastExpr = e_ImplicitCastExpr
+    e_CXXFunctionalCastExpr = e_ImplicitCastExpr
 
     def e_InitListExpr(self, n):
         # Preserve both clang fields, including the leading filler and every

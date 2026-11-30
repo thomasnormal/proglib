@@ -351,6 +351,8 @@ partial def parseExpr (j : Json) : Except String Expr := do
         return .implicitCast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
     | "CStyleCastExpr" =>
         return .cast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
+    | "CXXStaticCastExpr" | "CXXFunctionalCastExpr" =>
+        return .cast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
     | "InitListExpr" =>
         let inits ← (← getArr j "inits").mapM parseExpr
         let field ← getOptFieldName j
