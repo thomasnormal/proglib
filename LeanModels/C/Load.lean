@@ -57,10 +57,11 @@ elab "load_c_program " name:ident " from " path:str : command => do
     | .error e =>
         throwErrorAt path "load_c_program: '{pathStr}' is not a valid c-0.1 envelope: {e}"
     | .ok envl => pure envl
-  unless envl.language == "c" do
+  unless envl.language == "c" || envl.language == "cpp" do
     throwErrorAt path
-      "load_c_program: '{pathStr}' has language '{envl.language}', expected 'c'"
-  unless envl.profileId == acceptedProfile || envl.profileId == acceptedProfile ++ "-c17" do
+      "load_c_program: '{pathStr}' has language '{envl.language}', expected 'c' or 'cpp'"
+  unless envl.profileId == acceptedProfile || envl.profileId == acceptedProfile ++ "-c17" ||
+      envl.profileId == acceptedProfile ++ "-cpp23" do
     throwErrorAt path
       "load_c_program: '{pathStr}' was extracted under profile '{envl.profileId}', but this ingester pins '{acceptedProfile}'. The profile is an INPUT to the AST, not a stamp on it — an envelope from another profile is a different program (docs/c-envelope-schema.md §0)."
   let declName := (← getCurrNamespace) ++ name.getId

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""extract.py — C translation unit -> the c-0.1 envelope (docs/c-envelope-schema.md).
+"""extract.py — C or C++ translation unit -> the shared c-0.1 envelope
+(docs/c-envelope-schema.md).
 
 Translation phases 1-6 run OUTSIDE Lean, in clang; Lean owns phase 7.  This
 extractor drives `clang -Xclang -ast-dump=json` under the PINNED PROFILE and
 lowers clang's AST into the envelope the ingester reads.
 
     python3 extractors/c/extract.py <file.c> [-o out.json]
+    python3 extractors/c/extract.py --lang c++ <file.cpp> [-o out.json]
 
 THE CONTRACT (identical to the Python and SystemVerilog extractors):
 
@@ -58,6 +60,7 @@ PINNED_FRONTEND_VERSION = (
     "334cf9a5e6c0331e9f261eaf01fc3568724fcce9)"
 )
 CLANG_ENV = "LEAN_C_CLANG"
+CLANGXX_ENV = "LEAN_C_CLANGXX"
 STRING_BYTES_PLUGIN_ENV = "LEAN_C_STRING_BYTES_PLUGIN"
 FLOATING_BITS_PLUGIN_ENV = "LEAN_C_FLOATING_BITS_PLUGIN"
 RECORD_LAYOUT_PLUGIN_ENV = "LEAN_C_RECORD_LAYOUT_PLUGIN"
@@ -65,8 +68,9 @@ STRUCTURED_TYPE_PLUGIN_ENV = "LEAN_C_STRUCTURED_TYPE_PLUGIN"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+LANGUAGE = "c"
 
-DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl",
+DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl",
          "TypedefDecl", "EnumDecl", "EnumConstantDecl", "EmptyDecl"}
 STMTS = {"CompoundStmt", "DeclStmt", "IfStmt", "ForStmt", "WhileStmt", "DoStmt",
          "ReturnStmt", "BreakStmt", "ContinueStmt", "GotoStmt", "LabelStmt",
@@ -157,6 +161,8 @@ def ast_decl_end_offset(node):
 
 
 def clang_executable():
+    if LANGUAGE == "cpp":
+        return os.environ.get(CLANGXX_ENV, "clang++")
     return os.environ.get(CLANG_ENV, "clang")
 
 
@@ -718,6 +724,11 @@ class Extractor:
                         out["record_layout"] = matches.pop(0)
         return out
 
+    # CXXRecordDecl has the same parser-owned field/layout observations as a
+    # C RecordDecl.  Keep its Clang node kind in the envelope while sharing
+    # the declaration handler and the C memory/layout bridge.
+    e_CXXRecordDecl = e_RecordDecl
+
     def e_TypedefDecl(self, n):
         under = next((c for c in kids(n) if c.get("kind") in TYPES), None)
         return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
@@ -1148,10 +1159,15 @@ def externals(tu, target, loc_cls):
             for nm in sorted(used - defined)]
 
 
-def extract(path, source_name=None, standard="c23"):
-    global PROFILE_FLAGS, AST_FLAGS
-    if standard not in ("c17", "c23"):
+def extract(path, source_name=None, standard="c23", language="c"):
+    global PROFILE_FLAGS, AST_FLAGS, LANGUAGE
+    if language not in ("c", "cpp"):
+        die("unsupported language %s" % language)
+    if language == "c" and standard not in ("c17", "c23"):
         die("unsupported C standard %s" % standard)
+    if language == "cpp" and standard != "c++23":
+        die("unsupported C++ standard %s" % standard)
+    LANGUAGE = language
     for plugin_env in (STRING_BYTES_PLUGIN_ENV, FLOATING_BITS_PLUGIN_ENV,
                        RECORD_LAYOUT_PLUGIN_ENV, STRUCTURED_TYPE_PLUGIN_ENV):
         if not os.environ.get(plugin_env):
@@ -1193,7 +1209,7 @@ def extract(path, source_name=None, standard="c23"):
                 has_record_location(value.get("expansionLoc")))
     def collect_record_ids(value):
         if isinstance(value, dict):
-            if (value.get("kind") == "RecordDecl" and
+            if (value.get("kind") in ("RecordDecl", "CXXRecordDecl") and
                     isinstance(value.get("id"), str) and
                     has_record_location(value.get("loc"))):
                 record_ids.append(value["id"])
@@ -1213,7 +1229,7 @@ def extract(path, source_name=None, standard="c23"):
     member_record_ids = {}
     def collect_member_records(node, record_id=None):
         if isinstance(node, dict):
-            current = node.get("id") if node.get("kind") == "RecordDecl" else record_id
+            current = node.get("id") if node.get("kind") in ("RecordDecl", "CXXRecordDecl") else record_id
             if node.get("kind") == "FieldDecl" and node.get("id") and current:
                 member_record_ids[node["id"]] = current
             for child in kids(node):
@@ -1244,7 +1260,7 @@ def extract(path, source_name=None, standard="c23"):
                     source_file = header_decl_files.get(child.get("id"))
                     if source_file:
                         return source_file
-        if node.get("kind") == "RecordDecl":
+        if node.get("kind") in ("RecordDecl", "CXXRecordDecl"):
             for child in kids(node):
                 if child.get("kind") == "FieldDecl":
                     source_file = header_decl_files.get(child.get("id"))
@@ -1651,10 +1667,10 @@ def extract(path, source_name=None, standard="c23"):
         extractor_sha256 = hashlib.sha256(extractor_file.read()).hexdigest()
     return {
         "schema_version": SCHEMA_VERSION,
-        "language": "c",
+        "language": LANGUAGE,
         "extractor_sha256": extractor_sha256,
         "frontend": {"name": "clang-ast-json", "version": frontend_version()},
-        "profile_id": PROFILE_ID + ("-c17" if standard == "c17" else ""),
+        "profile_id": PROFILE_ID + ("-c17" if standard == "c17" else "-cpp23" if LANGUAGE == "cpp" else ""),
         "profile_flags": PROFILE_FLAGS,
         "zero_null_pointer": zero_null_pointer,
         "source_file": rel,
@@ -1823,6 +1839,8 @@ def main():
                          "relative to this one)")
     ap.add_argument("--std", choices=("c17", "c23"), default="c23",
                     help="C language edition for the pinned frontend")
+    ap.add_argument("--lang", choices=("c", "c++"), default="c",
+                    help="source language, using the shared C envelope")
     ap.add_argument("--selftest", action="store_true",
                     help="run the instrument's own checks; no clang, no source")
     args = ap.parse_args()
@@ -1832,7 +1850,9 @@ def main():
         die("no source given (and --selftest was not requested)")
     if not os.path.exists(args.source):
         die("no such file: %s" % args.source)
-    env, unsup = extract(args.source, args.source_name, args.std)
+    language = "cpp" if args.lang == "c++" else "c"
+    standard = "c++23" if language == "cpp" else args.std
+    env, unsup = extract(args.source, args.source_name, standard, language)
     text = json.dumps(env, indent=2) + "\n"
     if args.output:
         with open(args.output, "w") as fh:

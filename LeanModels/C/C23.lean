@@ -85,6 +85,7 @@ def stdFlag : String := "-std=c23"
 
 /-- Was this envelope extracted under the C23 rules this surface models? -/
 def acceptsEnvelope (e : Envelope) : Bool :=
-  e.language == "c" && e.profileFlags.contains stdFlag
+  (e.language == "c" && e.profileFlags.contains stdFlag) ||
+    (e.language == "cpp" && e.profileFlags.contains "-std=c++23")
 
 end LeanModels.C.C23

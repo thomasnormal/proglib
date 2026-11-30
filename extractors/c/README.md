@@ -104,3 +104,19 @@ observations remain excluded. The C extractor carries body-bearing header
 function nodes in `definition_registry`, and calls are resolved by Clang's
 declaration identity. Rebuild this plugin after changing it with the same
 versioned headers and libraries used for the pinned frontend.
+
+## C++23 front door
+
+The same extractor can drive the shared `c-0.1` envelope for C++23 common-subset
+programs. Use the pinned C++ driver and the parser-native probes from the
+pinned environment:
+
+```sh
+python3 extractors/c/extract.py --lang c++ source.cpp -o source.cpp.json
+```
+
+The envelope retains `language: "cpp"`, `profile_flags: ["-std=c++23", ...]`,
+and every C++ AST node outside the shared C vocabulary becomes an
+`Unsupported` leaf carrying Clang's node kind. C++-only semantics is added in
+the C++ surface after this front-door measurement. The C23 loader accepts these
+shared envelopes so common C definitions can be executed by the same evaluator.
