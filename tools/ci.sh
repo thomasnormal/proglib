@@ -727,6 +727,7 @@ step  "sv-oracle-admission-tests" python3 harness/sv/test_oracle_admission.py
 step  "sv-oracle-disagreement-tests" python3 harness/sv/test_oracle_disagreements.py
 step  "sv-audit6-row-tests" python3 harness/sv/test_audit6_rows.py
 step  "sv-alias-battery-tests" python3 harness/sv/test_alias_battery.py
+step  "rv-core-census-tests" python3 harness/rv/core_census.py --self-test
 step  "ci-oracle-admission-tests" python3 harness/sv/test_ci_oracle_admission.py
 step  "spectre-probe-tests" python3 harness/spice/test_spectre_probe.py
 step  "tool-self-tests" selftests
