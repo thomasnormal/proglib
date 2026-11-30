@@ -107,5 +107,30 @@ theorem Kernel.PDesign.instantiateE2H_ok
         exact ⟨rfl, hc⟩
       · cases h
 
+/-!
+The run2 and memory runners apply the width/generate check before
+instantiation.  This result-valued wrapper records that exact boundary in
+the semantic vocabulary, including the messages returned for a mismatch.
+-/
+def PDesign.int32ConstGate (d : PDesign) (args : List Int) : Res Unit :=
+  match d.int32ConstChecks args with
+  | [] => .ok ()
+  | messages => .unsupported (String.intercalate " | " messages)
+
+theorem PDesign.int32ConstGate_ok_iff {d : PDesign} {args : List Int} :
+    d.int32ConstGate args = .ok () ↔ d.int32ConstChecks args = [] := by
+  cases hc : d.int32ConstChecks args with
+  | nil => simp [PDesign.int32ConstGate, hc]
+  | cons first rest => simp [PDesign.int32ConstGate, hc]
+
+theorem PDesign.int32ConstGate_unsupported_of_nonempty
+    {d : PDesign} {args : List Int} (h : d.int32ConstChecks args ≠ []) :
+    ∃ message, d.int32ConstGate args = .unsupported message := by
+  cases hc : d.int32ConstChecks args with
+  | nil => exact False.elim (h hc)
+  | cons first rest =>
+      exact ⟨String.intercalate " | " (first :: rest), by
+        simp [PDesign.int32ConstGate, hc]⟩
+
 end LeanModels.Sv
 
