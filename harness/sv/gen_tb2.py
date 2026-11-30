@@ -53,6 +53,25 @@ def edge_inputs_from_envelope(path):
         if isinstance(name, str) and name and not any(item[0] == name for item in found):
             found.append((name, edge))
 
+    def expression_signal(node):
+        """Return the input signal named by an event-control expression.
+
+        Slang retains expression-shaped always_ff controls separately from
+        AlwaysPosedge nodes.  The harness needs the source signal that the
+        expression reads in order to drive the same edge protocol.  This
+        walks the retained node and never reparses source text.
+        """
+        if not isinstance(node, dict):
+            return None
+        kind = node.get("kind")
+        if kind == "Ident":
+            return node.get("name")
+        for key in ("value", "expression"):
+            signal = expression_signal(node.get(key))
+            if signal is not None:
+                return signal
+        return None
+
     def walk(node):
         if isinstance(node, dict):
             kind = node.get("kind")
@@ -68,6 +87,19 @@ def edge_inputs_from_envelope(path):
                     add(node["reset_n"], "negedge")
                 if node.get("reset") is not None:
                     add(node["reset"], "posedge")
+            elif kind == "AlwaysFFExpr":
+                add(expression_signal(node.get("expression")),
+                    "negedge" if node.get("edge") in ("neg", "negedge") else "posedge")
+            elif kind == "AlwaysFFExprReset":
+                add(expression_signal(node.get("clock")),
+                    "negedge" if node.get("clock_edge") in ("neg", "negedge") else "posedge")
+                add(expression_signal(node.get("reset")),
+                    "negedge" if node.get("reset_edge") in ("neg", "negedge") else "posedge")
+            elif kind == "AlwaysFFExprEvents":
+                for event in node.get("events", []):
+                    if isinstance(event, dict):
+                        add(expression_signal(event.get("expression")),
+                            "negedge" if event.get("edge") in ("neg", "negedge") else "posedge")
             elif kind == "AlwaysEvent":
                 for event in node.get("events", []):
                     if isinstance(event, dict):

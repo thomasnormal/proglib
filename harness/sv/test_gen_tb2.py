@@ -54,6 +54,16 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
                          [("clk", "posedge"), ("rstn", "negedge")])
 
+    def test_expression_shaped_always_ff_controls_are_edge_inputs(self):
+        path = "Examples/system-verilog/always_ff_expression_clock/always_ff_expression_clock.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("bus", "posedge")])
+
+    def test_expression_shaped_clock_and_reset_controls_are_edge_inputs(self):
+        path = "Examples/system-verilog/always_ff_vector_reset_accept/always_ff_vector_reset_accept.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("clk", "posedge"), ("rst", "posedge")])
+
 
 if __name__ == "__main__":
     unittest.main()
