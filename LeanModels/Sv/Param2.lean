@@ -3323,6 +3323,30 @@ def int32GenChecks (env : IEnv) (iterFuel : Nat) : Nat → List GenItem → List
   | fuel + 1, .decl pd :: rest => int32DeclChecks env [pd] ++ int32GenChecks env iterFuel fuel rest
   | fuel + 1, _ :: rest => int32GenChecks env iterFuel fuel rest
 
+def PExpr.bitIndexExprs : PExpr → List PExpr
+  | .bitSel b i => i :: b.bitIndexExprs ++ i.bitIndexExprs
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => a.bitIndexExprs
+  | .binary _ a b | .repl a b => a.bitIndexExprs ++ b.bitIndexExprs
+  | .ternary c a b => c.bitIndexExprs ++ a.bitIndexExprs ++ b.bitIndexExprs
+  | .concat ps | .functionCall _ ps => ps.flatMap PExpr.bitIndexExprs
+  | .partSel b m l => b.bitIndexExprs ++ m.bitIndexExprs ++ l.bitIndexExprs
+  | .arrayElem _ ps => ps.flatMap PExpr.bitIndexExprs
+  | .arrayPart _ ps _ a b => ps.flatMap PExpr.bitIndexExprs ++ a.bitIndexExprs ++ b.bitIndexExprs
+  | .aggregateMember _ _ => []
+  | .packageAggElem _ _ i => i.bitIndexExprs
+  | _ => []
+
+def PDesign.int32AssignSelectChecks (env : IEnv) (d : PDesign) : List String :=
+  d.processes.flatMap (fun p => match p with
+    | .assign _ e => e.bitIndexExprs
+    | .assignL _ e => e.bitIndexExprs
+    | _ => []) |>.filterMap fun i =>
+      match evalInt env i, evalConstInt env i with
+      | .ok v, .ok v' => if v == v' then none else
+          some (int32RangeConst "bit-select index" (toString v) (toString v'))
+      | _, _ => none
+
 /-- **The runner gate of run2 and the memory route**: every declared width, unpacked bound and
 generate trip list the route reads on the unbounded tier, compared with the 32-bit reading at
 `args` (the binding of `instantiate2From`).  `[]` = agree (or the route refuses on its own). -/
@@ -3336,7 +3360,8 @@ def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
   match envR with
   | .ok env =>
       d.parameterArgRangeChecks args ++
-        int32DeclChecks env d.decls ++ int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
+        int32DeclChecks env d.decls ++ d.int32AssignSelectChecks env ++
+          int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
   | _ => []
 
 end LeanModels.Sv
