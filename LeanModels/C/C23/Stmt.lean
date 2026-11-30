@@ -995,6 +995,67 @@ names, left to right.
 Measured: 273 of 321 `VarDecl`s carry an initializer, and **75
 `InitListExpr` nodes** appear in the corpus (35 top-level, 40 nested).
 Both shapes go through `initObject` (§6.7.11). -/
+def evalVlaBound : Ctx → VlaBound → ExecM CVal
+  | _, .literal value _ =>
+      match value.toInt? with
+      | some n => pure (.int IntTy.int_ n)
+      | none => refuseUnsupported "VLA bound literal is not an integer"
+  | ctx, .declRef (some id) name ty => do
+      match ctx.idEnv.lookup? id with
+      | some o =>
+          let p := match ctx.layout.sizeAt (some id) ty with
+            | some sz => Ptr.toObjectBound o sz
+            | none => Ptr.toObject o
+          ctx.loadAt p ty (ctx.layout.sizeAt (some id) ty)
+            (ctx.layout.structuredTypeDecl id)
+      | none => refuseUnsupported s!"VLA bound declaration '{name}' is not in scope"
+  | _, .declRef none name _ => refuseUnsupported s!"VLA bound declaration '{name}' lacks parser identity"
+  | ctx, .paren sub _ => evalVlaBound ctx sub
+  | ctx, .cast _ sub _ => evalVlaBound ctx sub
+  | ctx, .unary op isPostfix sub ty => do
+      let value ← evalVlaBound ctx sub
+      let (_, n) ← asInt value
+      if op == "++" || op == "--" then
+        let updated := if op == "++" then n + 1 else n - 1
+        match sub with
+        | .declRef (some id) _ storageTy =>
+            match ctx.idEnv.lookup? id with
+            | some object =>
+                let p := match ctx.layout.sizeAt (some id) storageTy with
+                  | some size => Ptr.toObjectBound object size
+                  | none => Ptr.toObject object
+                liftEval (storeAtCtx ctx p storageTy (.int IntTy.int_ updated)
+                  (ctx.layout.structuredTypeDecl id))
+            | none => refuseUnsupported "VLA bound update declaration is not in scope"
+        | _ => pure ()
+        pure (.int IntTy.int_ (if isPostfix then n else updated))
+      else refuseUnsupported s!"VLA bound unary operator '{op}' is not modeled"
+  | ctx, .binary op lhs rhs ty => do
+      let lv ← evalVlaBound ctx lhs
+      let rv ← evalVlaBound ctx rhs
+      let value ← match op with
+        | "=" => pure rv
+        | "+=" | "+" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; pure (.int IntTy.int_ (a + b))
+        | "-=" | "-" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; pure (.int IntTy.int_ (a - b))
+        | "*=" | "*" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; pure (.int IntTy.int_ (a * b))
+        | "/=" | "/" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; if b == 0 then refuseUnsupported "VLA bound division by zero" else pure (.int IntTy.int_ (a / b))
+        | "%" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; if b == 0 then refuseUnsupported "VLA bound remainder by zero" else pure (.int IntTy.int_ (a % b))
+        | _ => refuseUnsupported s!"VLA bound assignment operator '{op}' is not modeled"
+      match lhs with
+      | .declRef (some id) _ storageTy =>
+          match ctx.idEnv.lookup? id with
+          | some object =>
+              let p := match ctx.layout.sizeAt (some id) storageTy with
+                | some size => Ptr.toObjectBound object size
+                | none => Ptr.toObject object
+              let (_, n) ← asInt value
+              liftEval (storeAtCtx ctx p storageTy (.int IntTy.int_ n)
+                (ctx.layout.structuredTypeDecl id))
+              pure (.int IntTy.int_ n)
+          | none => refuseUnsupported "VLA bound assignment declaration is not in scope"
+      | _ => pure value
+  | _, .call callee _ => refuseUnsupported s!"VLA bound call '{callee}' is not modeled"
+
 def declare : Nat → Ctx → List Decl → ExecM Ctx
   | 0, _, _ => exhausted
   | _, ctx, [] => pure ctx
@@ -1020,7 +1081,18 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
             match type.unqualified with
             | .array _ none => true
             | _ => false
+          let boundValue ← match (ctx.layout.vlaBoundExprAt id).orElse (fun _ => ctx.layout.vlaBoundExprType ty) with
+            | some expression => some <$> evalVlaBound ctx expression
+            | none => pure none
           let size? ← if vaList then pure (some 1) else if variableLength then
+            match boundValue with
+            | some value => do
+                let (_, count) ← asInt value
+                let some elementSize := id.bind ctx.layout.elementSizeDecl
+                  | refuseUnsupported s!"variable-length array '{ty}' lacks element layout"
+                if count ≤ 0 then refuseValue (.nonPositiveVLABound count)
+                else pure (some (count.toNat * elementSize))
+            | none =>
             match ctx.layout.vlaBoundExprKindAt id, ctx.layout.vlaBoundDeclAt id,
                 id.bind ctx.layout.elementSizeDecl with
             | some "DeclRefExpr", some boundId, some elementSize =>
@@ -1082,8 +1154,16 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                 initObject fuel ctx' (Ptr.toObject o) ty e structuredType id
                 declare fuel ctx' ds
     | .empty _ => declare fuel ctx ds
-    | .record .. | .enum .. | .typedef .. =>
+    | .record .. | .enum .. =>
         declare fuel ctx ds
+    | .typedef id .. =>
+        match id.bind (fun declaration => ctx.layout.vlaBoundExprAt (some declaration)) with
+        | some expression => do
+            let value ← evalVlaBound ctx expression
+            let (_, count) ← asInt value
+            if count ≤ 0 then refuseValue (.nonPositiveVLABound count)
+            declare fuel ctx ds
+        | none => declare fuel ctx ds
     | _ => refuseUnsupported "non-object declaration in a block"
 
 end

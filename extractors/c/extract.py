@@ -1620,8 +1620,6 @@ def extract(path, source_name=None, standard="c23", language="c"):
             if isinstance(value, list):
                 return any(bound_payload_has_write(item) for item in value)
             return False
-        if record.get("block_vla") and bound_payload_has_write(record.get("bound_expr")):
-            die("variably modified block-scope bound evaluation is not modeled")
         offset = record.get("offset")
         candidates = var_decl_ranges_by_offset.get(offset, [])
         token_length = record.get("token_length")

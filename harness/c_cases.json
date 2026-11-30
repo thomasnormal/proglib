@@ -74,20 +74,20 @@
   {
     "id": "block-vla-typedef-bound-refusal",
     "source": "int g; int f(void) { typedef int V[g++]; V a; return 0; } int main(void) { return f(); }",
-    "expect": "extract",
-    "error": "variably modified block-scope bound evaluation is not modeled"
+    "expect": "refuse",
+    "error": "nonPositiveVLABound"
   },
   {
     "id": "block-vla-pointer-bound-refusal",
     "source": "int f(int n) { int (*p)[n++]; return 0; } int main(void) { return f(2); }",
-    "expect": "extract",
-    "error": "variably modified block-scope bound evaluation is not modeled"
+    "expect": "match",
+    "return_value": 0
   },
   {
     "id": "block-vla-cast-bound-refusal",
     "source": "int f(int n, int *p) { return *(int (*)[n++])p != 0; } int main(void) { int x = 0; return f(2, &x); }",
-    "expect": "extract",
-    "error": "variably modified block-scope bound evaluation is not modeled"
+    "expect": "match",
+    "return_value": 1
   },
   {
     "id": "vla-star-prototype-refusal",
@@ -577,10 +577,10 @@
     "return_value": 0
   },
   {
-    "id": "vla-bound-expression-node-refusal",
+    "id": "vla-bound-expression-node-match",
     "source": "int f(int n) { int v[n + 1]; v[0] = 1; return v[0]; } int main(void) { return f(2) == 1 ? 0 : 1; }",
-    "expect": "refuse",
-    "error": "parser-provided VLA bound expression"
+    "expect": "match",
+    "return_value": 0
   },
   {
     "id": "vla-bound-expression-refusal-char",
@@ -1715,8 +1715,8 @@
   {
     "id": "sizeof-variable-bound-in-fixed-size-operand-refuses",
     "source": "int main(void) { int n = 2; return sizeof((int (*)[++n])0 == 0) == sizeof(int) ? 0 : 1; }",
-    "expect": "extract",
-    "error": "variably modified block-scope bound evaluation is not modeled"
+    "expect": "refuse",
+    "error": "sizeof: no static ABI size"
   },
   {
     "id": "structured-array-compound-literal",
@@ -2656,5 +2656,23 @@
     "expect": "match",
     "return_value": 0,
     "sanitize": true
+  },
+  {
+    "id": "vla-block-typedef-bound-side-effect-match",
+    "source": "int main(void) { int n=3; typedef int V[n++]; return n==4 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "vla-block-pointer-bound-assignment-match",
+    "source": "int main(void) { int n=3; int (*p)[n=n+1]=0; return n==4 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "vla-block-pointer-bound-postfix-match",
+    "source": "int main(void) { int n=3; int (*p)[n++]=0; return n==4 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
   }
 ]

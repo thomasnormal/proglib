@@ -7,14 +7,12 @@ including its node kind and parser type. A direct declaration reference also
 retains the existing declaration-identity observation used to load the bound
 value from the current environment.
 
-The C envelope parses the payload into the existing expression AST. A bound
-shape whose child nodes are not yet emitted by the plugin becomes an explicit
-`Unsupported` expression and remains a loud refusal. The evaluator therefore
-does not infer a bound from a type spelling or evaluate a partial expression.
-When the declaration identity is present, the bound is loaded once and a
-non-positive value is reported as undefined behavior. This item leaves
-arithmetic, calls, and side effects inside a VLA bound refused until the
-plugin carries their complete parser nodes and their C evaluation order can
-be modelled.
+The C envelope parses the payload into the dedicated `VlaBound` AST. A bound
+shape whose child nodes are not emitted by the plugin remains a loud refusal.
+The evaluator therefore does not infer a bound from a type spelling or
+evaluate a partial expression. It evaluates carried literals, declaration
+references, arithmetic, assignments, and increment/decrement side effects
+once at the declaration. Calls remain refused until their bound-call effects
+are modelled. A non-positive value is reported as undefined behavior.
 
 CPP-DESIGN READY vla-bound-payload daa59508f

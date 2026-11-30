@@ -641,7 +641,7 @@ def layoutFor (envl : Envelope) : Layout :=
     envl.typeLayouts.find? (fun row => row.ty == t) |>.map (·.sizeBytes)
   let observedDeclSize := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind fun row =>
-      if row.boundDeclaration.isSome then none else some row.sizeBytes
+      if row.boundDeclaration.isSome || row.boundExpression.isSome then none else some row.sizeBytes
   let observedRecordSizeDecl := fun id : DeclarationId =>
     observedRecordLayout? envl id |>.map (·.sizeBytes)
   let observedPointeeSize := fun t : String =>
@@ -655,6 +655,19 @@ def layoutFor (envl : Envelope) : Layout :=
   let observedVlaBoundExprKind := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id && row.boundExpressionKind.isSome)
       |>.bind (·.boundExpressionKind)
+  let observedVlaBoundExpr := fun id : DeclarationId =>
+    envl.typeLayouts.find? (fun row => row.declaration == some id && row.boundExpression.isSome)
+      |>.bind (·.boundExpression)
+  let observedVlaBoundExprType := fun ty : String =>
+    (envl.typeLayouts.find? (fun row => row.ty == ty && row.boundExpression.isSome)
+      |>.bind (·.boundExpression)).orElse (fun _ =>
+        (allDecls envl).find? (fun decl => match decl with
+          | .typedef _ name underlying _ _ _ => name == ty
+          | _ => false) |>.bind (fun decl => match decl with
+          | .typedef _ _ underlying _ _ _ =>
+              envl.typeLayouts.find? (fun row => row.ty == underlying && row.boundExpression.isSome)
+                |>.bind (·.boundExpression)
+          | _ => none))
   let observedExprType := fun offset : Nat =>
     envl.structuredExprTypes.find? (fun row => row.offset == offset) |>.map (·.type)
   let observedExprTypeAt := fun (offset : Nat) (endOffset : Option Nat) (kind : String) (_expected : String) =>
@@ -711,6 +724,8 @@ def layoutFor (envl : Envelope) : Layout :=
     elementSizeDecl := observedDeclElementSize
     vlaBoundDecl := observedVlaBoundDecl
     vlaBoundExprKind := observedVlaBoundExprKind
+    vlaBoundExpr := observedVlaBoundExpr
+    vlaBoundExprType := observedVlaBoundExprType
     fieldSizeDecl := observedFieldSizeDeclFor
     fieldStructuredDecl := observedFieldStructuredDeclFor
     fieldDecl := observedFieldDeclFor

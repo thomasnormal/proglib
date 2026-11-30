@@ -163,6 +163,16 @@ deriving Repr, Inhabited, BEq, Lean.ToExpr
 /-- A parser-native size/alignment observation for a declared object type.
 This supplements record layouts for declarator-shaped objects such as nested
 function-pointer objects whose size is a frontend fact but has no record node. -/
+inductive VlaBound where
+  | literal (value : String) (ty : String)
+  | declRef (id : Option DeclarationId) (name : String) (ty : String)
+  | unary (op : String) (isPostfix : Bool) (sub : VlaBound) (ty : String)
+  | binary (op : String) (lhs rhs : VlaBound) (ty : String)
+  | paren (sub : VlaBound) (ty : String)
+  | cast (castKind : String) (sub : VlaBound) (ty : String)
+  | call (callee : String) (ty : String)
+deriving Repr, Inhabited, BEq, Lean.ToExpr
+
 structure TypeLayout where
   declaration : Option DeclarationId := none
   ty : String
@@ -182,6 +192,8 @@ structure TypeLayout where
   /-- Parser-owned VLA-bound node kind. The complete child payload remains
       in the envelope for the next semantic step. -/
   boundExpressionKind : Option String := none
+  /-- Parser-native expression for the VLA bound, when Clang exposes it. -/
+  boundExpression : Option VlaBound := none
 deriving Repr, Inhabited, BEq, Lean.ToExpr
 
 /-! A recursive `QualType` observation joined to a parser declaration ID. -/

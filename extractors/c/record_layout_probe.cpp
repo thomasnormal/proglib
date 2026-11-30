@@ -35,12 +35,32 @@ std::optional<llvm::json::Value>
 boundExprJson(const clang::Expr *expression,
              const clang::SourceManager &sources) {
   if (!expression) return std::nullopt;
+  const auto begin = sources.getExpansionLoc(expression->getBeginLoc());
+  const auto end = clang::Lexer::getLocForEndOfToken(
+      sources.getExpansionLoc(expression->getEndLoc()), 0, sources,
+      clang::LangOptions());
+  const auto line = sources.getSpellingLineNumber(begin);
+  const auto endLine = sources.getSpellingLineNumber(end.isValid() ? end : begin);
+  const auto col = sources.getSpellingColumnNumber(begin);
+  const auto endCol = sources.getSpellingColumnNumber(end.isValid() ? end : begin);
+  const auto offset = sources.isWrittenInMainFile(begin)
+                          ? sources.getFileOffset(begin) : 0;
+  const auto endOffset = end.isValid() && sources.isWrittenInMainFile(end)
+                             ? sources.getFileOffset(end) : offset;
+  auto span = [&]() {
+    return llvm::json::Object{{"line", static_cast<int64_t>(line)},
+                              {"offset", static_cast<int64_t>(offset)},
+                              {"col", static_cast<int64_t>(col)},
+                              {"end_line", static_cast<int64_t>(endLine)},
+                              {"end_offset", static_cast<int64_t>(endOffset)},
+                              {"end_col", static_cast<int64_t>(endCol)}};
+  };
   const auto type = expression->getType().getAsString();
   if (const auto *literal = llvm::dyn_cast<clang::IntegerLiteral>(expression)) {
     llvm::SmallString<32> value;
     literal->getValue().toString(value, 10, false, false);
     return llvm::json::Object{{"kind", "IntegerLiteral"}, {"value", value.str().str()},
-                              {"type", type}};
+                              {"type", type}, {"span", span()}};
   }
   if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression)) {
     const auto loc = sources.getExpansionLoc(ref->getDecl()->getBeginLoc());
@@ -50,31 +70,35 @@ boundExprJson(const clang::Expr *expression,
     return llvm::json::Object{{"kind", "DeclRefExpr"},
                               {"decl_offset", static_cast<int64_t>(offset)},
                               {"name", ref->getDecl()->getNameAsString()},
-                              {"decl_kind", ref->getDecl()->getDeclKindName()}, {"type", type}};
+                              {"decl_kind", ref->getDecl()->getDeclKindName()}, {"type", type},
+                              {"span", span()}};
   }
   if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
     auto lhs = boundExprJson(binary->getLHS(), sources);
     auto rhs = boundExprJson(binary->getRHS(), sources);
     if (!lhs || !rhs) return std::nullopt;
     return llvm::json::Object{{"kind", "BinaryOperator"}, {"op", binary->getOpcodeStr().str()},
-                              {"lhs", std::move(*lhs)}, {"rhs", std::move(*rhs)}, {"type", type}};
+                              {"lhs", std::move(*lhs)}, {"rhs", std::move(*rhs)}, {"type", type},
+                              {"span", span()}};
   }
   if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
     auto sub = boundExprJson(unary->getSubExpr(), sources);
     if (!sub) return std::nullopt;
     return llvm::json::Object{{"kind", "UnaryOperator"}, {"op", clang::UnaryOperator::getOpcodeStr(unary->getOpcode()).str()},
-                              {"sub", std::move(*sub)}, {"postfix", unary->isPostfix()}, {"type", type}};
+                              {"sub", std::move(*sub)}, {"postfix", unary->isPostfix()}, {"type", type},
+                              {"span", span()}};
   }
   if (const auto *paren = llvm::dyn_cast<clang::ParenExpr>(expression)) {
     auto sub = boundExprJson(paren->getSubExpr(), sources);
     if (!sub) return std::nullopt;
-    return llvm::json::Object{{"kind", "ParenExpr"}, {"sub", std::move(*sub)}, {"type", type}};
+    return llvm::json::Object{{"kind", "ParenExpr"}, {"sub", std::move(*sub)}, {"type", type}, {"span", span()}};
   }
   if (const auto *cast = llvm::dyn_cast<clang::ImplicitCastExpr>(expression)) {
     auto sub = boundExprJson(cast->getSubExpr(), sources);
     if (!sub) return std::nullopt;
     return llvm::json::Object{{"kind", "ImplicitCastExpr"},
-                              {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)}, {"type", type}};
+                              {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)}, {"type", type},
+                              {"span", span()}};
   }
   if (const auto *call = llvm::dyn_cast<clang::CallExpr>(expression)) {
     return llvm::json::Object{{"kind", "CallExpr"}, {"type", type},
@@ -98,6 +122,9 @@ public:
       if (unary->isIncrementDecrementOp()) return true;
     }
     if (llvm::isa<clang::CallExpr>(expression)) return true;
+    if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
+      if (binary->isAssignmentOp()) return true;
+    }
     for (const clang::Stmt *child : expression->children())
       if (child && boundHasWrite(llvm::dyn_cast<clang::Expr>(child))) return true;
     return false;
@@ -282,11 +309,15 @@ public:
         sources.getExpansionLoc(endLoc), 0, sources, clang::LangOptions());
     const auto begin = sources.getFileOffset(loc);
     const auto finish = end.isValid() ? sources.getFileOffset(end) : begin;
+    const auto objectSize = context->getTypeSizeInChars(type);
+    const auto objectAlign = context->getTypeAlignInChars(type);
     llvm::json::Object item{
         {"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(begin)},
         {"token_length", static_cast<int64_t>(finish - begin)},
-        {"type", type.getAsString()}, {"size_bytes", 0},
-        {"alignment_bytes", 1}, {"block_vla", true}};
+        {"type", type.getAsString()},
+        {"size_bytes", static_cast<int64_t>(objectSize.getQuantity())},
+        {"alignment_bytes", static_cast<int64_t>(objectAlign.getQuantity())},
+        {"block_vla", true}};
     const auto *bound = array->getSizeExpr()->IgnoreParenImpCasts();
     if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(bound)) {
       const auto boundLoc = sources.getExpansionLoc(ref->getDecl()->getBeginLoc());

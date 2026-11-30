@@ -445,6 +445,8 @@ structure Layout where
   elementSizeDecl : DeclarationId → Option Nat := fun _ => none
   vlaBoundDecl : DeclarationId → Option DeclarationId := fun _ => none
   vlaBoundExprKind : DeclarationId → Option String := fun _ => none
+  vlaBoundExpr : DeclarationId → Option VlaBound := fun _ => none
+  vlaBoundExprType : String → Option VlaBound := fun _ => none
   fieldOffTypeDecl : DeclarationId → String → Option Nat := fun _ _ => none
   fieldOffStructuredDecl : DeclarationId → LeanModels.Clang.QualType → Option Nat :=
     fun _ _ => none
@@ -624,6 +626,9 @@ def Layout.vlaBoundDeclAt (layout : Layout) (decl : Option DeclarationId) :
 
 def Layout.vlaBoundExprKindAt (layout : Layout) (decl : Option DeclarationId) :
     Option String := decl.bind layout.vlaBoundExprKind
+
+def Layout.vlaBoundExprAt (layout : Layout) (decl : Option DeclarationId) : Option VlaBound :=
+  decl.bind layout.vlaBoundExpr
 
 def Layout.structuredTypeDecl (layout : Layout) (id : DeclarationId) :
     Option LeanModels.Clang.QualType :=
