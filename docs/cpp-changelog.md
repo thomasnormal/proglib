@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- Source-derived C++23 namespace definitions are retained as parser-native `NamespaceDecl` nodes and resolved calls inside them execute through the shared function registry.
+
 - The C++ signature differential rows now cover a `void*` result through the shared pointer representation and comparison path.
 
 - Source-derived C++23 signature rows now cover `always_inline` and `cold` declaration attributes through the shared callable path. These attributes carry optimization metadata and no runtime effect.

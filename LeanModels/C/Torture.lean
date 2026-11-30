@@ -213,9 +213,12 @@ def declsTree : List Decl → List Decl
 end
 
 def allDecls (envl : Envelope) : List Decl :=
-  envl.unit.items.flatMap fun i => match i with
-    | .decl d => declTree d
-    | .fn f => (f.body.map stmtDecls |>.getD []).flatMap declTree
+  let rec nested : List TopLevel → List Decl
+    | [] => []
+    | .decl d :: rest => declTree d ++ nested rest
+    | .fn f :: rest => (f.body.map stmtDecls |>.getD []).flatMap declTree ++ nested rest
+    | .namespace _ items :: rest => nested items ++ nested rest
+  nested envl.unit.items
 
 
 /-- Frontend layout observations are keyed by Clang declaration identity. -/

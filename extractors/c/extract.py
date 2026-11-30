@@ -70,7 +70,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LANGUAGE = "c"
 
-DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl",
+DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl", "NamespaceDecl",
          "TypedefDecl", "EnumDecl", "EnumConstantDecl", "EmptyDecl"}
 STMTS = {"CompoundStmt", "DeclStmt", "IfStmt", "ForStmt", "WhileStmt", "DoStmt",
          "ReturnStmt", "BreakStmt", "ContinueStmt", "GotoStmt", "LabelStmt",
@@ -627,6 +627,10 @@ class Extractor:
                 "variadic": bool(n.get("variadic")),
                 "params": self.seq(params),
                 "body": self.node(body) if body else None}
+
+    def e_NamespaceDecl(self, n):
+        """Retain a parser-native namespace and recursively retain its items."""
+        return {"name": n.get("name"), "decls": self.seq(kids(n))}
 
     def e_VarDecl(self, n):
         init = None

@@ -542,9 +542,12 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
              body := body
              span := ← nodeSpan j }
 
-def parseTopLevel (j : Json) : Except String TopLevel := do
+partial def parseTopLevel (j : Json) : Except String TopLevel := do
   match ← getStr j "kind" with
   | "FunctionDecl" => return .fn (← parseFunctionDefn j)
+  | "NamespaceDecl" =>
+      return .namespace (← getOptStr j "name")
+        (← (← getArr j "decls").mapM parseTopLevel)
   | _ => return .decl (← parseDecl j)
 
 def parseDefinitionRegistryEntry (j : Json) : Except String FunctionDefn := do
@@ -553,7 +556,7 @@ def parseDefinitionRegistryEntry (j : Json) : Except String FunctionDefn := do
       unless f.body.isSome do
         throw "definition_registry contains a declaration without a body"
       pure f
-  | .decl _ => throw "definition_registry contains a non-function declaration"
+  | .decl _ | .namespace _ _ => throw "definition_registry contains a non-function declaration"
 
 def parseExternal (j : Json) : Except String External :=
   withCtx "external" do

@@ -442,6 +442,7 @@ deriving Repr, Inhabited
 inductive TopLevel where
   | fn (f : FunctionDefn)
   | decl (d : Decl)
+  | namespace (name : Option String) (items : List TopLevel)
 deriving Repr, Inhabited
 
 /-- One translation unit: the top-level items attributed to the censused
@@ -487,9 +488,12 @@ deriving Repr, Inhabited
 /-- The source and included-header definitions available to one execution.
     Duplicate parser identities are malformed frontend evidence. -/
 def Envelope.functionDefns (envl : Envelope) : Except String (List FunctionDefn) :=
-  let sourceDefs := envl.unit.items.filterMap fun item => match item with
-    | .fn f => if f.body.isSome then some f else none
-    | .decl _ => none
+  let rec sourceDefs : List TopLevel → List FunctionDefn
+    | [] => []
+    | .fn f :: rest => (if f.body.isSome then [f] else []) ++ sourceDefs rest
+    | .decl _ :: rest => sourceDefs rest
+    | .namespace _ items :: rest => sourceDefs items ++ sourceDefs rest
+  let sourceDefs := sourceDefs envl.unit.items
   let defs := sourceDefs ++ envl.definitionRegistry
   let rec check (seen : List DeclarationId) : List FunctionDefn → Except String (List FunctionDefn)
     | [] => .ok []
@@ -802,15 +806,22 @@ namespace TranslationUnit
 
 /-- Functions WITH a body — definitions, not prototypes. -/
 def functionDefns (u : TranslationUnit) : List FunctionDefn :=
-  u.items.filterMap fun i => match i with
-    | .fn f => if f.body.isSome then some f else none
-    | .decl _ => none
+  let rec collect : List TopLevel → List FunctionDefn
+    | [] => []
+    | .fn f :: rest => (if f.body.isSome then [f] else []) ++ collect rest
+    | .decl _ :: rest => collect rest
+    | .namespace _ items :: rest => collect items ++ collect rest
+  collect u.items
 
 /-- File-scope objects: the top-level `var` declarations. -/
 def fileScopeObjects (u : TranslationUnit) : List Decl :=
-  u.items.filterMap fun i => match i with
-    | .decl d@(.var ..) => some d
-    | _ => none
+  let rec collect : List TopLevel → List Decl
+    | [] => []
+    | .decl d@(.var ..) :: rest => d :: collect rest
+    | .decl _ :: rest => collect rest
+    | .fn _ :: rest => collect rest
+    | .namespace _ items :: rest => collect items ++ collect rest
+  collect u.items
 
 /-- Folded enum constants keyed by their frontend declaration handles,
 including enums nested in parser-native record declaration fields. -/
@@ -823,12 +834,15 @@ def enumBindingsDecl : Decl → List (DeclarationId × Int)
   | _ => []
 
 def enumBindings (u : TranslationUnit) : List (DeclarationId × Int) :=
-  u.items.flatMap fun item => match item with
-    | .fn f => (f.body.map (fun body => body.substmts.flatMap fun stmt =>
+  let rec collect : List TopLevel → List (DeclarationId × Int)
+    | [] => []
+    | .fn f :: rest => (f.body.map (fun body => body.substmts.flatMap fun stmt =>
         match stmt with
         | .decl decls _ => decls.flatMap enumBindingsDecl
-        | _ => [])).getD []
-    | .decl d => enumBindingsDecl d
+        | _ => [])).getD [] ++ collect rest
+    | .decl d :: rest => enumBindingsDecl d ++ collect rest
+    | .namespace _ items :: rest => collect items ++ collect rest
+  collect u.items
 
 /-- Every statement in the unit (function bodies only — C has no
 statements outside one). -/
@@ -838,9 +852,12 @@ def stmts (u : TranslationUnit) : List Stmt :=
 /-- Every expression in the unit: file-scope initializers, plus every
 statement's own operands. -/
 def exprs (u : TranslationUnit) : List Expr :=
-  (u.items.flatMap fun i => match i with
-      | .decl d => d.exprs
-      | .fn _ => []) ++ u.stmts.flatMap Stmt.ownExprs
+  let rec declExprs : List TopLevel → List Expr
+    | [] => []
+    | .decl d :: rest => d.exprs ++ declExprs rest
+    | .fn _ :: rest => declExprs rest
+    | .namespace _ items :: rest => declExprs items ++ declExprs rest
+  declExprs u.items ++ u.stmts.flatMap Stmt.ownExprs
 
 /-- Peel the conversions clang wraps a callee in. -/
 def calleeHead : Expr → Expr
