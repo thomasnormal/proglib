@@ -50,9 +50,7 @@ theorem CoreMemDesign.compileAssigns_getElem_of_scalar {E : CoreMemDesign} {i : 
     E.compiledAssigns[i]? = some (some (instExpr2 E.env E.elems (some w)
       (if E.env.exactLoops then coreMemExactSelect E.env e else e))) := by
   rw [halign]
-  unfold CoreMemDesign.compileAssigns
-  rw [Array.getElem?_map]
-  rw [hp]
+  simp only [CoreMemDesign.compileAssigns, Array.getElem?_map, hp]
   simp [hw]
 
 /-! ## The interface and the obligations -/
