@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- Source-derived C++23 plain-class objects now support non-static member calls with parser-resolved `this` receivers, data-member reads and writes, and nested local class objects through the shared evaluator.
+
 - Source-derived C++23 const scalar objects execute through the shared parser-native qualified scalar representation.
 
 - Source-derived C++23 static member functions are retained as `CXXMethodDecl` definitions and direct resolved calls execute through the shared function registry.

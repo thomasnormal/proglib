@@ -234,13 +234,16 @@ inductive Expr where
   /-- A name, with the kind of declaration it resolved to. -/
   | declRef (id : Option DeclarationId) (name : String) (declKind : String)
       (ty : String) (span : CSpan) (structuredType : Option LeanModels.Clang.QualType)
+  | thisExpr (ty : String) (span : CSpan) (structuredType : Option LeanModels.Clang.QualType)
   | member (base : Expr) (field : String) (arrow : Bool) (ty : String) (span : CSpan)
-      (recordId : Option DeclarationId) (structuredType : Option LeanModels.Clang.QualType)
+      (memberId recordId : Option DeclarationId) (structuredType : Option LeanModels.Clang.QualType)
   | index (base : Expr) (idx : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   /-- A call. An INDIRECT call is one whose callee is not a `declRef` to a
   function — all 19 in the corpus go through the `movecb` parameter. -/
   | call (callee : Expr) (args : List Expr) (ty : String) (span : CSpan)
+      (structuredType : Option LeanModels.Clang.QualType)
+  | memberCall (callee : Expr) (args : List Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   | binop (op : String) (lhs rhs : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
@@ -318,8 +321,8 @@ def Expr.span : Expr → CSpan
   | .intLit _ _ span .. | .charLit _ _ span .. | .strLit _ _ _ span ..
   | .predefined _ _ _ _ span ..
   | .floatLit _ _ _ _ span .. | .boolLit _ _ span .. | .nullPtrLit _ span .. | .choose _ _ _ _ span ..
-  | .declRef _ _ _ _ span .. | .member _ _ _ _ span _ .. | .index _ _ _ span ..
-  | .call _ _ _ span .. | .binop _ _ _ _ span .. | .compoundAssign _ _ _ _ _ _ span ..
+  | .declRef _ _ _ _ span .. | .thisExpr _ span .. | .member _ _ _ _ span _ _ .. | .index _ _ _ span ..
+  | .call _ _ _ span .. | .memberCall _ _ _ span .. | .binop _ _ _ _ span .. | .compoundAssign _ _ _ _ _ _ span ..
   | .unop _ _ _ _ span .. | .cond _ _ _ _ span .. | .paren _ _ span ..
   | .exprWithCleanups _ _ span ..
   | .materializeTemporary _ _ span ..
@@ -436,6 +439,7 @@ structure FunctionDefn where
   variadic : Bool := false
   /-- Clang's parser-native constexpr declaration marker. -/
   constexpr : Bool := false
+  method : Bool := false
   body : Option Stmt
   span : CSpan
 deriving Repr, Inhabited
@@ -539,7 +543,9 @@ def Expr.ty : Expr → String
   | .boolLit _ t _ .. | .nullPtrLit t _ .. => t
   | .choose _ _ _ t _ .. => t
   | .declRef _ _ _ t _ .. => t
-  | .member _ _ _ t _ _ .. | .index _ _ t _ .. | .call _ _ t _ .. => t
+  | .thisExpr t _ .. => t
+  | .member _ _ _ t _ _ _ .. | .index _ _ t _ .. | .call _ _ t _ .. => t
+  | .memberCall _ _ t _ .. => t
   | .binop _ _ _ t _ .. | .compoundAssign _ _ _ _ _ t _ .. => t
   | .unop _ _ _ t _ .. | .cond _ _ _ t _ .. | .paren _ t _ ..
   | .exprWithCleanups _ t _ .. | .materializeTemporary _ t _ .. => t
@@ -557,8 +563,9 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .intLit _ _ _ q | .charLit _ _ _ q | .strLit _ _ _ _ q
   | .predefined _ _ _ _ _ q
   | .floatLit _ _ _ _ _ q | .boolLit _ _ _ q | .nullPtrLit _ _ q | .choose _ _ _ _ _ q
-  | .declRef _ _ _ _ _ q | .member _ _ _ _ _ _ q | .index _ _ _ _ q
-  | .call _ _ _ _ q | .binop _ _ _ _ _ q | .compoundAssign _ _ _ _ _ _ _ q _ _
+  | .declRef _ _ _ _ _ q | .member _ _ _ _ _ _ _ q | .index _ _ _ _ q
+  | .thisExpr _ _ q | .call _ _ _ _ q | .memberCall _ _ _ _ q
+  | .binop _ _ _ _ _ q | .compoundAssign _ _ _ _ _ _ _ q _ _
   | .unop _ _ _ _ _ q | .cond _ _ _ _ _ q | .paren _ _ _ q
   | .implicitCast _ _ _ _ q | .cast _ _ _ _ q | .initList _ _ _ _ _ q
   | .arrayInitList _ _ _ _ _ _ q | .designatedUpdate _ _ _ _ q
@@ -582,9 +589,11 @@ def Expr.kindName : Expr → String
   | .nullPtrLit .. => "CXXNullPtrLiteralExpr"
   | .choose .. => "ChooseExpr"
   | .declRef .. => "DeclRefExpr"
+  | .thisExpr .. => "CXXThisExpr"
   | .member .. => "MemberExpr"
   | .index .. => "ArraySubscriptExpr"
   | .call .. => "CallExpr"
+  | .memberCall .. => "CXXMemberCallExpr"
   | .binop .. => "BinaryOperator"
   | .compoundAssign .. => "CompoundAssignOperator"
   | .unop .. => "UnaryOperator"
@@ -611,9 +620,11 @@ def Expr.kindName : Expr → String
 the unevaluated operands of type traits in the admitted C tier. -/
 def Expr.subexprs (e : Expr) (includeTraitOperands : Bool := true) : List Expr :=
   match e with
-  | .member b _ _ _ _ _ .. => e :: b.subexprs includeTraitOperands
+  | .member b _ _ _ _ _ _ .. => e :: b.subexprs includeTraitOperands
   | .index b i _ _ .. => e :: (b.subexprs includeTraitOperands ++ i.subexprs includeTraitOperands)
   | .call c args _ _ .. =>
+      e :: (c.subexprs includeTraitOperands ++ args.flatMap (·.subexprs includeTraitOperands))
+  | .memberCall c args _ _ .. =>
       e :: (c.subexprs includeTraitOperands ++ args.flatMap (·.subexprs includeTraitOperands))
   | .binop _ l r _ _ .. | .compoundAssign _ l r _ _ _ _ .. =>
       e :: (l.subexprs includeTraitOperands ++ r.subexprs includeTraitOperands)
@@ -670,8 +681,8 @@ def Expr.sizes (es : List Expr) : Nat := (es.flatMap (·.subexprs)).length
 -- argument-list measure does need.)
 
 @[simp] theorem Expr.size_member (b : Expr) (f : String) (a : Bool) (t : String) (s : CSpan)
-    (recordId : Option DeclarationId) (q : Option LeanModels.Clang.QualType) :
-    (Expr.member b f a t s recordId q).size = b.size + 1 := by
+    (memberId recordId : Option DeclarationId) (q : Option LeanModels.Clang.QualType) :
+    (Expr.member b f a t s memberId recordId q).size = b.size + 1 := by
   simp [Expr.size, Expr.subexprs]
 
 @[simp] theorem Expr.size_index (b i : Expr) (t : String) (s : CSpan) (q : Option LeanModels.Clang.QualType) :
@@ -694,6 +705,11 @@ def Expr.sizes (es : List Expr) : Nat := (es.flatMap (·.subexprs)).length
 
 @[simp] theorem Expr.size_call (c : Expr) (args : List Expr) (t : String) (s : CSpan) (q : Option LeanModels.Clang.QualType) :
     (Expr.call c args t s q).size = c.size + Expr.sizes args + 1 := by
+  simp [Expr.size, Expr.sizes, Expr.subexprs] <;> omega
+
+@[simp] theorem Expr.size_memberCall (c : Expr) (args : List Expr) (t : String) (s : CSpan)
+    (q : Option LeanModels.Clang.QualType) :
+    (Expr.memberCall c args t s q).size = c.size + Expr.sizes args + 1 := by
   simp [Expr.size, Expr.sizes, Expr.subexprs] <;> omega
 
 @[simp] theorem Expr.size_unop (sub : Expr) (op : String) (post : Bool) (t : String) (sp : CSpan) (q : Option LeanModels.Clang.QualType) :

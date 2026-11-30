@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
     ("typedef-sizeof", "#include <cstdint>\nusing U=uint32_t; int main(){return sizeof(U)==4?0:1;}", 0),
-    ("static-constexpr-member", "#include <cstdint>\nstruct C{static constexpr uint32_t k=7;}; int main(){return C::k==7?0:1;}", 3),
+    ("static-constexpr-member", "#include <cstdint>\nstruct C{static constexpr uint32_t k=7;}; int main(){return C::k==7?0:1;}", 0),
 ]
 
 
@@ -44,7 +44,7 @@ def main():
                           str(work / "cache"), "--fuel", "4096", "--compare", "--json"])
             if result.returncode != expected_code:
                 raise SystemExit(name + ": unexpected model result\n" + result.stdout + result.stderr)
-    print("C++ constexpr/sizeof rows: 1 MATCH and 1 loud REFUSE, native O0/O2/ASan+UBSan agree")
+    print("C++ constexpr/sizeof rows: 2 MATCH, native O0/O2/ASan+UBSan agree")
     return 0
 
 

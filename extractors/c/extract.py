@@ -85,7 +85,7 @@ EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr"
          "ConditionalOperator", "ParenExpr", "ExprWithCleanups",
          "MaterializeTemporaryExpr",
          "ImplicitCastExpr", "CStyleCastExpr",
-         "CXXStaticCastExpr", "CXXFunctionalCastExpr",
+         "CXXStaticCastExpr", "CXXFunctionalCastExpr", "CXXThisExpr", "CXXMemberCallExpr",
          "InitListExpr", "DesignatedInitUpdateExpr", "ImplicitValueInitExpr", "CompoundLiteralExpr", "UnaryExprOrTypeTraitExpr",
          "ConstantExpr", "VAArgExpr", "OffsetOfExpr", "StmtExpr"}
 TYPES = {"BuiltinType", "PointerType", "RecordType", "TypedefType",
@@ -993,6 +993,9 @@ class Extractor:
                 "decl_kind": d.get("kind"),
                 "type": qual(n)}
 
+    def e_CXXThisExpr(self, n):
+        return {"type": qual(n)}
+
     def e_MemberExpr(self, n):
         c = kids(n)
         member_ref = n.get("referencedMemberDecl")
@@ -1000,6 +1003,7 @@ class Extractor:
         out = {"base": self.node(c[0]) if c else None,
                "member": n.get("name"), "arrow": bool(n.get("isArrow")),
                "type": qual(n)}
+        out["member_decl_id"] = member_id
         if member_id in self.member_record_ids:
             out["record_decl_id"] = self.member_record_ids[member_id]
         return out
@@ -1011,6 +1015,11 @@ class Extractor:
                 "type": qual(n)}
 
     def e_CallExpr(self, n):
+        c = kids(n)
+        return {"callee": self.node(c[0] if c else None),
+                "args": self.seq(c[1:]), "type": qual(n)}
+
+    def e_CXXMemberCallExpr(self, n):
         c = kids(n)
         return {"callee": self.node(c[0] if c else None),
                 "args": self.seq(c[1:]), "type": qual(n)}
@@ -1700,6 +1709,43 @@ def extract(path, source_name=None, standard="c23", language="c"):
         return value
     top = [attach_decl_type(item) for item in top]
     registry = [attach_decl_type(item) for item in registry]
+
+    # Clang's definition node is nested under the outer redeclaration for a
+    # class.  The layout probe keys the observation by the canonical record
+    # identity, while the envelope keeps both parser nodes.  Carry that
+    # parser-owned observation to the enclosing declaration as well so the
+    # declaration used by an object's QualType has its layout.
+    def promote_record_layout(value):
+        if isinstance(value, dict):
+            children = {key: promote_record_layout(item) for key, item in value.items()}
+            if (value.get("kind") in ("RecordDecl", "CXXRecordDecl") and
+                    children.get("record_layout") is None):
+                target = value.get("decl_id")
+                if isinstance(target, str):
+                    def find_layout(node):
+                        if isinstance(node, dict):
+                            layout = node.get("record_layout")
+                            if isinstance(layout, dict) and layout.get("decl_id") == target:
+                                return layout
+                            for item in node.values():
+                                found = find_layout(item)
+                                if found is not None:
+                                    return found
+                        elif isinstance(node, list):
+                            for item in node:
+                                found = find_layout(item)
+                                if found is not None:
+                                    return found
+                        return None
+                    layout = find_layout(children.get("fields"))
+                    if layout is not None:
+                        children["record_layout"] = layout
+            return children
+        if isinstance(value, list):
+            return [promote_record_layout(item) for item in value]
+        return value
+    top = promote_record_layout(top)
+    registry = promote_record_layout(registry)
 
     duplicate = duplicate_structured_decl(structured_rows)
     if duplicate is not None:

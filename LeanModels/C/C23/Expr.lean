@@ -813,6 +813,8 @@ structure Ctx where
   functionBody : Option (List Stmt) := none
   /-- Direct uninitialized scalar declarations eligible for C23 §6.3.2.1p2. -/
   uninitializedRegisterCandidate : DeclarationId → Bool := fun _ => false
+  /-- The implicit object for a non-static C++ member function. -/
+  thisPtr : Option Ptr := none
   /-- Parser-owned identity for the hosted `stdout` stream object. -/
   stdoutObj : Option ObjId := none
   /-- Statement-layer aggregate initialization for compound literals. -/
@@ -1302,7 +1304,7 @@ private def directVariable : Expr → Option DeclarationId
   | _ => none
 
 private def isUnionMemberLValue (ctx : Ctx) : Option Expr → Bool
-  | some (.member _ _ _ _ _ (some owner) _) => ctx.layout.isUnionDecl owner
+  | some (.member _ _ _ _ _ _ (some owner) _) => ctx.layout.isUnionDecl owner
   | _ => false
 
 abbrev Ctx.loadAt (ctx : Ctx) (p : Ptr) (ty : String) (size : Option Nat)
@@ -1490,6 +1492,7 @@ def calleeName : Expr → Option String
   | .cast _ s _ _ .. => calleeName s
   | .paren s _ _ .. => calleeName s
   | .declRef _ n kind _ _ .. => if kind == "FunctionDecl" || kind == "CXXMethodDecl" then some n else none
+  | .member _ n _ _ _ _ _ .. => some n
   | _ => none
 
 def calleeId : Expr → Option DeclarationId
@@ -1497,6 +1500,7 @@ def calleeId : Expr → Option DeclarationId
   | .cast _ s _ _ .. => calleeId s
   | .paren s _ _ .. => calleeId s
   | .declRef (some id) _ kind _ _ .. => if kind == "FunctionDecl" || kind == "CXXMethodDecl" then some id else none
+  | .member _ _ _ _ _ (some id) _ .. => some id
   | _ => none
 
 def functionPointerBitCast : Expr → Bool
@@ -1912,7 +1916,7 @@ member and a union can contribute any member. -/
 private def Layout.trailingRecordPath (layout : Layout) (owner : DeclarationId) :
     Expr → Option (List (DeclarationId × Nat))
   | .paren base .. => layout.trailingRecordPath owner base
-  | .member base field arrow _ _ (some parent) _ => do
+  | .member base field arrow _ _ _ (some parent) _ => do
       if !layout.terminalFieldDecl parent field then none else do
         let off ← layout.fieldOffDecl parent field
         let path ← if arrow then some [(parent, 0)] else layout.trailingRecordPath parent base
@@ -2043,6 +2047,12 @@ same kinds. Anything else in lvalue position is a refusal, never a
 fallthrough. -/
 def evalLValue (ctx : Ctx) : Expr → EvalM Ptr
   | .paren sub _ _ .. => evalLValue ctx sub
+  | .implicitCast cast sub _ _ .. =>
+      if cast == "NoOp" then evalLValue ctx sub
+      else refuseUnsupported s!"not an lvalue conversion: {cast}"
+  | .cast cast sub _ _ .. =>
+      if cast == "NoOp" then evalLValue ctx sub
+      else refuseUnsupported s!"not an lvalue cast: {cast}"
   | .genericSelection _ selected _ _ _ .. => evalLValue ctx selected
   | .exprWithCleanups sub _ _ .. => evalLValue ctx sub
   | .materializeTemporary sub _ _ .. => evalLValue ctx sub
@@ -2087,8 +2097,8 @@ def evalLValue (ctx : Ctx) : Expr → EvalM Ptr
       | none => refuseUnsupported s!"unbound name '{name}'"
   -- §6.5.3.4p4: `p->f` is DEFINED as `(*p).f`, so the two spellings are
   -- ONE rule here. 226 arrow sites, 184 dot.
-  | .member base field arrow ty span recordId structuredType =>
-      memberAddr ctx (.member base field arrow ty span recordId structuredType)
+  | .member base field arrow ty span memberId recordId structuredType =>
+      memberAddr ctx (.member base field arrow ty span memberId recordId structuredType)
         base field arrow ty recordId
   -- §6.5.3.2p2: `a[i]` is DEFINED as `*(a + i)`. The base arrives already
   -- decayed (clang inserts ArrayToPointerDecay), so it is a VALUE here.
@@ -2571,14 +2581,14 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   -- Clang wraps scalar reads in `LValueToRValue`, so these are the
   -- aggregate-valued cases; evaluating the address and loading is the rule
   -- either way (§6.3.2.1p2).
-  | .member base field arrow ty span recordId structuredType => do
-      let memberExpr := .member base field arrow ty span recordId structuredType
+  | .member base field arrow ty span memberId recordId structuredType => do
+      let memberExpr := .member base field arrow ty span memberId recordId structuredType
       let p ← memberAddr ctx memberExpr base field arrow ty recordId
       match ctx.layout.fieldBitsAtResolved base field with
       | some (offsetBits, width) => loadBitFieldAt ty p offsetBits width structuredType
       | none =>
           ctx.loadAt p ty
-            (ctx.layout.exprSizeAt (.member base field arrow ty span recordId structuredType) ty)
+            (ctx.layout.exprSizeAt (.member base field arrow ty span memberId recordId structuredType) ty)
             structuredType
   | .index base idx ty _ .. => do
       let p ← indexAddr ctx base idx ty
@@ -2652,6 +2662,10 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
             ctx.loadAt p ty (ctx.layout.sizeAt (some id) ty)
               (ctx.layout.structuredTypeDecl id) (some e)
         | none => refuseUnsupported s!"unbound declaration '{id.value}' (name '{name}')"
+  | .thisExpr .. =>
+      match ctx.thisPtr with
+      | some p => pure (.ptr p)
+      | none => refuseUnsupported "C++ member function has no implicit object"
   | .declRef none name declKind ty _ structuredType =>
       if declKind == "EnumConstantDecl" then
         match (ctx.enums.find? (·.1 == name)).map (·.2) with
@@ -2674,6 +2688,18 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   -- and the handler receives VALUES. Still fuel-free: `evalArgs` is in this
   -- mutual block and shrinks the same `Expr` measure.
   | .call callee args _ _ .. => evalCall ctx callee args
+  | .memberCall callee args _ _ .. => do
+      match callee with
+      | .member base _ arrow _ _ _ _ _ =>
+          let receiver ← if arrow then evalExpr ctx base >>= asPtr else evalLValue ctx base
+          let vs ← evalArgs ctx args
+          let actual := args.zipWith (fun e v =>
+            { value := v, promotedType := e.structuredType?, sourceExpr := some e }) vs
+          let receiverArg : CallArgument :=
+            { value := .ptr receiver, promotedType := (none : Option LeanModels.Clang.QualType),
+              sourceExpr := some base }
+          ctx.call callee none (receiverArg :: actual)
+      | _ => refuseUnsupported "C++ member call has an unsupported callee shape"
 
   -- N3220 §6.5.4.4p2–5: fixed-size operands and alignof operands are
   -- unevaluated. The pinned ABI supplies the size/alignment and size_t.
@@ -2735,7 +2761,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   | .unsupported k _ _ => refuseUnsupported s!"out of tier: {k}"
   termination_by e => 2 * e.size + 1
   decreasing_by
-    all_goals (simp_wf <;> (try simp [Expr.sizes_cons, Expr.size_unop, Expr.size_pos, Expr.sizes, Expr.size_constExpr, Expr.size, Expr.subexprs]) <;> omega)
+    all_goals (simp_wf <;> (try simp [Expr.sizes_cons, Expr.size_unop, Expr.size_pos,
+      Expr.size_memberCall, Expr.sizes, Expr.size_constExpr, Expr.size, Expr.subexprs]) <;> (try omega))
+    all_goals omega
 
 /-- §6.5.3.3p4 — a call's arguments, evaluated in the CALLER's scope,
 **left to right**.
@@ -3018,7 +3046,7 @@ def Expr.nodeIsPure : Expr → Bool
   | .choose .. => false
   -- §6.5.3.3 — an opaque callee. This is the constructor that makes the
   -- J.1(16) domain non-empty, and inch 5's repair is what made it REACHABLE.
-  | .call .. => false
+  | .call .. | .memberCall .. => false
   | .vaArg .. => false
   -- §6.7.11 — aggregate initialization writes through the layout.
   | .initList .. | .arrayInitList .. | .implicitValueInit .. | .compoundLit .. => false
@@ -3090,7 +3118,7 @@ theorem Expr.isPure_cast {ck : String} {s : Expr} {t : String} {sp : CSpan} {q :
 
 theorem Expr.isPure_member {b : Expr} {f : String} {a : Bool} {t : String} {sp : CSpan} {q : Option LeanModels.Clang.QualType}
     {recordId : Option DeclarationId}
-    (h : Expr.isPure (.member b f a t sp recordId q) = true) : Expr.isPure b = true := by
+    (h : Expr.isPure (.member b f a t sp memberId recordId q) = true) : Expr.isPure b = true := by
   simp only [Expr.isPure, Expr.subexprs, List.all_cons, Bool.and_eq_true] at h ⊢
   exact h.2
 
@@ -3671,7 +3699,11 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
       | implicitCast _ s _ _ _ =>
           obtain ⟨i1, i2⟩ := ih s (by simp only [Expr.size_implicitCast] at he; omega)
             (Expr.isPure_implicitCast hp)
-          refine ⟨?_, by open_lvalue; mem_inv⟩
+          refine ⟨?_, by
+            open_lvalue
+            split
+            · exact i2
+            · mem_inv⟩
           open_eval
           apply MemInvariant.ite' <;>
             first | (simp [floatCast]; mem_inv) | exact MemInvariant.floatCast' _ _ | mem_inv
@@ -3679,19 +3711,25 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
       | cast _ s _ _ _ =>
           obtain ⟨i1, i2⟩ := ih s (by simp only [Expr.size_cast] at he; omega)
             (Expr.isPure_cast hp)
-          refine ⟨?_, by open_lvalue; mem_inv⟩
+          refine ⟨?_, by
+            open_lvalue
+            split
+            · exact i2
+            · mem_inv⟩
           open_eval
           apply MemInvariant.ite' <;>
             first | (simp [floatCast]; mem_inv) | exact MemInvariant.floatCast' _ _ | mem_inv
           all_goals (simp [loadBitFieldAt]; mem_inv)
-      | member b f a fieldTy span recordId structuredType =>
+      | thisExpr _ _ _ => exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
+      | member b f a fieldTy span memberId recordId structuredType =>
           obtain ⟨i1, i2⟩ := ih b (by simp only [Expr.size_member] at he; omega)
             (Expr.isPure_member hp)
-          let memberExpr := Expr.member b f a fieldTy span recordId structuredType
+          let memberExpr := Expr.member b f a fieldTy span memberId recordId structuredType
           have hma : MemInvariant (memberAddr ctx memberExpr b f a fieldTy recordId) :=
             MemInvariant.memberAddr' i1 i2
           exact ⟨by open_eval; simp [loadBitFieldAt]; mem_inv,
             by open_lvalue; mem_inv⟩
+      | memberCall _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | index b i ty _ _ =>
           obtain ⟨b1, _⟩ := ih b (by simp only [Expr.size_index] at he; omega)
             (Expr.isPure_index_base hp)

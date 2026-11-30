@@ -11,8 +11,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
-    ("member-function-this", "struct C { unsigned x; unsigned f(unsigned a) const { return a+x; } }; int main(){ C c{2}; return c.f(3)==5?0:1; }", "REFUSE"),
-    ("local-struct-object", "struct R { unsigned x, y; }; int main(){ R r{}; r.x=2; r.y=3; return r.x+r.y==5?0:1; }", "REFUSE"),
+    ("member-function-this", "struct C { unsigned x; unsigned f(unsigned a) const { return a+x; } }; int main(){ C c{2}; return c.f(3)==5?0:1; }", "MATCH"),
+    ("member-function-write-this", "struct C { unsigned x; void add(unsigned a) { x=x+a; } unsigned get() const { return x; } }; int main(){ C c{2}; c.add(3); return c.get()==5?0:1; }", "MATCH"),
+    ("local-struct-object", "struct R { unsigned x, y; }; int main(){ R r{}; r.x=2; r.y=3; return r.x+r.y==5?0:1; }", "MATCH"),
     ("local-array-object", "int main(){ unsigned a[4]={0,0,0,0}; a[2]=5; return a[2]==5?0:1; }", "MATCH"),
     ("function-local-static-constant", "unsigned f(unsigned b){ static const unsigned k=16; return b+k; } int main(){ return f(2)==18?0:1; }", "MATCH"),
     ("unlikely-statement-attribute", "unsigned f(unsigned a,unsigned b){ if(a>b) [[unlikely]] return 1; return 0; } int main(){ return f(2,1)==1?0:1; }", "MATCH"),
@@ -49,7 +50,7 @@ def main():
                 raise SystemExit(name + ": unexpected object result\n" + result.stdout + result.stderr)
             if any(item.returncode != 0 for item in native):
                 raise SystemExit(name + ": native O0/O2/sanitizer disagreement")
-    print("C++ object wall: 2 loud REFUSE and 4 MATCH, native O0/O2/ASan+UBSan agree")
+    print("C++ object wall: 1 loud REFUSE and 6 MATCH, native O0/O2/ASan+UBSan agree")
     return 0
 
 

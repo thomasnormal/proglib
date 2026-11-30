@@ -320,14 +320,19 @@ partial def parseExpr (j : Json) : Except String Expr := do
         let id ← getOptStr j "decl_id"
         return .declRef (id.map DeclarationId.mk) (← getStr j "name")
           (← getStr j "decl_kind") (← ty) span structuredType
+    | "CXXThisExpr" => return .thisExpr (← ty) span structuredType
     | "MemberExpr" =>
         return .member (← sub "base") (← getStr j "member")
           (← getBool j "arrow") (← ty) span
+          ((← getOptStr j "member_decl_id").map DeclarationId.mk)
           ((← getOptStr j "record_decl_id").map DeclarationId.mk) structuredType
     | "ArraySubscriptExpr" =>
         return .index (← sub "base") (← sub "index") (← ty) span structuredType
     | "CallExpr" =>
         return .call (← sub "callee")
+          (← (← getArr j "args").mapM parseExpr) (← ty) span structuredType
+    | "CXXMemberCallExpr" =>
+        return .memberCall (← sub "callee")
           (← (← getArr j "args").mapM parseExpr) (← ty) span structuredType
     | "BinaryOperator" =>
         return .binop (← getStr j "op") (← sub "lhs") (← sub "rhs") (← ty) span structuredType
@@ -443,7 +448,7 @@ partial def parseDecl (j : Json) : Except String Decl := do
           ((← getOptStr j "decl_id").map DeclarationId.mk)
           ((← getOptStr j "record_decl_id").map DeclarationId.mk) span
           (← parseRequiredStructuredQualType j "structured_type")
-    | "RecordDecl" =>
+    | "RecordDecl" | "CXXRecordDecl" =>
         return .record ((← getOptStr j "decl_id").map DeclarationId.mk) (← getOptStr j "name")
           (← (← getArr j "fields").mapM parseDecl) (← getOptRecordLayout j) span
           (← parseOptStructuredQualType j "structured_type")
@@ -540,6 +545,8 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
              params := ← (← getArr j "params").mapM parseDecl
              variadic := ← getBool j "variadic"
              constexpr := ← getBool j "constexpr"
+             method := (← getStr j "kind") == "CXXMethodDecl" &&
+               (← getOptStr j "storage") != some "static"
              body := body
              span := ← nodeSpan j }
 

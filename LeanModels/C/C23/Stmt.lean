@@ -1352,8 +1352,10 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
     match f.body with
     | none => refuseUnsupported s!"'{f.name}' is a prototype, not a definition"
     | some body => do
-        let fixedArgs := (args.take f.params.length).map CallArgument.value
-        let extraArgs := args.drop f.params.length
+        let thisArg := if f.method then args.head? else none
+        let userArgs := if f.method then args.drop 1 else args
+        let fixedArgs := (userArgs.take f.params.length).map CallArgument.value
+        let extraArgs := userArgs.drop f.params.length
         if args.length < f.params.length then
           refuseUnsupported "fewer arguments than parameters"
         if !f.variadic && !extraArgs.isEmpty then
@@ -2521,6 +2523,11 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
         -- §6.2.1p4: the frame starts with the file-scope objects in scope,
         -- and the parameters are bound ON TOP of them, so a parameter that
         -- shadows a global wins by being consed later.
+        let thisPtr ← match thisArg with
+          | none => pure none
+          | some argument => match argument.value with
+              | .ptr p => pure (some p)
+              | _ => refuseUnsupported "C++ member call receiver is not an object pointer"
         let ctx0 : Ctx :=
           ({ env := prog.globals, idEnv := prog.globalIds, enums := prog.enums,
              enumIds := prog.enumIds, layout := prog.layout,
@@ -2535,6 +2542,7 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
              functionBody := some (match body with
                | .compound statements _ => statements
                | statement => [statement]),
+             thisPtr := thisPtr,
              uninitializedRegisterCandidate := uninitializedRegisterCandidate body,
              stdoutObj := prog.stdoutObj } : Ctx).withCompoundInit
         let ctx ← bindParams prog.layout ctx0 f.params fixedArgs
