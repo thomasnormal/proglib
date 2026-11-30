@@ -11,9 +11,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
-    ("member-function-this", "struct C { unsigned x; unsigned f(unsigned a) const { return a+x; } }; int main(){ C c{2}; return c.f(3)==5?0:1; }", 0),
-    ("local-struct-object", "struct R { unsigned x, y; }; int main(){ R r{}; r.x=2; r.y=3; return r.x+r.y==5?0:1; }", 0),
-    ("local-array-object", "int main(){ unsigned a[4]={0,0,0,0}; a[2]=5; return a[2]==5?0:1; }", 0),
+    ("member-function-this", "struct C { unsigned x; unsigned f(unsigned a) const { return a+x; } }; int main(){ C c{2}; return c.f(3)==5?0:1; }", "REFUSE"),
+    ("local-struct-object", "struct R { unsigned x, y; }; int main(){ R r{}; r.x=2; r.y=3; return r.x+r.y==5?0:1; }", "REFUSE"),
+    ("local-array-object", "int main(){ unsigned a[4]={0,0,0,0}; a[2]=5; return a[2]==5?0:1; }", "MATCH"),
 ]
 
 
@@ -41,11 +41,12 @@ def main():
                                      "--cache", str(work / "cache"), "--fuel", "4096",
                                      "--compare", "--json"], cwd=str(ROOT),
                                     capture_output=True, text=True, timeout=120)
-            if result.returncode != 3:
-                raise SystemExit(name + ": object wall was not a loud REFUSE\n" + result.stdout + result.stderr)
-            if any(item.returncode != expected for item in native):
+            expected_code = 3 if expected == "REFUSE" else 0
+            if result.returncode != expected_code:
+                raise SystemExit(name + ": unexpected object result\n" + result.stdout + result.stderr)
+            if any(item.returncode != 0 for item in native):
                 raise SystemExit(name + ": native O0/O2/sanitizer disagreement")
-    print("C++ object wall: 3/3 source-derived loud REFUSE, native O0/O2/ASan+UBSan agree")
+    print("C++ object wall: 2 loud REFUSE and 1 MATCH, native O0/O2/ASan+UBSan agree")
     return 0
 
 
