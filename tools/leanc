@@ -130,7 +130,7 @@ def model_run(env, opts):
         return {"verdict": "REFUSE", "detail": detail, "reported_ub": reported_ub,
                 "stdout": p.stdout, "stderr": p.stderr}
     if p.returncode == 4:
-        return {"verdict": "TIMEOUT", "detail": p.stderr.strip()}
+        return {"verdict": "TIMEOUT", "detail": "fuel exhausted at %d" % opts.fuel}
     if p.returncode == 5 and p.stderr.strip() == "aborted":
         return {"verdict": "ABORTED", "detail": "abort() terminal outcome",
                 "stdout": p.stdout, "stderr": p.stderr}
@@ -206,7 +206,7 @@ def main(argv=None):
     ap.add_argument("--std", choices=("c17", "c23", "c++23"), default="c23",
                     help="C language edition for extraction and the oracle")
     ap.add_argument("--compare", action="store_true")
-    ap.add_argument("--fuel", type=int, default=512)
+    ap.add_argument("--fuel", type=int, default=4096)
     ap.add_argument("--cache", default=os.environ.get(
         "LEANC_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "leanc-cache")))
     ap.add_argument("--build", action="store_true")
@@ -303,7 +303,7 @@ def main(argv=None):
     try:
         model = model_run(env, opts)
     except subprocess.TimeoutExpired:
-        model = {"verdict": "TIMEOUT", "detail": "model wall timeout"}
+        model = {"verdict": "TIMEOUT", "detail": "model wall timeout at fuel %d" % opts.fuel}
     if not opts.compare:
         if opts.json:
             print(json.dumps({"verdict": model["verdict"], "model": model}, sort_keys=True))
