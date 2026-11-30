@@ -16,6 +16,7 @@ import LeanModels.Sv.ToggleExample
 -- The parametric (sv-0.2) layer: symbolic design families + their ingestion
 -- (`load_design_sv2`) — the CV32E40P phase-2 pipeline.
 import LeanModels.Sv.Param
+import LeanModels.Sv.LoopFuelP1
 import LeanModels.Sv.Ingest2
 import LeanModels.Sv.ClockGuard0
 import LeanModels.Sv.PreemptGuard2
