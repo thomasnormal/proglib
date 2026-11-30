@@ -75373,6 +75373,30 @@
       "refusal": "int32 range",
       "canonical_e": true,
       "measured": "2026-11-29 audit reproducer x5_comb: always_comb loop bound P + 1, P = INT_MAX, q = d + 7. Xcelium 26.09-s001 gives q=7, 12. 2026-11-29 loop containment: run2 and the memory route read this construct on the unbounded constant tier, which disagrees with 32-bit int arithmetic here (IEEE 1800-2023 §5.7.1, §6.11), so they refuse loudly (int32 range); canonical E runs the exact evaluator."
+    },
+    {
+      "name": "x6_sel_f3",
+      "refusal": "int32 range",
+      "canonical_e": true,
+      "memory": true,
+      "example": "loopfuel_audit6",
+      "top": "x6_sel",
+      "file": "x6_sel",
+      "params": {
+        "P": 2147483647
+      },
+      "signals": [
+        "e"
+      ],
+      "stimulus": [
+        {
+          "d": "00000100"
+        },
+        {
+          "d": "01000000"
+        }
+      ],
+      "measured": "2026-11-30: IEEE 1800-2023 §§5.7.1, 6.11, and 11.5.1 require the constant index expression ((P + 1) >>> 30) + 4 to use signed 32-bit INT arithmetic. Icarus Verilog 13.0 and Xcelium 24.03-s004 both produce e=1,0 on the unchanged source. The ordinary routes refuse the unbounded/exact index mismatch with int32 range."
     }
   ]
 }
