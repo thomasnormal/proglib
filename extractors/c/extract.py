@@ -624,6 +624,7 @@ class Extractor:
         params = [c for c in kids(n) if c.get("kind") == "ParmVarDecl"]
         return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
                 "storage": n.get("storageClass"),
+                "constexpr": bool(n.get("constexpr")),
                 "variadic": bool(n.get("variadic")),
                 "params": self.seq(params),
                 "body": self.node(body) if body else None}

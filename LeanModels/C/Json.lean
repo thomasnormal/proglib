@@ -539,6 +539,7 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
              storage := ← getOptStr j "storage"
              params := ← (← getArr j "params").mapM parseDecl
              variadic := ← getBool j "variadic"
+             constexpr := ← getBool j "constexpr"
              body := body
              span := ← nodeSpan j }
 

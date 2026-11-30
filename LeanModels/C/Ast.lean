@@ -434,6 +434,8 @@ structure FunctionDefn where
   params : List Decl
   /-- Clang's parser-native `variadic` bit on the function declaration. -/
   variadic : Bool := false
+  /-- Clang's parser-native constexpr declaration marker. -/
+  constexpr : Bool := false
   body : Option Stmt
   span : CSpan
 deriving Repr, Inhabited

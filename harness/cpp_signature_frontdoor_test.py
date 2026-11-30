@@ -21,6 +21,7 @@ CASES = [
     ("always-inline-declaration", "__attribute__((always_inline)) inline int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0),
     ("cold-declaration", "__attribute__((cold)) int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0),
     ("void-pointer-result", "void *identity(void *p){ return p; } int main(){ int x=1; void *p=&x; return p==&x?0:1; }", 0),
+    ("constexpr-declaration", "constexpr int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0),
 ]
 
 
