@@ -2309,8 +2309,6 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     .unsupported s!"crossCheck: {String.intercalate " | " d.crossCheckFull.1}"
   else if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
-  else if !(d.parameterArgRangeChecks args).isEmpty then
-    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else do
     let envP ← bindPackageEnums { envI with functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
@@ -2513,8 +2511,6 @@ def PDesign.instantiateFunctions2 (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res Design2 :=
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
-  else if !(d.parameterArgRangeChecks args).isEmpty then
-    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else do
     let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
@@ -2565,10 +2561,8 @@ def PDesign.int32Agrees (d : PDesign) (args : List Int) : Bool :=
   -- `instantiate2` is the exact 32-bit `int` semantics.  The historical
   -- unbounded comparison was an admission guard, but it rejected precisely
   -- the programs whose IEEE intermediate wrapping this tier must model.
-  if !(d.parameterArgRangeChecks args).isEmpty then true
-  else
-    match d.instantiate2From { int32 := true } args (PDesign.surfaceFuel args) with
-    | .ok _ | .unsupported _ | .timeout => true
+  match d.instantiate2From { int32 := true } args (PDesign.surfaceFuel args) with
+  | .ok _ | .unsupported _ | .timeout => true
 
 /-- Total `Design2` family (the `load_design_sv2` binder encoding's
 semantic-tier twin): errors collapse to the loud error design. -/
@@ -3359,8 +3353,7 @@ def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
     bindEnums env1 d.enums
   match envR with
   | .ok env =>
-      d.parameterArgRangeChecks args ++
-        int32DeclChecks env d.decls ++ d.int32AssignSelectChecks env ++
+      int32DeclChecks env d.decls ++ d.int32AssignSelectChecks env ++
           int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
   | _ => []
 

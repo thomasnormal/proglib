@@ -1976,8 +1976,6 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res CoreMemDesign := do
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
-  else if !(d.parameterArgRangeChecks args).isEmpty then
-    .unsupported (String.intercalate " | " (d.parameterArgRangeChecks args))
   else
     -- Constant functions are evaluated while binding parameter and localparam
     -- defaults.  Carry the parser-retained declarations into that scope
