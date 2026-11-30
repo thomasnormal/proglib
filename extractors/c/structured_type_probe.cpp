@@ -393,6 +393,7 @@ public:
           bool overrideShape = observed->getType()->isUnionType() &&
               syntactic->getNumInits() > 1;
           std::vector<std::string> fields;
+          std::vector<unsigned> arrayIndices;
           for (unsigned index = 0; index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
             if (const auto *designated =
@@ -400,12 +401,19 @@ public:
               for (const auto &designator : designated->designators()) {
                 if (designator.isFieldDesignator() && designator.getFieldName())
                   fields.push_back(designator.getFieldName()->getName().str());
+                else if (designator.isArrayDesignator())
+                  arrayIndices.push_back(designator.getArrayIndex());
+                else if (designator.isArrayRangeDesignator())
+                  overrideShape = true;
               }
             }
           }
           for (unsigned left = 0; left < fields.size(); ++left)
             for (unsigned right = left + 1; right < fields.size(); ++right)
               overrideShape = overrideShape || fields[left] == fields[right];
+          for (unsigned left = 0; left < arrayIndices.size(); ++left)
+            for (unsigned right = left + 1; right < arrayIndices.size(); ++right)
+              overrideShape = overrideShape || arrayIndices[left] == arrayIndices[right];
           if (overrideShape) for (unsigned index = 0;
                                   index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
