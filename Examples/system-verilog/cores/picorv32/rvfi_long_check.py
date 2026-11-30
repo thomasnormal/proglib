@@ -21,7 +21,7 @@ SOURCE = ROOT / "Examples/system-verilog/cores/picorv32/picorv32_r2.v"
 TB = ROOT / "Examples/system-verilog/cores/picorv32/rvfi_long_probe.v"
 EXPECTED_CYCLES = 2000
 SOURCE_SHA256 = "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
-ENVELOPE_SHA256 = "17ea7b66ab8ea9b6844c317928f0430cff8b8a5b53f658f7a929bf1aa6cdc236"
+ENVELOPE_SHA256 = "9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e"
 
 
 def run(command: list[str], cwd: Path) -> str:

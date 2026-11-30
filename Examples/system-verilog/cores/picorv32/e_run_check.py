@@ -2,10 +2,9 @@
 """Reproduce the PicoRV32 input-driven simulator and canonical-E receipt.
 
 The pinned simulators must agree on every sampled row. Canonical E is then
-loaded at the same 26-parameter point. The parser-native phase scheduler keeps
-the 14 preemptive writer/reader choices explicit, so canonical E records its
-Schedule:preemptive refusal before reset. The full input trace remains a
-separate comparison artifact.
+loaded at the same 26-parameter point. Its parser-native startup protocol
+records the unresolved always_comb time-zero ordering before reset. The full
+input trace remains a separate comparison artifact.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ CHECKER = ROOT / "Examples/system-verilog/cores/picorv32/rvfi_long_check.py"
 SOURCE = ROOT / "Examples/system-verilog/cores/picorv32/picorv32_r2.v"
 ENVELOPE = ROOT / "Examples/system-verilog/cores/picorv32/picorv32_r2.sv.json"
 SOURCE_SHA256 = "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
-ENVELOPE_SHA256 = "17ea7b66ab8ea9b6844c317928f0430cff8b8a5b53f658f7a929bf1aa6cdc236"
+ENVELOPE_SHA256 = "9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e"
 ARGS = (
     "1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 "
     "4294967295"
@@ -59,8 +58,8 @@ set_option maxRecDepth 100000 in
 load_design_sv2 picorv32_step_wall from "{envelope}"
 #eval match picorv32_step_wall.e {ARGS} with
 | .unsupported msg =>
-  if msg.startsWith "Schedule:preemptive" then
-    "E-RUN: design refused at Schedule:preemptive"
+  if msg.startsWith "Event:time-zero" then
+    "E-RUN: design refused at Event:time-zero"
   else "unexpected canonical-E refusal: " ++ msg
 | .ok d => match d.initialState with
   | .ok _ => "E-RUN: design admitted; reactive region quiesces"
@@ -88,7 +87,7 @@ def main() -> int:
     if "agree on 2000/2000 cycles" not in simulator:
         raise RuntimeError("simulator receipt did not report 2000/2000 agreement")
     e_run = canonical_e_receipt()
-    expected = "E-RUN: design refused at Schedule:preemptive"
+    expected = "E-RUN: design refused at Event:time-zero"
     if expected not in e_run:
         raise RuntimeError("canonical-E receipt did not reproduce the pinned wall\n" + e_run)
     print("source SHA-256: " + SOURCE_SHA256)
