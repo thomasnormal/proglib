@@ -1239,13 +1239,20 @@ def pointerBytesValue : List CByte → Option Ptr
 def unionMemberIntegerAt (ctx : Ctx) (p : Ptr) (t : IntTy) (ty : String)
     (structured : Option LeanModels.Clang.QualType)
     (couldBeUninitializedRegister : Unit → Bool) : EvalM CVal :=
-  readMem (fun m => do
+  do
+  let pointer ← readMem (fun m => do
     let (o, c, off) ← m.resolve p t.storageBytes
     let bytes := (c.bytes.drop off).take t.storageBytes
-    match pointerBytesValue bytes with
-    | some pointer => pure (.int t (ctx.pointerToInteger pointer))
-    | none => Mem.loadIntChecked m ctx.aliasModel p t ty structured)
-    couldBeUninitializedRegister
+    pure (pointerBytesValue bytes)) couldBeUninitializedRegister
+  match pointer with
+  | some pointer =>
+      if pointer.isNull then
+        readMem (fun m => Mem.loadIntChecked m ctx.aliasModel p t ty structured)
+          couldBeUninitializedRegister
+      else refuseUnsupported "pointer byte integer use requires an address placement oracle"
+  | none =>
+      readMem (fun m => Mem.loadIntChecked m ctx.aliasModel p t ty structured)
+        couldBeUninitializedRegister
 
 /-- Load whatever an lvalue of this type holds — an integer or a pointer.
 §6.3.2.1p2, the lvalue conversion: **1837 sites, the load-bearing
@@ -3457,7 +3464,16 @@ theorem MemInvariant.unionMemberIntegerAt' (ctx : Ctx) (p : Ptr) (t : IntTy)
     MemInvariant (unionMemberIntegerAt ctx p t ty structured
       couldBeUninitializedRegister) := by
   unfold unionMemberIntegerAt
-  exact MemInvariant.readMem' _ _
+  apply MemInvariant.bind (MemInvariant.readMem' _ _)
+  intro pointer
+  cases pointer with
+  | none => exact MemInvariant.readMem' _ _
+  | some pointer =>
+      by_cases h : pointer.isNull
+      · simp [h]
+        exact MemInvariant.readMem' _ _
+      · simp [h]
+        exact MemInvariant.refuseUnsupported' _
 
 
 macro "mem_inv" : tactic => `(tactic|

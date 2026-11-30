@@ -240,8 +240,8 @@
   {
     "id": "union-pointer-integer-representation",
     "source": "int main(void) { int y = 0; union { int *p; unsigned long l; } x; x.p = &y; return x.l != 0; }",
-    "expect": "match",
-    "return_value": 1
+    "expect": "refuse",
+    "error": "pointer byte integer use requires an address placement oracle"
   },
   {
     "id": "union-aggregate-copy-reinterprets",
