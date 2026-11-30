@@ -1002,6 +1002,12 @@
     "return_value": 2
   },
   {
+    "id": "union-overlap-nested-member-assignment",
+    "source": "int main(void) { int x = 0; union U { struct { unsigned long q; } w; int *p; } u; u.p = &x; u.w.q = (unsigned long)u.p; return 0; }",
+    "expect": "refuse",
+    "error": "overlapping aggregate assignment"
+  },
+  {
     "id": "initializer-override-side-effect-refusal",
     "source": "int g; int f(void) { g = 1; return 0; } struct S { int a, b; }; int main(void) { struct S s = {.a = f(), .a = 2}; return g * 10 + s.a; }",
     "expect": "refuse",

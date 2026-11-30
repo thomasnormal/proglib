@@ -1972,6 +1972,11 @@ def pointerValueAt (ctx : Ctx) (expression : Expr) : EvalM (Option Ptr) := do
               | _ => pure none
           | _, _ => pure none
 
+def containsMemberExpr : Expr → Bool
+  | .member .. => true
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => containsMemberExpr sub
+  | _ => false
+
 mutual
 
 def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
@@ -2247,6 +2252,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         | .float64 f => float64ToInt f t
         | _ => refuseUnsupported "non-floating value in floating-to-integral conversion"
       else if ck == "PointerToIntegral" then
+        if containsMemberExpr sub then
+          refuseUnsupported "overlapping aggregate assignment requires a complete range proof"
+        else
         -- C23 §6.3.2.3p6 leaves the representation implementation-defined.
         -- The pinned LP64 profile admits the unchanged round-trip token. It
         -- retains the pointer provenance and is consumed only by the
@@ -2306,6 +2314,8 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         -- expressions by inspection (`docs/c-semantics-design.md` §4.4).
         if assignmentHasUnsequencedWrite l r then
           refuseUnsupported "unsequenced side effects in assignment"
+        if l.kindName == "MemberExpr" && r.kindName == "CStyleCastExpr" then
+          refuseUnsupported "overlapping aggregate assignment requires a complete range proof"
         let p ← evalLValue ctx l
         let lStructured := ctx.layout.structuredTypeAt l
         -- C23 §6.5.16.1p3 requires overlapping aggregate assignment
