@@ -66,7 +66,15 @@ partial def parseCppTypeEvidence (raw : Raw) : Except String CppTypeEvidence := 
       .ok (.function (← parseCppTypeEvidence (← evidenceField raw "result"))
         parameters (← evidenceBool raw "variadic"))
   | "record" => .ok (.record (← evidenceHandle raw "declaration"))
-  | "enumeration" => .ok (.enumeration (← evidenceHandle raw "declaration"))
+  | "enumeration" =>
+      let declaration ← evidenceHandle raw "declaration"
+      match raw.field "underlying" with
+      | none => .ok (.enumeration declaration)
+      | some underlying =>
+          let name ← evidenceText underlying "name"
+          match LeanModels.Clang.CBuiltin.ofName name with
+          | some kind => .ok (.enumerationWithUnderlying declaration kind)
+          | none => .error s!"unsupported enumeration underlying type: {name}"
   | _ => .error s!"unsupported structured C++ type kind: {kind}"
 
 private def CppTypeEvidence.referencedHandles : CppTypeEvidence → List FrontendHandle
@@ -78,7 +86,8 @@ private def CppTypeEvidence.referencedHandles : CppTypeEvidence → List Fronten
   | .function result parameters _ =>
       CppTypeEvidence.referencedHandles result ++
         parameters.flatMap CppTypeEvidence.referencedHandles
-  | .record declaration | .enumeration declaration => [declaration]
+  | .record declaration | .enumeration declaration
+  | .enumerationWithUnderlying declaration _ => [declaration]
   | .typedefRef declaration => [declaration]
 
 private def CppTypeEvidence.containsUnsupportedReference (type : CppTypeEvidence)
