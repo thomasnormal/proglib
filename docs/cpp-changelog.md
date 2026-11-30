@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- Source-derived C++23 object rows now include a function-local `static const` object with a constant initializer through the shared storage model.
+
 - Source-derived C++23 signature rows now cover external `inline` and internal-linkage `static inline` definitions through the shared extractor and evaluator.
 
 - `using W = wchar_t;` now executes through matching structured `BuiltinType` evidence; the pinned scalar profile supplies `wchar_t` width, and unsupported alias targets remain loud refusals.
