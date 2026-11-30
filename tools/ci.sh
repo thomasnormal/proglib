@@ -1049,6 +1049,7 @@ echo "ci.sh: results in $CI_RESULTS; selection: ${CI_FILTER:- every phase}"
 step  "conflict-markers" conflict_markers
 step  "argv-guards"     argv_guards
 step  "ci-entrypoint-tests" python3 tools/test_ci_entrypoint.py
+step  "sv-ci-wiring-tests" python3 tools/test_sv_ci_wiring.py
 step  "cpp-ci-wiring-tests" python3 tools/test_cpp_ci.py
 step  "xcelium-probe-tests" python3 harness/sv/test_xcelium_probe.py
 step  "xcelium-golden-tests" python3 harness/sv/test_xcelium_golden.py
