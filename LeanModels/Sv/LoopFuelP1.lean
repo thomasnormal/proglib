@@ -1,4 +1,5 @@
 import LeanModels.Sv.Param2
+import LeanModels.Sv.Kernel.HierarchyCoreMem
 
 namespace LeanModels.Sv
 
@@ -76,6 +77,35 @@ theorem forValues2Checked_of_certified_refusal
       simp [hEval, hCert]
   | ok exactValues =>
       exact False.elim (hExact exactValues hEval)
+
+/-!
+The hierarchy entry applies the same containment check after child-instance
+merging.  These two facts expose its changed set without unfolding the
+hierarchy elaborator at callers.
+-/
+theorem Kernel.PDesign.instantiateE2H_eq_of_loopsCert
+    {d : PDesign} {lib : List PDesign} {args : List Int} {E : Kernel.CoreMemDesign}
+    (h : Kernel.CoreMemDesign.ofHierarchy d lib args = .ok E)
+    (hc : E.loopsCert = true) :
+    Kernel.PDesign.instantiateE2H d lib args = .ok E := by
+  simp [Kernel.PDesign.instantiateE2H, h, hc]
+
+theorem Kernel.PDesign.instantiateE2H_ok
+    {d : PDesign} {lib : List PDesign} {args : List Int} {E : Kernel.CoreMemDesign}
+    (h : Kernel.PDesign.instantiateE2H d lib args = .ok E) :
+    Kernel.CoreMemDesign.ofHierarchy d lib args = .ok E ∧ E.loopsCert = true := by
+  unfold Kernel.PDesign.instantiateE2H at h
+  cases hu : Kernel.CoreMemDesign.ofHierarchy d lib args with
+  | timeout => simp [hu] at h
+  | unsupported message => simp [hu] at h
+  | ok E' =>
+      rw [hu] at h
+      simp only [Res.ok_bind] at h
+      split at h
+      · rename_i hc
+        cases h
+        exact ⟨rfl, hc⟩
+      · cases h
 
 end LeanModels.Sv
 
