@@ -1874,3 +1874,19 @@ fixtures.
 The earlier dated census sections remain historical telemetry.  These rows are
 the current loader results and preserve every refusal instead of assigning
 admission or reachability from envelope syntax.
+
+## 2026-11-30 current loader census
+
+The current loader-backed census was rerun after the loop-containment landing
+and the envelope refreshes.  PicoRV32 RISCV_FORMAL now stops at the canonical-E
+time-zero scheduling boundary, while DarkRISCV stops at the retained Slang
+shift refusal.  Both are exact loader results from the unchanged envelopes.
+
+| core | envelope SHA-256 | loader census | refusal |
+| --- | --- | --- | --- |
+| PicoRV32 RISCV_FORMAL | `9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e` | 0 admitted / 1 refused / 0 not reached | `Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory always_comb time-zero activation; canonical E refuses the unresolved startup ordering` |
+| DarkRISCV | `53135d73f5990aa0a6dbb92455b69d38a2a4787828cd6df9dd7a331aaa8dbc1d` | 0 admitted / 1 refused / 0 not reached | `E memory route does not yet admit module member 'Shift:invalid-compilation' (frontend rejected source containing a shift)` |
+
+The self-test remains **109 admitted / 4 refused**.  E-RUN remains 0/0 for
+both cores because neither current envelope reaches a complete canonical-E
+execution.
