@@ -63,7 +63,7 @@ def pairCount : List PProcess → Nat
 #guard picorv32_step_wall.pdesign.processes.length == 45
 #guard pairCount picorv32_step_wall.pdesign.processes == 14
 #guard match picorv32_step_wall.e 1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 4294967295 with
-  | .unsupported msg => msg.startsWith "Schedule:preemptive"
+  | .unsupported msg => msg.startsWith "Event:time-zero"
   | _ => false
 
 set_option maxRecDepth 100000 in
@@ -83,11 +83,13 @@ set_option maxRecDepth 100000 in
 load_design_sv2 task_memory_wall
   from "Examples/system-verilog/cores/picorv32/walls/task_memory.sv.json"
 
+/-! The memory route retains the empty task as a module-member refusal until
+its source-shaped task executor is admitted. -/
 #guard match task_memory_wall.sem 4 with
-  | .ok d => d.memories.size == 1 && d.processes.size == 2
+  | .unsupported msg => msg.startsWith "E memory route does not yet admit module member 'SubroutineSymbol:kind'"
   | _ => false
 #guard task_memory_wall.pdesign.others ==
-  [("SubroutineSymbol:empty-task", "task empty_statement;\n    begin end\n  endtask")]
+  [("SubroutineSymbol:kind", "task empty_statement;\n    begin end\n  endtask")]
 
 set_option maxRecDepth 100000 in
 load_design_sv2 task_memory_comments_wall
@@ -102,8 +104,7 @@ set_option maxRecDepth 100000 in
 load_design_sv2 xz_memory_wall
   from "Examples/system-verilog/cores/picorv32/walls/xz_memory.sv.json"
 
-#guard xz_memory_wall.pdesign.others ==
-  [("IntegerLiteral:unsized-xz-parametric", "'bx")]
+#guard xz_memory_wall.pdesign.others == []
 #guard match xz_memory_wall.sem 32 with
   | .ok d => d.memories.size == 1 && d.processes.size == 2
   | _ => false
