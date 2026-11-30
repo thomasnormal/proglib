@@ -723,14 +723,16 @@ theorem runs2_of_runs_E0_agree {E : Elab} {d : Design2} {rank : Nat → Nat}
           match p with
           | .unsupported svKind _ => svKind.startsWith "SignalEventControl:"
           | _ => false) = false := by
+      have hAlways :
+          ("ProceduralBlockSymbol:Always" : String).startsWith "SignalEventControl:" = false := by
+        rw [String.startsWith_string_eq_false_iff]
+        decide
       intro ps
       induction ps with
       | nil => rfl
       | cons p ps ih => cases p <;>
           simp only [List.map_cons, List.any_cons, Proc0.toProcess2, ih, Bool.false_or] <;>
-            -- The remaining proposition is a closed finite constructor scan.
-            -- `native_decide` is used here only to evaluate that fixed boolean recursion.
-            native_decide
+            first | decide | simp [hAlways]
     have hc : run2ClockNames E.toDesign2 = [] := by
       simp [run2ClockNames, Elab.toDesign2, hnames E.procs.toList]
     have hi : E.toDesign2.processes.toList.any (fun p =>

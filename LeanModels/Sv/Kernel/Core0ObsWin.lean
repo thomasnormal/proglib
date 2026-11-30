@@ -213,12 +213,16 @@ theorem runs2_of_runs_E0_wagree (hS : WSettles E d own rank) (hA : WSettleAgree 
           match p with
           | .unsupported svKind _ => svKind.startsWith "SignalEventControl:"
           | _ => false) = false := by
+      have hAlways :
+          ("ProceduralBlockSymbol:Always" : String).startsWith "SignalEventControl:" = false := by
+        rw [String.startsWith_string_eq_false_iff]
+        decide
       intro ps
       induction ps with
       | nil => rfl
       | cons p ps ih => cases p <;>
           simp only [List.map_cons, List.any_cons, Proc0.toProcess2, ih, Bool.false_or] <;>
-            native_decide
+            first | decide | simp [hAlways]
     have hc : (List.filterMap run2Clock? (E.procs.toList.map Proc0.toProcess2)).eraseDups = [] := by
       simpa [Function.comp_def] using congrArg List.eraseDups hnames
     rw [hc]
