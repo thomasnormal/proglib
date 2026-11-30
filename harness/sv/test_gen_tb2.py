@@ -49,6 +49,11 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
                          [("clk", "negedge")])
 
+    def test_async_reset_is_an_edge_input_from_the_envelope(self):
+        path = "Examples/system-verilog/seq_async_reset/async_reset_ff_profile.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("clk", "posedge"), ("rstn", "negedge")])
+
 
 if __name__ == "__main__":
     unittest.main()

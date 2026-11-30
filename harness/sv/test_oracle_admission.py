@@ -93,6 +93,13 @@ class VerificationAccountingTests(unittest.TestCase):
         fixture = Path(self.directory) / "Examples" / "system-verilog" / "admission_fixture"
         fixture.mkdir(parents=True)
         (fixture / "dut.sv").write_text("module dut; endmodule\n")
+        # The phase-2 runner derives event-controlled inputs from the
+        # parser-retained envelope before it invokes a simulator.  Keep the
+        # synthetic fixture complete so these accounting tests exercise the
+        # same entry point as real rows.
+        (fixture / "dut.sv.json").write_text(
+            json.dumps({"design": {"kind": "Module", "ports": []}})
+        )
         self.fixture = fixture
         self.patch_runner("REPO", new=self.directory)
         self.trace = ["CYCLE 0 out=0", "CYCLE 1 out=1"]
