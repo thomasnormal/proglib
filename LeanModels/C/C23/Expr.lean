@@ -1489,14 +1489,14 @@ def calleeName : Expr → Option String
   | .implicitCast _ s _ _ .. => calleeName s
   | .cast _ s _ _ .. => calleeName s
   | .paren s _ _ .. => calleeName s
-  | .declRef _ n "FunctionDecl" _ _ .. => some n
+  | .declRef _ n kind _ _ .. => if kind == "FunctionDecl" || kind == "CXXMethodDecl" then some n else none
   | _ => none
 
 def calleeId : Expr → Option DeclarationId
   | .implicitCast _ s _ _ .. => calleeId s
   | .cast _ s _ _ .. => calleeId s
   | .paren s _ _ .. => calleeId s
-  | .declRef (some id) _ "FunctionDecl" _ _ .. => some id
+  | .declRef (some id) _ kind _ _ .. => if kind == "FunctionDecl" || kind == "CXXMethodDecl" then some id else none
   | _ => none
 
 def functionPointerBitCast : Expr → Bool
@@ -1736,9 +1736,9 @@ def hasIndirectWrite (e : Expr) : Bool :=
 def readKeys (e : Expr) : List String :=
   (e.subexprs false).flatMap fun n => match n with
     | .declRef (some id) _ kind .. =>
-        if kind == "FunctionDecl" || kind == "EnumConstantDecl" then [] else ["id:" ++ id.value]
+          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["id:" ++ id.value]
     | .declRef none name _ kind .. =>
-        if kind == "FunctionDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
+          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
     | _ => []
 
 def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
@@ -2225,7 +2225,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           refuseUnsupported "BitCast requires parser-native object pointer types"
       else if ck == "FunctionToPointerDecay" then
         match sub with
-        | .declRef (some id) _ "FunctionDecl" _ _ .. => pure (.funPtr id)
+        | .declRef (some id) _ kind _ _ .. =>
+            if kind == "FunctionDecl" || kind == "CXXMethodDecl" then pure (.funPtr id)
+            else refuseUnsupported "function-to-pointer decay of a non-function declaration"
         | .paren (.unop "*" ptr _ _ _ ..) _ _ .. => do
             -- §6.3.2.1p4: a function designator produced by indirection is
             -- converted without inventing an address.
@@ -2390,7 +2392,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         -- §6.5.4.2p3 — address-of, 106 sites. It does NOT read the object.
         let p ← evalLValue ctx sub
         match sub with
-        | .declRef (some id) _ "FunctionDecl" _ _ .. => pure (.funPtr id)
+        | .declRef (some id) _ kind _ _ .. =>
+            if kind == "FunctionDecl" || kind == "CXXMethodDecl" then pure (.funPtr id)
+            else pure (.ptr p)
         | _ => pure (.ptr p)
       else if op == "*" then do
         -- §6.5.4.2p4 — indirection reaching value position directly.

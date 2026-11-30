@@ -70,7 +70,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LANGUAGE = "c"
 
-DECLS = {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl", "NamespaceDecl",
+DECLS = {"FunctionDecl", "CXXMethodDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl", "NamespaceDecl",
          "TypedefDecl", "EnumDecl", "EnumConstantDecl", "EmptyDecl"}
 STMTS = {"CompoundStmt", "DeclStmt", "IfStmt", "ForStmt", "WhileStmt", "DoStmt",
          "ReturnStmt", "BreakStmt", "ContinueStmt", "GotoStmt", "LabelStmt",
@@ -628,6 +628,8 @@ class Extractor:
                 "variadic": bool(n.get("variadic")),
                 "params": self.seq(params),
                 "body": self.node(body) if body else None}
+
+    e_CXXMethodDecl = e_FunctionDecl
 
     def e_NamespaceDecl(self, n):
         """Retain a parser-native namespace and recursively retain its items."""
@@ -1481,6 +1483,33 @@ def extract(path, source_name=None, standard="c23", language="c"):
         header_ex.collect_labels(tu)
         registry.append(header_ex.node(raw))
 
+    # C++ member definitions are parser-resolved function bodies as well.
+    # Keep them in the same definition registry, preserving the CXXMethodDecl
+    # node kind in the envelope. Instance methods remain loud at execution
+    # when their implicit object is needed, while static methods reuse the
+    # shared call evaluator.
+    def collect_source_methods(value):
+        if isinstance(value, dict):
+            if value.get("kind") == "CXXMethodDecl" and any(
+                    child.get("kind") == "CompoundStmt" for child in kids(value)):
+                method_loc = Loc(target)
+                method_loc.absorb(value.get("loc"))
+                method_loc.absorb((value.get("range") or {}).get("begin"))
+                method_offset = ((value.get("range") or {}).get("begin") or {}).get("offset")
+                if method_loc.mine() or (method_loc.file is None and
+                                         isinstance(method_offset, int) and
+                                         method_offset < len(src)):
+                    ex.loc.file = method_loc.file or target
+                    ex.loc.line = method_loc.line or (src.count(b"\n", 0, method_offset) + 1
+                                                       if isinstance(method_offset, int) else 1)
+                    registry.append(ex.node(value))
+            for child in value.values():
+                collect_source_methods(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect_source_methods(child)
+    collect_source_methods(tu)
+
     # File-scope anonymous records are emitted as a RecordDecl immediately
     # before the VarDecl that owns their storage.  Preserve that parser
     # declaration identity just as block-scope declarations do; otherwise
@@ -1660,7 +1689,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 for key in ("operand_size_bytes", "operand_alignment_bytes"):
                     if key in operand:
                         out[key] = operand[key]
-            if value.get("kind") in {"FunctionDecl", "VarDecl", "ParmVarDecl", "FieldDecl",
+            if value.get("kind") in {"FunctionDecl", "CXXMethodDecl", "VarDecl", "ParmVarDecl", "FieldDecl",
                                       "RecordDecl", "TypedefDecl", "EnumDecl", "EnumConstantDecl"}:
                 decl_id = value.get("decl_id")
                 if decl_id in structured_by_decl:

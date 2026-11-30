@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- Source-derived C++23 static member functions are retained as `CXXMethodDecl` definitions and direct resolved calls execute through the shared function registry.
+
 - Source-derived C++23 `constexpr` function declarations retain Clang's declaration marker while executing through the shared ordinary-function path.
 
 - Source-derived C++23 namespace definitions are retained as parser-native `NamespaceDecl` nodes and resolved calls inside them execute through the shared function registry.

@@ -546,6 +546,7 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
 partial def parseTopLevel (j : Json) : Except String TopLevel := do
   match ← getStr j "kind" with
   | "FunctionDecl" => return .fn (← parseFunctionDefn j)
+  | "CXXMethodDecl" => return .fn (← parseFunctionDefn j)
   | "NamespaceDecl" =>
       return .namespace (← getOptStr j "name")
         (← (← getArr j "decls").mapM parseTopLevel)
