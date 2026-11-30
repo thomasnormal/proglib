@@ -3266,8 +3266,8 @@ run2 (`instantiate2From`) and the memory route (`instantiateMem2`) still read de
 `PType.width` and generate trips with `genvarSeq`, both on the unbounded tier, where canonical E reads
 `PType.widthExact` / `genvarSeqExact`.  Their runners call `PDesign.int32ConstChecks` at the case's
 parameter point and refuse loudly (`int32 range: ...`) when the two readings differ.  A reading the
-exact evaluator refuses is left to the route's own refusal; constant select indices are not yet
-compared here. -/
+exact evaluator refuses is left to the route's own refusal.  Procedural and live generated
+constant-select indices are checked by the same gate. -/
 
 private def int32RangeConst (what : String) (old exact : String) : String :=
   s!"int32 range: {what}: {old} on the unbounded constant tier but {exact} with 32-bit `int` arithmetic (IEEE 1800-2023 §5.7.1, §6.11)"
@@ -3331,15 +3331,120 @@ def PExpr.bitIndexExprs : PExpr → List PExpr
   | .packageAggElem _ _ i => i.bitIndexExprs
   | _ => []
 
+def PExpr.bitIndexExprsList : List PExpr → List PExpr
+  | [] => []
+  | p :: ps => p.bitIndexExprs ++ PExpr.bitIndexExprsList ps
+
+private def optBitIndexExprs : Option PExpr → List PExpr
+  | none => []
+  | some e => e :: e.bitIndexExprs
+
+def PLhs.bitIndexExprs : PLhs → List PExpr
+  | .ident _ => []
+  | .bitSel _ i => [i] ++ i.bitIndexExprs
+  | .partSel _ a b => a.bitIndexExprs ++ b.bitIndexExprs
+  | .arrayElem _ is => is.flatMap PExpr.bitIndexExprs
+  | .arrayBitSel _ is i => is.flatMap PExpr.bitIndexExprs ++ [i] ++ i.bitIndexExprs
+  | .arrayPart _ is _ a b => is.flatMap PExpr.bitIndexExprs ++ a.bitIndexExprs ++ b.bitIndexExprs
+  | .concat xs => xs.flatMap PLhs.bitIndexExprs
+  | .aggregateMember _ path => path.flatMap fun (_, i) => optBitIndexExprs i
+
+mutual
+  def PStmt.bitIndexExprs : PStmt → List PExpr
+    | .localDecl _ _ init => init.toList.flatMap PExpr.bitIndexExprs
+    | .automaticDecl _ _ init => init.toList.flatMap PExpr.bitIndexExprs
+    | .blockingAssign _ v | .nbaAssign _ v => v.bitIndexExprs
+    | .blockingAssignL t v | .nbaAssignL t v => t.bitIndexExprs ++ v.bitIndexExprs
+    | .ifStmt c t e => c.bitIndexExprs ++ t.bitIndexExprs ++ PStmt.bitIndexExprsOpt e
+    | .block body => PStmt.bitIndexExprsList body
+    | .forLoop _ init condition step body =>
+        init.bitIndexExprs ++ condition.bitIndexExprs ++ step.bitIndexExprs ++ body.bitIndexExprs
+    | .caseStmt subject items default? _ _ =>
+        subject.bitIndexExprs ++ PStmt.bitIndexExprsItems items ++ PStmt.bitIndexExprsOpt default?
+    | .unsupported .. => []
+  def PStmt.bitIndexExprsOpt : Option PStmt → List PExpr
+    | none => []
+    | some s => s.bitIndexExprs
+
+  def PStmt.bitIndexExprsList : List PStmt → List PExpr
+    | [] => []
+    | s :: ss => s.bitIndexExprs ++ PStmt.bitIndexExprsList ss
+
+  def PStmt.bitIndexExprsItems : List (List PExpr × PStmt) → List PExpr
+    | [] => []
+    | (ps, s) :: rest => PExpr.bitIndexExprsList ps ++ s.bitIndexExprs ++ PStmt.bitIndexExprsItems rest
+end
+def PProcess.bitIndexExprs : PProcess → List PExpr
+  | .alwaysFF _ body | .alwaysFFNegedge _ body | .alwaysPlain _ body
+  | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body
+  | .alwaysEvent _ body | .alwaysFFR _ _ body _ | .initial body => body.bitIndexExprs
+  | .assign _ e => e.bitIndexExprs
+  | .assignL lhs e => lhs.bitIndexExprs ++ e.bitIndexExprs
+  | .unsupported _ _ => []
+
+mutual
+  def PFnStmt.bitIndexExprs : PFnStmt → List PExpr
+    | .decl _ _ _ _ init => init.toList.flatMap PExpr.bitIndexExprs
+    | .assign lhs e => lhs.bitIndexExprs ++ e.bitIndexExprs
+    | .incDec _ _ => []
+    | .ifStmt c t e => c.bitIndexExprs ++ t.bitIndexExprs ++ PFnStmt.bitIndexExprsOpt e
+    | .caseStmt subject items default? =>
+        subject.bitIndexExprs ++ PFnStmt.bitIndexExprsItems items ++ PFnStmt.bitIndexExprsOpt default?
+    | .forLoop init cond step body =>
+        init.flatMap PFnStmt.bitIndexExprs ++ cond.bitIndexExprs ++
+          step.flatMap PFnStmt.bitIndexExprs ++ body.bitIndexExprs
+    | .block body => PFnStmt.bitIndexExprsList body
+    | .ret value => value.toList.flatMap PExpr.bitIndexExprs
+    | .unsupported _ _ => []
+  def PFnStmt.bitIndexExprsOpt : Option PFnStmt → List PExpr
+    | none => []
+    | some s => s.bitIndexExprs
+
+  def PFnStmt.bitIndexExprsList : List PFnStmt → List PExpr
+    | [] => []
+    | s :: ss => s.bitIndexExprs ++ PFnStmt.bitIndexExprsList ss
+
+  def PFnStmt.bitIndexExprsItems : List (List PExpr × PFnStmt) → List PExpr
+    | [] => []
+    | (ps, s) :: rest => PExpr.bitIndexExprsList ps ++ s.bitIndexExprs ++ PFnStmt.bitIndexExprsItems rest
+end
+def PFunction.bitIndexExprs (f : PFunction) : List PExpr :=
+  f.body.bitIndexExprs ++ match f.stmts with
+    | none => []
+    | some ss => ss.flatMap PFnStmt.bitIndexExprs
+
+private def int32IndexChecks (env : IEnv) (indices : List PExpr) : List String :=
+  indices.filterMap fun i =>
+    match evalInt env i, evalConstInt env i with
+    | .ok v, .ok v' => if v == v' then none else
+        some (int32RangeConst "bit-select index" (toString v) (toString v'))
+    | _, _ => none
+
 def PDesign.int32AssignSelectChecks (env : IEnv) (d : PDesign) : List String :=
-  d.processes.flatMap (fun p => match p with
-    | .assign _ e => e.bitIndexExprs
-    | .assignL _ e => e.bitIndexExprs
-    | _ => []) |>.filterMap fun i =>
-      match evalInt env i, evalConstInt env i with
-      | .ok v, .ok v' => if v == v' then none else
-          some (int32RangeConst "bit-select index" (toString v) (toString v'))
-      | _, _ => none
+  int32IndexChecks env (d.processes.flatMap PProcess.bitIndexExprs ++
+    d.functions.flatMap PFunction.bitIndexExprs)
+
+def int32GenSelectChecks (env : IEnv) (iterFuel : Nat) : Nat → List GenItem → List String
+  | 0, _ => []
+  | _ + 1, [] => []
+  | fuel + 1, .genFor _ g initE bound step _rc body :: rest =>
+      let here := match evalInt env initE, evalConstInt env initE, stepDelta g step with
+        | .ok i0, .ok i0', .ok δ =>
+            if i0 != i0' then []
+            else match genvarSeq env g bound δ iterFuel i0, genvarSeqExact env g bound δ iterFuel i0 with
+              | .ok vs, .ok vs' =>
+                  if vs == vs' then vs.foldr (fun v acc => int32GenSelectChecks (env.bindVal g v) iterFuel fuel body ++ acc) []
+                  else []
+              | _, _ => []
+        | _, _, _ => []
+      here ++ int32GenSelectChecks env iterFuel fuel rest
+  | fuel + 1, .genIf cond thenB elseB :: rest =>
+      (match evalGenGuard env cond with
+        | .ok v => int32GenSelectChecks env iterFuel fuel (if v != 0 then thenB else elseB)
+        | .error _ => []) ++ int32GenSelectChecks env iterFuel fuel rest
+  | fuel + 1, .process p :: rest =>
+      int32IndexChecks env p.bitIndexExprs ++ int32GenSelectChecks env iterFuel fuel rest
+  | fuel + 1, _ :: rest => int32GenSelectChecks env iterFuel fuel rest
 
 /-- **The runner gate of run2 and the memory route**: every declared width, unpacked bound and
 generate trip list the route reads on the unbounded tier, compared with the 32-bit reading at
@@ -3354,7 +3459,39 @@ def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
   match envR with
   | .ok env =>
       int32DeclChecks env d.decls ++ d.int32AssignSelectChecks env ++
-          int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates
+          int32GenChecks env (PDesign.surfaceFuel args) 64 d.generates ++
+          int32GenSelectChecks env (PDesign.surfaceFuel args) 64 d.generates
   | _ => []
+
+private def selectOvfIdx : PExpr :=
+  .binary (.m0 .add)
+    (.binary .ashr
+      (.binary (.m0 .add) (.paramRef "P" none) (.int 1)) (.int 30)) (.int 4)
+
+private def pSelectProc : PDesign :=
+  { name := "select_proc_ovf"
+    params := [{ name := "P", default? := some (.int 4), resolved? := some 4,
+                 type? := some (.packed [⟨.int 31, .int 0⟩] (some 32)) }]
+    localParams := []
+    enums := []
+    decls := [{ name := "d", type := .packed [⟨.int 7, .int 0⟩] (some 8), isInput := true },
+              { name := "o", type := .packed [] none, isOutput := true }]
+    processes := [.alwaysComb (.blockingAssign "o" (.bitSel (.ident "d") selectOvfIdx))]
+    generates := []
+    others := [] }
+
+private def pSelectGen : PDesign :=
+  { pSelectProc with
+    name := "select_gen_ovf"
+    processes := []
+    generates := [.genIf (.int 1)
+      [.process (.alwaysComb (.blockingAssign "o"
+        (.bitSel (.ident "d") selectOvfIdx)))] []] }
+
+-- IEEE 1800-2023 §§5.7.1, 6.11 and 11.5.1: procedural and live generated
+-- constant-select indices must use the same 32-bit INT reading as the route.
+#guard (pSelectProc.int32ConstChecks [2147483647]).length == 1
+#guard (pSelectGen.int32ConstChecks [2147483647]).length == 1
+
 
 end LeanModels.Sv
