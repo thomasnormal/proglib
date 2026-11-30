@@ -896,8 +896,18 @@ if [ "$xcelium_ready" -eq 1 ] && command -v iverilog >/dev/null 2>&1 && command 
   maybe "sv2-picorv32-input-e-run" Examples/system-verilog/cores/picorv32/e_run_input_check.py python3 Examples/system-verilog/cores/picorv32/e_run_input_check.py
   maybe "sv2-darkriscv-sim" Examples/system-verilog/cores/darkriscv/check.py python3 Examples/system-verilog/cores/darkriscv/check.py
   maybe "sv2-darkriscv-e-run" Examples/system-verilog/cores/darkriscv/e_check.py python3 Examples/system-verilog/cores/darkriscv/e_check.py
+  if [ -n "${SERV_ROOT:-}" ]; then
+    maybe "sv2-serv-sim" Examples/system-verilog/cores/serv/check.py python3 Examples/system-verilog/cores/serv/check.py
+  else
+    echo "=== [sv2-serv-sim] SKIP (SERV_ROOT is not configured)"; skip+=("sv2-serv-sim")
+  fi
+  if [ -n "${QUARK_ROOT:-}" ] && [ -n "${QUARK_ENVELOPE:-}" ]; then
+    maybe "sv2-quark-sim" Examples/system-verilog/cores/quark/check.py python3 Examples/system-verilog/cores/quark/check.py
+  else
+    echo "=== [sv2-quark-sim] SKIP (QUARK_ROOT and QUARK_ENVELOPE are required)"; skip+=("sv2-quark-sim")
+  fi
 else
-  echo "=== [sv2-picorv32-e-run] SKIP (Icarus and licensed Xcelium are required)"; skip+=("sv2-picorv32-e-run" "sv2-picorv32-input-e-run" "sv2-darkriscv-sim" "sv2-darkriscv-e-run")
+  echo "=== [sv2-picorv32-e-run] SKIP (Icarus and licensed Xcelium are required)"; skip+=("sv2-picorv32-e-run" "sv2-picorv32-input-e-run" "sv2-darkriscv-sim" "sv2-darkriscv-e-run" "sv2-serv-sim" "sv2-quark-sim")
 fi
 
 if command -v iverilog >/dev/null 2>&1 && py="$(sv_python)"; then
