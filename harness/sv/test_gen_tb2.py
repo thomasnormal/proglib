@@ -95,6 +95,11 @@ class NestedPortTestbench(unittest.TestCase):
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
                          [("clk", "posedge"), ("en", "any")])
 
+    def test_wait_event_controls_are_edge_inputs(self):
+        path = "Examples/system-verilog/event_wait_expression_accept/event_wait_expression_accept.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
+                         [("a", "any"), ("b", "any")])
+
 
 if __name__ == "__main__":
     unittest.main()
