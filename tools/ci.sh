@@ -1224,15 +1224,16 @@ elif command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; then
 else
   echo "=== [sv2-harness] SKIP (no admitted simulator: Icarus or licensed Xcelium unavailable)"; skip+=("sv2-harness")
 fi
-# Canonical E has its own receipts.  Keep this set deliberately scoped to the
-# edge-control and negative-edge rows so CI exercises the backend that owns
-# their semantics instead of silently routing them through run2.
+# Canonical E has its own receipts.  Keep this set scoped to rows whose exact
+# evaluator or edge-control semantics must be exercised directly, instead of
+# silently routing them through run2.
 if [ "$xcelium_ready" -eq 1 ] || { command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; }; then
   maybe "sv2-ecanon-harness" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
     --sim "${SV_SIM:-iverilog}" --backend ecanon --no-xcheck \
     --case async_reset_ff_profile --case async_reset_comb_profile \
     --case negedge_e --case event_control_repro_ecanon \
-    --case n1m_neg_pmix_ecanon --case n1m_neg_pmix_ecanon_posedge
+    --case n1m_neg_pmix_ecanon --case n1m_neg_pmix_ecanon_posedge \
+    --case o3_param_f3 --case o3_lparam_f3 --case o3_gen_f3
   maybe "sv2-round1-xcelium-golden" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
     --sim "${SV_SIM:-iverilog}" --golden --golden-strict --no-xcheck \
     --case package_signed_struct_elem_e --case mixed_array_edge_e \

@@ -22,6 +22,9 @@ class SvCiWiringTests(unittest.TestCase):
         self.assertIn("--backend ecanon", invocation)
         self.assertIn("--no-xcheck", invocation)
         self.assertIn("--case event_control_repro_ecanon", invocation)
+        self.assertIn("--case o3_param_f3", invocation)
+        self.assertIn("--case o3_lparam_f3", invocation)
+        self.assertIn("--case o3_gen_f3", invocation)
 
 
 if __name__ == "__main__":
