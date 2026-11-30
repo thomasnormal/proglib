@@ -11,6 +11,8 @@ import tempfile
 
 
 ENVELOPE_REFUSAL = {
+    "53135d73f5990aa0a6dbb92455b69d38a2a4787828cd6df9dd7a331aaa8dbc1d":
+        "E memory route does not yet admit module member 'Shift:invalid-compilation' (frontend rejected source containing a shift)",
     "38b3c3253f79b006aac7a547d9c61fce31c86dfe26994a990ce324bd1ce321cf":
         "decl 'FLUSH': non-literal initializer outside the M0 tier",
     "5038a315ae61f44951ed400f61632ee29dfa30d7c1b092d5f5cddbafcd55243b":
