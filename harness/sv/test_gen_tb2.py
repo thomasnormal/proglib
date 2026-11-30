@@ -1,4 +1,6 @@
 import unittest
+import json
+import tempfile
 
 import gen_tb2
 
@@ -63,6 +65,22 @@ class NestedPortTestbench(unittest.TestCase):
         path = "Examples/system-verilog/always_ff_vector_reset_accept/always_ff_vector_reset_accept.sv.json"
         self.assertEqual(gen_tb2.edge_inputs_from_envelope(path),
                          [("clk", "posedge"), ("rst", "posedge")])
+
+    def test_compound_event_expression_keeps_all_signal_inputs(self):
+        envelope = {
+            "design": {"kind": "Module", "ports": [
+                {"name": "a"}, {"name": "b"}], "items": [{
+                    "kind": "AlwaysFFExpr", "edge": "pos",
+                    "expression": {"kind": "Binary", "op": "and",
+                                    "left": {"kind": "Ident", "name": "a"},
+                                    "right": {"kind": "Ident", "name": "b"}}
+                }]}
+        }
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as handle:
+            json.dump(envelope, handle)
+            handle.flush()
+            self.assertEqual(gen_tb2.edge_inputs_from_envelope(handle.name),
+                             [("a", "posedge"), ("b", "posedge")])
 
 
 if __name__ == "__main__":
