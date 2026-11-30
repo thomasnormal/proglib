@@ -90,6 +90,12 @@
     "error": "variably modified block-scope bound evaluation is not modeled"
   },
   {
+    "id": "vla-star-prototype-refusal",
+    "source": "int f(int, int a[*]); int main(void) { return 0; }",
+    "expect": "extract",
+    "error": "parser-provided '*' VLA bound is not modeled"
+  },
+  {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",
     "expect": "match",

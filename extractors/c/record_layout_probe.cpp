@@ -259,6 +259,11 @@ public:
         {"token_length", static_cast<int64_t>(finish - begin)},
         {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
         {"alignment_bytes", 1}};
+    if (!array->getSizeExpr()) {
+      item["unsupported_vla"] = true;
+      records.push_back(std::move(item));
+      return true;
+    }
     if (auto payload = boundExprJson(
             array->getSizeExpr()->IgnoreParenImpCasts(), sources))
       item["bound_expr"] = std::move(*payload);

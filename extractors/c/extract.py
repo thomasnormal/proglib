@@ -1507,6 +1507,8 @@ def extract(path, source_name=None, standard="c23"):
         return value
 
     for record in ex.type_layouts:
+        if record.get("unsupported_vla"):
+            die("parser-provided '*' VLA bound is not modeled")
         def bound_payload_has_write(value):
             if isinstance(value, dict):
                 if value.get("kind") == "CallExpr":
