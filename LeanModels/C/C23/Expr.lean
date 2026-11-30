@@ -1703,6 +1703,27 @@ def directWriteTargets (e : Expr) : List (Option String) :=
     | .binop "=" lhs .. => [lvalueKey lhs]
     | _ => []
 
+/-! A dereference or subscript designates its object only after evaluating a
+runtime pointer or index.  The envelope does not provide a sound static alias
+proof for those targets.  C23 §6.5.1p2-3 therefore requires the evaluator to
+refuse when such a target participates in an unsequenced write conflict rather
+than comparing the source spellings of the pointer expressions. -/
+def hasIndirectDesignator (e : Expr) : Bool :=
+  (e.subexprs false).any fun n => match n with
+    | .unop "*" .. => true
+    | .index .. => true
+    | _ => false
+
+def hasWrite (e : Expr) : Bool := !(directWriteTargets e).isEmpty
+
+def hasIndirectWrite (e : Expr) : Bool :=
+  (e.subexprs false).any fun n => match n with
+    | .unop op sub .. =>
+        (op == "++" || op == "--") && hasIndirectDesignator sub
+    | .compoundAssign _ lhs .. => hasIndirectDesignator lhs
+    | .binop "=" lhs .. => hasIndirectDesignator lhs
+    | _ => false
+
 def readKeys (e : Expr) : List String :=
   (e.subexprs false).flatMap fun n => match n with
     | .declRef (some id) .. => ["id:" ++ id.value]
@@ -1712,6 +1733,10 @@ def readKeys (e : Expr) : List String :=
 def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let target := lvalueKey lhs
   let writes := directWriteTargets rhs
+  if hasIndirectWrite rhs &&
+      (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) then
+    true
+  else
   match target with
   | some a => writes.any fun written => written == some a
   | none =>
@@ -1727,6 +1752,10 @@ def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
 def compoundAssignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let target := lvalueKey lhs
   let writes := directWriteTargets rhs
+  if hasIndirectWrite rhs &&
+      (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) then
+    true
+  else
   match target with
   | some a => writes.any fun written => written == some a
   | none =>
@@ -1760,7 +1789,9 @@ def binaryHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let rightWrites := directWriteTargets rhs
   let leftReads := readKeys lhs
   let rightReads := readKeys rhs
-  writesOverlap leftWrites rightWrites ||
+  (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
+    (hasIndirectWrite rhs && (hasWrite lhs || !(readKeys lhs).isEmpty)) ||
+    writesOverlap leftWrites rightWrites ||
     writesKeyIn leftWrites rightReads ||
     writesKeyIn rightWrites leftReads
 

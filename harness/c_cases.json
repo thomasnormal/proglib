@@ -887,6 +887,30 @@
     "error": "unsequenced side effects"
   },
   {
+    "id": "order-aliased-pointer-write-write",
+    "source": "int main(void) { int x = 20; int *p = &x; int *q = &x; return (*p)++ + (*q)++; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
+    "id": "order-aliased-pointer-assignment",
+    "source": "int main(void) { int x = 20; int *p = &x; int *q = &x; *p = (*q)++; return x; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
+    "id": "order-aliased-pointer-read-write",
+    "source": "int main(void) { int x = 20; int *p = &x; return x + (*p)++; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
+    "id": "order-aliased-pointer-call-argument",
+    "source": "int f(int a, int b) { return a + b; } int main(void) { int x = 20; int *p = &x; return f((*p)++, (*p)++); }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
     "id": "order-pure-call",
     "source": "int f(int a, int b) { return a + b; } int main(void) { return f(1, 2); }",
     "expect": "match",
