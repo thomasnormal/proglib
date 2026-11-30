@@ -82,6 +82,14 @@ class NestedPortTestbench(unittest.TestCase):
             self.assertEqual(gen_tb2.edge_inputs_from_envelope(handle.name),
                              [("a", "posedge"), ("b", "posedge")])
 
+    def test_event_expression_and_iff_keep_all_signal_inputs(self):
+        expression_path = "Examples/system-verilog/always_event_binary/always_event_binary.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(expression_path),
+                         [("a", "any"), ("b", "any")])
+        iff_path = "Examples/system-verilog/always_event_binary_explicit_edge_iff/always_event_binary_explicit_edge_iff.sv.json"
+        self.assertEqual(gen_tb2.edge_inputs_from_envelope(iff_path),
+                         [("a", "any"), ("b", "any"), ("en", "any")])
+
 
 if __name__ == "__main__":
     unittest.main()

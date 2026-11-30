@@ -116,7 +116,15 @@ def edge_inputs_from_envelope(path):
             elif kind == "AlwaysEvent":
                 for event in node.get("events", []):
                     if isinstance(event, dict):
-                        add(event.get("signal"), event.get("edge", "any"))
+                        edge = event.get("edge", "any")
+                        names = []
+                        signal = event.get("signal")
+                        if isinstance(signal, str):
+                            names.append(signal)
+                        names.extend(expression_signals(event.get("expr")))
+                        names.extend(expression_signals(event.get("iff")))
+                        for name in names:
+                            add(name, edge)
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):
