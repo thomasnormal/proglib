@@ -1726,8 +1726,10 @@ def hasIndirectWrite (e : Expr) : Bool :=
 
 def readKeys (e : Expr) : List String :=
   (e.subexprs false).flatMap fun n => match n with
-    | .declRef (some id) .. => ["id:" ++ id.value]
-    | .declRef none name .. => ["name:" ++ name]
+    | .declRef (some id) _ kind .. =>
+        if kind == "FunctionDecl" then [] else ["id:" ++ id.value]
+    | .declRef none name _ kind .. =>
+        if kind == "FunctionDecl" then [] else ["name:" ++ name]
     | _ => []
 
 def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
