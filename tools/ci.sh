@@ -891,6 +891,12 @@ else
   echo "=== [sv2-ecanon-harness] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-harness")
   echo "=== [sv2-round1-xcelium-golden] SKIP (no admitted simulator)"; skip+=("sv2-round1-xcelium-golden")
 fi
+if [ "$xcelium_ready" -eq 1 ] && command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; then
+  maybe "sv2-picorv32-e-run" Examples/system-verilog/cores/picorv32/e_run_check.py python3 Examples/system-verilog/cores/picorv32/e_run_check.py
+  maybe "sv2-picorv32-input-e-run" Examples/system-verilog/cores/picorv32/e_run_input_check.py python3 Examples/system-verilog/cores/picorv32/e_run_input_check.py
+else
+  echo "=== [sv2-picorv32-e-run] SKIP (Icarus and licensed Xcelium are required)"; skip+=("sv2-picorv32-e-run" "sv2-picorv32-input-e-run")
+fi
 
 if command -v iverilog >/dev/null 2>&1 && py="$(sv_python)"; then
   maybe "sv-signed-harness" harness/sv/signed_diff_test.py "$py" harness/sv/signed_diff_test.py --no-build
