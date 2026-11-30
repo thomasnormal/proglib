@@ -7580,8 +7580,8 @@
       "kinds": {},
       "where": [],
       "match": [
-        {"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "text": "ElabSystemTask:$error"},
-        {"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "text": "ElabSystemTask:$fatal"}
+        {"file": "LeanModels/Sv/Param.lean", "text": "ElabSystemTask:$error"},
+        {"file": "LeanModels/Sv/Param.lean", "text": "ElabSystemTask:$fatal"}
       ],
       "evidence": "Examples/system-verilog/sem2/elab_task_check_e/agree.lean and Icarus Verilog 13.0 rows",
       "verified_by_run": true,

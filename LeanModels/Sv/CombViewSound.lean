@@ -171,6 +171,8 @@ theorem famOfG_spec (so : List DeclT → Nat → PProcess → Except String TSit
     (hso : ∀ ds pos p st, so ds pos p = .ok st → st.proc = p) {ds : List DeclT} {it : GenItem} {f : TFam} (h : famOfG so ds it = .ok f) :
     f.toGen = it ∧ f.Wf ∧ ∀ x ∈ f.body, ∀ st ∈ x.stList, ∃ pos' p, so ds pos' p = .ok st := by
   cases it with
+  | elabSystemTask name path =>
+      simp [famOfG] at h
   | genFor label g initE bound step rc body =>
       simp only [famOfG] at h
       rcases hh : hdrOf? label g initE bound step with e | h0

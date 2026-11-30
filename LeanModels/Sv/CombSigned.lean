@@ -354,12 +354,14 @@ theorem procsOf?_unsignL : ∀ {l : List GenItem} {ps : List PProcess},
   | .inst _ :: _, _, h => by simp [GenItem.unsignL, GenItem.unsign, procsOf?] at h
   | .decl _ :: _, _, h => by simp [GenItem.unsignL, GenItem.unsign, procsOf?] at h
   | .localParam _ :: _, _, h => by simp [GenItem.unsignL, GenItem.unsign, procsOf?] at h
+  | .elabSystemTask _ _ :: _, _, h => by simp [GenItem.unsignL, GenItem.unsign, procsOf?] at h
 
 mutual
 theorem _root_.LeanModels.Sv.GenItem.slots_unsign : ∀ it : GenItem, it.unsign.slots = it.slots
   | .process _ => rfl
   | .decl _ => rfl
   | .localParam _ => rfl
+  | .elabSystemTask _ _ => rfl
   | .genFor .. => rfl
   | .genIf _ thn els => by
       simp only [GenItem.unsign, GenItem.slots]
@@ -420,6 +422,7 @@ theorem itemOfG_unsign {ds : List DeclT} :
   | _, _, .inst i, x, h => by simp [GenItem.unsign, itemOfG] at h
   | _, _, .decl d, x, h => by simp [GenItem.unsign, itemOfG] at h
   | _, _, .localParam p, x, h => by simp [GenItem.unsign, itemOfG] at h
+  | _, _, .elabSystemTask _ _, x, h => by simp [GenItem.unsign, itemOfG] at h
 
 theorem itemsOfG_unsign {ds : List DeclT} :
     ∀ {tag : String} {pos : Nat} {its : List GenItem} {xs : List TItem},
@@ -464,6 +467,7 @@ theorem famOfG_unsign {ds : List DeclT} {it : GenItem} {f : TFam}
   | inst i => simp [GenItem.unsign, famOfG] at h
   | decl d => simp [GenItem.unsign, famOfG] at h
   | localParam p => simp [GenItem.unsign, famOfG] at h
+  | elabSystemTask name path => simp [GenItem.unsign, famOfG] at h
 
 theorem famsOfG_unsign {ds : List DeclT} :
     ∀ {gens : List GenItem} {fs : List TFam},

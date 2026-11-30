@@ -1163,6 +1163,7 @@ def itemRefusal : GenItem → String
   | .process _ => "the module has a generate-level process besides its instances (v1 of the hierarchy summary)"
   | .decl d => s!"the module has a declaration `{d.name}` in a generate block besides its instances (v1 of the hierarchy summary)"
   | .localParam p => s!"the module has a generate-local parameter declaration `{p.name}` in a generate block besides its instances (outside the v1 fragment; IEEE 1800-2023 §27.4)"
+  | .elabSystemTask .. => "the module has an elaboration system task in a generate block besides its instances (outside the v1 fragment; IEEE 1800-2023 §20.11)"
   | .unsupported k t => s!"{t} ({k})"
   | .inst i => s!"instance `{i.name}` has a generate path (v1 of the hierarchy summary reads module-level instances only)"
 
@@ -2010,6 +2011,8 @@ def generatedNodes (lib : List PDesign) (loops : List GeneratedLoop) :
       throw s!"generated hierarchy declaration: declaration `{d.name}` is outside the mixed generated-node reader"
   | .localParam p :: _ =>
       throw s!"generated hierarchy localparam: `{p.name}` is outside the mixed generated-node reader"
+  | .elabSystemTask .. :: _ =>
+      throw "generated hierarchy elaboration system task is outside the mixed generated-node reader (IEEE 1800-2023 §20.11)"
   | .genIf _ _ _ :: _ =>
       throw "generated hierarchy conditional: conditional generate is outside the mixed generated-node reader"
   | .unsupported kind text :: _ => throw s!"{kind}: {text}"
@@ -2054,6 +2057,8 @@ def generatedChildRefs (lib : List PDesign) (loops : List GeneratedLoop) :
       .error s!"generated child family contains declaration `{d.name}`"
   | .localParam p :: _ =>
       .error s!"generated child family contains generate-local parameter `{p.name}`"
+  | .elabSystemTask .. :: _ =>
+      .error "generated child family contains an elaboration system task (IEEE 1800-2023 §20.11)"
   | .genIf _ _ _ :: _ =>
       .error "generated child family contains a conditional generate"
   | .unsupported k t :: _ =>
@@ -3454,6 +3459,10 @@ theorem expandH_noPortFlags (cb : ChildInst) (elems : List (String × Nat)) (F :
     | localParam p =>
         rw [GenItem.expandH] at h
         cases h
+        exact noPortFlags_nil
+    | elabSystemTask name path =>
+        simp [GenItem.expandH] at h
+        rcases h with ⟨_, rfl, rfl⟩
         exact noPortFlags_nil
     | unsupported k t =>
         rw [GenItem.expandH] at h

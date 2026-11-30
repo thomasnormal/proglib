@@ -99,6 +99,10 @@ theorem genAll_expand {P : Process2 → Prop} {f : PProcess → Bool} (hU : ∀ 
   | .localParam _, _, ps, _, he => by
       rw [GenItem.expand2] at he; cases he
       intro q hq; rw [List.mem_singleton] at hq; subst hq; exact hU _ _
+  | .elabSystemTask _ _, _, ps, _, he => by
+      simp [GenItem.expand2] at he
+      rcases he with ⟨_, rfl⟩
+      simp
   | .genIf c t e, env, ps, h, he => by
       simp only [genAll, Bool.and_eq_true] at h
       rw [GenItem.expand2] at he

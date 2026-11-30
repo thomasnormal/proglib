@@ -35888,7 +35888,7 @@ def _generate_entry_has_live_member(symbol):
         return False
 
 
-def convert_generate_for(sm, m, path=()):
+def convert_generate_for(sm, m, path=(), task_path=()):
     """GenerateBlockArraySymbol -> ONE GenerateFor node: genvar + symbolic
     header expressions + body template (never unrolled). The template is
     entries[0]'s members — every entry is bound from the same syntax; the
@@ -35926,7 +35926,9 @@ def convert_generate_for(sm, m, path=()):
                     break
             label = m.name or None
             body_path = tuple(path) + ((label,) if label else ())
-            body = convert_members_sym(sm, template, body_path)
+            task_segment = {"label": m.name, "genvar": genvar}
+            body = convert_members_sym(sm, template, body_path,
+                                       (*task_path, task_segment))
         else:
             # Zero instances under default parameters: no bound template
             # exists; the body is kept as raw source (honest limit).
@@ -35996,7 +35998,7 @@ def _ifgen_key(syn):
         return id(syn)
 
 
-def convert_generate_ifs(sm, members, path=()):
+def convert_generate_ifs(sm, members, path=(), task_path=()):
     """A run of GenerateBlockSymbols originating from one if-generate
     (including else-if chains) -> ONE nested GenerateIf node. `members` is
     the full consecutive run; branches pair up via their IfGenerate syntax."""
@@ -36031,13 +36033,16 @@ def convert_generate_ifs(sm, members, path=()):
             cond = convert_sym_expr(sm, holder.conditionExpression)
         then_label = (tm.name or None) if tm is not None else None
         then_path = tuple(path) + ((then_label,) if then_label else ())
-        then_body = convert_members_sym(sm, tm, then_path) if tm is not None else []
+        then_body = (convert_members_sym(sm, tm, then_path,
+                     (*task_path, {"label": tm.name, "genvar": None}))
+                     if tm is not None else [])
         if "chain" in rec:
             els = [emit(rec["chain"])]
         elif em is not None:
             else_label = em.name or None
             else_path = tuple(path) + ((else_label,) if else_label else ())
-            els = convert_members_sym(sm, em, else_path)
+            els = convert_members_sym(sm, em, else_path,
+                                      (*task_path, {"label": em.name, "genvar": None}))
         else:
             els = None
         return {
@@ -36070,7 +36075,12 @@ def _case_generate_item(sm, syntax):
 
 # --- symbolic member routing ----------------------------------------------
 
-def convert_members_sym(sm, scope, path=()):
+def _convert_elab_system_task(sm, symbol, path):
+    return {"kind": "ElabSystemTask", "span": sym_span(sm, symbol),
+            "name": symbol.syntax.name.valueText, "path": list(path)}
+
+
+def convert_members_sym(sm, scope, path=(), task_path=()):
     """Members of a generate block (or nested scope) -> flat node list in
     source order. Genvar-local parameter shadows are skipped."""
     out = []
@@ -36114,7 +36124,7 @@ def convert_members_sym(sm, scope, path=()):
                     run.append(members[j])
                     j += 1
                 if run:
-                    out.extend(convert_generate_ifs(sm, run, path))
+                    out.extend(convert_generate_ifs(sm, run, path, task_path))
                     i = j
                     continue
                 # A named structural wrapper around generate/instance items
@@ -36124,10 +36134,12 @@ def convert_members_sym(sm, scope, path=()):
                 # hierarchical path. Declarations/processes inside an
                 # unconditional wrapper remain loud.
                 wrapper_path = tuple(path) + ((m.name,) if m.name else ())
-                body = convert_members_sym(sm, m, wrapper_path)
+                body = convert_members_sym(sm, m, wrapper_path,
+                                           (*task_path, {"label": m.name, "genvar": None}))
                 if body and all(item.get("kind") in (
                         "GenerateFor", "GenerateIf", "Instance", "Assign",
-                        "AlwaysPosedge", "AlwaysComb", "AlwaysEvent", "Initial")
+                        "AlwaysPosedge", "AlwaysComb", "AlwaysEvent", "Initial",
+                        "ElabSystemTask")
                         for item in body if isinstance(item, dict)):
                     out.extend(body)
                 else:
@@ -36135,7 +36147,12 @@ def convert_members_sym(sm, scope, path=()):
                                            "GenerateBlockSymbol:unconditional"))
                 i += 1
                 continue
-            converted = _convert_member_sym(sm, m, k, path)
+            if k == "ElabSystemTask":
+                converted = _convert_elab_system_task(sm, m, task_path)
+            elif k == "GenerateBlockArray":
+                converted = convert_generate_for(sm, m, path, task_path)
+            else:
+                converted = _convert_member_sym(sm, m, k, path)
             if isinstance(converted, list):
                 out.extend(converted)
             elif converted is not None:
@@ -38450,6 +38467,8 @@ def convert_module_sym(sm, inst):
                 processes.append(convert_continuous_assign(sm, m))
             elif k == "GenerateBlockArray":
                 generates.append(convert_generate_for(sm, m))
+            elif k == "ElabSystemTask":
+                generates.append(_convert_elab_system_task(sm, m, ()))
             elif k == "Instance":
                 generates.append(convert_instance_sym(sm, m))
             elif k == "PrimitiveInstance":
@@ -38480,7 +38499,8 @@ def convert_module_sym(sm, inst):
                     generates.extend(convert_generate_ifs(sm, run))
                     i = j
                     continue
-                wrapped = convert_members_sym(sm, m)
+                wrapped = convert_members_sym(sm, m, task_path=(
+                    {"label": m.name, "genvar": None},))
                 if wrapped and all(item.get("kind") in (
                         "GenerateFor", "GenerateIf", "Instance", "Assign",
                         "AlwaysPosedge", "AlwaysComb", "AlwaysEvent", "Initial")

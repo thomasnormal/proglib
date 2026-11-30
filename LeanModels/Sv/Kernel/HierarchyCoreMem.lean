@@ -207,6 +207,7 @@ private def hParamGen (vals : List (String × PExpr)) : GenItem → GenItem
   | .genIf cond yes no => .genIf (hParamExpr vals cond)
       (hParamGenList vals yes) (hParamGenList vals no)
   | .unsupported k t => .unsupported k t
+  | .elabSystemTask n path => .elabSystemTask n path
   | .inst i => .inst (hParamInst vals i)
 
 private def hParamGenList (vals : List (String × PExpr)) : List GenItem → List GenItem
@@ -336,7 +337,8 @@ private def generatedInstances (env : IEnv) : Nat → List GenItem → Res (List
       | .inst i :: rest => do
           let tail ← generatedInstances env fuel rest
           .ok ((i, env) :: tail)
-      | .process _ :: rest | .decl _ :: rest => generatedInstances env fuel rest
+      | .process _ :: rest | .decl _ :: rest | .elabSystemTask .. :: rest =>
+          generatedInstances env fuel rest
       | .localParam p :: rest => do
           let env' ← bindLocals env [p]
           generatedInstances env' fuel rest
@@ -370,6 +372,9 @@ mutual
 private def generatedParentItem (env : IEnv) (fuel : Nat) (vals : List (String × Int)) :
     GenItem → Res (List PProcess)
   | .process p => .ok [coreMemSubstProcess { genvars := vals } p]
+  | .elabSystemTask n path => do
+      elabSystemTask (coreMemBindVals env { genvars := vals }) n path
+      .ok []
   | .decl _ | .localParam _ | .inst _ => .ok []
   | .unsupported k t => .ok [.unsupported k t]
   | .genIf cond thenB elseB =>

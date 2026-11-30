@@ -3711,6 +3711,7 @@ def _root_.LeanModels.Sv.GenItem.slots : GenItem → Nat
   | .process _ => 1
   | .decl _ => 1
   | .localParam _ => 1
+  | .elabSystemTask .. => 1
   | .genFor .. => 1
   | .genIf _ thn els => GenItem.slotsL thn + GenItem.slotsL els
   | .unsupported .. => 1
@@ -3756,6 +3757,7 @@ def itemOfG (so : List DeclT → Nat → PProcess → Except String TSite) (ds :
               | .ok es => .ok (.cond c g ts es)
   | .decl d => .error s!"declaration `{d.name}` inside a generate loop (outside the v1 fragment)"
   | .localParam p => .error s!"generate-local parameter declaration `{p.name}` inside a generate loop (outside the v1 fragment; IEEE 1800-2023 §27.4)"
+  | .elabSystemTask .. => .error "elaboration system task inside a generate loop (outside the v1 fragment; IEEE 1800-2023 §20.11)"
   | .inst _ => .error "module instance inside a generate loop (outside the v1 fragment)"
   | .unsupported k _ => .error s!"unsupported generate item `{k}`"
 
@@ -3790,6 +3792,7 @@ def famOfG (so : List DeclT → Nat → PProcess → Except String TSite) (ds : 
   | .localParam p => .error s!"generate-local parameter declaration `{p.name}` in a generate block (outside the v1 fragment; IEEE 1800-2023 §27.4)"
   | .inst _ => .error "module instance (outside the v1 fragment)"
   | .process _ => .error "process item in the generate list"
+  | .elabSystemTask .. => .error "elaboration system task in a generate block (outside the v1 fragment; IEEE 1800-2023 §20.11)"
   | .unsupported k _ => .error s!"unsupported generate item `{k}`"
 
 def famOf? (ds : List DeclT) : GenItem → Except String TFam :=

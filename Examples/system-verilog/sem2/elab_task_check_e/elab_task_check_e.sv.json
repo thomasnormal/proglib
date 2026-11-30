@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/elab_task_check_e/elab_task_check_e.sv",
-      "sha256": "9a760b0ff3783476a4936e3d7c9744758b2847cfe6ce627c0b02d44e0c57ff3d"
+      "sha256": "97fb3e2668f56f5fe03d43eeb30a5a72bf34685f467f1475d32a8dff0517d9e8"
     }
   ],
   "packages": [],
@@ -202,27 +202,20 @@
             },
             "then": [
               {
-                "kind": "Initial",
+                "kind": "ElabSystemTask",
                 "span": {
                   "line": 3,
                   "col": 5,
                   "end_line": 3,
-                  "end_col": 35
+                  "end_col": 27
                 },
-                "body": {
-                  "kind": "SysCall",
-                  "span": {
-                    "line": 3,
-                    "col": 13,
-                    "end_line": 3,
-                    "end_col": 35
-                  },
-                  "name": "$error",
-                  "format": null,
-                  "args": [],
-                  "arg_signed": [],
-                  "initial_check_diagnostic": true
-                }
+                "name": "$error",
+                "path": [
+                  {
+                    "label": "g_error",
+                    "genvar": null
+                  }
+                ]
               }
             ],
             "else": null
@@ -271,53 +264,20 @@
             },
             "then": [
               {
-                "kind": "Initial",
+                "kind": "ElabSystemTask",
                 "span": {
                   "line": 6,
                   "col": 5,
                   "end_line": 6,
-                  "end_col": 41
+                  "end_col": 33
                 },
-                "body": {
-                  "kind": "SysCall",
-                  "span": {
-                    "line": 6,
-                    "col": 13,
-                    "end_line": 6,
-                    "end_col": 41
-                  },
-                  "name": "$finish",
-                  "format": null,
-                  "args": [
-                    {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 20,
-                        "end_line": 6,
-                        "end_col": 21
-                      },
-                      "value": 1,
-                      "resolved_width": 32
-                    },
-                    {
-                      "kind": "Literal",
-                      "span": {
-                        "line": 6,
-                        "col": 23,
-                        "end_line": 6,
-                        "end_col": 39
-                      },
-                      "width": 112,
-                      "bits": "0100010000100000011010010111001100100000011001100110111101110010011000100110100101100100011001000110010101101110"
-                    }
-                  ],
-                  "arg_signed": [
-                    true,
-                    false
-                  ],
-                  "fatal_task": true
-                }
+                "name": "$fatal",
+                "path": [
+                  {
+                    "label": "g_fatal",
+                    "genvar": null
+                  }
+                ]
               }
             ],
             "else": null
@@ -366,26 +326,20 @@
             },
             "then": [
               {
-                "kind": "Initial",
+                "kind": "ElabSystemTask",
                 "span": {
                   "line": 9,
                   "col": 5,
                   "end_line": 9,
-                  "end_col": 38
+                  "end_col": 30
                 },
-                "body": {
-                  "kind": "SysCall",
-                  "span": {
-                    "line": 9,
-                    "col": 13,
-                    "end_line": 9,
-                    "end_col": 38
-                  },
-                  "name": "$warning",
-                  "format": "D is unusual",
-                  "args": [],
-                  "arg_signed": []
-                }
+                "name": "$warning",
+                "path": [
+                  {
+                    "label": "g_warning",
+                    "genvar": null
+                  }
+                ]
               }
             ],
             "else": null
@@ -434,26 +388,20 @@
             },
             "then": [
               {
-                "kind": "Initial",
+                "kind": "ElabSystemTask",
                 "span": {
                   "line": 12,
                   "col": 5,
                   "end_line": 12,
-                  "end_col": 38
+                  "end_col": 30
                 },
-                "body": {
-                  "kind": "SysCall",
-                  "span": {
-                    "line": 12,
-                    "col": 13,
-                    "end_line": 12,
-                    "end_col": 38
-                  },
-                  "name": "$info",
-                  "format": "D is documented",
-                  "args": [],
-                  "arg_signed": []
-                }
+                "name": "$info",
+                "path": [
+                  {
+                    "label": "g_info",
+                    "genvar": null
+                  }
+                ]
               }
             ],
             "else": null
@@ -545,27 +493,24 @@
                 },
                 "then": [
                   {
-                    "kind": "Initial",
+                    "kind": "ElabSystemTask",
                     "span": {
                       "line": 16,
                       "col": 7,
                       "end_line": 16,
-                      "end_col": 38
+                      "end_col": 30
                     },
-                    "body": {
-                      "kind": "SysCall",
-                      "span": {
-                        "line": 16,
-                        "col": 15,
-                        "end_line": 16,
-                        "end_col": 38
+                    "name": "$error",
+                    "path": [
+                      {
+                        "label": "g_outer",
+                        "genvar": null
                       },
-                      "name": "$error",
-                      "format": null,
-                      "args": [],
-                      "arg_signed": [],
-                      "initial_check_diagnostic": true
-                    }
+                      {
+                        "label": "g_inner",
+                        "genvar": null
+                      }
+                    ]
                   }
                 ],
                 "else": null
@@ -693,27 +638,24 @@
                 },
                 "then": [
                   {
-                    "kind": "Initial",
+                    "kind": "ElabSystemTask",
                     "span": {
                       "line": 21,
                       "col": 7,
                       "end_line": 21,
-                      "end_col": 35
+                      "end_col": 27
                     },
-                    "body": {
-                      "kind": "SysCall",
-                      "span": {
-                        "line": 21,
-                        "col": 15,
-                        "end_line": 21,
-                        "end_col": 35
+                    "name": "$error",
+                    "path": [
+                      {
+                        "label": "g_for",
+                        "genvar": "i"
                       },
-                      "name": "$error",
-                      "format": null,
-                      "args": [],
-                      "arg_signed": [],
-                      "initial_check_diagnostic": true
-                    }
+                      {
+                        "label": "g_for_check",
+                        "genvar": null
+                      }
+                    ]
                   }
                 ],
                 "else": null

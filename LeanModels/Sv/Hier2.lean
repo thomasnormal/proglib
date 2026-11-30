@@ -632,7 +632,7 @@ def GenItem.instFree : GenItem → Bool
   | .decl _ | .localParam _ => true
   | .genIf _ t e => GenItem.listInstFree t && GenItem.listInstFree e
   | .genFor _ _ _ _ _ _ body => GenItem.listInstFree body
-  | .process _ | .unsupported .. => true
+  | .process _ | .elabSystemTask .. | .unsupported .. => true
 termination_by structural it => it
 
 /-- `GenItem.instFree`, for every item of a list. -/
@@ -652,6 +652,9 @@ def GenItem.expandH (cb : ChildInst) (env : IEnv) (elems : List (String × Nat))
       s!"generate-local declaration '{d.name}' outside the hierarchy scalar route"])
   | .localParam p => .ok ([], [.unsupported "GenerateDecl:LocalParam"
       s!"generate-local parameter '{p.name}' outside the hierarchy scalar route"])
+  | .elabSystemTask n path => do
+      elabSystemTask env n path
+      .ok ([], [])
   | .unsupported k t => .ok ([], [.unsupported k t])
   | .inst i => instExpandH cb env elems i
   | .genIf cond thenB elseB =>

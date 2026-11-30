@@ -1061,6 +1061,11 @@ partial def parseGenItem (j : Json) : Except String GenItem := do
     | "AlwaysPosedge" | "AlwaysComb" | "AlwaysLatch" | "AlwaysEvent" | "Assign" | "Initial" =>
         return .process (← parsePProcess j)
     | "Instance" => return .inst (← parsePInst j)
+    | "ElabSystemTask" =>
+        let name ← getStrField j "name"
+        let path ← (← (← getField j "path").getArr?).toList.mapM fun sj => do
+          pure { label := ← getStrField sj "label", genvar := getOptStr sj "genvar" : PPathSeg }
+        return .elabSystemTask name path
     | "UnpackedDecl" =>
         -- An unpacked declaration is a source-shaped storage node.  Keep it
         -- in the generate tree so the canonical E memory route can collect it

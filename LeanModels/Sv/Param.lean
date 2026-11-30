@@ -728,6 +728,7 @@ inductive GenItem where
   | genFor (label : Option String) (genvar : String) (init bound step : PExpr)
       (resolvedCount? : Option Nat) (body : List GenItem)
   | genIf (cond : PExpr) (thenB elseB : List GenItem)
+  | elabSystemTask (name : String) (path : List PPathSeg)
   | unsupported (svKind : String) (text : String)
   | inst (i : PInst)
 deriving Repr, BEq, Inhabited
@@ -940,8 +941,6 @@ structure IEnv where
   scopedVals : Nat := 0
   /-- The same count for `nvals`. -/
   scopedNVals : Nat := 0
-  /-- A source-shaped initial check inside an elaborated generate branch. -/
-  elabGenerate : Bool := false
 deriving Repr, Inhabited
 
 /-- The environment of the module scope: `env` without the generate-scope
@@ -950,7 +949,21 @@ def IEnv.declEnv (env : IEnv) : IEnv :=
   { env with vals := env.vals.drop env.scopedVals, nvals := env.nvals.drop env.scopedNVals,
              scopedVals := 0, scopedNVals := 0 }
 
-/-- Bind a constant (prepend — shadows outer bindings of the name). -/
+/-- IEEE 1800-2023 §20.11 severity at an active generated module item. -/
+def elabSystemTask (env : IEnv) (name : String) (path : List PPathSeg) : Res Unit :=
+  let segments := path.map fun segment =>
+    match segment.genvar with
+    | none => segment.label
+    | some g => match env.vals.lookup g with
+      | some index => s!"{segment.label}[{index}]"
+      | none => s!"{segment.label}[{g}]"
+  let scope := if segments.isEmpty then "<module>" else String.intercalate "." segments
+  match name with
+  | "$error" => .unsupported s!"ElabSystemTask:$error at {scope} (IEEE 1800-2023 §20.11)"
+  | "$fatal" => .unsupported s!"ElabSystemTask:$fatal at {scope} (IEEE 1800-2023 §20.11)"
+  | "$warning" | "$info" => .ok ()
+  | _ => .unsupported s!"ElabSystemTask: unknown severity '{name}' at {scope}"
+
 def IEnv.bindVal (env : IEnv) (n : String) (v : Int) : IEnv :=
   { env with vals := (n, v) :: env.vals }
 
@@ -4685,6 +4698,9 @@ def GenItem.expand (env : IEnv) (iterFuel : Nat) : GenItem → Res (List Process
   | .localParam p => .ok [.unsupported "GenerateDecl:LocalParam"
       s!"generate-local parameter '{p.name}' outside the flat process tier"]
   | .unsupported k t => .ok [.unsupported k t]
+  | .elabSystemTask n path => do
+      elabSystemTask env n path
+      .ok []
   | .inst i => .ok [.unsupported "Instance"
       s!"module instance '{i.name}' of '{i.module}' outside the M0 tier"]
   | .genIf cond thenB elseB =>
