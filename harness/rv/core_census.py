@@ -183,6 +183,7 @@ def self_test() -> None:
         ROOT / "Examples/system-verilog/seq_neg/overlap.sv.json",
         ROOT / "Examples/system-verilog/sem2/preempt_block_refuse/preempt_block_refuse.sv.json",
         ROOT / "Examples/system-verilog/seq_neg/untyped_child_override.sv.json",
+        ROOT / "Examples/system-verilog/cores/darkriscv/darkriscv.sv.json",
     ]
     results = []
     for fixture in fixtures:
@@ -235,6 +236,16 @@ def self_test() -> None:
         raise AssertionError(
             "loader self-test lost the exact untyped-child diagnostic: "
             + repr(untyped_requirement)
+        )
+    dark_result = results[5]
+    if dark_result["counts"] != {"ADMITTED": 0, "REFUSED": 1, "NOT REACHED": 0}:
+        raise AssertionError(
+            "DarkRISCV census wall changed: " + repr(dark_result["counts"])
+        )
+    dark_requirement = dark_result["rows"][0]["requirement"]
+    if "Shift:invalid-compilation" not in dark_requirement:
+        raise AssertionError(
+            "DarkRISCV census lost its exact shift refusal: " + repr(dark_requirement)
         )
     print(
         "core_census --self-test ok: "
