@@ -16,6 +16,8 @@ CASES = [
     ("void-pointer-parameter", "int read(void *p){ return p != 0 ? 0 : 1; } int main(){ int x=1; return read(&x); }", 0),
     ("noinline-declaration", "__attribute__((noinline)) int f(){ return 0; } int main(){ return f(); }", 0),
     ("noreturn-declaration", "[[noreturn]] void die(){ __builtin_abort(); } int main(){ return 0; }", 0),
+    ("inline-definition", "inline int inc(int x){ return x + 1; } int main(){ return inc(1) - 2; }", 0),
+    ("static-inline-definition", "static inline int twice(int x){ return x + x; } int main(){ return twice(2) - 4; }", 0),
 ]
 
 

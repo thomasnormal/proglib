@@ -1351,7 +1351,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
         the required external definition. Static inline definitions are
         ordinary internal-linkage functions. Follow clang's declaration
         identity chain rather than matching function names."""
-        if not node.get("inline") or node.get("storageClass") in ("static", "extern"):
+        if LANGUAGE == "cpp" or not node.get("inline") or node.get("storageClass") in ("static", "extern"):
             return False
         if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             return False
