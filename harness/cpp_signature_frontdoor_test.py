@@ -18,6 +18,8 @@ CASES = [
     ("noreturn-declaration", "[[noreturn]] void die(){ __builtin_abort(); } int main(){ return 0; }", 0),
     ("inline-definition", "inline int inc(int x){ return x + 1; } int main(){ return inc(1) - 2; }", 0),
     ("static-inline-definition", "static inline int twice(int x){ return x + x; } int main(){ return twice(2) - 4; }", 0),
+    ("always-inline-declaration", "__attribute__((always_inline)) inline int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0),
+    ("cold-declaration", "__attribute__((cold)) int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0),
 ]
 
 
