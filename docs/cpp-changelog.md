@@ -19,6 +19,8 @@ coverage advance independently from the Python tier.
 
 ### Added
 
+- The C++ signature differential rows now cover a `void*` result through the shared pointer representation and comparison path.
+
 - Source-derived C++23 signature rows now cover `always_inline` and `cold` declaration attributes through the shared callable path. These attributes carry optimization metadata and no runtime effect.
 
 - C++23 `[[unlikely]]` statement wrappers are retained as parser-native nodes and execute transparently through the shared statement semantics.
