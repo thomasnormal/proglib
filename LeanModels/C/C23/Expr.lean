@@ -1795,20 +1795,25 @@ def writesOverlap (left right : List (Option String)) : Bool :=
     | some x, some y => x == y
     | none, _ | _, none => true
 
-def binaryHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
+def hasObservableReadOrWrite (ctx : Ctx) (e : Expr) : Bool :=
+  !(readKeys e).isEmpty || hasWrite e || hasIndirectDesignator e || mayWrite ctx e
+
+def binaryHasUnsequencedWrite (ctx : Ctx) (lhs rhs : Expr) : Bool :=
   let leftWrites := directWriteTargets lhs
   let rightWrites := directWriteTargets rhs
   let leftReads := readKeys lhs
   let rightReads := readKeys rhs
-  (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
+  (mayWrite ctx lhs && hasObservableReadOrWrite ctx rhs) ||
+    (mayWrite ctx rhs && hasObservableReadOrWrite ctx lhs) ||
+    (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
     (hasIndirectWrite rhs && (hasWrite lhs || !(readKeys lhs).isEmpty)) ||
     writesOverlap leftWrites rightWrites ||
     writesKeyIn leftWrites rightReads ||
     writesKeyIn rightWrites leftReads
 
-def hasArgConflict : List Expr → Bool
+def hasArgConflict (ctx : Ctx) : List Expr → Bool
   | [] => false
-  | e :: es => es.any (binaryHasUnsequencedWrite e) || hasArgConflict es
+  | e :: es => es.any (binaryHasUnsequencedWrite ctx e) || hasArgConflict ctx es
 
 /-! ### C23 §6.7.3.2 — bit-field object representation
 
@@ -1984,7 +1989,7 @@ mutual
 def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
   if functionPointerBitCast callee then
     refuseUnsupported "call through an incompatible function-pointer cast"
-  if hasArgConflict args then
+  if hasArgConflict ctx args then
     refuseUnsupported "unsequenced side effects in call arguments"
   match calleeName callee with
   | some _ =>
@@ -2288,7 +2293,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   -- precisely what the amendment forbids concluding. 181 sites in all.
   | .binop op l r ty _ structuredType =>
       if op != "&&" && op != "||" && op != "," && op != "=" &&
-          binaryHasUnsequencedWrite l r then
+          binaryHasUnsequencedWrite ctx l r then
         refuseUnsupported "unsequenced side effects in binary operands"
       else
       if op == "&&" then do

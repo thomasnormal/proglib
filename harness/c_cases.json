@@ -959,6 +959,18 @@
     "return_value": 3
   },
   {
+    "id": "order-call-global-write",
+    "source": "int g = 20; int f(void) { g = 1; return 0; } int main(void) { return g + f(); }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
+    "id": "order-two-call-writes",
+    "source": "int x = 50; int bump(int *p) { return ++*p; } int main(void) { return x + bump(&x) - bump(&x); }",
+    "expect": "refuse",
+    "error": "unsequenced side effects"
+  },
+  {
     "id": "effective-type-pun",
     "source": "int main(void) { int i = 0x12345678; return *(short *)&i; }",
     "expect": "refuse",
