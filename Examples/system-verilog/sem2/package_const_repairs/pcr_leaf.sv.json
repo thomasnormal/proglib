@@ -1032,15 +1032,38 @@
               },
               "width": 8,
               "operand": {
-                "kind": "Unsupported",
+                "kind": "Resize",
                 "span": {
                   "line": 32,
                   "col": 31,
                   "end_line": 32,
                   "end_col": 48
                 },
-                "sv_kind": "ConversionExpression:Explicit",
-                "text": "unsigned'(-4'sd4)"
+                "width": 4,
+                "operand": {
+                  "kind": "Unary",
+                  "span": {
+                    "line": 32,
+                    "col": 41,
+                    "end_line": 32,
+                    "end_col": 47
+                  },
+                  "width": 4,
+                  "op": "-",
+                  "operand": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 32,
+                      "col": 42,
+                      "end_line": 32,
+                      "end_col": 47
+                    },
+                    "width": 4,
+                    "bits": "0100",
+                    "signed": true
+                  }
+                },
+                "explicit": true
               }
             },
             "package": "pcr",

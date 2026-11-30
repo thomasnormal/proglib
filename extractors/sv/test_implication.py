@@ -143,7 +143,7 @@ class LogicalImplication(unittest.TestCase):
             "for (int i=0; i<N; i++) result[i] = N'(unsigned'(i)); "
             "end endmodule")
         casts = [n for n in nodes(design)
-                 if n.get("kind") == "SignedResize" and n.get("width") == 4]
+                 if n.get("kind") == "Resize" and n.get("width") == 4]
         self.assertTrue(casts)
         self.assertTrue(any(
             n.get("kind") == "GenvarRef" for n in nodes(casts[0])))

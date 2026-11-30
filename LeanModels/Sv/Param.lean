@@ -952,6 +952,9 @@ def IEnv.declEnv (env : IEnv) : IEnv :=
 def IEnv.bindVal (env : IEnv) (n : String) (v : Int) : IEnv :=
   { env with vals := (n, v) :: env.vals }
 
+def IEnv.bindScopedVal (env : IEnv) (n : String) (v : Int) : IEnv :=
+  { env with vals := (n, v) :: env.vals, scopedVals := env.scopedVals + 1 }
+
 def IEnv.bindStringVal (env : IEnv) (n : String) (v : LVec) : IEnv :=
   { env with stringVals := (n, v) :: env.stringVals }
 
@@ -1211,6 +1214,12 @@ def PExpr.isInt (env : IEnv) : PExpr → Bool
 -- The INT-class test computes on syntax (and `vals` lookups): a `simp` that
 -- unfolds `evalInt` decides it by itself.
 attribute [simp] PExpr.isInt SymBinOp.intArith
+
+def IEnv.markScopedLocal (before after : IEnv) (lp : PLocalParam) : IEnv :=
+  if lp.type?.isNone && PExpr.isInt before lp.expr then
+    { after with scopedVals := after.scopedVals + 1 }
+  else
+    { after with scopedNVals := after.scopedNVals + 1 }
 
 mutual
 /-- Whether a `ParamRef` to one of `names` occurs anywhere in the
@@ -4680,7 +4689,7 @@ def expandScopedList (env : IEnv) (iterFuel : Nat) : List GenItem → Res (List 
   | .localParam p :: rest =>
       match bindLocal env p with
       | .error e => .unsupported s!"generate-local parameter '{p.name}': {e}"
-      | .ok env' => expandScopedList env' iterFuel rest
+      | .ok env' => expandScopedList (IEnv.markScopedLocal env env' p) iterFuel rest
   | it :: rest => do
       let ps ← it.expand env iterFuel
       let qs ← expandScopedList env iterFuel rest
@@ -4695,7 +4704,7 @@ def expandIters (env : IEnv) (iterFuel : Nat) (g : String) :
     List Int → List GenItem → Res (List Process)
   | [], _ => .ok []
   | v :: vs, body => do
-      let ps ← expandList (env.bindVal g v) iterFuel body
+      let ps ← expandScopedList (env.bindScopedVal g v) iterFuel body
       let qs ← expandIters env iterFuel g vs body
       .ok (ps ++ qs)
   termination_by vs body => (sizeOf body, vs.length + 1)
@@ -4939,7 +4948,7 @@ private def checkGenerateLocals (env : IEnv) (iterFuel : Nat) : Nat → List Gen
   | fuel + 1, [] => []
   | fuel + 1, .localParam p :: rest =>
       let (msgs, env') := checkLocals env [p]
-      msgs ++ checkGenerateLocals env' iterFuel fuel rest
+      msgs ++ checkGenerateLocals (IEnv.markScopedLocal env env' p) iterFuel fuel rest
   | fuel + 1, .genIf cond thenB elseB :: rest =>
       let branch := match evalGenGuard env cond with
         | .ok v => if v != 0 then thenB else elseB
@@ -4949,7 +4958,7 @@ private def checkGenerateLocals (env : IEnv) (iterFuel : Nat) : Nat → List Gen
       let branch := match evalConstInt env initE, stepDelta g step with
         | .ok i0, .ok δ =>
             match (if env.int32 then genvarSeqExact env g bound δ iterFuel i0 else genvarSeq env g bound δ iterFuel i0) with
-            | .ok (i :: _) => checkGenerateLocals (env.bindVal g i) iterFuel fuel body
+            | .ok (i :: _) => checkGenerateLocals (env.bindScopedVal g i) iterFuel fuel body
             | .ok [] | .timeout | .unsupported _ => []
         | .error _, _ | _, .error _ => []
       branch ++ checkGenerateLocals env iterFuel fuel rest
@@ -5215,7 +5224,7 @@ equation. -/
 theorem expandIters_eq_flatten {env : IEnv} {F : Nat} {g : String}
     {body : List GenItem} {f : Int → List Process} :
     ∀ {vs : List Int},
-      (∀ v ∈ vs, expandList (env.bindVal g v) F body = .ok (f v)) →
+      (∀ v ∈ vs, expandScopedList (env.bindScopedVal g v) F body = .ok (f v)) →
       expandIters env F g vs body = .ok (vs.map f).flatten := by
   intro vs
   induction vs with
@@ -5230,7 +5239,7 @@ theorem expandIters_eq_flatten {env : IEnv} {F : Nat} {g : String}
 processes, for some genvar value of the loop. -/
 theorem mem_expandIters {env : IEnv} {F : Nat} {g : String}
     {body : List GenItem} {f : Int → List Process} {vs : List Int} {ps : List Process}
-    (hf : ∀ v ∈ vs, expandList (env.bindVal g v) F body = .ok (f v))
+    (hf : ∀ v ∈ vs, expandScopedList (env.bindScopedVal g v) F body = .ok (f v))
     (h : expandIters env F g vs body = .ok ps) (p : Process) :
     p ∈ ps ↔ ∃ v ∈ vs, p ∈ f v := by
   rw [expandIters_eq_flatten hf] at h
@@ -5246,7 +5255,7 @@ arithmetic of every `GenerateFor` family proof. -/
 theorem expandIters_length_const {env : IEnv} {F : Nat} {g : String}
     {body : List GenItem} {f : Int → List Process} {c : Nat}
     {vs : List Int} {ps : List Process}
-    (hf : ∀ v ∈ vs, expandList (env.bindVal g v) F body = .ok (f v))
+    (hf : ∀ v ∈ vs, expandScopedList (env.bindScopedVal g v) F body = .ok (f v))
     (hc : ∀ v ∈ vs, (f v).length = c)
     (h : expandIters env F g vs body = .ok ps) : ps.length = c * vs.length := by
   rw [expandIters_eq_flatten hf] at h

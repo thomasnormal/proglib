@@ -8918,6 +8918,10 @@ def _cast_size_is_fixed(expr):
         kind = str(left.kind).split(".")[-1]
         if kind == "IntegerLiteralExpression":
             return True
+        if kind in ("Signing", "SigningType"):
+            return True
+        if not expr.type.isSigned and expr.operand.type.isSigned:
+            return True
         if kind.endswith("Type") and kind != "NamedType":
             return True
         if kind in ("ScopedName", "IdentifierName", "NamedType"):
@@ -8993,6 +8997,15 @@ def _convert_integral_cast_node(sm, expr):
     are measured."""
     source_width, _, source_reason = type_width_2s(expr.operand.type)
     target_width, two_state, target_reason = type_width_2s(expr.type)
+    if (source_width is not None and target_width is not None
+            and source_width > 0 and target_width > 0
+            and expr.type.isIntegral and expr.operand.type.isSigned
+            and _cast_size_is_fixed(expr)):
+        operand = _convert_expr(sm, expr.operand)
+        if operand is not None and operand.get("kind") != "Unsupported":
+            return {"kind": "SignedResize" if source_width < target_width else "Resize",
+                    "span": node_span(sm, expr), "width": target_width,
+                    "operand": operand, "explicit": True}
     # A fixed explicit size cast may wrap a parser-native system call whose
     # converted node has no standalone width metadata (`$clog2` is the
     # constant-function case).  The frontend has already resolved the
