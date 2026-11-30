@@ -624,10 +624,19 @@ class Extractor:
     def e_VarDecl(self, n):
         init = None
         if n.get("init"):
-            init = next((child for child in kids(n)
+            children = kids(n)
+            init = next((child for child in children
                          if child.get("kind") in EXPRS), None)
             if init is None:
-                raise SystemExit("extract.py: VarDecl initializer node is absent")
+                init = next((child for child in children
+                             if child.get("kind") not in {"VarDecl"}), None)
+                if init is None:
+                    raise SystemExit("extract.py: VarDecl initializer node is absent")
+                init = self.unsupported_leaf(init, span_of(init, self.loc))
+                return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
+                        "storage": n.get("storageClass"),
+                        "va_list": "__va_list_tag" in (n.get("type") or {}).get("desugaredQualType", ""),
+                        "init": init}
         return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
                 "storage": n.get("storageClass"),
                 "va_list": "__va_list_tag" in (n.get("type") or {}).get("desugaredQualType", ""),

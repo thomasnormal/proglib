@@ -96,6 +96,18 @@
     "error": "parser-provided '*' VLA bound is not modeled"
   },
   {
+    "id": "atomic-load-initializer-refusal",
+    "source": "#include <stdatomic.h>\n#include <stdint.h>\n_Atomic uint32_t g; int main(void) { uint32_t h = atomic_load_explicit(&g, memory_order_relaxed); return (int)h; }",
+    "expect": "refuse",
+    "error": "out of tier: AtomicExpr"
+  },
+  {
+    "id": "label-address-initializer-refusal",
+    "source": "int main(void) { void *p = &&done; done: return p != 0; }",
+    "expect": "refuse",
+    "error": "out of tier"
+  },
+  {
     "id": "header-registry-system-header-body-excluded",
     "source": "#include <byteswap.h>\nint main(void) { return 0; }",
     "expect": "match",
