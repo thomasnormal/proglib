@@ -1,0 +1,224 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "time_zero_comb_no_input",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/cores/picorv32/walls/time_zero_input_comb.sv",
+      "sha256": "3ce9bebf20f7f22193495f11cc547fa9b884c581e48592a8a51a57d40413c24d"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 11,
+          "col": 1,
+          "end_line": 15,
+          "end_col": 10
+        },
+        "name": "time_zero_comb_no_input",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 11,
+              "col": 45,
+              "end_line": 11,
+              "end_col": 48
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 11,
+              "col": 62,
+              "end_line": 11,
+              "end_col": 63
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 11,
+              "col": 78,
+              "end_line": 11,
+              "end_col": 79
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 12,
+              "col": 9,
+              "end_line": 12,
+              "end_col": 15
+            },
+            "name": "next_q",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 13,
+              "col": 3,
+              "end_line": 13,
+              "end_col": 27
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 13,
+                "col": 15,
+                "end_line": 13,
+                "end_col": 27
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 13,
+                  "col": 15,
+                  "end_line": 13,
+                  "end_col": 21
+                },
+                "width": 1,
+                "name": "next_q"
+              },
+              "value": {
+                "kind": "Unary",
+                "span": {
+                  "line": 13,
+                  "col": 24,
+                  "end_line": 13,
+                  "end_col": 26
+                },
+                "width": 1,
+                "op": "~",
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 13,
+                    "col": 25,
+                    "end_line": 13,
+                    "end_col": 26
+                  },
+                  "width": 1,
+                  "name": "q"
+                }
+              }
+            }
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 14,
+              "col": 3,
+              "end_line": 14,
+              "end_col": 44
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 14,
+                "col": 28,
+                "end_line": 14,
+                "end_col": 44
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 14,
+                  "col": 28,
+                  "end_line": 14,
+                  "end_col": 29
+                },
+                "width": 1,
+                "name": "q"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 14,
+                  "col": 33,
+                  "end_line": 14,
+                  "end_col": 43
+                },
+                "width": 1,
+                "op": "&",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 14,
+                    "col": 33,
+                    "end_line": 14,
+                    "end_col": 34
+                  },
+                  "width": 1,
+                  "name": "d"
+                },
+                "right": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 14,
+                    "col": 37,
+                    "end_line": 14,
+                    "end_col": 43
+                  },
+                  "width": 1,
+                  "name": "next_q"
+                }
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
