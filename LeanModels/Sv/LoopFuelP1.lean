@@ -55,5 +55,27 @@ theorem forValues2Checked_conservative (env : IEnv) (iterator : String)
           subst checkedValues
           simp [LoopFuelConservative, hOld, hNew]
 
+/-!
+The range certificate is the explicit fallback for headers such as `!=`
+whose exact evaluator refuses the comparison.  In that arm the gate keeps
+the legacy list verbatim.
+-/
+theorem forValues2Checked_of_certified_refusal
+    {env : IEnv} {iterator : String} {init condition step : PExpr} {values : List Int}
+    (hOld : forValues2 env iterator init condition step = .ok values)
+    (hExact : ∀ exactValues,
+      forValues2Exact env iterator init condition step ≠ .ok exactValues)
+    (hCert : forLoopCert env iterator init condition step = true) :
+    forValues2Checked env iterator init condition step = .ok values := by
+  unfold forValues2Checked
+  rw [hOld]
+  cases hEval : forValues2Exact env iterator init condition step with
+  | timeout =>
+      simp [hEval, hCert]
+  | unsupported message =>
+      simp [hEval, hCert]
+  | ok exactValues =>
+      exact False.elim (hExact exactValues hEval)
+
 end LeanModels.Sv
 
