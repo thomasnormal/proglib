@@ -1149,6 +1149,16 @@ WHITELIST_CLASS.update({
     'opaque_import_lab::opaque_argument': 'import.opaque-observation',
     'opaque_import_lab::unallowlisted_import': 'import.allowlist',
     'str_recursion::invalid': 'builtin.str-arity',
+    # 2026-12 inventory update, each class read off the model's refusal
+    # MESSAGE for the row (`--batch --observations`): the wall a
+    # `DictComp:<wall>` message names becomes `dictcomp.<wall>`, and the
+    # boundary refusal of a returned dict is the existing `boundary.heap-value`.
+    'dictcomp_lab::walrus_value_leak': 'dictcomp.walrus',
+    'dictcomp_lab::target_leak_on_exception': 'dictcomp.raising-body',
+    'dictcomp_lab::exception_key': 'dictcomp.raising-body',
+    'dictcomp_lab::exception_value': 'dictcomp.raising-body',
+    'dictcomp_lab::mutate_iterable': 'dictcomp.call-in-body',
+    'dictcomp_lab::empty_comp': 'boundary.heap-value',
 })
 
 # The two-model window is CLOSED. `MONO_OPENED` listed rows the trunk refused
@@ -1192,6 +1202,14 @@ SCRIPT_CLASS.update({
     'yield_global_target': 'yield.assignment',
     'decimal_accelerator': 'accelerator.domain',
     'dictcomp_boundary': 'node.DictComp',
+    # 2026-12 inventory update, read off each script's refusal message:
+    # "try/except uses unsupported features (else clause)" is the existing
+    # `try.structured`; "function 'answer' uses unsupported parameter
+    # features" names the parameter kinds the frozen runner does not bind.
+    'init_unsupported_rollback': 'try.structured',
+    'function_varargs_frozen': 'function.parameter-features',
+    'function_keyword_only_frozen': 'function.parameter-features',
+    'function_positional_only_frozen': 'function.parameter-features',
 })
 
 # ---------------------------------------------------------------------------
