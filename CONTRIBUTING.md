@@ -87,6 +87,14 @@ CI. It delegates to `tools/ci.sh`, accepts `--require-build` and
 `--verify-guards`, and can be invoked from outside the checkout. Full CI
 keeps the other language gates; missing optional tools are reported as skips,
 not checked components. `--no-build` requires `--python-only`.
+`tools/ci.sh --fast`, `--long`, `--lane NAME` and `--phase NAME` select from
+the one phase list (`tools/ci_phases.tsv`) that the GitHub workflow uses:
+the fast phases gate every push, the long ones run twice a day. Run your lane's
+fast phases before pushing (`tools/ci.sh --fast --lane python --lane infra
+--changed-from origin/master`). Each phase writes its own log and verdict
+(`--results DIR`); a red listed in `tools/ci_known_red.tsv` (with its owner,
+date and first bad commit) is reported but does not fail, any other red
+fails, and an entry whose item is green again fails until you delete it.
 Every recorded refusal must also be classified in `harness/refusal_census.py`:
 CI runs its `--whitelist --scripts` modes, which fail on unclassified rows or
 unexpected model answers. Add the classification alongside any new loud fixture.

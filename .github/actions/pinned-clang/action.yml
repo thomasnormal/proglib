@@ -1,0 +1,74 @@
+# The pinned C/C++ frontend (clang 21.1.8 from conda-forge) and the four
+# parser plugins, restored from the cache or installed, then qualified and
+# exported (LEAN_C_* and LEANCPP_CLANG).  Used by both CI jobs: the fast gate
+# needs it for the C lane's Lean-free self-tests (tools/leanc --self-test), the
+# long job for the C differential.
+name: Pinned clang toolchain
+description: Restore or install the pinned C/C++ frontend and parser plugins, and export them.
+runs:
+  using: composite
+  steps:
+    - name: Restore pinned C/C++ frontend and parser plugins
+      id: clangdev-cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          .ci/clangdev
+          .ci/clang-plugins
+        key: clangdev-${{ runner.os }}-${{ hashFiles('.github/clang-toolchain.lock', 'extractors/c/*_probe.cpp') }}
+    - name: Install pinned C/C++ frontend and build parser plugins
+      if: steps.clangdev-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        MAMBA_ROOT_PREFIX: ${{ runner.temp }}/micromamba-root
+      run: |
+        set -euo pipefail
+        micromamba_archive="$RUNNER_TEMP/micromamba-2.9.0.tar.bz2"
+        curl -LsS --fail https://micro.mamba.pm/api/micromamba/linux-64/2.9.0 \
+          -o "$micromamba_archive"
+        printf '%s  %s\n' \
+          8761c382127e6363bd9e0a2451aa3ef90d071a79133f736e2f759a3bf13040dd \
+          "$micromamba_archive" | sha256sum --check --status
+        tar -xjf "$micromamba_archive" -C "$RUNNER_TEMP" bin/micromamba
+        mapfile -t specs < <(sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' .github/clang-toolchain.lock)
+        "$RUNNER_TEMP/bin/micromamba" create --yes --no-rc --override-channels \
+          --channel conda-forge --prefix "$GITHUB_WORKSPACE/.ci/clangdev" "${specs[@]}"
+        mkdir -p "$GITHUB_WORKSPACE/.ci/clang-plugins"
+        clangxx="$GITHUB_WORKSPACE/.ci/clangdev/bin/clang++"
+        headers="$GITHUB_WORKSPACE/.ci/clangdev/include"
+        libs="$GITHUB_WORKSPACE/.ci/clangdev/lib"
+        for probe in string_bytes floating_bits record_layout structured_type; do
+          "$clangxx" --no-default-config -std=c++17 -fPIC -shared -fno-rtti \
+            -I"$headers" "extractors/c/${probe}_probe.cpp" \
+            -L"$libs" -Wl,-rpath,"$libs" -Wl,--no-undefined \
+            -l:libclang-cpp.so.21.1 -l:libLLVM.so.21.1 \
+            -o "$GITHUB_WORKSPACE/.ci/clang-plugins/${probe}_probe.so"
+        done
+    - name: Export and qualify pinned C/C++ frontend
+      shell: bash
+      env:
+        CLANG_ENV: ${{ github.workspace }}/.ci/clangdev
+        CLANG_PLUGINS: ${{ github.workspace }}/.ci/clang-plugins
+      run: |
+        set -euo pipefail
+        test -x "$CLANG_ENV/bin/clang"
+        test -x "$CLANG_ENV/bin/clang++"
+        test -f "$CLANG_PLUGINS/string_bytes_probe.so"
+        test -f "$CLANG_PLUGINS/floating_bits_probe.so"
+        test -f "$CLANG_PLUGINS/record_layout_probe.so"
+        test -f "$CLANG_PLUGINS/structured_type_probe.so"
+        version="$($CLANG_ENV/bin/clang --version | head -n 1)"
+        test "$version" = 'clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)'
+        printf '%s\n' "$version"
+        sha256sum extractors/c/*_probe.cpp "$CLANG_PLUGINS"/*.so
+        {
+          echo "LEAN_C_CLANG=$CLANG_ENV/bin/clang"
+          echo "LEAN_C_CLANGXX=$CLANG_ENV/bin/clang++"
+          echo "LEAN_C_HEADERS=$CLANG_ENV"
+          echo "LEAN_C_LIBS=$CLANG_ENV/lib"
+          echo "LEAN_C_STRING_BYTES_PLUGIN=$CLANG_PLUGINS/string_bytes_probe.so"
+          echo "LEAN_C_FLOATING_BITS_PLUGIN=$CLANG_PLUGINS/floating_bits_probe.so"
+          echo "LEAN_C_RECORD_LAYOUT_PLUGIN=$CLANG_PLUGINS/record_layout_probe.so"
+          echo "LEAN_C_STRUCTURED_TYPE_PLUGIN=$CLANG_PLUGINS/structured_type_probe.so"
+          echo "LEANCPP_CLANG=$CLANG_ENV/bin/clang++"
+        } >> "$GITHUB_ENV"

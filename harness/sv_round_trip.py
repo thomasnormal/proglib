@@ -274,6 +274,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--list", action="store_true",
                     help="show the plan for each envelope; extract nothing")
+    ap.add_argument("--only", default=None,
+                    help="a file listing the repo-relative envelopes to compare, one per "
+                         "line (tools/ci.sh --changed-from); the others are not measured")
     args = ap.parse_args()
 
     found = envelopes()
@@ -281,6 +284,15 @@ def main():
         # An empty sweep is an instrument fault, never a finding.
         print("sv_round_trip: FAIL — no envelopes found under %s" % EXAMPLES)
         return 1
+    if args.only is not None:
+        # A SELECTED sweep may legitimately be empty (the push changed no
+        # envelope, source or extractor); the full corpus still must not be.
+        with open(args.only, encoding="utf-8") as f:
+            only = {ln.strip() for ln in f if ln.strip()}
+        total = len(found)
+        found = [p for p in found if os.path.relpath(p, REPO) in only]
+        print("sv_round_trip: --only selects %d of %d envelopes; the rest are not measured"
+              % (len(found), total))
     if not os.path.exists(EXTRACT):
         print("sv_round_trip: FAIL — extractor missing: %s" % EXTRACT)
         return 1
@@ -351,7 +363,7 @@ def main():
                          % (len(committed), len(produced))))
             n["DIVERGE"] += 1
 
-    width = max(len(r[2]) for r in rows)
+    width = max([len(r[2]) for r in rows] + [0])
     for verdict, live, rel, note in rows:
         # `live=false` is printed, never folded into the verdict: a reader
         # must be able to see that the row did not exercise anything.

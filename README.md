@@ -269,7 +269,13 @@ bash tools/ci.sh
 
 which runs the Lean build, the CPython differential harness, the extractor
 tests, the docs checker, the notebooks, and the SV differential harness
-(skipped only when no simulator is on PATH).
+(skipped only when no simulator is on PATH). Every phase has a class and a
+lane in `tools/ci_phases.tsv`: CI runs the `--fast` phases (no Lean, no built
+runner, no simulator) on every push and the rest twice a day, and a lane's
+pre-push runs the same phases (`tools/ci.sh --fast --lane sv`,
+`--phase NAME`, `--changed-from REV`). Each phase gets its own verdict,
+judged against `tools/ci_known_red.tsv`: a red that file does not list fails,
+and so does an entry whose item is green again.
 
 `tools/docs_check.py` keeps the documentation honest: every path-marked code
 block in `docs/`, this README, and `AGENTS.md` must match the referenced file

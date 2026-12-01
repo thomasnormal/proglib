@@ -1,0 +1,21 @@
+# THE SV SMOKE SET: a few cheap, load-bearing Examples that every SV pre-push
+# (tools/sv_prepush.sh, through `tools/ci.sh --list-targets --lane sv`) and the
+# long CI job's first step (phase lean-smoke-build) always build, so that no push
+# builds zero examples and a broken toolchain or core library shows up within
+# minutes instead of hours.  Each must be green: tools/ci_known_red.py validate
+# refuses a smoke target that is also a known red.  One path per line.
+#
+# clocked proofs
+Examples/system-verilog/counter/proof.lean
+Examples/system-verilog/first_theorem/dff_arst_proof.lean
+Examples/system-verilog/seq_cycle/cnt_proof.lean
+Examples/system-verilog/seq_cycle/amem_proof.lean
+Examples/system-verilog/seq_cycle/shreg_proof.lean
+# combinational proof
+Examples/system-verilog/adder/proof.lean
+# sem2 agreement examples (canonical E)
+Examples/system-verilog/sem2/packed_element_assign_e/agree.lean
+Examples/system-verilog/sem2/clocked_param_loop_e/agree.lean
+Examples/system-verilog/sem2/clocked_param_width_topo_e/agree.lean
+# a core wall probe (darkriscv)
+Examples/system-verilog/cores/darkriscv/walls/unary_initializer_probe.lean

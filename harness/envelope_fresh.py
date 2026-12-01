@@ -248,10 +248,14 @@ def _sv_retain_proc_rewrites(env: dict) -> bool:
     return bool(env.get("retain_proc_rewrites", False))
 
 
-def check_tier(man: dict, root: str, frontend: str) -> tuple[int, list]:
+def check_tier(man: dict, root: str, frontend: str, only=None) -> tuple[int, list]:
+    """`only`, when given, is the set of repo-relative envelope paths to check
+    (tools/ci.sh --changed-from); every other envelope is left unmeasured."""
     rows = []
     for envpath in sorted(glob.glob(os.path.join(root, man["corpus"]), recursive=True)):
         rel = os.path.relpath(envpath, root)
+        if only is not None and rel not in only:
+            continue
         try:
             env = json.load(open(envpath, encoding="utf-8"))
         except Exception as e:                                  # noqa: BLE001
@@ -380,6 +384,9 @@ def main(argv=None) -> int:
     ap.add_argument("--tier")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--only", default=None,
+                    help="a file listing the repo-relative envelopes to check, one per "
+                         "line (tools/ci.sh --changed-from); the others are not measured")
     ap.add_argument("root", nargs="?", default=REPO)
     a = ap.parse_args(argv)
     if a.self_test:
@@ -399,7 +406,19 @@ def main(argv=None) -> int:
         print("envelope_fresh[%s]: REFUSING -- %s" % (a.tier, e), file=sys.stderr)
         return 3
     print("envelope_fresh[%s]: frontend %s satisfies %s" % (a.tier, frontend, man["frontend"]["expect"]))
-    bad, rows = check_tier(man, a.root, frontend)
+    only = None
+    if a.only is not None:
+        try:
+            with open(a.only, encoding="utf-8") as f:
+                only = {ln.strip() for ln in f if ln.strip()}
+        except OSError as e:
+            print("envelope_fresh[%s]: REFUSING -- cannot read --only %s: %s"
+                  % (a.tier, a.only, e), file=sys.stderr)
+            return 3
+        total = len(glob.glob(os.path.join(a.root, man["corpus"]), recursive=True))
+        print("envelope_fresh[%s]: --only selects %d of %d envelopes; the rest are not measured"
+              % (a.tier, len(only), total))
+    bad, rows = check_tier(man, a.root, frontend, only)
     _report(a.tier, rows, bad)
     return 1 if bad else 0
 

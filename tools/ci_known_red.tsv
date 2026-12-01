@@ -1,0 +1,18 @@
+# THE KNOWN-RED FILE: the only place a CI red may be excused (tools/ci_known_red.py).
+# One row per red item, TAB-separated:
+#   phase      a phase of tools/ci_phases.tsv
+#   item       what the phase's output names: a module path (lake-build), a test
+#              (Class.test_name), a differential row (<file stem>::<call>), an envelope
+#              path, a case name; `*` = a failure whose output names no item; `*<=N` =
+#              up to N unnamed items (for a phase whose items are not listed yet)
+#   owner      the lane that owns the repair: python harness sv-semantics sv-loader c cpp
+#              spice rv infra
+#   since      YYYY-MM-DD, the day the item went red
+#   first_bad  the first bad commit
+#   note       why, briefly
+# CI fails on a red that is not here AND on an entry here whose item is now green, so
+# this list can only shrink, deliberately: remove an entry in the commit that fixes it.
+# Never add an entry to make a new red pass; a new red is a regression to fix or to
+# record with its owner, date and first bad commit.
+#
+# phase	item	owner	since	first_bad	note

@@ -3,6 +3,33 @@
 # nonzero if any present component fails. Components that are not yet built
 # (docs checker, notebooks, SV harness) are reported as SKIP, not silently
 # omitted — so the summary always states what was and wasn't verified.
+#
+# ONE PHASE LIST FOR CI AND FOR EVERY LANE'S PRE-PUSH (2026-12).  Each phase
+# below is registered once; tools/ci_phases.tsv gives it a CLASS (`fast`: no
+# Lean, no built runner, no simulator; `long`: everything else) and a LANE.
+# The GitHub workflow and the lanes' pre-push scripts select from this one
+# list instead of keeping their own:
+#
+#   tools/ci.sh                    every phase (the long CI job, twice a day)
+#   tools/ci.sh --fast             the fast phases (every push to master)
+#   tools/ci.sh --long             the long phases
+#   tools/ci.sh --lane sv          the phases of one lane (repeatable; combines
+#                                  with --fast/--long)
+#   tools/ci.sh --phase NAME       exactly that phase (repeatable)
+#   tools/ci.sh --changed-from REV limit the envelope phases to envelopes whose
+#                                  envelope, source or extractor changed since REV
+#   tools/ci.sh --results DIR      per-phase logs and verdicts in DIR (default: a
+#                                  fresh directory under $TMPDIR, printed)
+#   tools/ci.sh --verbose          also stream each phase's output to the console
+#   tools/ci.sh --list             print the selected phases, run nothing
+#   tools/ci.sh --list-targets     print the Lean targets lake-build would build
+#                                  for the selection, run nothing
+#
+# ONE VERDICT PER PHASE.  Each phase's output goes to DIR/<phase>.log; the
+# console gets one line per phase (and the log's tail when it fails).  The
+# verdict is judged against tools/ci_known_red.tsv by tools/ci_known_red.py:
+# a red that is not in that file fails the run, and so does an entry of that
+# file whose item is now green.  The exit status is that judgement.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -30,15 +57,42 @@ REQUIRE_BUILD=0
 VERIFY_GUARDS=0
 PYTHON_ONLY=0
 NO_BUILD=0
+SEL_CLASS=""
+SEL_LANES=()
+SEL_PHASES=()
+CHANGED_FROM=""
+RESULTS_ARG=""
+VERBOSE=0
+LIST=0
+LIST_TARGETS=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --require-build) REQUIRE_BUILD=1; shift ;;
     --verify-guards) VERIFY_GUARDS=1; shift ;;
     --python-only) PYTHON_ONLY=1; shift ;;
     --no-build) NO_BUILD=1; shift ;;
+    --fast) SEL_CLASS=fast; shift ;;
+    --long) SEL_CLASS=long; shift ;;
+    --verbose) VERBOSE=1; shift ;;
+    --list) LIST=1; shift ;;
+    --list-targets) LIST_TARGETS=1; shift ;;
+    --lane)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "ci.sh: flag $1 needs a value" >&2; exit 2; }
+      SEL_LANES+=("$2"); shift 2 ;;
+    --phase)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "ci.sh: flag $1 needs a value" >&2; exit 2; }
+      SEL_PHASES+=("$2"); shift 2 ;;
+    --changed-from)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "ci.sh: flag $1 needs a value" >&2; exit 2; }
+      CHANGED_FROM="$2"; shift 2 ;;
+    --results)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "ci.sh: flag $1 needs a value" >&2; exit 2; }
+      RESULTS_ARG="$2"; shift 2 ;;
     *)
       echo "ci.sh: unknown argument (got: $*)" >&2
-      echo "  Accepted: --require-build, --verify-guards, --python-only." >&2
+      echo "  Accepted: --require-build, --verify-guards, --python-only, --fast, --long," >&2
+      echo "  --lane NAME, --phase NAME, --changed-from REV, --results DIR, --verbose," >&2
+      echo "  --list, --list-targets." >&2
       echo "  --no-build is available only with --python-only. For a tool's own" >&2
       echo "  refusal paths use 'bash tools/<tool>.sh --self-test' directly." >&2
       exit 2 ;;
@@ -51,6 +105,12 @@ if [ "$NO_BUILD" = 1 ] && [ "$PYTHON_ONLY" != 1 ]; then
 fi
 if [ "$PYTHON_ONLY" = 1 ] && [ "$VERIFY_GUARDS" = 1 ]; then
   echo "ci.sh: --python-only cannot be combined with --verify-guards" >&2
+  exit 2
+fi
+if [ "$PYTHON_ONLY" = 1 ] && { [ -n "$SEL_CLASS" ] || [ "${#SEL_LANES[@]}" -gt 0 ] || \
+     [ "${#SEL_PHASES[@]}" -gt 0 ] || [ -n "$CHANGED_FROM" ] || [ -n "$RESULTS_ARG" ]; }; then
+  echo "ci.sh: --python-only is tools/check_python.py's scope and takes none of the" >&2
+  echo "  phase-selection flags; use --lane python for CI's Python phases" >&2
   exit 2
 fi
 
@@ -68,11 +128,116 @@ if [ "$PYTHON_ONLY" = 1 ]; then
   exec python3 tools/check_python.py "$@"
 fi
 
+# ---------------------------------------------------------------- SELECTION
+# THE ONE PHASE TABLE.  Every phase this file registers has a row in
+# tools/ci_phases.tsv (phase, class, lane); `tools/ci_known_red.py validate`
+# fails when the two disagree, so a new phase cannot silently fall out of
+# every selection.  With no selection flag every phase runs, as before.
+PHASE_TABLE=tools/ci_phases.tsv
+if [ ! -r "$PHASE_TABLE" ]; then
+  echo "ci.sh: $PHASE_TABLE is missing; it is the one phase list CI and pre-push read" >&2
+  exit 2
+fi
+declare -A PHASE_CLASS=() PHASE_LANE=()
+PHASE_ORDER=()
+while IFS=$'\t' read -r p c l _rest; do
+  case "$p" in ''|'#'*) continue ;; esac
+  PHASE_CLASS[$p]="$c"; PHASE_LANE[$p]="$l"; PHASE_ORDER+=("$p")
+done < "$PHASE_TABLE"
+CI_ALL_PHASES=" ${PHASE_ORDER[*]} "
+for l in ${SEL_LANES[@]+"${SEL_LANES[@]}"}; do
+  case " ${PHASE_LANE[*]} " in *" $l "*) ;; *)
+    echo "ci.sh: no phase has lane '$l' (lanes: $(printf '%s\n' "${PHASE_LANE[@]}" | sort -u | paste -sd' '))" >&2
+    exit 2 ;;
+  esac
+done
+for p in ${SEL_PHASES[@]+"${SEL_PHASES[@]}"}; do
+  case "$CI_ALL_PHASES" in *" $p "*) ;; *)
+    echo "ci.sh: no phase named '$p' in $PHASE_TABLE" >&2; exit 2 ;;
+  esac
+done
+if [ "$VERIFY_GUARDS" = 1 ] && { [ -n "$SEL_CLASS" ] || [ "${#SEL_LANES[@]}" -gt 0 ] || \
+     [ "${#SEL_PHASES[@]}" -gt 0 ] || [ -n "$CHANGED_FROM" ]; }; then
+  echo "ci.sh: --verify-guards drives the real step functions and takes no selection" >&2
+  exit 2
+fi
+# CI_FILTER is " name name ... " when a selection was asked for (never empty
+# then, even when nothing matched), and empty for "every phase".
+CI_FILTER=""
+if [ -n "$SEL_CLASS" ] || [ "${#SEL_LANES[@]}" -gt 0 ] || [ "${#SEL_PHASES[@]}" -gt 0 ]; then
+  CI_FILTER=" "
+  for p in "${PHASE_ORDER[@]}"; do
+    want=0
+    if [ -n "$SEL_CLASS" ] || [ "${#SEL_LANES[@]}" -gt 0 ]; then
+      want=1
+      [ -z "$SEL_CLASS" ] || [ "${PHASE_CLASS[$p]}" = "$SEL_CLASS" ] || want=0
+      if [ "$want" = 1 ] && [ "${#SEL_LANES[@]}" -gt 0 ]; then
+        case " ${SEL_LANES[*]} " in *" ${PHASE_LANE[$p]} "*) ;; *) want=0 ;; esac
+      fi
+    fi
+    case " ${SEL_PHASES[*]+${SEL_PHASES[*]}} " in *" $p "*) want=1 ;; esac
+    [ "$want" = 1 ] && CI_FILTER+="$p "
+  done
+fi
+ci_wants() { # ci_wants <phase>... -> 0 when any of them is selected
+  [ -n "${CI_FILTER:-}" ] || return 0
+  local p
+  for p in "$@"; do case "$CI_FILTER" in *" $p "*) return 0 ;; esac; done
+  return 1
+}
+CI_RESULTS=""          # set just before the phases run (after --verify-guards)
+ran=()
+
+# Record one phase's verdict (results mode only); prints one console line.
+ci_record() { # ci_record <phase> <rc> <log> <seconds>
+  local scope=()
+  [ -e "$CI_RESULTS/$1.scope" ] && scope=(--scope "$CI_RESULTS/$1.scope")
+  python3 tools/ci_known_red.py record --results "$CI_RESULTS" --phase "$1" \
+    --rc "$2" --log "$3" --seconds "$4" ${scope[@]+"${scope[@]}"} \
+    || echo "    ci_known_red.py could not record $1"
+  ran+=("$1")
+  if [ "$2" = 0 ]; then
+    echo "    [$1] PASS in ${4}s"
+  else
+    echo "    [$1] FAIL (exit $2) in ${4}s; log: $3; its last lines:"
+    tail -n 20 "$3" | sed 's/^/    | /'
+  fi
+}
+# A phase decided without running a command (a SKIP, or a missing gate file).
+ci_note() { # ci_note <phase> <skip|fail> <message>
+  [ -n "$CI_RESULTS" ] || return 0
+  case "$2" in
+    skip) python3 tools/ci_known_red.py skip --results "$CI_RESULTS" --phase "$1" \
+            --reason "$3" || true
+          ran+=("$1") ;;
+    fail) printf '%s\n' "$3" > "$CI_RESULTS/$1.log"
+          ci_record "$1" 1 "$CI_RESULTS/$1.log" 0 ;;
+  esac
+}
+
 pass=(); fail=(); skip=()
 step() { # step <name> <command...>
   local name="$1"; shift
+  if [ -n "${CI_FILTER:-}" ]; then
+    case "${CI_ALL_PHASES:-} " in
+      *" $name "*) case "$CI_FILTER" in *" $name "*) ;; *) return 0 ;; esac ;;
+      *) echo "=== [$name] FAIL — not in tools/ci_phases.tsv, so no selection reaches it"
+         fail+=("$name"); return 0 ;;
+    esac
+  fi
   echo "=== [$name] $*"
-  if "$@"; then pass+=("$name"); else fail+=("$name"); fi
+  if [ -z "${CI_RESULTS:-}" ]; then
+    if "$@"; then pass+=("$name"); else fail+=("$name"); fi
+    return 0
+  fi
+  local log="$CI_RESULTS/$name.log" t0="$SECONDS" rc=0
+  if [ "${VERBOSE:-0}" = 1 ]; then
+    "$@" 2>&1 | tee "$log"; rc="${PIPESTATUS[0]}"
+  else
+    "$@" > "$log" 2>&1 || rc=$?
+  fi
+  ci_record "$name" "$rc" "$log" "$((SECONDS - t0))"
+  if [ "$rc" = 0 ]; then pass+=("$name"); else fail+=("$name"); fi
 }
 # A FILE GIT TRACKS IS NOT OPTIONAL.  `maybe` turned ANY missing path into a
 # SKIP, so deleting or renaming `tools/docs_check.py`, `harness/sv/diff_test.py`
@@ -83,19 +248,23 @@ step() { # step <name> <command...>
 # fact and SKIP is honest.
 maybe() { # maybe <name> <required-file> <command...>
   local name="$1" req="$2"; shift 2
+  ci_wants "$name" || return 0
   if [ -e "$req" ]; then step "$name" "$@"; return; fi
   if git ls-files --error-unmatch -- "$req" >/dev/null 2>&1; then
     echo "=== [$name] FAIL — $req is TRACKED by this repository and is missing."
     echo "    A gate file that vanished is a defect, not an absent simulator."
     fail+=("$name")
+    ci_note "$name" fail "$req is tracked by this repository and is missing"
   else
     echo "=== [$name] SKIP ($req not present, and not tracked — an environment fact)"
     skip+=("$name")
+    ci_note "$name" skip "$req not present, and not tracked"
   fi
 }
 
 cpp_extractor_step() {
   local frontend="${LEANCPP_CLANG:-clang++}"
+  case "${CI_FILTER:- cpp-extractor-tests }" in *" cpp-extractor-tests "*) ;; *) return 0 ;; esac
   if command -v "$frontend" >/dev/null 2>&1; then
     step "cpp-extractor-tests" env LEANCPP_TEST_LEAN=1 python3 extractors/cpp/test_extract.py
   else
@@ -105,11 +274,13 @@ cpp_extractor_step() {
 }
 
 c_differential_step() {
+  ci_wants "c-differential-tests" || return 0
   if [ -n "${LEAN_C_CLANG:-}" ] && [ -n "${LEAN_C_STRUCTURED_TYPE_PLUGIN:-}" ]; then
     step "c-differential-tests" python3 harness/c_diff_test.py
   else
     echo "=== [c-differential-tests] SKIP (pinned C toolchain is not configured)"
     skip+=("c-differential-tests")
+    ci_note "c-differential-tests" skip "pinned C toolchain is not configured"
   fi
 }
 
@@ -173,6 +344,11 @@ STUB
   # INSPECT the clone, where an unpinned git inside a view of symlinks calls
   # every tracked file a typechange.  Measured: the tool self-tests are 452
   # ok, 0 failed run from inside the view with no pin.
+  #
+  # RESTORED ON THE WAY OUT (2026-12).  `step` runs this function in ci.sh's
+  # own shell, so the sentinel and the stub PATH used to stay exported for
+  # every LATER phase of the run.  They are put back before returning.
+  local saved_path="$PATH"
   export LS_CI_SELF_TEST=1
   export PATH="$stub:$PATH"
   for t in tools/*.sh; do
@@ -211,6 +387,8 @@ STUB
   ( cd "$view" && selftest_report c_survey_check.py python3 harness/c_survey.py --check ) || rc=1
   ( cd "$view" && selftest_report leanc.py python3 tools/leanc --self-test ) || rc=1
   rm -rf "$stub" "$view"
+  PATH="$saved_path"; export PATH
+  unset LS_CI_SELF_TEST
   return "$rc"
 }
 
@@ -220,52 +398,115 @@ STUB
 # each started one.  There is NO local override that reaches bare lake: a local
 # caller who wants a build takes a ticket, full stop.  `--require-build` only
 # turns the skip into a FAILURE, for a caller that must not proceed without it.
+# THE TARGETS lake-build BUILDS, one Lake process per line: "<lane>\t<target>...".
+# Lake's bare build keeps the complete default-target graph and its
+# completed-job state in one process.  On the hosted runner that retained
+# state grows until the final Python targets receive SIGTERM, even with a
+# single Lean elaboration worker.  So each library root and executable gets a
+# fresh Lake process, each language group of Examples one more, and Python --
+# which has enough proof targets to exhaust the runner even after the split --
+# one per source file.  `--list-targets` prints the same list (a lane's
+# pre-push builds from it), filtered by lane and by --changed-from.
+lake_target_groups() {
+  local group_dir lane python_example
+  printf 'lib\tLeanModels\n'
+  for group_dir in Examples/*; do
+    [ -d "$group_dir" ] || continue
+    case "${group_dir#Examples/}" in
+      system-verilog) lane=sv ;;
+      mixed-signal|spice|verilog-a) lane=spice ;;
+      *) lane="${group_dir#Examples/}" ;;
+    esac
+    if [ "$group_dir" = "Examples/python" ]; then
+      for python_example in "$group_dir"/*; do
+        [ -d "$python_example" ] || continue
+        find "$python_example" -type f -name '*.lean' | sort | sed 's/^/python\t/'
+      done
+      continue
+    fi
+    mapfile -t targets < <(find "$group_dir" -type f -name '*.lean' | sort)
+    [ "${#targets[@]}" -gt 0 ] || continue
+    printf '%s\t%s\n' "$lane" "${targets[*]}"
+  done
+  printf 'python\tleanmodels-run\nspice\tcircuit-dc-runner\nc\tc-torture-run\n'
+}
+
+# THE SV SMOKE SET (tools/sv_smoke_targets.txt): built FIRST by the long job, in
+# minutes, so a broken toolchain or core library is known before the hours-long
+# lake-build; and always part of an SV pre-push's targets (--list-targets).
+sv_smoke_targets() {
+  [ -r tools/sv_smoke_targets.txt ] || return 0
+  sed -e 's/#.*//' -e '/^[[:space:]]*$/d' tools/sv_smoke_targets.txt
+}
+lake_smoke_step() {
+  ci_wants lean-smoke-build || return 0
+  if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
+    echo "=== [lean-smoke-build] SKIPPED on non-CI host — Lean builds go through tools/triad.sh (A11)"
+    if [ "$REQUIRE_BUILD" = "1" ]; then fail+=("lean-smoke-build"); else skip+=("lean-smoke-build"); fi
+    return
+  fi
+  local rc=0 log t0="$SECONDS" targets=()
+  mapfile -t targets < <(sv_smoke_targets)
+  log="${CI_RESULTS:-${TMPDIR:-/tmp}}/lean-smoke-build.log"
+  [ -n "$CI_RESULTS" ] || log="$(mktemp "${TMPDIR:-/tmp}/lean-smoke-build.XXXXXX")"
+  echo "=== [lean-smoke-build] lake build ${#targets[@]} smoke targets (quiet; errors only)"
+  echo "lake build ${targets[*]}" > "$log"
+  lake -q --log-level=error build "${targets[@]}" >> "$log" 2>&1 || rc=1
+  if [ -n "$CI_RESULTS" ]; then
+    ci_record lean-smoke-build "$rc" "$log" "$((SECONDS - t0))"
+  else
+    cat "$log"
+  fi
+  if [ "$rc" = 0 ]; then pass+=("lean-smoke-build"); else fail+=("lean-smoke-build"); fi
+}
+
 lake_build_step() {
+  ci_wants lake-build || return 0
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
-    # Lake's bare build keeps the complete default-target graph and its
-    # completed-job state in one process.  On the hosted runner that retained
-    # state grows until the final Python targets receive SIGTERM, even with a
-    # single Lean elaboration worker.  Build each library root and executable
-    # in a fresh Lake process so the complete gate remains intact while memory
-    # is released between target groups.
-    local build_failed=0 target group_dir python_example python_source
-    for target in LeanModels; do
-      echo "=== [lake-build] lake build $target"
-      if ! lake build "$target"; then
+    local build_failed=0 lane line runner_built=0
+    local log="${CI_RESULTS:-${TMPDIR:-/tmp}}/lake-build.log" t0="$SECONDS"
+    [ -n "$CI_RESULTS" ] || log="$(mktemp "${TMPDIR:-/tmp}/lake-build.XXXXXX")"
+    : > "$log"
+    echo "=== [lake-build] one Lake process per target group (quiet; errors only)"
+    # QUIET BY DEFAULT.  Each per-file Python build replayed ~17,000 lines of
+    # its dependencies' messages, which made the job log 236 MB.  Errors are
+    # still printed; warnings and progress are not.
+    while IFS=$'\t' read -r lane line; do
+      read -r -a targets <<< "$line"
+      echo "lake build ${targets[*]}" >> "$log"
+      if lake -q --log-level=error build "${targets[@]}" >> "$log" 2>&1; then
+        [ "${targets[*]}" = leanmodels-run ] && runner_built=1
+      else
+        echo "LAKE-GROUP-FAILED $lane ${targets[*]:0:3}" >> "$log"
         build_failed=1
       fi
-    done
-    for group_dir in Examples/*; do
-      [ -d "$group_dir" ] || continue
-      if [ "$group_dir" = "Examples/python" ]; then
-        # Python has enough proof targets to exhaust the hosted runner even
-        # after the language groups were split.  Give each example its own
-        # Lake process so completed-target state is released between proofs.
-        for python_example in "$group_dir"/*; do
-          [ -d "$python_example" ] || continue
-          while IFS= read -r python_source; do
-            echo "=== [lake-build] lake build $python_source"
-            if ! lake build "$python_source"; then
-              build_failed=1
-            fi
-          done < <(find "$python_example" -type f -name '*.lean' | sort)
-        done
-        continue
-      fi
-      mapfile -t targets < <(find "$group_dir" -type f -name '*.lean' | sort)
-      [ "${#targets[@]}" -gt 0 ] || continue
-      echo "=== [lake-build] lake build ${targets[*]}"
-      if ! lake build "${targets[@]}"; then
-        build_failed=1
-      fi
-    done
-    for target in leanmodels-run circuit-dc-runner c-torture-run; do
-      echo "=== [lake-build] lake build $target"
-      if ! lake build "$target"; then
-        build_failed=1
-      fi
-    done
-    [ "$build_failed" = 0 ] || fail+=("lake-build")
+    done < <(lake_target_groups)
+    # THE RUNNER'S SOURCE STAMP, written where it is sound: Lake has just said
+    # the binary is current.  The cache restores an old binary next to a fresh
+    # checkout, so without this the Python harnesses refused it whenever any
+    # Lean file anywhere had changed (tools/leanpy, "no trustworthy source stamp").
+    if [ "$runner_built" = 1 ]; then
+      python3 tools/leanpy --stamp-after-build >> "$log" 2>&1 || build_failed=1
+    fi
+    # A KNOWN-RED MODULE THAT LAKE DID NOT REPORT was either built or never
+    # attempted (an import failed first).  Only Lake can tell which, so each
+    # one is probed: up to date is a measured green; anything else decides nothing.
+    if [ "$build_failed" = 1 ] && [ -r tools/ci_known_red.tsv ]; then
+      while IFS= read -r target; do
+        grep '^error: ' "$log" | grep -qF "$target:" && continue
+        if lake -q build --no-build "$target" >/dev/null 2>&1; then
+          echo "PROBE-GREEN $target" >> "$log"
+        else
+          echo "PROBE-UNBUILT $target" >> "$log"
+        fi
+      done < <(awk -F'\t' '$1 == "lake-build" && $2 ~ /\.lean$/ { print $2 }' tools/ci_known_red.tsv)
+    fi
+    if [ -n "$CI_RESULTS" ]; then
+      ci_record lake-build "$build_failed" "$log" "$((SECONDS - t0))"
+    else
+      cat "$log"
+    fi
+    if [ "$build_failed" = 0 ]; then pass+=("lake-build"); else fail+=("lake-build"); fi
     return
   fi
   echo "=== [lake-build] SKIPPED on non-CI host — Lean builds go through tools/triad.sh (A11)"
@@ -283,6 +524,7 @@ lake_build_step() {
 # its letter, and is flagged as an extension rather than smuggled in.
 maybe_lean() { # maybe_lean <name> <required-file> <command...>
   local name="$1"
+  ci_wants "$name" || return 0
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then maybe "$@"; return; fi
   echo "=== [$name] SKIPPED on non-CI host — Lean builds go through tools/triad.sh (A11)"
   if [ "$REQUIRE_BUILD" = "1" ]; then fail+=("$name"); else skip+=("$name"); fi
@@ -397,11 +639,33 @@ sv_python() { # -> prints an interpreter that can import pyslang; 1 if none can
   done
   return 1
 }
+# THE CHANGED-ONLY SCOPE OF AN ENVELOPE PHASE.  With --changed-from REV the
+# envelope sweeps check only envelopes whose envelope file, recorded source or
+# tier extractor changed since REV (a changed extractor selects the whole
+# tier).  The selection is written to DIR/<phase>.scope, where the known-red
+# judgement reads it: an envelope outside it was not measured.  Prints the
+# extra arguments for the harness (none for a full sweep).
+envelope_scope() { # envelope_scope <phase> <tier>
+  # A scope left in a reused results directory must not narrow a full sweep.
+  [ -z "$CI_RESULTS" ] || rm -f "$CI_RESULTS/$1.scope"
+  [ -n "$CHANGED_FROM" ] || return 0
+  ci_wants "$1" || return 0
+  local list="${CI_RESULTS:-${TMPDIR:-/tmp}}/$1.scope"
+  [ -n "$CI_RESULTS" ] || list="$(mktemp "${TMPDIR:-/tmp}/ci-scope.XXXXXX")"
+  if ! python3 tools/ci_known_red.py scope --tier "$2" --base "$CHANGED_FROM" \
+       --worktree > "$list"; then
+    echo "ALL" > "$list"   # an unreadable diff falls back to the whole tier
+  fi
+  [ "$(cat "$list")" = ALL ] || printf '%s\n' --only "$list"
+}
+
 sv_round_trip_step() {
-  local py
+  local py scope=()
+  ci_wants sv-extractor-tests sv-round-trip || return 0
   if py="$(sv_python)"; then
     step "sv-extractor-tests" "$py" -m unittest discover -s extractors/sv
-    step "sv-round-trip" "$py" harness/sv_round_trip.py
+    ci_wants sv-round-trip && mapfile -t scope < <(envelope_scope sv-round-trip sv)
+    step "sv-round-trip" "$py" harness/sv_round_trip.py ${scope[@]+"${scope[@]}"}
     return
   fi
   # pyslang is NOT tracked by this repository, so its absence is an environment
@@ -437,9 +701,11 @@ sv_round_trip_step() {
 # The three not-live are sourceless (alu_div, ff_one, popcnt) and cannot become
 # fresh here. ANY STALE row is now a real finding, not harness noise.
 sv_envelope_fresh_step() {
-  local py
+  local py scope=()
+  ci_wants sv-envelope-fresh || return 0
   if py="$(sv_python)"; then
-    step "sv-envelope-fresh" "$py" harness/envelope_fresh.py --tier sv
+    mapfile -t scope < <(envelope_scope sv-envelope-fresh sv)
+    step "sv-envelope-fresh" "$py" harness/envelope_fresh.py --tier sv ${scope[@]+"${scope[@]}"}
     return
   fi
   # Same discriminator as sv-round-trip, for the same reason: pyslang is not
@@ -714,6 +980,64 @@ SVNO
   exit 0
 fi
 
+# --list / --list-targets: answer and run nothing.
+if [ "$LIST" = 1 ]; then
+  for p in "${PHASE_ORDER[@]}"; do
+    ci_wants "$p" && printf '%s\t%s\t%s\n' "$p" "${PHASE_CLASS[$p]}" "${PHASE_LANE[$p]}"
+  done
+  exit 0
+fi
+if [ "$LIST_TARGETS" = 1 ]; then
+  # CI's lake-build target list, by lane; with --changed-from, the Examples
+  # files a change can reach: a changed file's own directory, the importers of
+  # a changed LeanModels/Sv file (tools/check_sv_chain.sh --dependents), and
+  # every file of the lane when any other LeanModels file changed.
+  changed=""
+  if [ -n "$CHANGED_FROM" ]; then
+    changed="$(python3 tools/ci_known_red.py changed --base "$CHANGED_FROM" --worktree)" || {
+      echo "ci.sh: --list-targets could not diff against $CHANGED_FROM" >&2; exit 2; }
+  fi
+  deps=""
+  sv_changed="$(printf '%s\n' "$changed" | grep '^LeanModels/Sv/.*\.lean$' || true)"
+  if [ -n "$sv_changed" ]; then
+    # shellcheck disable=SC2086
+    deps="$(bash tools/check_sv_chain.sh --dependents $sv_changed)" || {
+      echo "ci.sh: --list-targets could not read the SV import graph" >&2; exit 2; }
+  fi
+  other_lean="$(printf '%s\n' "$changed" | grep '^LeanModels/.*\.lean$' | grep -v '^LeanModels/Sv/' || true)"
+  # The SV smoke set is always in the lane's list, changed or not, so that an
+  # SV pre-push never builds zero examples.
+  smoke="$(sv_smoke_targets)"
+  while IFS=$'\t' read -r lane line; do
+    if [ "${#SEL_LANES[@]}" -gt 0 ] && [ "$lane" != lib ]; then
+      case " ${SEL_LANES[*]} " in *" $lane "*) ;; *) continue ;; esac
+    fi
+    for t in $line; do
+      case "$t" in
+        Examples/*)
+          if [ -n "$CHANGED_FROM" ] && [ -z "$other_lean" ] && \
+             ! printf '%s\n' "$smoke" | grep -qxF "$t"; then
+            m="${t%.lean}"; m="${m//\//.}"; m="${m/Examples.system-verilog/Examples.«system-verilog»}"
+            printf '%s\n' "$changed" | grep -q "^${t%/*}/" || \
+              printf '%s\n' "$deps" | grep -qxF "$m" || continue
+          fi ;;
+      esac
+      printf '%s\n' "$t"
+    done
+  done < <(lake_target_groups)
+  exit 0
+fi
+
+# THE RESULTS DIRECTORY: one log and one verdict file per phase.
+if [ -n "$RESULTS_ARG" ]; then
+  CI_RESULTS="$RESULTS_ARG"
+  mkdir -p "$CI_RESULTS" || { echo "ci.sh: cannot create $CI_RESULTS" >&2; exit 2; }
+else
+  CI_RESULTS="$(mktemp -d "${TMPDIR:-/tmp}/ci-results.XXXXXX")" || exit 2
+fi
+CI_RESULTS="$(cd "$CI_RESULTS" && pwd)"
+echo "ci.sh: results in $CI_RESULTS; selection: ${CI_FILTER:- every phase}"
+
 step  "conflict-markers" conflict_markers
 step  "argv-guards"     argv_guards
 step  "ci-entrypoint-tests" python3 tools/test_ci_entrypoint.py
@@ -732,18 +1056,23 @@ step  "ci-oracle-admission-tests" python3 harness/sv/test_ci_oracle_admission.py
 step  "spectre-probe-tests" python3 harness/spice/test_spectre_probe.py
 step  "tool-self-tests" selftests
 step  "ci-selftest-report-tests" python3 tools/test_ci_selftests.py
+# The known-red judgement's own both-ways rows, then the committed file
+# against the phase table and the phases this script registers.
+step  "ci-known-red-tests" python3 tools/ci_known_red.py --self-test
+step  "ci-known-red-file" python3 tools/ci_known_red.py validate
 step  "ci-instrument-tests" python3 tools/test_instruments.py
 step  "notebook-cache-tests" python3 tools/test_notebook_cache.py
 step  "py-onboarding-imports" python3 tools/test_python_onboarding.py
 step  "py-divergence-probe-tests" python3 harness/test_pyc_divergence_probe.py
 step  "py-refusal-census-tests" python3 harness/test_refusal_census.py
 step  "python-check-tests" python3 tools/test_python_check.py
+lake_smoke_step
 lake_build_step
 step  "py-float-boundary-tests" python3 harness/test_float_boundary.py
 step  "notebook-dependency-tests" python3 tools/test_notebook_dependencies.py
 step  "py-declared-divergences" python3 harness/pyc_divergence_probe.py
 step  "py-harness"      python3 harness/diff_test.py --no-build
-step  "py-envelope-fresh" python3 harness/envelope_fresh.py --tier python
+step  "py-envelope-fresh" python3 harness/envelope_fresh.py --tier python $(envelope_scope py-envelope-fresh python)
 # The same rows through the interpreter the THEOREMS are about
 # (Semantics.lean; the runner's is Monadic/). Its tier is narrower, so a
 # refusal passes; a wrong answer fails exactly as above.
@@ -830,11 +1159,23 @@ maybe "notebooks"       tools/run_notebooks.py    python3 tools/run_notebooks.py
 # tools/rv-oracle/, gitignored; absent on stock runners — the fetch URL is
 # in tools/rv-oracle/README.md and in harness/rv/diff_test.py's docstring).
 RV_SAIL="${RV_SAIL_SIM:-tools/rv-oracle/sail-riscv-Linux-x86_64/bin/sail_riscv_sim}"
-if [ -x "$RV_SAIL" ]; then
+if ! ci_wants rv-harness; then
+  :
+elif [ -x "$RV_SAIL" ]; then
   maybe "rv-harness" harness/rv/diff_test.py python3 harness/rv/diff_test.py --no-build
 else
   echo "=== [rv-harness] SKIP (sail_riscv_sim not present at $RV_SAIL)"; skip+=("rv-harness")
 fi
+
+# The simulator sections below run only when one of their phases is selected.
+# Their guards are NOT indented: harness/sv/test_ci_oracle_admission.py reads
+# the admission block verbatim, from its first line to its own `fi`.
+SV_SIM_PHASES="xcelium-probe xcelium-oracle sv-harness sv2-harness sv2-ecanon-harness
+  sv2-round1-xcelium-golden sv2-ecanon-elemwrite sv2-picorv32-e-run sv2-picorv32-input-e-run
+  sv2-darkriscv-sim sv2-darkriscv-e-run sv2-serv-sim sv2-serv-e-run sv2-quark-sim
+  sv2-quark-e-run sv-signed-harness"
+# shellcheck disable=SC2086
+if ci_wants $SV_SIM_PHASES; then
 
 # SV lane: prefer Icarus when installed (generic CI and license-free local
 # runs); otherwise use Xcelium on lab hosts. Unexpected mismatches and
@@ -934,9 +1275,18 @@ else
   echo "=== [sv-signed-harness] SKIP (Icarus and a pyslang frontend are required)"; skip+=("sv-signed-harness")
 fi
 
+fi # end of the SV simulator guard
+
 # SPICE lane: ngspice is the floating-point differential oracle for the exact
 # rational DC solver and the analog validation oracle for switch-level gates.
-if command -v ngspice >/dev/null 2>&1 || [ -x "$HOME/.local/bin/ngspice" ]; then
+SPICE_SIM_PHASES="spice-harness spice-switch-harness spice-transient-harness spice-rlc-transient
+  spice-parser-agreement spice-typed-dc spice-ac-ngspice spice-amp-ngspice
+  spice-loaded-inverter-ngspice spice-dram-1t1c-ngspice spice-dram-bank-ngspice
+  spice-dram-bank-256x32-ngspice spice-dram-sense-ngspice"
+# shellcheck disable=SC2086
+if ! ci_wants $SPICE_SIM_PHASES; then
+  :
+elif command -v ngspice >/dev/null 2>&1 || [ -x "$HOME/.local/bin/ngspice" ]; then
   maybe "spice-harness" harness/spice/diff_test.py python3 harness/spice/diff_test.py --no-build
   maybe "spice-switch-harness" harness/spice/switch_diff_test.py python3 harness/spice/switch_diff_test.py
   maybe "spice-transient-harness" harness/spice/transient_test.py python3 harness/spice/transient_test.py
@@ -989,7 +1339,9 @@ skip_spectre_steps() {
   done
 }
 
-if command -v spectre >/dev/null 2>&1 || \
+if ! ci_wants spectre-probe "${spectre_steps[@]}"; then
+  :
+elif command -v spectre >/dev/null 2>&1 || \
     [ -x "${SPECTRE_BIN:-/opt/cadence/installs/SPECTRE231/bin/spectre}" ]; then
   if ! command -v spectre >/dev/null 2>&1; then
     export PATH="$(dirname "${SPECTRE_BIN:-/opt/cadence/installs/SPECTRE231/bin/spectre}"):$PATH"
@@ -1018,14 +1370,40 @@ else
   skip_spectre_steps "spectre not found"
 fi
 
+# A selected phase that was decided without `step` (a SKIP, or a probe that
+# ran inline) still gets its verdict file, so the table names every phase.
+for name in ${skip[@]+"${skip[@]}"}; do
+  ci_wants "$name" || continue
+  [ -e "$CI_RESULTS/$name.json" ] && continue
+  python3 tools/ci_known_red.py skip --results "$CI_RESULTS" --phase "$name" \
+    --reason "skipped (see the console line for why)" || true
+  ran+=("$name")
+done
+for name in ${pass[@]+"${pass[@]}"} ${fail[@]+"${fail[@]}"}; do
+  ci_wants "$name" || continue
+  [ -e "$CI_RESULTS/$name.json" ] && continue
+  rc=0; case " ${fail[*]+${fail[*]}} " in *" $name "*) rc=1 ;; esac
+  : > "$CI_RESULTS/$name.log"
+  python3 tools/ci_known_red.py record --results "$CI_RESULTS" --phase "$name" \
+    --rc "$rc" --log "$CI_RESULTS/$name.log" || true
+  ran+=("$name")
+done
+
 echo
 echo "==================== CI SUMMARY ===================="
 echo "PASS: ${pass[*]:-none}"
 echo "SKIP: ${skip[*]:-none}"
 echo "FAIL: ${fail[*]:-none}"
-if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
-  for name in "${fail[@]}"; do
-    printf '::error title=CI gate failed::%s failed; see the Full check log for details.\n' "$name"
-  done
+if [ "${#ran[@]}" -eq 0 ]; then
+  echo "ci.sh: the selection (${CI_FILTER:-every phase}) ran no phase; nothing was verified."
+  exit 3
 fi
-[ ${#fail[@]} -eq 0 ]
+check_args=(--results "$CI_RESULTS")
+for name in "${ran[@]}"; do check_args+=(--phase "$name"); done
+[ "${GITHUB_ACTIONS:-}" = "true" ] && check_args+=(--annotate)
+echo
+echo "==================== PHASE VERDICTS (tools/ci_known_red.tsv) ===================="
+python3 tools/ci_known_red.py check "${check_args[@]}"
+verdict=$?
+echo "ci.sh: per-phase logs and verdicts are in $CI_RESULTS"
+exit "$verdict"

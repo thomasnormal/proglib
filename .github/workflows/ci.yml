@@ -1,8 +1,20 @@
-# CI for proglib. Mirrors tools/ci.sh (the local entry point — keep in sync).
-# The SV differential harness runs against Xcelium (`xrun`) where it exists
-# (self-hosted) and otherwise against Icarus Verilog (`iverilog`, installed
-# below via apt); tools/ci.sh auto-skips it only when neither simulator is
-# present, so this workflow is safe on stock GitHub runners.
+# CI for proglib.  Every phase lives in tools/ci.sh and has a class and a lane
+# in tools/ci_phases.tsv; this workflow only selects from that one list, and a
+# lane's pre-push selects from the same list (tools/ci.sh --fast/--lane/--phase).
+#
+#   fast   every push and pull request: the phases that need no Lean, no built
+#          runner and no simulator.  One concurrency group PER COMMIT and never
+#          cancelled, so every push gets a verdict.  Envelope sweeps are limited
+#          to envelopes the push could have made stale (--changed-from).
+#   long   twice a day (02:17 and 14:17 UTC) and on manual dispatch: first the SV
+#          smoke set (tools/sv_smoke_targets.txt, minutes), then the Lean build of
+#          the library and the examples, every harness that needs a built runner
+#          or a simulator, and the fast phases with full envelope sweeps.
+#
+# Each lane is its own step with its own status; tools/ci_known_red.py judges
+# every phase against tools/ci_known_red.tsv (a red not in that file fails, and
+# so does an entry whose item is now green) and writes the table of phases to
+# the job summary.  Per-phase logs are uploaded as the job's artifact.
 name: ci
 on:
   push:
@@ -10,40 +22,121 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 2 * * *"
+    - cron: "17 14 * * *"
 
-# Superseded pushes do not need to consume a hosted runner, except on master:
-# there a run in progress is left to finish, and a newer push waits (only the
-# newest waiting run is kept), so that master gets completed results. With
-# cancellation on master too, 195 of the last 200 master runs were cancelled
-# and none completed after 2026-11-09. Keep one active workflow per ref and
-# bound the full check if a tool or dependency hangs.
-concurrency:
-  # Scheduled runs have their own lane, so the nightly baseline never waits
-  # behind a push and a manual dispatch can start the first completion now.
-  group: ${{ github.event_name == 'schedule' && 'ci-nightly' || format('ci-{0}', github.ref) }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' && github.ref != 'refs/heads/master' }}
+env:
+  # The Python differential oracle is CPython 3.9 (harness/diff_test.py
+  # re-execs under python3.9); the tools and the SV frontend run under 3.12.
+  # Exact versions, so the oracle cannot move under the rows.
+  CI_PYTHON_ORACLE: "3.9.25"
+  CI_PYTHON_TOOLS: "3.12.13"
+  CI_PYSLANG: "pyslang==11.0.0"
+  # The Icarus the SV oracle declarations were recorded with: 13.0 (devel),
+  # s20250103-64-gdad78d525 (upstream steveicarus/iverilog, 2025-08-03).
+  # Ubuntu 24.04's apt package is 12.0, under which 7 of the 8 declared pea_*
+  # rows fail differently from the recorded 13.0 failure.
+  CI_IVERILOG_REV: "dad78d5258b5f7a7f2771002368b7cd771b0e7a4"
 
 jobs:
-  check:
+  fast:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    # The step limit is below the job limit so that the build is still saved
-    # when the check runs out of time.
+    timeout-minutes: 60
+    concurrency:
+      group: ci-fast-${{ github.event_name }}-${{ github.sha }}
+      cancel-in-progress: false
+    env:
+      CI_RESULTS: ${{ github.workspace }}/.ci/results
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the push's base commit
+        id: base
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # The envelope sweeps check only what this push could have made
+          # stale: the files that differ between the commit before the push
+          # and this one (two trees; no history needed).  Without a usable
+          # base (a new branch) they sweep everything.
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] &&
+             git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+            echo "changed=--changed-from $BEFORE" >> "$GITHUB_OUTPUT"
+            echo "base: $BEFORE ($(git diff --name-only "$BEFORE" HEAD | wc -l) files differ)"
+          else
+            echo "changed=" >> "$GITHUB_OUTPUT"
+            echo "no usable base commit: the envelope sweeps check every envelope"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            ${{ env.CI_PYTHON_ORACLE }}
+            ${{ env.CI_PYTHON_TOOLS }}
+      - name: Python packages (SV frontend)
+        run: python3.12 -m pip install --user "$CI_PYSLANG"
+      # The C lane's Lean-free self-tests (tools/leanc --self-test among the tool
+      # self-tests) need the pinned frontend; a cache hit restores it in about a minute.
+      - name: Pinned C/C++ frontend and parser plugins
+        uses: ./.github/actions/pinned-clang
+      - name: C parser plugin self-tests
+        run: |
+          set -euo pipefail
+          python3 extractors/c/extract.py --selftest
+          python3 tools/leanc --self-test
+          python3 harness/c_floating_bits_determinism.py --self-test \
+            --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_FLOATING_BITS_PLUGIN"
+          python3 harness/c_record_layout_determinism.py --self-test \
+            --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_RECORD_LAYOUT_PLUGIN"
+          python3 harness/c_structured_type_determinism.py --self-test \
+            --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRUCTURED_TYPE_PLUGIN"
+          source_file="$RUNNER_TEMP/clang-plugin-string.c"
+          printf 'int main(void) { const char *s = "x"; return s[0] == 120 ? 0 : 1; }\n' > "$source_file"
+          python3 harness/c_string_bytes_determinism.py "$source_file" \
+            --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRING_BYTES_PLUGIN"
+      - name: "fast: infrastructure (CI, docs, private names, tool self-tests)"
+        if: ${{ !cancelled() }}
+        run: tools/ci.sh --fast --lane infra --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
+      - name: "fast: Python"
+        if: ${{ !cancelled() }}
+        run: tools/ci.sh --fast --lane python --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
+      - name: "fast: SystemVerilog"
+        if: ${{ !cancelled() }}
+        run: tools/ci.sh --fast --lane sv --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
+      - name: "fast: C, C++, SPICE, RISC-V"
+        if: ${{ !cancelled() }}
+        run: tools/ci.sh --fast --lane c --lane cpp --lane spice --lane rv --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
+      - name: Phase table
+        if: ${{ always() }}
+        run: python3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload phase logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-fast-${{ github.run_id }}
+          path: .ci/results
+          retention-days: 14
+
+  long:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    # The step limits are below the job limit so that the build is still
+    # saved when a step runs out of time.
     timeout-minutes: 350
+    concurrency:
+      group: ci-long-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CI_RESULTS: ${{ github.workspace }}/.ci/results
     steps:
       - uses: actions/checkout@v4
       - name: Install elan (pinned toolchain comes from lean-toolchain)
         run: |
           curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      # The Python differential oracle is pinned to CPython 3.9
-      # (harness/diff_test.py re-execs under python3.9; the coverage page
-      # refuses any other oracle). Listing 3.12 last keeps it the default
-      # python3, as on a stock runner.
       - uses: actions/setup-python@v5
         with:
           python-version: |
-            3.9
-            3.12
+            ${{ env.CI_PYTHON_ORACLE }}
+            ${{ env.CI_PYTHON_TOOLS }}
       # Restore the newest build of this toolchain and save again at the end
       # even when the check fails or times out. A cache saved only on success
       # was never saved: a cold full build does not fit the time limit, so no
@@ -58,72 +151,35 @@ jobs:
       - name: Notebook and pinned SV frontend dependencies
         run: |
           python3 -m pip install --user nbformat nbclient jupyter-core ipykernel
-          # SV extraction (notebook 03 + extractors/sv) runs under python3.12 + pyslang.
-          python3.12 -m pip install --user 'pyslang>=11,<12' || python3 -m pip install --user 'pyslang>=11,<12'
+          python3.12 -m pip install --user "$CI_PYSLANG"
       - name: Native frontend and circuit simulator dependencies
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang iverilog ngspice
-      - name: Restore pinned C/C++ frontend and parser plugins
-        id: clangdev-cache
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang ngspice autoconf gperf flex bison
+      - name: Restore pinned Icarus Verilog
+        id: iverilog-cache
         uses: actions/cache@v4
         with:
-          path: |
-            .ci/clangdev
-            .ci/clang-plugins
-          key: clangdev-${{ runner.os }}-${{ hashFiles('.github/clang-toolchain.lock', 'extractors/c/*_probe.cpp') }}
-      - name: Install pinned C/C++ frontend and build parser plugins
-        if: steps.clangdev-cache.outputs.cache-hit != 'true'
-        env:
-          MAMBA_ROOT_PREFIX: ${{ runner.temp }}/micromamba-root
+          path: .ci/iverilog
+          key: iverilog-${{ runner.os }}-${{ env.CI_IVERILOG_REV }}
+      - name: Build pinned Icarus Verilog
+        if: steps.iverilog-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          micromamba_archive="$RUNNER_TEMP/micromamba-2.9.0.tar.bz2"
-          curl -LsS --fail https://micro.mamba.pm/api/micromamba/linux-64/2.9.0 \
-            -o "$micromamba_archive"
-          printf '%s  %s\n' \
-            8761c382127e6363bd9e0a2451aa3ef90d071a79133f736e2f759a3bf13040dd \
-            "$micromamba_archive" | sha256sum --check --status
-          tar -xjf "$micromamba_archive" -C "$RUNNER_TEMP" bin/micromamba
-          mapfile -t specs < <(sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' .github/clang-toolchain.lock)
-          "$RUNNER_TEMP/bin/micromamba" create --yes --no-rc --override-channels \
-            --channel conda-forge --prefix "$GITHUB_WORKSPACE/.ci/clangdev" "${specs[@]}"
-          mkdir -p "$GITHUB_WORKSPACE/.ci/clang-plugins"
-          clangxx="$GITHUB_WORKSPACE/.ci/clangdev/bin/clang++"
-          headers="$GITHUB_WORKSPACE/.ci/clangdev/include"
-          libs="$GITHUB_WORKSPACE/.ci/clangdev/lib"
-          for probe in string_bytes floating_bits record_layout structured_type; do
-            "$clangxx" --no-default-config -std=c++17 -fPIC -shared -fno-rtti \
-              -I"$headers" "extractors/c/${probe}_probe.cpp" \
-              -L"$libs" -Wl,-rpath,"$libs" -Wl,--no-undefined \
-              -l:libclang-cpp.so.21.1 -l:libLLVM.so.21.1 \
-              -o "$GITHUB_WORKSPACE/.ci/clang-plugins/${probe}_probe.so"
-          done
-      - name: Export and qualify pinned C/C++ frontend
-        env:
-          CLANG_ENV: ${{ github.workspace }}/.ci/clangdev
-          CLANG_PLUGINS: ${{ github.workspace }}/.ci/clang-plugins
+          git init --quiet "$RUNNER_TEMP/iverilog"
+          cd "$RUNNER_TEMP/iverilog"
+          git fetch --quiet --depth=1 https://github.com/steveicarus/iverilog "$CI_IVERILOG_REV"
+          git checkout --quiet FETCH_HEAD
+          sh autoconf.sh
+          ./configure --quiet --prefix="$GITHUB_WORKSPACE/.ci/iverilog"
+          make -j"$(nproc)" >/dev/null
+          make install >/dev/null
+      - name: Put pinned Icarus Verilog on PATH
         run: |
-          set -euo pipefail
-          test -x "$CLANG_ENV/bin/clang"
-          test -x "$CLANG_ENV/bin/clang++"
-          test -f "$CLANG_PLUGINS/string_bytes_probe.so"
-          test -f "$CLANG_PLUGINS/floating_bits_probe.so"
-          test -f "$CLANG_PLUGINS/record_layout_probe.so"
-          test -f "$CLANG_PLUGINS/structured_type_probe.so"
-          version="$($CLANG_ENV/bin/clang --version | head -n 1)"
-          test "$version" = 'clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)'
-          printf '%s\n' "$version"
-          sha256sum extractors/c/*_probe.cpp "$CLANG_PLUGINS"/*.so
-          {
-            echo "LEAN_C_CLANG=$CLANG_ENV/bin/clang"
-            echo "LEAN_C_CLANGXX=$CLANG_ENV/bin/clang++"
-            echo "LEAN_C_HEADERS=$CLANG_ENV"
-            echo "LEAN_C_LIBS=$CLANG_ENV/lib"
-            echo "LEAN_C_STRING_BYTES_PLUGIN=$CLANG_PLUGINS/string_bytes_probe.so"
-            echo "LEAN_C_FLOATING_BITS_PLUGIN=$CLANG_PLUGINS/floating_bits_probe.so"
-            echo "LEAN_C_RECORD_LAYOUT_PLUGIN=$CLANG_PLUGINS/record_layout_probe.so"
-            echo "LEAN_C_STRUCTURED_TYPE_PLUGIN=$CLANG_PLUGINS/structured_type_probe.so"
-            echo "LEANCPP_CLANG=$CLANG_ENV/bin/clang++"
-          } >> "$GITHUB_ENV"
+          echo "$GITHUB_WORKSPACE/.ci/iverilog/bin" >> "$GITHUB_PATH"
+          "$GITHUB_WORKSPACE/.ci/iverilog/bin/iverilog" -V 2>&1 | head -n 1
+      - name: Pinned C/C++ frontend and parser plugins
+        uses: ./.github/actions/pinned-clang
       - name: C parser plugin self-tests
         run: |
           set -euo pipefail
@@ -141,32 +197,73 @@ jobs:
             --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRING_BYTES_PLUGIN"
       - name: Restore Mathlib build cache
         run: lake exe cache get
-      - name: Full check
+      # The SV smoke set first: a broken toolchain or core library is known in
+      # minutes, not at the end of the full build.
+      - name: "long: SV smoke build (first)"
+        timeout-minutes: 60
         env:
-          # The hosted runner terminates the complete build with SIGTERM at
-          # the final Python targets when two Lean workers overlap.  Keep the
-          # full target set and all gates, but serialize Lean's elaboration so
-          # the peak stays below the runner's resource limit.
           LEAN_NUM_THREADS: 1
-        timeout-minutes: 320
-        run: ./check.sh
+        run: tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"
+      # The hosted runner terminates the complete build with SIGTERM at the
+      # final Python targets when two Lean workers overlap.  Keep the full
+      # target set and all gates, but serialize Lean's elaboration so the
+      # peak stays below the runner's resource limit.
+      - name: "long: lake build (library, every example, runners)"
+        if: ${{ !cancelled() }}
+        timeout-minutes: 240
+        env:
+          LEAN_NUM_THREADS: 1
+        run: tools/ci.sh --phase lake-build --results "$CI_RESULTS"
+      - name: "long: Python harnesses"
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        run: tools/ci.sh --long --lane python --results "$CI_RESULTS"
+      - name: "long: SystemVerilog harnesses"
+        if: ${{ !cancelled() }}
+        timeout-minutes: 90
+        run: tools/ci.sh --long --lane sv --results "$CI_RESULTS"
+      - name: "long: C, C++, SPICE, RISC-V and notebooks"
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        env:
+          LEAN_NUM_THREADS: 1
+        run: tools/ci.sh --long --lane c --lane cpp --lane spice --lane rv --lane infra --results "$CI_RESULTS"
+      - name: "fast phases with full envelope sweeps"
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        run: tools/ci.sh --fast --results "$CI_RESULTS"
+      - name: Phase table
+        if: ${{ always() }}
+        run: python3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload phase logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-long-${{ github.run_id }}
+          path: .ci/results
+          retention-days: 30
       - name: Save lake build
-        if: always()
+        if: ${{ always() }}
         uses: actions/cache/save@v4
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
 
   # The README quickstart, verbatim, on both platforms it promises. Nothing
-  # else: the full check above is Linux-only. A red macOS row here means the
-  # first command a newcomer types is broken there.
+  # else: the long job above is Linux-only. A red macOS row here means the
+  # first command a newcomer types is broken there.  It builds Lean, so it
+  # runs with the long job (twice a day and on demand) and on pull requests.
   quickstart:
+    if: github.event_name != 'push'
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    concurrency:
+      group: ci-quickstart-${{ matrix.os }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -184,48 +281,3 @@ jobs:
         run: |
           lake build leanmodels-run
           tools/leanpy --compare harness/scripts/gen_script.py
-
-  # Preserve the outcome of every scheduled/manual run even when a lane is
-  # red.  This is the machine-readable red list used by the rename gate.
-  red-list:
-    if: always()
-    needs: [check, quickstart]
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Write red-list artifact
-        env:
-          CHECK_RESULT: ${{ needs.check.result }}
-          QUICKSTART_RESULT: ${{ needs.quickstart.result }}
-          RUN_ID: ${{ github.run_id }}
-          SHA: ${{ github.sha }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          results = {
-              "check": os.environ["CHECK_RESULT"],
-              "quickstart": os.environ["QUICKSTART_RESULT"],
-          }
-          red = [name for name, result in results.items() if result != "success"]
-          with open("ci-red-list.json", "w", encoding="utf-8") as out:
-              json.dump({"run_id": int(os.environ["RUN_ID"]),
-                         "sha": os.environ["SHA"],
-                         "event": os.environ["EVENT"],
-                         "jobs": results, "red": red}, out, indent=2,
-                        sort_keys=True)
-              out.write("\n")
-          PY
-      - name: Publish red-list summary
-        run: |
-          {
-            echo "## CI red list"
-            echo
-            echo '```json'
-            cat ci-red-list.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload red-list artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-red-list-${{ github.run_id }}
-          path: ci-red-list.json
