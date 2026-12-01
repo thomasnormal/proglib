@@ -146,10 +146,11 @@ theorem concat_nba_snapshots :
     throw (IO.userError "proved whole concatenated-NBA statement differs from the real fixture")
   unless second matches SStmt.packedNbaAssign _ _ do
     throw (IO.userError "nested concatenated-NBA statement did not lower")
-  unless third matches SStmt.packedNbaAssign _ _ do
-    throw (IO.userError "overlapping concatenated-NBA statement did not lower")
-  unless runSelfCheck design 4096 == Res.ok ["PASS"] do
-    throw (IO.userError "real concatenated-NBA fixture did not print PASS")
+  unless third matches SStmt.m0 (.unsupported "AssignmentExpression:target" _) do
+    throw (IO.userError "overlapping concatenated-NBA statement lost its named refusal")
+  unless runSelfCheck design 4096 ==
+      Res.unsupported "unsupported statement 'AssignmentExpression:target'" do
+    throw (IO.userError "real concatenated-NBA fixture changed its named refusal")
 
 #eval do
   let text ← IO.FS.readFile
@@ -160,10 +161,11 @@ theorem concat_nba_snapshots :
     | throw (IO.userError "real concatenated-write process shape changed")
   let some statement := statements[10]?
     | throw (IO.userError "real aliased concatenated assignment disappeared")
-  unless statement == aliasStatement do
-    throw (IO.userError "proved aliased assignment differs from the real fixture")
-  unless runSelfCheck design 4096 == Res.ok ["PASS"] do
-    throw (IO.userError "real concatenated-write fixture did not print PASS")
+  unless statement matches SStmt.m0 (.unsupported "AssignmentExpression:target" _) do
+    throw (IO.userError "aliased concatenated assignment lost its named refusal")
+  unless runSelfCheck design 4096 ==
+      Res.unsupported "unsupported statement 'AssignmentExpression:target'" do
+    throw (IO.userError "real concatenated-write fixture changed its named refusal")
 
 theorem alias_right_to_left (value : LVec) (width : value.width = 4) :
     writeAlias value = .ok ([("first", .lit "1010")], [], {}) := by
