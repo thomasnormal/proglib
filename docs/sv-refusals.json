@@ -6160,7 +6160,7 @@
       "layers": [
         "lean-model"
       ],
-      "trigger": "undeclared target, negative constant index, bad part-select bounds, nested or empty concatenation target, a leaf that overhangs its vector, dynamic indexed part-select target",
+      "trigger": "undeclared target, bad part-select bounds, nested or empty concatenation target, a leaf that overhangs its vector, dynamic indexed part-select target",
       "why": "The write window cannot be fixed; concat targets must write exactly each leaf's declared width or the split of the RHS would shift.",
       "category": "later",
       "proposed": false,

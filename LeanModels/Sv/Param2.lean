@@ -1427,8 +1427,14 @@ def instIndex2 (env : IEnv) (elems : List (String × Nat)) (idx : PExpr) : Expr2
 /-! ## Targets, statements, processes -/
 
 /-- Lower an assignment target: `(Lhs2, context width for the RHS)`.
-Loud (`.error`) on non-constant part-select bounds, undeclared names, or
-negative indices — the caller degrades to `Stmt2.unsupported`. -/
+Loud (`.error`) on non-constant part-select bounds or undeclared names — the
+caller degrades to `Stmt2.unsupported`.  A constant `BitSel` index outside the
+vector writes nothing (IEEE 1800-2023 §11.5.1, §7.4.6: a write through an
+invalid index has no effect): past the end, the window `i * ew` lies beyond the
+width and `LVec.insertAt` drops it; a negative index lowers to the zero-width
+window `.slice n 0 0`, the no-op `arrayElemTarget` uses for a label outside its
+dimension (until 2026-12-01 it was refused, "negative constant index";
+`instLhsLeaf2V0` below). -/
 def instLhsLeaf2 (env : IEnv) (elems : List (String × Nat)) :
     PLhs → Except String (Lhs2 × Nat)
   | .ident n =>
@@ -1442,7 +1448,7 @@ def instLhsLeaf2 (env : IEnv) (elems : List (String × Nat)) :
       match evalInt env idx with
           | .ok i =>
               if 0 ≤ i then .ok (.slice n (i.toNat * ew) ew, ew)
-              else .error "negative constant index"
+              else .ok (.slice n 0 0, ew)
           | .error _ =>
               .ok (.index n (instIndex2 env elems idx) ew, ew)
   | .partSel n msb lsb =>
@@ -1483,6 +1489,170 @@ def instLhs2 (env : IEnv) (elems : List (String × Nat)) :
       let width := lowered.foldl (fun n (_, w) => n + w) 0
       return (.concat (lowered.map Prod.fst), width)
   | target => instLhsLeaf2 env elems target
+
+/-! `instLhsLeaf2` before 2026-12-01, retained VERBATIM (only the name gained `V0`) for the
+conservativity theorems below: it refused a negative constant `BitSel` index. -/
+def instLhsLeaf2V0 (env : IEnv) (elems : List (String × Nat)) :
+    PLhs → Except String (Lhs2 × Nat)
+  | .ident n =>
+      match env.widths.lookup n with
+      | some w => .ok (.ident n, w)
+      | none => .error s!"assignment target '{n}' undeclared"
+  | .bitSel n idx =>
+      match elems.lookup n with
+      | none => .error s!"assignment target '{n}' undeclared"
+      | some ew =>
+      match evalInt env idx with
+          | .ok i =>
+              if 0 ≤ i then .ok (.slice n (i.toNat * ew) ew, ew)
+              else .error "negative constant index"
+          | .error _ =>
+              .ok (.index n (instIndex2 env elems idx) ew, ew)
+  | .partSel n msb lsb =>
+      match elems.lookup n, evalInt env msb, evalInt env lsb with
+      | some ew, .ok m, .ok l =>
+          if 0 ≤ l && l ≤ m && (msb.isInt env || decide (m < 2 ^ 31)) then
+            .ok (.slice n (l.toNat * ew) (((m - l).toNat + 1) * ew),
+                 ((m - l).toNat + 1) * ew)
+          else .error s!"bad part-select bounds [{m}:{l}]"
+      | none, _, _ => .error s!"assignment target '{n}' undeclared"
+      | _, .error e, _ | _, _, .error e => .error s!"part-select bound: {e}"
+  | .concat _ => .error "nested continuous concatenation target"
+  | .arrayElem n is => arrayElemTarget env n is
+  | .arrayBitSel _ _ _ =>
+      .error "native memory array-bit target requires the canonical memory route"
+  | .arrayPart n is mode a b => arrayPartTarget env n is mode a b
+  | .aggregateMember .. => .error "MemberAccessExpression:aggregate target is outside scalar Lhs2"
+
+/-! `instLhs2` over the retained leaf: its body is unchanged, only the leaf it calls is the
+`V0` one.  Every consumer of `instLhs2` (run2's `instProcess2`/`instStmt2`, hierarchy port
+targets, the memory route, canonical E's `scalarLhs2`) degrades an `.error` to a refusal and
+uses an `.ok` result as is, so `instLhs2_of_V0` says each of them is unchanged wherever it
+lowered the target before. -/
+def instLhs2V0 (env : IEnv) (elems : List (String × Nat)) :
+    PLhs → Except String (Lhs2 × Nat)
+  | .concat parts => do
+      if parts.isEmpty then .error "empty continuous concatenation target"
+      let lowered ← parts.mapM (instLhsLeaf2V0 env elems)
+      -- Each leaf must write EXACTLY its declared width: the RHS is split by
+      -- the resolved windows, so a clipped, no-op or sink-carrying leaf (a
+      -- part select overhanging its vector at this parameter point) would
+      -- shift every lower leaf's bits.
+      if !lowered.all (fun (l, w) => concatLeafExact env l w) then
+        .error "concatenation target leaf overhangs its vector at these parameters"
+      let width := lowered.foldl (fun n (_, w) => n + w) 0
+      return (.concat (lowered.map Prod.fst), width)
+  | target => instLhsLeaf2V0 env elems target
+
+/-- **The one change, exactly**: the new leaf lowering equals the retained one, except on a
+`BitSel` with a negative constant index, which the old one refused and the new one lowers to
+the zero-width no-op window. -/
+theorem instLhsLeaf2_eq_V0_or_neg (env : IEnv) (elems : List (String × Nat)) (t : PLhs) :
+    instLhsLeaf2 env elems t = instLhsLeaf2V0 env elems t ∨
+      ∃ (n : String) (idx : PExpr) (ew : Nat) (i : Int), t = .bitSel n idx ∧
+        elems.lookup n = some ew ∧ evalInt env idx = .ok i ∧ i < 0 ∧
+        instLhsLeaf2V0 env elems t = .error "negative constant index" ∧
+        instLhsLeaf2 env elems t = .ok (.slice n 0 0, ew) := by
+  cases t with
+  | bitSel n idx =>
+      cases hl : elems.lookup n with
+      | none => left; simp [instLhsLeaf2, instLhsLeaf2V0, hl]
+      | some ew =>
+          cases hi : evalInt env idx with
+          | error e => left; simp [instLhsLeaf2, instLhsLeaf2V0, hl, hi]
+          | ok i =>
+              by_cases h0 : 0 ≤ i
+              · left; simp [instLhsLeaf2, instLhsLeaf2V0, hl, hi, h0]
+              · right
+                exact ⟨n, idx, ew, i, rfl, hl, hi, by omega,
+                  by simp [instLhsLeaf2V0, hl, hi, h0], by simp [instLhsLeaf2, hl, hi, h0]⟩
+  | _ => left; rfl
+
+/-- New equals old wherever the old leaf lowering did not refuse. -/
+theorem instLhsLeaf2_of_V0 {env : IEnv} {elems : List (String × Nat)} {t : PLhs}
+    {r : Lhs2 × Nat} (h : instLhsLeaf2V0 env elems t = .ok r) : instLhsLeaf2 env elems t = .ok r := by
+  rcases instLhsLeaf2_eq_V0_or_neg env elems t with he | ⟨_, _, _, _, _, _, _, _, hold, _⟩
+  · rw [he, h]
+  · rw [hold] at h; cases h
+
+private theorem instLhs2_mapM_of_V0 {env : IEnv} {elems : List (String × Nat)} :
+    ∀ (ps : List PLhs) (ls : List (Lhs2 × Nat)),
+      ps.mapM (instLhsLeaf2V0 env elems) = .ok ls → ps.mapM (instLhsLeaf2 env elems) = .ok ls
+  | [], ls, h => by simpa using h
+  | p :: ps, ls, h => by
+      rw [List.mapM_cons] at h ⊢
+      cases hp : instLhsLeaf2V0 env elems p with
+      | error e => simp [hp, bind, Except.bind] at h
+      | ok r =>
+          cases hps : ps.mapM (instLhsLeaf2V0 env elems) with
+          | error e => simp [hp, hps, bind, Except.bind] at h
+          | ok rs =>
+              simp only [hp, hps, bind, Except.bind, pure, Except.pure] at h
+              rw [instLhsLeaf2_of_V0 hp, instLhs2_mapM_of_V0 ps rs hps]
+              simpa [bind, Except.bind, pure, Except.pure] using h
+
+/-- **New equals old wherever old did not refuse**, for the whole target lowering
+(concatenations included): every route's lowering of a target it lowered before is
+unchanged. -/
+theorem instLhs2_of_V0 {env : IEnv} {elems : List (String × Nat)} {t : PLhs}
+    {r : Lhs2 × Nat} (h : instLhs2V0 env elems t = .ok r) : instLhs2 env elems t = .ok r := by
+  cases t with
+  | concat parts =>
+      simp only [instLhs2V0] at h
+      simp only [instLhs2]
+      cases hm : parts.mapM (instLhsLeaf2V0 env elems) with
+      | error e =>
+          cases hp : parts.isEmpty <;> simp [hp, hm, bind, Except.bind] at h
+      | ok ls =>
+          rw [instLhs2_mapM_of_V0 parts ls hm]
+          cases hp : parts.isEmpty <;> simp_all [bind, Except.bind]
+  | _ => exact instLhsLeaf2_of_V0 (by simpa [instLhs2V0] using h)
+
+/-- **A zero-width window writes no bit**: `LVec.insertAt` of a zero-width part is the identity.
+A lowered `.slice n lo w` window is written by inserting a `w`-bit part at `lo` (run2's
+`execStmt2` and continuous writes, the memory route and canonical E's `writeScalarLhs2` insert
+`v.resizeU w`; for a nonblocking write run2 queues `v.resizeU w` and canonical E's
+`scalarNbaWindows` a `w`-bit slice of the value), so the window `.slice n 0 0` that
+`instLhsLeaf2` gives a negative constant `BitSel` index carries a zero-width part and changes
+no bit. -/
+theorem LVec.insertAt_of_width_zero (v part : LVec) (lo : Nat) (h : part.width = 0) :
+    v.insertAt lo part = v := by
+  have h0 : part.bits.size = 0 := h
+  cases v with
+  | mk bits =>
+      simp only [LVec.insertAt, LVec.width, h0, Nat.add_zero]
+      congr 1
+      apply Array.ext
+      · simp
+      · intro j _ _
+        have hn : ¬ (lo ≤ j ∧ j < lo) := by omega
+        simp [hn]
+
+/-- The instance a blocking or continuous write meets: `part.resizeU 0` is zero bits wide. -/
+theorem LVec.insertAt_resizeU_zero (v part : LVec) (lo : Nat) :
+    v.insertAt lo (part.resizeU 0) = v :=
+  LVec.insertAt_of_width_zero v _ lo (by simp [LVec.resizeU, LVec.width])
+
+/-- **Where old refused**, a non-concatenation target lowers as before (and so still
+refuses) unless it is a `BitSel` with a negative constant index, which now lowers to the
+zero-width no-op window. -/
+theorem instLhs2_eq_V0_or_neg (env : IEnv) (elems : List (String × Nat)) (t : PLhs)
+    (ht : ∀ parts, t ≠ .concat parts) :
+    instLhs2 env elems t = instLhs2V0 env elems t ∨
+      ∃ (n : String) (idx : PExpr) (ew : Nat) (i : Int), t = .bitSel n idx ∧
+        elems.lookup n = some ew ∧ evalInt env idx = .ok i ∧ i < 0 ∧
+        instLhs2V0 env elems t = .error "negative constant index" ∧
+        instLhs2 env elems t = .ok (.slice n 0 0, ew) := by
+  have hl : instLhs2 env elems t = instLhsLeaf2 env elems t := by
+    cases t with
+    | concat parts => exact absurd rfl (ht parts)
+    | _ => rfl
+  have hl0 : instLhs2V0 env elems t = instLhsLeaf2V0 env elems t := by
+    cases t with
+    | concat parts => exact absurd rfl (ht parts)
+    | _ => rfl
+  rw [hl, hl0]
+  exact instLhsLeaf2_eq_V0_or_neg env elems t
 
 /-- The width a plain `case` compares at (IEEE 1800-2023 §12.5): the widest
 self-determined width among its subject and EVERY item expression, at the
