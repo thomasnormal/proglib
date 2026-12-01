@@ -357,7 +357,8 @@ partial def parseExpr (j : Json) : Except String Expr := do
     | "MaterializeTemporaryExpr" =>
         return .materializeTemporary (← sub "sub") (← ty) span structuredType
     | "CXXConstructExpr" =>
-        return .construct (← (← getArr j "args").mapM parseExpr) (← ty) span structuredType
+        return .construct (← (← getArr j "args").mapM parseExpr)
+          (← getStr j "ctor_type") (← ty) span structuredType
     | "ImplicitCastExpr" =>
         return .implicitCast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
     | "CStyleCastExpr" =>
@@ -551,8 +552,19 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
              params := ← (← getArr j "params").mapM parseDecl
              variadic := ← getBool j "variadic"
              constexpr := ← getBool j "constexpr"
-             method := (← getStr j "kind") == "CXXMethodDecl" &&
-               (← getOptStr j "storage") != some "static"
+             method := ((← getStr j "kind") == "CXXMethodDecl" &&
+               (← getOptStr j "storage") != some "static") ||
+               (← getStr j "kind") == "CXXConstructorDecl"
+             constructor := (← getStr j "kind") == "CXXConstructorDecl"
+             owner := (← getOptStr j "owner_decl_id").map DeclarationId.mk
+             ctorInitializers := ← match getOptNode j "ctor_initializers" with
+               | none => pure []
+               | some value => (← value.getArr?).toList.mapM fun row => do
+                   let field ← getStr row "field"
+                   let value ← match row.getObjVal? "value" with
+                     | .ok value => parseExpr value
+                     | .error error => .error error
+                   pure (field, value)
              attributes := ← match getOptNode j "attributes" with
                | none => pure []
                | some value => (← value.getArr?).toList.mapM (·.getStr?)
@@ -562,7 +574,7 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
 partial def parseTopLevel (j : Json) : Except String TopLevel := do
   match ← getStr j "kind" with
   | "FunctionDecl" => return .fn (← parseFunctionDefn j)
-  | "CXXMethodDecl" => return .fn (← parseFunctionDefn j)
+  | "CXXMethodDecl" | "CXXConstructorDecl" => return .fn (← parseFunctionDefn j)
   | "NamespaceDecl" =>
       return .namespace (← getOptStr j "name")
         (← (← getArr j "decls").mapM parseTopLevel)

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added parser-native user-provided C++ constructor definitions and member
+  initializer lists. Constructor calls with Clang's resolved constructor type
+  evaluate their argument expressions, bind the constructor parameters, and
+  initialize the selected member subobjects through the existing byte-store
+  path. Trivial default construction remains limited to Clang's observed
+  `void () noexcept` constructor form. Unsupported constructor, destructor,
+  union, and default-member-initializer cases continue to refuse loudly.
+
 - Closed the C++ shared-front-door wrong-answer boundary for unconverted
   records and casts. User-provided constructors and destructors, C++ union
   semantics, default member initializers, and static or functional casts now

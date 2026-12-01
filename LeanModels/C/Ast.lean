@@ -279,7 +279,7 @@ inductive Expr where
   | materializeTemporary (sub : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   /-- A parser-native C++ object construction expression. -/
-  | construct (args : List Expr) (ty : String) (span : CSpan)
+  | construct (args : List Expr) (ctorType : String) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   /-- An implicit conversion, carrying clang's `castKind`. The 8 kinds are
   the whole conversion lattice and they arrive PRE-SOLVED — the tier never
@@ -341,7 +341,7 @@ def Expr.span : Expr → CSpan
   | .unop _ _ _ _ span .. | .cond _ _ _ _ span .. | .paren _ _ span ..
   | .exprWithCleanups _ _ span ..
   | .materializeTemporary _ _ span ..
-  | .construct _ _ span ..
+  | .construct _ _ _ span ..
   | .implicitCast _ _ _ span .. | .cast _ _ _ span .. | .initList _ _ _ _ span ..
   | .arrayInitList _ _ _ _ _ span .. | .designatedUpdate _ _ _ span ..
   | .implicitValueInit _ span .. | .compoundLit _ _ span ..
@@ -456,6 +456,12 @@ structure FunctionDefn where
   /-- Clang's parser-native constexpr declaration marker. -/
   constexpr : Bool := false
   method : Bool := false
+  /-- A parser-resolved C++ constructor declaration. -/
+  constructor : Bool := false
+  /-- Declaration identity of the complete C++ record owning a constructor. -/
+  owner : Option DeclarationId := none
+  /-- Parser-owned member-initializer targets and their expressions. -/
+  ctorInitializers : List (String × Expr) := []
   attributes : List String := []
   body : Option Stmt
   span : CSpan
@@ -566,7 +572,7 @@ def Expr.ty : Expr → String
   | .binop _ _ _ t _ .. | .compoundAssign _ _ _ _ _ t _ .. => t
   | .unop _ _ _ t _ .. | .cond _ _ _ t _ .. | .paren _ t _ ..
   | .exprWithCleanups _ t _ .. | .materializeTemporary _ t _ .. => t
-  | .construct _ t _ .. => t
+  | .construct _ _ t _ .. => t
   | .implicitCast _ _ t _ .. | .cast _ _ t _ .. => t
   | .initList _ _ _ t _ .. | .compoundLit _ t _ .. | .implicitValueInit t _ .. => t
   | .arrayInitList _ _ _ _ t _ .. | .designatedUpdate _ _ t _ .. => t
@@ -589,7 +595,7 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .arrayInitList _ _ _ _ _ _ q | .designatedUpdate _ _ _ _ q
   | .implicitValueInit _ _ q | .compoundLit _ _ _ q
   | .exprWithCleanups _ _ _ q | .materializeTemporary _ _ _ q
-  | .construct _ _ _ q
+  | .construct _ _ _ _ q
   | .typeTrait _ _ _ _ _ _ _ _ q | .constExpr _ _ _ _ q | .vaArg _ _ _ q => q
   | .offsetOf _ _ _ q => q
   | .genericSelection _ _ _ _ _ q => q
@@ -724,9 +730,9 @@ def Expr.sizes (es : List Expr) : Nat := (es.flatMap (·.subexprs)).length
     (Expr.materializeTemporary sub t s q).size = sub.size + 1 := by
   simp [Expr.size, Expr.subexprs]
 
-@[simp] theorem Expr.size_construct (args : List Expr) (t : String) (s : CSpan)
+@[simp] theorem Expr.size_construct (args : List Expr) (ct t : String) (s : CSpan)
     (q : Option LeanModels.Clang.QualType) :
-    (Expr.construct args t s q).size = Expr.sizes args + 1 := by
+    (Expr.construct args ct t s q).size = Expr.sizes args + 1 := by
   simp [Expr.size, Expr.sizes, Expr.subexprs]
 
 @[simp] theorem Expr.size_call (c : Expr) (args : List Expr) (t : String) (s : CSpan) (q : Option LeanModels.Clang.QualType) :

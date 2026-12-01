@@ -800,6 +800,10 @@ structure Ctx where
   enumIds : List (DeclarationId × Int) := []
   layout : Layout := Layout.unknown
   call : CallHandler := noCalls
+  /-- Parser-resolved C++ constructor dispatch for object initialization. -/
+  construct : Option LeanModels.C.DeclarationId → String → CallArgument →
+      List CallArgument → EvalM CVal :=
+    fun _ _ _ _ => refuseUnsupported "C++ constructor dispatch is unavailable"
   /-- Conservative effect summary for direct calls. `false` means the
   callee may write and must stay in the indeterminate-order refusal path. -/
   callPure : Expr → Bool := fun _ => false
@@ -2204,7 +2208,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
       -- full-expression node and evaluate its child under C23's rules.
       evalExpr ctx sub
   | .materializeTemporary sub _ _ .. => evalExpr ctx sub
-  | .construct _ _ _ _ =>
+  | .construct _ _ _ _ _ =>
       refuseUnsupported "C++ object construction in value position"
   | .stmtExpr (some body) _ _ .. => evalStmtExprBody ctx body
   | .stmtExpr none _ _ .. => refuseUnsupported "statement expression body contains a declaration or control statement"
@@ -3854,7 +3858,7 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
       | designatedUpdate _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | implicitValueInit _ _ _ => simp [Expr.nodeIsPure] at hnode
       | compoundLit _ _ _ _ => simp [Expr.nodeIsPure] at hnode
-      | construct _ _ _ _ => simp [Expr.nodeIsPure] at hnode
+      | construct _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | stmtExpr _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | unsupported _ _ _ => simp [Expr.nodeIsPure] at hnode
 

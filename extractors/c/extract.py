@@ -70,7 +70,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LANGUAGE = "c"
 
-DECLS = {"FunctionDecl", "CXXMethodDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl", "NamespaceDecl",
+DECLS = {"FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl", "VarDecl", "ParmVarDecl", "FieldDecl", "RecordDecl", "CXXRecordDecl", "NamespaceDecl",
          "TypedefDecl", "EnumDecl", "EnumConstantDecl", "EmptyDecl"}
 STMTS = {"CompoundStmt", "DeclStmt", "IfStmt", "ForStmt", "WhileStmt", "DoStmt",
          "ReturnStmt", "BreakStmt", "ContinueStmt", "GotoStmt", "LabelStmt",
@@ -637,6 +637,29 @@ class Extractor:
 
     e_CXXMethodDecl = e_FunctionDecl
 
+    def e_CXXConstructorDecl(self, n):
+        body = next((c for c in kids(n) if c.get("kind") == "CompoundStmt"), None)
+        params = [c for c in kids(n) if c.get("kind") == "ParmVarDecl"]
+        initializers = []
+        for child in kids(n):
+            if child.get("kind") != "CXXCtorInitializer":
+                continue
+            target = child.get("anyInit") or child.get("member") or {}
+            field = target.get("name")
+            if not field:
+                raise SystemExit("extract.py: constructor initializer lacks a field target")
+            values = kids(child)
+            if len(values) != 1:
+                raise SystemExit("extract.py: constructor initializer has an unsupported shape")
+            initializers.append({"field": field, "value": self.node(values[0])})
+        return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
+                "storage": n.get("storageClass"),
+                "constexpr": bool(n.get("constexpr")),
+                "variadic": bool(n.get("variadic")),
+                "attributes": [], "params": self.seq(params),
+                "body": self.node(body) if body else None,
+                "constructor": True, "ctor_initializers": initializers}
+
     def e_NamespaceDecl(self, n):
         """Retain a parser-native namespace and recursively retain its items."""
         return {"name": n.get("name"), "decls": self.seq(kids(n))}
@@ -763,6 +786,10 @@ class Extractor:
                 # class. Their empty/defaulted behavior is represented by
                 # the retained CXXConstructExpr and object storage.
                 continue
+            if kind == "CXXConstructorDecl":
+                continue
+            if kind == "AccessSpecDecl":
+                continue
             if kind not in {"FieldDecl", "CXXMethodDecl"}:
                 raise SystemExit(
                     "extract.py: unsupported C++ record child '%s'" % kind)
@@ -772,7 +799,9 @@ class Extractor:
                 if extras:
                     raise SystemExit(
                         "extract.py: unsupported C++ field child '%s'" % extras[0])
-        return self.e_RecordDecl(n)
+        record = dict(n)
+        record["inner"] = [child for child in kids(n) if child.get("kind") == "FieldDecl"]
+        return self.e_RecordDecl(record)
 
     def e_TypedefDecl(self, n):
         under = next((c for c in kids(n) if c.get("kind") in TYPES), None)
@@ -1109,7 +1138,9 @@ class Extractor:
         # Retain clang's construction node directly.  Its children are the
         # constructor arguments in parser order.  Constructor selection and
         # lifetime semantics belong to the semantic layer.
-        return {"args": self.seq(kids(n)), "type": qual(n)}
+        return {"args": self.seq(kids(n)),
+                "ctor_type": (n.get("ctorType") or {}).get("qualType"),
+                "type": qual(n)}
 
     def e_ImplicitCastExpr(self, n):
         c = kids(n)
@@ -1586,6 +1617,36 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 collect_source_methods(child)
     collect_source_methods(tu)
 
+    # User-provided constructors are parser-resolved definitions. Keep their
+    # member-initializer lists in the same definition registry, keyed by the
+    # owning record declaration identity and the constructor's own Clang type.
+    def collect_source_constructors(value, owner=None):
+        if isinstance(value, dict):
+            kind = value.get("kind")
+            current_owner = value.get("id") if kind == "CXXRecordDecl" and \
+                value.get("completeDefinition") else owner
+            if kind == "CXXConstructorDecl" and not value.get("isImplicit") and \
+                    any(child.get("kind") == "CompoundStmt" for child in kids(value)):
+                ctor_loc = Loc(target)
+                ctor_loc.absorb(value.get("loc"))
+                ctor_loc.absorb((value.get("range") or {}).get("begin"))
+                ctor_offset = ((value.get("range") or {}).get("begin") or {}).get("offset")
+                if ctor_loc.mine() or (ctor_loc.file is None and
+                                       isinstance(ctor_offset, int) and ctor_offset < len(src)):
+                    ex.loc.file = ctor_loc.file or target
+                    ex.loc.line = ctor_loc.line or (src.count(b"\n", 0, ctor_offset) + 1
+                                                     if isinstance(ctor_offset, int) else 1)
+                    row = ex.node(value)
+                    if current_owner:
+                        row["owner_decl_id"] = current_owner
+                    registry.append(row)
+            for child in value.values():
+                collect_source_constructors(child, current_owner)
+        elif isinstance(value, list):
+            for child in value:
+                collect_source_constructors(child, owner)
+    collect_source_constructors(tu)
+
     # File-scope anonymous records are emitted as a RecordDecl immediately
     # before the VarDecl that owns their storage.  Preserve that parser
     # declaration identity just as block-scope declarations do; otherwise
@@ -1769,7 +1830,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 for key in ("operand_size_bytes", "operand_alignment_bytes"):
                     if key in operand:
                         out[key] = operand[key]
-            if value.get("kind") in {"FunctionDecl", "CXXMethodDecl", "VarDecl", "ParmVarDecl", "FieldDecl",
+            if value.get("kind") in {"FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl", "VarDecl", "ParmVarDecl", "FieldDecl",
                                       "RecordDecl", "TypedefDecl", "EnumDecl", "EnumConstantDecl"}:
                 decl_id = value.get("decl_id")
                 if decl_id in structured_by_decl:

@@ -419,15 +419,20 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
     let structured := initializationType ctx.layout structured declaration
     match e with
     | .implicitValueInit .. => zeroInitStructured fuel ctx p ty structured declaration
-    | .construct args _ _ _ =>
-        -- [class.ctor] default-initialization of an aggregate with no
-        -- constructor arguments invokes its trivial default constructor.
-        -- The object storage has already been allocated by `declare`, so
-        -- there is no additional byte operation.  A non-empty argument
-        -- list requires constructor selection and member-initializer
-        -- execution, which remain an explicit boundary.
-        if args.isEmpty then pure ()
-        else refuseUnsupported "nontrivial C++ constructor"
+    | .construct args ctorType _ _ _ =>
+        if args.isEmpty && ctorType == "void () noexcept" then pure ()
+        else do
+          let owner := structured.bind fun q =>
+            match q.unqualified with
+            | .record handle => some ({ value := handle.value } : DeclarationId)
+            | _ => none
+          let values ← evalArgs ctx args
+          let actual := args.zipWith (fun e v =>
+            { value := v, promotedType := e.structuredType?, sourceExpr := some e }) values
+          let receiver : CallArgument :=
+            { value := .ptr p, promotedType := structured, sourceExpr := none }
+          let _ ← ctx.construct owner ctorType receiver actual
+          pure ()
     | .constExpr _ (some sub@(.initList ..)) _ _ ..
     | .constExpr _ (some sub@(.arrayInitList ..)) _ _ .. =>
         initObject fuel ctx p ty sub structured declaration
@@ -1251,6 +1256,27 @@ def Program.find? (p : Program) (name : String) : Option LeanModels.C.FunctionDe
 def Program.findId? (p : Program) (id : LeanModels.C.DeclarationId) :
     Option LeanModels.C.FunctionDefn :=
   p.fns.find? (fun f => f.id == some id)
+
+def Program.findConstructor? (p : Program) (owner : LeanModels.C.DeclarationId)
+    (ctorType : String) : Option LeanModels.C.FunctionDefn :=
+  p.fns.find? (fun f => f.constructor && f.owner == some owner && f.ty == ctorType)
+
+private def runCtorInitializers (ctx : Ctx) (owner : DeclarationId)
+    (initializers : List (String × Expr)) : ExecM Unit :=
+  match ctx.thisPtr with
+  | none => refuseUnsupported "C++ constructor has no implicit object"
+  | some receiver =>
+      initializers.foldlM (init := ()) fun _ (field, expression) => do
+        let some offset := ctx.layout.fieldOffDecl owner field
+          | refuseUnsupported s!"constructor lacks layout for member '{field}'"
+        let some fieldTy := (ctx.layout.membersDecl owner).bind fun members =>
+          members.find? (fun row => row.1 == field) |>.map (·.2)
+          | refuseUnsupported s!"constructor lacks type for member '{field}'"
+        let some width := ctx.layout.fieldSizeDecl owner field
+          | refuseUnsupported s!"constructor lacks extent for member '{field}'"
+        let fieldStructured := ctx.layout.fieldStructuredDecl owner field
+        let value ← evalExpr ctx expression
+        storeAtCtx ctx (Mem.memberRange receiver offset width) fieldTy value fieldStructured
 
 -- `evalArgsLR` lived here, unreachable, as "the shape the repair will
 -- re-attach to". The repair did not re-attach to it: argument evaluation
@@ -2685,6 +2711,13 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
           ({ env := prog.globals, idEnv := prog.globalIds, enums := prog.enums,
              enumIds := prog.enumIds, layout := prog.layout,
              call := handler,
+             construct := fun owner ctorType receiver arguments =>
+               match owner with
+               | some owner =>
+                   match prog.findConstructor? owner ctorType with
+                   | some ctor => callFn fuel prog ctor (receiver :: arguments)
+                   | none => refuseUnsupported "C++ constructor identity is not converted"
+               | none => refuseUnsupported "C++ constructor lacks record identity",
              callPure := fun callee =>
                match calleeId callee with
                | some declaration =>
@@ -2715,6 +2748,10 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
              uninitializedRegisterCandidate := uninitializedRegisterCandidate body,
              stdoutObj := prog.stdoutObj } : Ctx).withCompoundInit
         let ctx ← bindParams prog.layout ctx0 f.params fixedArgs
+        let _ ← match f.constructor, f.owner with
+          | true, some owner => runCtorInitializers ctx owner f.ctorInitializers
+          | true, none => refuseUnsupported "C++ constructor lacks owner identity"
+          | false, _ => pure ()
         let flow ← execStmt fuel ctx body
         let m₁ ← get
         set (m₁.killFrom base)
