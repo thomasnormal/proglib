@@ -10,9 +10,9 @@ What the Lean model of Python runs, measured. Everything outside the modelled ti
 
 | rows | agree with CPython | disagree | recorded refusals |
 |---:|---:|---:|---:|
-| 5195 | 4968 | 0 | 227 |
+| 5274 | 4981 | 57 | 236 |
 
-Of the 4968 rows the model decides, 4968 agree with CPython (100.0%). A *recorded refusal* is a row kept in the suite to pin a known gap: the model must refuse it, and the suite fails if it ever answers instead.
+Of the 5038 rows the model decides, 4981 agree with CPython (98.9%). A *recorded refusal* is a row kept in the suite to pin a known gap: the model must refuse it, and the suite fails if it ever answers instead.
 
 ### What the theorems can see
 
@@ -20,13 +20,13 @@ The rows above run through the runner's interpreter (`LeanModels/Python/Monadic/
 
 | rows | agree with CPython | disagree | refused |
 |---:|---:|---:|---:|
-| 5195 | 4845 | 0 | 350 |
+| 5274 | 4894 | 11 | 369 |
 
 ## Grammar
 
 `harness/refusal_census.py --grammar`: one small witness program per production of CPython 3.9's `ast` grammar, plus edge rows. MATCH means the model ran the witness and agreed with CPython; it does not mean every use of the construct is in tier (`2 * 3` runs, `[1] * 3` refuses). REFUSE shows the model's refusal message.
 
-145 witnesses: 138 MATCH, 7 REFUSE.
+145 witnesses: 139 MATCH, 6 REFUSE.
 
 ### `stmt`
 
@@ -77,7 +77,7 @@ The rows above run through the runner's interpreter (`LeanModels/Python/Monadic/
 | `Set` | REFUSE | unsupported expression 'Set:display' |
 | `ListComp` | MATCH | native ListComp evaluator |
 | `SetComp` | REFUSE | unsupported expression 'SetComp' |
-| `DictComp` | REFUSE | unsupported expression 'DictComp' |
+| `DictComp` | MATCH | lowered to dict(generator) at ingestion |
 | `GeneratorExp` | MATCH | lowered to a synthesized generator function |
 | `Await` | MATCH | dead async definition is never observed |
 | `Yield` | MATCH | statement position only |
