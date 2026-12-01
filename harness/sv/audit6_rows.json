@@ -47,6 +47,12 @@
       "kind": "answer",
       "iverilog": "zz111111/zz000010/zz100000, w=18, e=1/0/1",
       "xcelium": "xxxxxx11/xxxxxx10/xxxxxx00, w=2, e=1/1/0"
+    },
+    {
+      "name": "x6_sel_f3",
+      "kind": "answer",
+      "iverilog": "1,0",
+      "xcelium": "1,0"
     }
   ]
 }

@@ -30,6 +30,10 @@ class Audit6Rows(unittest.TestCase):
         self.assertEqual(rows["o3_gen_f3"]["kind"], "answer")
         self.assertEqual(rows["o3_gen_f3"]["iverilog"], "zz111111/zz000010/zz100000, w=18, e=1/0/1")
         self.assertEqual(rows["o3_gen_f3"]["xcelium"], "xxxxxx11/xxxxxx10/xxxxxx00, w=2, e=1/1/0")
+        select = rows["x6_sel_f3"]
+        self.assertEqual(select["kind"], "answer")
+        self.assertEqual(select["iverilog"], "1,0")
+        self.assertEqual(select["iverilog"], select["xcelium"])
 
 
 if __name__ == "__main__":
