@@ -223,6 +223,11 @@ inductive SExpr where
   /-- A declaration-order enum `.name()` result. The selected string keeps
   its exact byte width, so `%s` does not inherit padding from another member. -/
   | enumName (subject : SExpr) (cases : Array (LVec × String)) (default : String)
+  /-- A parser-native aggregate member.  The flat self-check state retains
+      aggregate leaves under hierarchical names, so this node resolves its
+      literal index path without rewriting the source expression. -/
+  | aggregateMember (base : String)
+      (path : Array (Option String × Option SExpr))
 deriving Repr, BEq, Inhabited
 
 /-- Collapse-aware constructors: keep pure-M0 subtrees as single `.m0`
@@ -392,6 +397,9 @@ partial def SExpr.readNames : SExpr → List String
   | .sformatf _ operand _ => SExpr.readNames operand
   | .arrayDisplay elements =>
       elements.toList.flatMap fun (element, _) => SExpr.readNames element
+  | .aggregateMember base path =>
+      [base] ++ path.toList.flatMap fun (_, index) =>
+        index.map SExpr.readNames |>.getD []
 
 partial def Stmt.readNames : Stmt → List String
   | .blockingAssign _ value | .nbaAssign _ value => Expr.readNames value
@@ -729,6 +737,33 @@ def renderCall (format : Option String) (args : List (LVec × Bool)) : Res Strin
 
 mutual
 
+private def evalAggregateMember (fuel : Nat) (st : SvState) (base : String)
+    (path : List (Option String × Option SExpr)) : Res LVec :=
+  match fuel with
+  | 0 => .timeout
+  | fuel + 1 =>
+      match path with
+      | [] =>
+          match SvState.lookup st base with
+          | some value => .ok value
+          | none =>
+              let pieces := base.splitOn "."
+              match pieces.reverse with
+              | _field :: parentRev =>
+                  let parent := String.intercalate "." parentRev.reverse
+                  match SvState.lookup st parent with
+                  | some value => .ok value
+                  | none => .unsupported s!"unknown aggregate root '{base}'"
+              | [] => .unsupported s!"unknown aggregate root '{base}'"
+      | (some field, none) :: rest =>
+          evalAggregateMember fuel st (base ++ "." ++ field) rest
+      | (none, some index) :: rest => do
+          let value ← evalSExpr fuel st index
+          let some n := value.toNat?
+            | .unsupported "aggregate member index contains x or z"
+          evalAggregateMember fuel st (base ++ "[" ++ toString n ++ "]") rest
+      | _ :: _ => .unsupported "aggregate member path is malformed"
+
 /-- Evaluate a self-check expression. `.m0` leaves delegate to the M0
 `evalExpr`; everything else dispatches into the same `Basic.lean` operator
 library (`LVec.eqCase`, `Logic.and` on truthiness, …). Fuel discipline as
@@ -739,6 +774,7 @@ def evalSExpr (fuel : Nat) (st : SvState) (e : SExpr) : Res LVec :=
   | fuel + 1 =>
     match e with
     | .m0 e0 => evalExpr fuel st e0
+    | .aggregateMember base path => evalAggregateMember fuel st base path.toList
     | .unary op a => do
         return evalUnaryOp op (← evalSExpr fuel st a)
     | .binary op l r => do
@@ -1555,6 +1591,17 @@ partial def parseSExpr (j : Json) : Except String SExpr := do
       | some v => return .m0 (.lit v)
       | none => .error s!"Literal: bad bits string {bits.quote}"
   | "Ident" => return .m0 (.ident (← getStrF j "name"))
+  | "AggregateMember" =>
+      let base ← getStrF j "base"
+      let path ← getArrF j "path"
+      let parsedPath ← path.toList.mapM fun step => do
+        match getFOpt step "field", getFOpt step "index" with
+        | some field, none =>
+            return (some (← field.getStr?), none)
+        | none, some index =>
+            return (none, some (← parseSExpr index))
+        | _, _ => throw "aggregate member step must contain exactly one of 'field' or 'index'"
+      return .aggregateMember base parsedPath.toArray
   | "Unary" =>
       let a ← parseSExpr (← getF j "operand")
       match ← getStrF j "op" with

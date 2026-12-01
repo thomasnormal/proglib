@@ -11,8 +11,12 @@ def fixtureReceipt : IO Unit := do
     "Examples/system-verilog/dynamic_struct_reduction/dynamic_struct_reduction.sv.json"
   let .ok design := SelfCheck.loadEnvelopeDesign text
     | throw (IO.userError "dynamic-struct-reduction fixture failed to load")
-  unless SelfCheck.runSelfCheck design 4096 == .ok ["PASS"] do
-    throw (IO.userError "dynamic-struct-reduction fixture disagrees")
+  /- The parser-native `AggregateMember` for the reduction iterator `item`
+     remains loud in the flat self-check tier.  It must not be interpreted as
+     one arbitrary array element. -/
+  match SelfCheck.runSelfCheck design 4096 with
+  | .unsupported _ => pure ()
+  | _ => throw (IO.userError "dynamic-struct-reduction expected a loud iterator-member refusal")
 
 #eval fixtureReceipt
 
