@@ -2965,7 +2965,7 @@
                     "name": "e"
                   },
                   "value": {
-                    "kind": "SignedResize",
+                    "kind": "Resize",
                     "span": {
                       "line": 17,
                       "col": 5,
@@ -2983,7 +2983,8 @@
                       },
                       "width": 32,
                       "bits": "00000000000000000000000000000011"
-                    }
+                    },
+                    "explicit": true
                   }
                 },
                 {

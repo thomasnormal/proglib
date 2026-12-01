@@ -191,7 +191,7 @@
                     "width": 16,
                     "parts": [
                       {
-                        "kind": "SignedResize",
+                        "kind": "Resize",
                         "span": {
                           "line": 9,
                           "col": 22,
@@ -221,10 +221,11 @@
                             "name": "value"
                           },
                           "runtime_clog2": true
-                        }
+                        },
+                        "explicit": true
                       },
                       {
-                        "kind": "SignedResize",
+                        "kind": "Resize",
                         "span": {
                           "line": 9,
                           "col": 42,
@@ -266,7 +267,8 @@
                             "runtime_clog2": true
                           },
                           "runtime_clog2": true
-                        }
+                        },
+                        "explicit": true
                       }
                     ],
                     "assignment_pattern_lowered": true,
@@ -313,7 +315,7 @@
                         "width": 8,
                         "parts": [
                           {
-                            "kind": "SignedResize",
+                            "kind": "Resize",
                             "span": {
                               "line": 10,
                               "col": 19,
@@ -343,7 +345,8 @@
                                 "name": "value"
                               },
                               "runtime_clog2": true
-                            }
+                            },
+                            "explicit": true
                           }
                         ]
                       },
@@ -358,7 +361,7 @@
                         "width": 8,
                         "parts": [
                           {
-                            "kind": "SignedResize",
+                            "kind": "Resize",
                             "span": {
                               "line": 10,
                               "col": 19,
@@ -388,7 +391,8 @@
                                 "name": "value"
                               },
                               "runtime_clog2": true
-                            }
+                            },
+                            "explicit": true
                           }
                         ]
                       }

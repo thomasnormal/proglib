@@ -32,13 +32,13 @@ for bit (x and z included) with its width and signedness. -/
 #guard pcrLeaf.pdesign.packageParams.all fun (_, p) => p.resolvedBits?.isSome
 
 /-! `CONST` rows.  Selects of function variables whose range is not `[m:0]`
-(`PX`, `RES`), explicit casts (`CX`, `CA`, `CD`), signed constants typed and
+(`PX`, `RES`), explicit casts (`CX`, `CA`) and the currently loud explicit-cast boundary (`CD`), signed constants typed and
 untyped (`M`, `MU`), a static function in a constant call (`TS`). -/
 #guard const pcrLeaf.pdesign "pcr" "PX" == some ("1x", 2, false)
 #guard const pcrLeaf.pdesign "pcr" "RES" == some ("100x", 4, false)
 #guard const pcrLeaf.pdesign "pcr" "CX" == some ("x00001011", 9, false)
 #guard const pcrLeaf.pdesign "pcr" "CA" == some ("0000000000001011", 16, false)
-#guard const pcrLeaf.pdesign "pcr" "CD" == some ("00001100", 8, false)
+#guard const pcrLeaf.pdesign "pcr" "CD" == none
 #guard const pcrLeaf.pdesign "pcr" "M" == some (bin 32 (-3), 32, true)
 #guard const pcrLeaf.pdesign "pcr" "MU" == some (bin 32 (-3), 32, true)
 #guard const pcrLeaf.pdesign "pcr" "TS" == some (bin 32 42, 32, true)

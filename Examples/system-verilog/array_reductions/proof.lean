@@ -79,7 +79,8 @@ def fixtureReceipt : IO Unit := do
       ("nested", ["nested 20 100 200", "live-with 23"]),
       ("rules", ["sum 4 20 50", "product 10 90", "signed -6 -6", "bits 0x0x 1111 0x0x", "map 2 3"]),
       ("structure", ["instances 11 8", "fields 6 80"]),
-      ("timing", ["snapshot 9 26 9", "live 34 24"])] do
+      ("timing", ["snapshot 9 26 9", "live 34 24"]),
+      ("iterator_index", ["index 20"])] do
     let .ok design := loadEnvelopeDesign
         (← IO.FS.readFile s!"Examples/system-verilog/array_reductions/{name}.sv.json")
       | throw (IO.userError s!"{name} load failed")
@@ -98,7 +99,7 @@ def fixtureReceipt : IO Unit := do
         world := next
       unless world.out.halted && world.out.flush == expected do
         throw (IO.userError s!"{name} complete transcript differs")
-  for name in ["effect", "iterator_index"] do
+  for name in ["effect"] do
     let .ok design := loadEnvelopeDesign
         (← IO.FS.readFile s!"Examples/system-verilog/array_reductions/{name}.sv.json")
       | throw (IO.userError s!"{name} load failed")

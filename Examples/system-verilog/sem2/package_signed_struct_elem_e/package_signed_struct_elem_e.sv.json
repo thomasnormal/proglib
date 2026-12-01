@@ -531,7 +531,7 @@
                             }
                           },
                           "right": {
-                            "kind": "Resize",
+                            "kind": "SignedResize",
                             "span": {
                               "line": 9,
                               "col": 48,

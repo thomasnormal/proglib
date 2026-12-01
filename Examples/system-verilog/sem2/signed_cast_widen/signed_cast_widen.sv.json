@@ -146,7 +146,7 @@
                 "signed": true
               },
               "value": {
-                "kind": "Resize",
+                "kind": "SignedResize",
                 "span": {
                   "line": 7,
                   "col": 19,
