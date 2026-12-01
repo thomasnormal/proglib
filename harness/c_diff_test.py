@@ -15,6 +15,7 @@ import base64
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -55,12 +56,17 @@ def oracle():
 def gcc_oracle():
     executable = shutil.which(os.environ.get("LEAN_C_GCC", "gcc"))
     if not executable:
-        return None, "set LEAN_C_GCC to GCC 11.5.0"
+        return None, "set LEAN_C_GCC to a GCC 11.5–13.3 cross-check compiler"
     probed = run([executable, "--version"])
     first = probed.stdout.splitlines()[0] if probed.stdout else ""
-    if probed.returncode != 0 or not first.startswith("gcc (GCC) 11.5.0"):
-        return None, "expected GCC 11.5.0, got " + (first or "<none>")
-    return executable, first
+    match = re.search(r"\b([0-9]+)\.([0-9]+)(?:\.[0-9]+)?\b", first)
+    if probed.returncode != 0 or not match:
+        return None, "expected GCC 11.5–13.3, got " + (first or "<none>")
+    major, minor = int(match.group(1)), int(match.group(2))
+    supported = (major == 11 and minor >= 5) or major == 12 or (major == 13 and minor <= 3)
+    if not supported:
+        return None, "expected GCC 11.5–13.3, got " + (first or "<none>")
+    return executable, "GCC cross-check range 11.5–13.3: " + first
 
 
 def model_env(clang, record_layout_plugin=None, structured_type_plugin=None,
