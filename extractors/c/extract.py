@@ -84,6 +84,7 @@ EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr"
          "BinaryOperator", "CompoundAssignOperator", "UnaryOperator",
          "ConditionalOperator", "ParenExpr", "ExprWithCleanups",
          "MaterializeTemporaryExpr",
+         "CXXConstructExpr",
          "ImplicitCastExpr", "CStyleCastExpr",
          "CXXStaticCastExpr", "CXXFunctionalCastExpr", "CXXThisExpr", "CXXMemberCallExpr",
          "InitListExpr", "DesignatedInitUpdateExpr", "ImplicitValueInitExpr", "CompoundLiteralExpr", "UnaryExprOrTypeTraitExpr",
@@ -1077,6 +1078,12 @@ class Extractor:
         if len(c) != 1:
             raise SystemExit("extract.py: MaterializeTemporaryExpr did not retain its child")
         return {"sub": self.node(c[0]), "type": qual(n)}
+
+    def e_CXXConstructExpr(self, n):
+        # Retain clang's construction node directly.  Its children are the
+        # constructor arguments in parser order.  Constructor selection and
+        # lifetime semantics belong to the semantic layer.
+        return {"args": self.seq(kids(n)), "type": qual(n)}
 
     def e_ImplicitCastExpr(self, n):
         c = kids(n)

@@ -419,6 +419,15 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
     let structured := initializationType ctx.layout structured declaration
     match e with
     | .implicitValueInit .. => zeroInitStructured fuel ctx p ty structured declaration
+    | .construct args _ _ _ =>
+        -- [class.ctor] default-initialization of an aggregate with no
+        -- constructor arguments invokes its trivial default constructor.
+        -- The object storage has already been allocated by `declare`, so
+        -- there is no additional byte operation.  A non-empty argument
+        -- list requires constructor selection and member-initializer
+        -- execution, which remain an explicit boundary.
+        if args.isEmpty then pure ()
+        else refuseUnsupported "nontrivial C++ constructor"
     | .constExpr _ (some sub@(.initList ..)) _ _ ..
     | .constExpr _ (some sub@(.arrayInitList ..)) _ _ .. =>
         initObject fuel ctx p ty sub structured declaration

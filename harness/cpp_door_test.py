@@ -32,10 +32,10 @@ CASES = [
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
     ("cpp-inline-function", "inline int h(int x){return x+1;} int main(){return h(4);}", "MATCH"),
     ("resolved-overload", "int f(int){return 10;} long f(long){return 20;} int main(){return f(1);}", "MATCH"),
-    ("plain-class-this", "struct S{int v; int get(){return v;}}; int main(){S s; s.v=3; return s.get();}"),
+    ("plain-class-this", "struct S{int v; int get(){return v;}}; int main(){S s; s.v=3; return s.get();}", "MATCH"),
     ("class-constructor-member", "class C{int v; public: C(int x):v(x){} int get() const{return v;}}; int main(){C c(9); return c.get();}"),
     ("default-member-initializer", "struct S{int a=5; int b;}; int main(){S s{.b=2}; return s.a*10+s.b;}"),
-    ("member-name-collision", "int get(){return 1;} struct S{int get(){return 3;}}; int main(){S s; return s.get();}"),
+    ("member-name-collision", "int get(){return 1;} struct S{int get(){return 3;}}; int main(){S s; return s.get();}", "MATCH"),
 ]
 
 
@@ -61,7 +61,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 8 MATCH and 16 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 10 MATCH and 14 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

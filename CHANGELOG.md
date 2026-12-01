@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added parser-native `CXXConstructExpr` ingestion and an exact semantic
+  boundary for C++ construction. Trivial default construction now preserves
+  the allocated object's lifetime so non-virtual member calls through `this`
+  execute, while constructor arguments remain an explicit refusal.
+
 - Added the concrete two-leaf `CombPhaseStep` diamond.  It instantiates both
   first resumes and both cross-resumes from the exact retained cursor, then
   derives the shared successor from the evaluator and write frames.
