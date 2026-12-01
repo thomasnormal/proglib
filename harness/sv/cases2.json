@@ -75455,6 +75455,902 @@
           "i_d": "0"
         }
       ]
+    },
+    {
+      "name": "pea_2d",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_2d",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "010110"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "zzzxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Every element of a [1:0][2:0] array assigned (the reported w23 shape), x and z in the data. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_3d",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_3d",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "110001011101"
+        },
+        {
+          "i_a": "1x0z11000011"
+        },
+        {
+          "i_a": "000000000111"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Single-index element selects of a [1:0][1:0][2:0] array: each element is six bits wide. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_3d_cell",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_3d_cell",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "110001011101"
+        },
+        {
+          "i_a": "1x0z11000011"
+        },
+        {
+          "i_a": "000000000111"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Two-index element selects of a three-dimensional array. run2 matches; canonical E, X.e and the memory route still refuse this target loudly (10.3: packed or multi-rank continuous memory target is outside this slice; array target has rank outside the one-cell fragment), as before. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_ranges",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_ranges",
+      "signals": [
+        "i_a",
+        "o_asc",
+        "o_nz",
+        "o_ascnz"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "010110"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "zzzxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Ascending [0:1], non-zero-based descending [3:2] and non-zero-based ascending [5:6] dimensions with literal labels. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_bits",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_bits",
+      "signals": [
+        "a",
+        "v",
+        "w",
+        "u"
+      ],
+      "stimulus": [
+        {
+          "a": "1011"
+        },
+        {
+          "a": "0110"
+        },
+        {
+          "a": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Element width 1: bit-selects of [7:0], [7:4] and [0:3] vectors, only some bits assigned (the others stay x). Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "oracle_disagreement": {
+        "id": "iverilog-packed-element-partial-init",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 6.5 (independent packed bits), 6.8 Table 6-7 (four-state variables initialize to x) and 23.2.2.3 (explicitly typed output defaults to variable); docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host: an output variable some of whose bits or packed-array elements are continuously assigned is represented as a net, and the unassigned bits become z. Xcelium 26.09-s001 (the reference simulator, through the license gate) keeps the variable's initial x in those bits and equals the model's trace in every cycle, so only Icarus departs (the lowering recorded for bit_select_assign).",
+        "retirement_condition": "When Icarus retains x in the unassigned variable bits, this row must fail until its declaration is removed after review.",
+        "source_sha256": "66a5a954ce16518f1faf290f390eabdfd08f5415a40b1d9d7badb3e41eed2363",
+        "envelope_sha256": "107337000a3df5faea1fd5566873457ae254a0d7f85894a0324fc5bf544f2e89",
+        "case_sha256": "dfb8206bef4bec914cd040ce85aac4a63bd2552c9c90278707c4e34aa9c22ad4",
+        "testbench_sha256": "29b74f37cae5ceb657e50be7f953c8784c611483174b3f7d403351018ed5933d",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 a=1011 v=1zzz1zz1 w=0zz1 u=1z1z",
+          "CYCLE 1 a=0110 v=0zzz1zz0 w=1zz0 u=0z1z",
+          "CYCLE 2 a=x1z0 v=xzzzzzz0 w=1zz0 u=xzzz"
+        ],
+        "lean_trace": [
+          "CYCLE 0 a=1011 v=1xxx1xx1 w=0xx1 u=1x1x",
+          "CYCLE 1 a=0110 v=0xxx1xx0 w=1xx0 u=0x1x",
+          "CYCLE 2 a=x1z0 v=xxxxzxx0 w=1xx0 u=xxzx"
+        ]
+      }
+    },
+    {
+      "name": "pea_add",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_add",
+      "signals": [
+        "a",
+        "b",
+        "o_y",
+        "o_w"
+      ],
+      "stimulus": [
+        {
+          "a": "111",
+          "b": "001"
+        },
+        {
+          "a": "101",
+          "b": "110"
+        },
+        {
+          "a": "011",
+          "b": "011"
+        },
+        {
+          "a": "x01",
+          "b": "001"
+        },
+        {
+          "a": "010",
+          "b": "z00"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Context-determined right-hand sides: a + b and (a + b) >> 1 into 3-bit elements (the carry out of the element is dropped) and into 4-bit elements (the carry is kept). Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_partial",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_partial",
+      "signals": [
+        "d",
+        "o_v",
+        "o_w"
+      ],
+      "stimulus": [
+        {
+          "d": "101"
+        },
+        {
+          "d": "0x1"
+        },
+        {
+          "d": "z10"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Only some elements of a variable assigned: the others keep x (6.8). Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "oracle_disagreement": {
+        "id": "iverilog-packed-element-partial-init",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 6.5 (independent packed bits), 6.8 Table 6-7 (four-state variables initialize to x) and 23.2.2.3 (explicitly typed output defaults to variable); docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host: an output variable some of whose bits or packed-array elements are continuously assigned is represented as a net, and the unassigned bits become z. Xcelium 26.09-s001 (the reference simulator, through the license gate) keeps the variable's initial x in those bits and equals the model's trace in every cycle, so only Icarus departs (the lowering recorded for bit_select_assign).",
+        "retirement_condition": "When Icarus retains x in the unassigned variable bits, this row must fail until its declaration is removed after review.",
+        "source_sha256": "1f403e5dfa8b7fe7f624229adfb7cd0f1f0e3072cc00659eb244c96fe6ae71a0",
+        "envelope_sha256": "9cad2961e08529ac0eb94f167c01c52cec798d518eb593f901d1119da2798cb2",
+        "case_sha256": "63058a72832165aae357585bbec5d01bf5c2b5acc3d684e623a19d9db8851b0a",
+        "testbench_sha256": "96d36c9c9fb1d69bed2c7b6c228dccb1a3adaa8c37ccb658a04892278e79dcc7",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 d=101 o_v=zzz101zzz o_w=zzzz0101",
+          "CYCLE 1 d=0x1 o_v=zzz0x1zzz o_w=zzzz00x1",
+          "CYCLE 2 d=z10 o_v=zzzz10zzz o_w=zzzz0z10"
+        ],
+        "lean_trace": [
+          "CYCLE 0 d=101 o_v=xxx101xxx o_w=xxxx0101",
+          "CYCLE 1 d=0x1 o_v=xxx0x1xxx o_w=xxxx00x1",
+          "CYCLE 2 d=z10 o_v=xxxz10xxx o_w=xxxx0z10"
+        ]
+      }
+    },
+    {
+      "name": "pea_partial_net",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_partial_net",
+      "signals": [
+        "d",
+        "o_n"
+      ],
+      "stimulus": [
+        {
+          "d": "101"
+        },
+        {
+          "d": "0x1"
+        },
+        {
+          "d": "z10"
+        }
+      ],
+      "refusal": "PortSymbol:net-z",
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Only one element of an output net driven: Xcelium and Icarus give z in the undriven elements; every route refuses the net (PortSymbol:net-z), as before. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_oob",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oob",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "010110"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "zzzxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A constant element label outside the declared range writes nothing (11.5.1); Icarus refuses the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-continuous-oob-element-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host rejects the source: the constant element label o_y[2] outside [1:0] is a compile error, and it then reports two drivers of o_y. Xcelium 26.09-s001 compiles it and leaves the element unwritten, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "121b9389df526cdfe93b11368bd5a09d66d331184817f199296cc2de9ea37fc7",
+        "envelope_sha256": "4cc63862d25231b54fbf96960d2a152a6d2d33435f944c3a9e992b5a868f6b7f",
+        "case_sha256": "fd566f0de9033afea82f6e54aa55695f22244b94ea13a59227060d144473c964",
+        "testbench_sha256": "3a6548d1c5a668c6506dd33878273a3002726dcec4d3c75b4d49e21cc51b9097",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 2,
+            "stdout": "",
+            "stderr": "<source>:5: error: Index o_y[2] is out of range.\n<source>:5: error: Variable 'o_y' cannot have multiple drivers.\n2 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_xidx",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_xidx",
+      "signals": [
+        "i_a",
+        "o_y",
+        "o_z"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "010110"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "zzzxxx"
+        }
+      ],
+      "refusal": "PortConn:driver",
+      "canonical_e": true,
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. x and z element indices write nothing (11.5.1). run2 refuses the design at its driver check (PortConn:driver); canonical E matches. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "oracle_disagreement": {
+        "id": "iverilog-packed-element-partial-init",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 6.5 (independent packed bits), 6.8 Table 6-7 (four-state variables initialize to x) and 23.2.2.3 (explicitly typed output defaults to variable); docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host: an output variable some of whose bits or packed-array elements are continuously assigned is represented as a net, and the unassigned bits become z. Xcelium 26.09-s001 (the reference simulator, through the license gate) keeps the variable's initial x in those bits and equals the model's trace in every cycle, so only Icarus departs (the lowering recorded for bit_select_assign).",
+        "retirement_condition": "When Icarus retains x in the unassigned variable bits, this row must fail until its declaration is removed after review.",
+        "source_sha256": "0ff707c5e578392aadd79fd75e3d6cd784bca741604ddd294195cbbf5d17a143",
+        "envelope_sha256": "88b3882c987b961bb4e140f444f9fc0e9683117bf4b2ae47a889942e5585e39a",
+        "case_sha256": "f6e656c6605af685a805a712ddb8a0593935032b7afe6f93f208cc49d98bbfb4",
+        "testbench_sha256": "9ba37b4fe20e92b2ae8b6e3bfbbfdabadfae818b0ec28bbc0f3178f70726b8de",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 i_a=101011 o_y=zzz011 o_z=101zzz",
+          "CYCLE 1 i_a=010110 o_y=zzz110 o_z=010zzz",
+          "CYCLE 2 i_a=1x0z11 o_y=zzzz11 o_z=1x0zzz",
+          "CYCLE 3 i_a=zzzxxx o_y=zzzxxx o_z=zzzzzz"
+        ],
+        "lean_trace": [
+          "CYCLE 0 i_a=101011 o_y=xxx011 o_z=101xxx",
+          "CYCLE 1 i_a=010110 o_y=xxx110 o_z=010xxx",
+          "CYCLE 2 i_a=1x0z11 o_y=xxxz11 o_z=1x0xxx",
+          "CYCLE 3 i_a=zzzxxx o_y=xxxxxx o_z=zzzxxx"
+        ]
+      }
+    },
+    {
+      "name": "pea_neg",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_neg",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "1x0z11"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A negative constant element label (o_y[-1] on [1:0]) writes nothing (11.5.1) on every route: instLhs2 lowers it to the zero-width window (before 2026-12-01 it refused it, negative constant index, on run2 and the memory route; canonical E wrote nothing). Icarus rejects the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "f7f8304e7c10c70f18284b0a2a0102abb56ddfa51e0bada66216801207b5b977",
+        "envelope_sha256": "0fd66f8c74bcadbb35fd602e71fbcb4145effd0a7461f6d9a2124ddf3ba74d7e",
+        "case_sha256": "c5b13c22616a438ebe8986ed48d7a0337b3115a84eb508789948d723490c06e7",
+        "testbench_sha256": "15b553be2fd67b79b50ad99fa8e232759dd1673a58ccb4ebb57b230d04151385",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 2,
+            "stdout": "",
+            "stderr": "<source>:4: error: Index o_y[-1] is out of range.\n<source>:4: error: Variable 'o_y' cannot have multiple drivers.\n2 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_neg1",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_neg1",
+      "signals": [
+        "a",
+        "v"
+      ],
+      "stimulus": [
+        {
+          "a": "1011"
+        },
+        {
+          "a": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A negative constant bit label of a one-dimensional vector (v[-1] on [7:0], element width 1) writes nothing (11.5.1) on every route (before 2026-12-01 run2 and the memory route refused it, negative constant index). Icarus rejects the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "500efd6dc51f65553e8458b644eb490eba7ae3a82a79e69d050609267da30047",
+        "envelope_sha256": "28a22aeaaf9c48d1c98211d0ffd267196fd36819a0b1984043c755bb39ddbc75",
+        "case_sha256": "e2ebe9fb9456a8852ae072fd2c4618be7b1e4dde7f43cbcf741eda379e8d2857",
+        "testbench_sha256": "c9649b6e0a64efc5b94776f13e845343d7a2830eaaade1fbdcb49527148357c6",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 1,
+            "stdout": "",
+            "stderr": "<source>:4: sorry: part selects straddling the start of signal (v[-('sd1)]) are not currently supported.\n1 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_xlabel",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_xlabel",
+      "signals": [
+        "i_a",
+        "o_d"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "1x0z11"
+        }
+      ],
+      "refusal": "x/z literal in a constant context",
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. An x label of an element of a parameter-based [LO+1:LO] range (the envelope's ArraySel) writes nothing (11.5.1). run2 and canonical E, X.e and instantiateCoreMem refuse it loudly (x/z literal in a constant context); before 2026-12-01 canonical E wrote the LO element at bit LO. Xcelium 26.09-s001 leaves the element unwritten; Icarus Verilog 13.0 rejects the negative labels and gives z for x on pea_xlabel (fixture oracle files). No model value is claimed for this row."
+    },
+    {
+      "name": "pea_port",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_port",
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "010110"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "zzzxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Output ports of two instances connected to the elements o_y[0] and o_y[1] (23.3.3: a port connection is a continuous assignment; hierarchy flattening writes it as a continuous assignment to the element select). The memory route refuses hierarchy, as before. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_param",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param",
+      "signals": [
+        "i_a",
+        "o_y",
+        "o_z"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "1x0z11"
+        },
+        {
+          "i_a": "111000"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Parameters set both packed dimensions (default N=2, W=3); element writes at labels 0 and N-1, generate-loop element writes of i_a[g] + 1'b1. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_param_n3w5",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param",
+      "file": "pea_param",
+      "params": {
+        "N": 3,
+        "W": 5
+      },
+      "signals": [
+        "i_a",
+        "o_y",
+        "o_z"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011100111111"
+        },
+        {
+          "i_a": "1x0z1100110z011"
+        },
+        {
+          "i_a": "000001111100000"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. The same design at N=3, W=5: the middle element is unassigned and stays x. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "oracle_disagreement": {
+        "id": "iverilog-packed-element-partial-init",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 6.5 (independent packed bits), 6.8 Table 6-7 (four-state variables initialize to x) and 23.2.2.3 (explicitly typed output defaults to variable); docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host: an output variable some of whose bits or packed-array elements are continuously assigned is represented as a net, and the unassigned bits become z. Xcelium 26.09-s001 (the reference simulator, through the license gate) keeps the variable's initial x in those bits and equals the model's trace in every cycle, so only Icarus departs (the lowering recorded for bit_select_assign).",
+        "retirement_condition": "When Icarus retains x in the unassigned variable bits, this row must fail until its declaration is removed after review.",
+        "source_sha256": "05509edc11cd401b3f2790e8274a5043be0124b488ed1f4e945031e3886e37d1",
+        "envelope_sha256": "b5a13f953adeb3eb6fe909e4dfdbac68d46ffd62c6fc92ae18590c44852e9690",
+        "case_sha256": "92b0a7ef99ee643874727ef68e6740ece8b1df010ab1648a4756311b81f2e5d5",
+        "testbench_sha256": "bec0742ab4cf656f0cfde5430afc4df6b01dcbf070fe067099f5c26efe029bbb",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 i_a=101011100111111 o_y=11111zzzzz10101 o_z=101101101000000",
+          "CYCLE 1 i_a=1x0z1100110z011 o_y=0z011zzzzz1x0z1 o_z=xxxxx10100xxxxx",
+          "CYCLE 2 i_a=000001111100000 o_y=00000zzzzz00000 o_z=000010000000001"
+        ],
+        "lean_trace": [
+          "CYCLE 0 i_a=101011100111111 o_y=11111xxxxx10101 o_z=101101101000000",
+          "CYCLE 1 i_a=1x0z1100110z011 o_y=0z011xxxxx1x0z1 o_z=xxxxx10100xxxxx",
+          "CYCLE 2 i_a=000001111100000 o_y=00000xxxxx00000 o_z=000010000000001"
+        ]
+      }
+    },
+    {
+      "name": "pea_param_n4w2",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param",
+      "file": "pea_param",
+      "params": {
+        "N": 4,
+        "W": 2
+      },
+      "signals": [
+        "i_a",
+        "o_y",
+        "o_z"
+      ],
+      "stimulus": [
+        {
+          "i_a": "10110011"
+        },
+        {
+          "i_a": "1x0z1111"
+        },
+        {
+          "i_a": "00011011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. The same design at N=4, W=2. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "oracle_disagreement": {
+        "id": "iverilog-packed-element-partial-init",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 6.5 (independent packed bits), 6.8 Table 6-7 (four-state variables initialize to x) and 23.2.2.3 (explicitly typed output defaults to variable); docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host: an output variable some of whose bits or packed-array elements are continuously assigned is represented as a net, and the unassigned bits become z. Xcelium 26.09-s001 (the reference simulator, through the license gate) keeps the variable's initial x in those bits and equals the model's trace in every cycle, so only Icarus departs (the lowering recorded for bit_select_assign).",
+        "retirement_condition": "When Icarus retains x in the unassigned variable bits, this row must fail until its declaration is removed after review.",
+        "source_sha256": "05509edc11cd401b3f2790e8274a5043be0124b488ed1f4e945031e3886e37d1",
+        "envelope_sha256": "b5a13f953adeb3eb6fe909e4dfdbac68d46ffd62c6fc92ae18590c44852e9690",
+        "case_sha256": "63c050f158100d01ad556be6092cf1627b4fdebaf7802946ed70eb0a6c241e58",
+        "testbench_sha256": "4150d1feee0c55aee6a58aba08a01823b159b03c230a15973592658977668fc4",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 i_a=10110011 o_y=11zzzz10 o_z=11000100",
+          "CYCLE 1 i_a=1x0z1111 o_y=11zzzz1x o_z=xxxx0000",
+          "CYCLE 2 i_a=00011011 o_y=11zzzz00 o_z=01101100"
+        ],
+        "lean_trace": [
+          "CYCLE 0 i_a=10110011 o_y=11xxxx10 o_z=11000100",
+          "CYCLE 1 i_a=1x0z1111 o_y=11xxxx1x o_z=xxxx0000",
+          "CYCLE 2 i_a=00011011 o_y=11xxxx00 o_z=01101100"
+        ]
+      }
+    },
+    {
+      "name": "pea_param_nz",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param_nz",
+      "signals": [
+        "i_a",
+        "o_d",
+        "o_a"
+      ],
+      "stimulus": [
+        {
+          "i_a": "101011"
+        },
+        {
+          "i_a": "1x0z11"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A parameter sets the base of a descending [LO+1:LO] and an ascending [LO:LO+1] dimension (default LO=3, W=3); the labels LO and LO+1 reach canonical E as raw labels of the envelope's ArraySel. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_param_nz_lo5w2",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param_nz",
+      "file": "pea_param_nz",
+      "params": {
+        "LO": 5,
+        "W": 2
+      },
+      "signals": [
+        "i_a",
+        "o_d",
+        "o_a"
+      ],
+      "stimulus": [
+        {
+          "i_a": "1011"
+        },
+        {
+          "i_a": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. The same design at LO=5, W=2. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_param_nz_lo0w4",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_param_nz",
+      "file": "pea_param_nz",
+      "params": {
+        "LO": 0,
+        "W": 4
+      },
+      "signals": [
+        "i_a",
+        "o_d",
+        "o_a"
+      ],
+      "stimulus": [
+        {
+          "i_a": "10110110"
+        },
+        {
+          "i_a": "1x0z0011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. The same design at LO=0, W=4. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_oor_bits",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_bits",
+      "signals": [
+        "a",
+        "v"
+      ],
+      "stimulus": [
+        {
+          "a": "1011"
+        },
+        {
+          "a": "0110"
+        },
+        {
+          "a": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Negative (v[-1]) and past-the-end (v[8]) constant labels of a one-dimensional [7:0] (element width 1) write nothing (11.5.1). Icarus rejects the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "78e2cc0b82d7af4a196c9d9b338e57bb7f2c9fae94af1c0cd71821313f9ef934",
+        "envelope_sha256": "8b9a9c610c6ef2a9209c2c0d92a6532151ced8836601736f2c315de13b061e5c",
+        "case_sha256": "d5ee3b2a721e221b738a8ebb272624ac1941b5900fdb23ec25be4632dfb3c406",
+        "testbench_sha256": "4a53802a444b6d1639d7044f5454af4786211bd3f9ef797a6b6d5f9eed50b452",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 3,
+            "stdout": "",
+            "stderr": "<source>:5: sorry: part selects straddling the start of signal (v[-('sd1)]) are not currently supported.\n<source>:6: error: Index v[8] is out of range.\n<source>:6: error: Variable 'v' cannot have multiple drivers.\n3 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_oor_param",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_param",
+      "signals": [
+        "a",
+        "b",
+        "p",
+        "q",
+        "e",
+        "f"
+      ],
+      "stimulus": [
+        {
+          "a": "1011",
+          "b": "101"
+        },
+        {
+          "a": "0110",
+          "b": "0x1"
+        },
+        {
+          "a": "x1z0",
+          "b": "z10"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Labels LO-1 and past the end of parameter-based descending [LO+3:LO] and ascending [LO:LO+3] vectors and of [LO+1:LO][2:0] and [LO:LO+1][2:0] arrays (raw ArraySel labels, element widths 1 and 3) write nothing (11.5.1); default LO=2. The memory route refuses an ArraySel target on scalar storage, as before. Icarus rejects the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "f4aeb7a710d50dcb2d8a907141ce6b4fcd92c735e9863d4bc923e39b4fc7f6f8",
+        "envelope_sha256": "a1d39bcaf5caab262fefd7b5b5a2303d62203b165067b8fffff5a5f4e00286e1",
+        "case_sha256": "fcd9335326d770408d7e6bf5fc3c834002393b07aeda2ba55d0f252a79075df0",
+        "testbench_sha256": "c9e994a183c6ac6afebd4e147d87794bda5b4a496ce3adbdad08c2e0ce1706b5",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 13,
+            "stdout": "",
+            "stderr": "<source>:9: sorry: part selects straddling the start of signal (p[(LO)-('sd1)]) are not currently supported.\n<source>:10: error: Index p[6] is out of range.\n<source>:10: error: Variable 'p' cannot have multiple drivers.\n<source>:12: error: Index q[1] is out of range.\n<source>:13: sorry: part selects straddling the start of signal (q[(LO)+('sd4)]) are not currently supported.\n<source>:15: error: Index e[1] is out of range.\n<source>:15: error: Variable 'e' cannot have multiple drivers.\n<source>:16: error: Index e[4] is out of range.\n<source>:16: error: Variable 'e' cannot have multiple drivers.\n<source>:18: error: Index f[1] is out of range.\n<source>:18: error: Variable 'f' cannot have multiple drivers.\n<source>:19: error: Index f[4] is out of range.\n<source>:19: error: Variable 'f' cannot have multiple drivers.\n13 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_oor_lit",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_lit",
+      "signals": [
+        "a",
+        "u",
+        "w"
+      ],
+      "stimulus": [
+        {
+          "a": "1011"
+        },
+        {
+          "a": "x1z0"
+        }
+      ],
+      "refusal": "AssignmentExpression:target",
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Out-of-range literal labels of an ascending [0:7] and a non-zero-based [7:4] vector: the extractor refuses the two targets (AssignmentExpression:target), so every route refuses the design loudly, as before. Xcelium leaves the bits unwritten. Xcelium 26.09-s001 (through the license gate) gives the trace in the fixture's oracle_xcelium.txt; the model refuses this row, so no model value is claimed. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "pea_oor_comb",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_comb",
+      "signals": [
+        "a",
+        "v",
+        "r"
+      ],
+      "stimulus": [
+        {
+          "a": "1011"
+        },
+        {
+          "a": "0110"
+        },
+        {
+          "a": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Negative and past-the-end constant labels in always_comb blocking writes to [7:0] and [1:0][2:0] write nothing (11.5.1) on every route (before 2026-12-01 every route refused the negative ones). Icarus rejects the source (an internal assertion). Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "a311e59ac46e85e104f12071ebe5c0643a5c20f3d8c868987b78b0a8999e8db7",
+        "envelope_sha256": "52459b54b3614b3b4140d1deb19fecafeb85c43a57984af802acd9c88f4ff32b",
+        "case_sha256": "da9da0797c8a106423abf4ea8649678401daaa2230c027ceb40403bf8c76e234",
+        "testbench_sha256": "97094d66f0e4b3612e7a1959cbf28113f96c35202a44e417c6974f6b7629c511",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 134,
+            "stdout": "",
+            "stderr": "<source>:4: sorry: constant selects in always_* processes are not currently supported (all bits will be included).\n<source>:12: assert: elab_lval.cc:611: failed assertion rcl\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_oor_ff",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_ff",
+      "signals": [
+        "d",
+        "q",
+        "s"
+      ],
+      "stimulus": [
+        {
+          "d": "1011"
+        },
+        {
+          "d": "0110"
+        },
+        {
+          "d": "x1z0"
+        }
+      ],
+      "clock": "clk",
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Negative and past-the-end constant labels in always_ff nonblocking writes to [7:0] and [1:0][2:0] write nothing (11.5.1) on every route (before 2026-12-01 every route refused the negative ones). Icarus rejects the source (an internal assertion). Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "862624e698d14b85bf03742e303268d5c2531de43a4aeffb726838ec2eabf6ea",
+        "envelope_sha256": "b1583f9cc303dcdea5f9fab814af9f5f04286764e403a09daddc1f11f78761a4",
+        "case_sha256": "754d40ed5d2f5be617e7c43d6c368be0e40211219054e39fcf91dbdf3013c08f",
+        "testbench_sha256": "bed13208f19593cbdd59e823d24c7ac79221a35325c7805a63cc9055c9719cfb",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 134,
+            "stdout": "",
+            "stderr": "<source>:8: assert: elab_lval.cc:611: failed assertion rcl\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_oor_read",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_read",
+      "signals": [
+        "v",
+        "y",
+        "p",
+        "o1",
+        "o2",
+        "o3",
+        "o4"
+      ],
+      "stimulus": [
+        {
+          "v": "10110011",
+          "y": "101011",
+          "p": "1011"
+        },
+        {
+          "v": "1x0z0011",
+          "y": "1x0z11",
+          "p": "x1z0"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. Reads through past-the-end constant labels (v[8], y[2] on [1:0][2:0], p[LO+4]) give x (11.5.1) on every route, unchanged by the fix; the memory route refuses the ArraySel read of p, as before. Icarus rejects the source. Xcelium 26.09-s001 (through the license gate) gives this trace; Icarus Verilog 13.0 agrees except where an oracle declaration of this row says otherwise. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route.",
+      "icarus_unavailable": {
+        "id": "iverilog-out-of-range-constant-label",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 7.4.6 and 11.5.1 (a write through an index outside the declared range has no effect, a read through it gives x); docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 (devel) on the measuring host does not run the source: a constant label outside the declared range (negative or past the end) of a packed target or operand is an elaboration error or a 'sorry' there, and in always_comb or always_ff writes of a packed array an internal assertion failure (elab_lval.cc); the failures below are its exact output. Xcelium 26.09-s001 compiles the source, leaves the element unwritten and reads x, the model's trace.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "source_sha256": "7d99076f1965dae4bb8858f2f3c25ba6ded1c83f7f41a76217a926c36a9effbd",
+        "envelope_sha256": "22b9ded71bacd8bd5b79e50f99afef624551a3e9d888d7b00a63a4ce0ef2e36d",
+        "case_sha256": "84eb5c1ddadeb943b0eaee759109acc8611586807d4175e5bb51bb96fc6e2f48",
+        "testbench_sha256": "ef88a92ec1e160eb44b42ffc2e6521a9f3a965af58ea2171c740209f2fd3e854",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 3,
+            "stdout": "",
+            "stderr": "<source>:6: error: Index y[2] is out of range.\n<source>:6: error: Unable to elaborate r-value: y['sd2]\n<source>:8: error: Index y[2] is out of range.\n3 error(s) during elaboration.\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pea_oor_read_neg",
+      "example": "sem2/packed_element_assign_e",
+      "top": "pea_oor_read_neg",
+      "signals": [
+        "v",
+        "o1",
+        "o2"
+      ],
+      "stimulus": [
+        {
+          "v": "10110011"
+        },
+        {
+          "v": "1x0z0011"
+        }
+      ],
+      "refusal": "BitSel:index",
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A read through a negative constant label (v[-1]) gives x in the simulators; every route refuses it loudly (BitSel:index, negative constant index), unchanged by the fix. Xcelium 26.09-s001 (through the license gate) gives the trace in the fixture's oracle_xcelium.txt; the model refuses this row, so no model value is claimed. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
     }
   ]
 }

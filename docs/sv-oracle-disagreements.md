@@ -98,7 +98,12 @@ The affected exact fixtures are `bit_select_assign`,
 `packed_union_subrange`, `packed_union_bit`, `nested_member_bit`,
 `nested_member_concat`, `typedef_nested_concat`,
 `fixed_array_noncanonical_slice`, and `concat_undriven`. Their declarations
-bind each observed pair separately. Xcelium 24.03-s004 confirms the model on all
+bind each observed pair separately. The continuous element writes of packed arrays in
+`sem2/packed_element_assign_e` reach the same lowering (rows `pea_bits`,
+`pea_partial`, `pea_xidx`, `pea_param_n3w5` and `pea_param_n4w2`, declaration
+`iverilog-packed-element-partial-init`, 2026-12-01): Icarus 13.0 gives z in
+the unassigned elements of an `output logic` array, and Xcelium 26.09-s001
+keeps x, the model's value. Xcelium 24.03-s004 confirms the model on all
 eleven (2026-10-29, pinned in `harness/sv/xcelium_golden.json`, audit cluster D1
 in `docs/sv-xcelium-audit.md`): the pinned trace equals the model's in every
 cycle and only Icarus departs. In Xcelium a variable with a continuously
@@ -1513,6 +1518,21 @@ unavailable oracles exits with failure. A successful Icarus run also fails
 while the declaration is live, requiring its retirement before normal
 comparison resumes. Xcelium continues to execute and compare these cases
 when admitted by its readiness probe.
+
+Icarus 13.0 also rejects `pea_oob` (`sem2/packed_element_assign_e`, 2026-12-01):
+a continuous assignment to a constant element label outside the declared
+range is a compile error there ("Index o_y[2] is out of range"), followed by a
+multiple-driver error. Xcelium 26.09-s001 compiles it and leaves the element
+unwritten (IEEE 1800-2023 §11.5.1), the model's value; declaration
+`iverilog-continuous-oob-element-label`. Seven more rows of that fixture
+(`pea_neg`, `pea_neg1`, `pea_oor_bits`, `pea_oor_param`, `pea_oor_comb`,
+`pea_oor_ff` and `pea_oor_read`: negative and past-the-end constant labels
+in continuous, `always_comb` and `always_ff` writes and in reads) do not run
+on Icarus 13.0 either: an elaboration error
+or a "sorry" for the label, and an internal assertion (`elab_lval.cc`) for
+the procedural writes of a packed array. Xcelium 26.09-s001 runs all of
+them and gives the model's value; declaration
+`iverilog-out-of-range-constant-label`, each binding its exact failure.
 
 These entries record gaps in oracle coverage. They do not establish
 simulator agreement for the affected source programs or exclude the

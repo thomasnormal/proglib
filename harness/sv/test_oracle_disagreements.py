@@ -513,7 +513,7 @@ class UnavailableOracleTests(unittest.TestCase):
     def setUp(self):
         self.cases = [c for c in json.loads(Path(diff_test2.CASES_JSON).read_text())["cases"]
                       if "icarus_unavailable" in c]
-        self.assertEqual(len(self.cases), 25)
+        self.assertEqual(len(self.cases), 33)
 
     def run_main(self, case, record=None, sims=("iverilog",), succeeds=False):
         source = Path(diff_test2.REPO) / "Examples/system-verilog" / case["example"] / (case["top"] + ".sv")

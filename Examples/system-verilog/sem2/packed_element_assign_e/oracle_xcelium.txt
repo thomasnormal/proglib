@@ -1,0 +1,115 @@
+Xcelium 26.09-s001 through the license gate (`xrun -sv -q -timescale 1ns/1ns <row>.sv tb.sv`), one run per row; testbench: harness/sv/gen_tb2.py for the row.
+ROW pea_2d
+CYCLE 0 i_a=101011 o_y=101011
+CYCLE 1 i_a=010110 o_y=010110
+CYCLE 2 i_a=1x0z11 o_y=1x0z11
+CYCLE 3 i_a=zzzxxx o_y=zzzxxx
+ROW pea_3d
+CYCLE 0 i_a=110001011101 o_y=100010110001
+CYCLE 1 i_a=1x0z11000011 o_y=1111001x0z11
+CYCLE 2 i_a=000000000111 o_y=111000000000
+ROW pea_3d_cell
+CYCLE 0 i_a=110001011101 o_y=101011001110
+CYCLE 1 i_a=1x0z11000011 o_y=011000z111x0
+CYCLE 2 i_a=000000000111 o_y=111000000000
+ROW pea_ranges
+CYCLE 0 i_a=101011 o_asc=011101 o_nz=101011 o_ascnz=101011
+CYCLE 1 i_a=010110 o_asc=110010 o_nz=010110 o_ascnz=010110
+CYCLE 2 i_a=1x0z11 o_asc=z111x0 o_nz=1x0z11 o_ascnz=1x0z11
+CYCLE 3 i_a=zzzxxx o_asc=xxxzzz o_nz=zzzxxx o_ascnz=zzzxxx
+ROW pea_bits
+CYCLE 0 a=1011 v=1xxx1xx1 w=0xx1 u=1x1x
+CYCLE 1 a=0110 v=0xxx1xx0 w=1xx0 u=0x1x
+CYCLE 2 a=x1z0 v=xxxxzxx0 w=1xx0 u=xxzx
+ROW pea_add
+CYCLE 0 a=111 b=001 o_y=000000 o_w=01001000
+CYCLE 1 a=101 b=110 o_y=001011 o_w=01011011
+CYCLE 2 a=011 b=011 o_y=011110 o_w=00110110
+CYCLE 3 a=x01 b=001 o_y=0xxxxx o_w=0xxxxxxx
+CYCLE 4 a=010 b=z00 o_y=0xxxxx o_w=0xxxxxxx
+ROW pea_partial
+CYCLE 0 d=101 o_v=xxx101xxx o_w=xxxx0101
+CYCLE 1 d=0x1 o_v=xxx0x1xxx o_w=xxxx00x1
+CYCLE 2 d=z10 o_v=xxxz10xxx o_w=xxxx0z10
+ROW pea_partial_net
+CYCLE 0 d=101 o_n=010zzzzzz
+CYCLE 1 d=0x1 o_n=1x0zzzzzz
+CYCLE 2 d=z10 o_n=x01zzzzzz
+ROW pea_oob
+CYCLE 0 i_a=101011 o_y=xxx011
+CYCLE 1 i_a=010110 o_y=xxx110
+CYCLE 2 i_a=1x0z11 o_y=xxxz11
+CYCLE 3 i_a=zzzxxx o_y=xxxxxx
+ROW pea_xidx
+CYCLE 0 i_a=101011 o_y=xxx011 o_z=101xxx
+CYCLE 1 i_a=010110 o_y=xxx110 o_z=010xxx
+CYCLE 2 i_a=1x0z11 o_y=xxxz11 o_z=1x0xxx
+CYCLE 3 i_a=zzzxxx o_y=xxxxxx o_z=zzzxxx
+ROW pea_neg
+CYCLE 0 i_a=101011 o_y=xxx011
+CYCLE 1 i_a=1x0z11 o_y=xxxz11
+ROW pea_neg1
+CYCLE 0 a=1011 v=xxxxxxx1
+CYCLE 1 a=x1z0 v=xxxxxxxz
+ROW pea_xlabel
+CYCLE 0 i_a=101011 o_d=xxx011
+CYCLE 1 i_a=1x0z11 o_d=xxxz11
+ROW pea_port
+CYCLE 0 i_a=101011 o_y=010100
+CYCLE 1 i_a=010110 o_y=101001
+CYCLE 2 i_a=1x0z11 o_y=0x1x00
+CYCLE 3 i_a=zzzxxx o_y=xxxxxx
+ROW pea_param
+CYCLE 0 i_a=101011 o_y=011101 o_z=110100
+CYCLE 1 i_a=1x0z11 o_y=z111x0 o_z=xxxxxx
+CYCLE 2 i_a=111000 o_y=000111 o_z=000001
+ROW pea_param_n3w5 N=3 W=5
+CYCLE 0 i_a=101011100111111 o_y=11111xxxxx10101 o_z=101101101000000
+CYCLE 1 i_a=1x0z1100110z011 o_y=0z011xxxxx1x0z1 o_z=xxxxx10100xxxxx
+CYCLE 2 i_a=000001111100000 o_y=00000xxxxx00000 o_z=000010000000001
+ROW pea_param_n4w2 N=4 W=2
+CYCLE 0 i_a=10110011 o_y=11xxxx10 o_z=11000100
+CYCLE 1 i_a=1x0z1111 o_y=11xxxx1x o_z=xxxx0000
+CYCLE 2 i_a=00011011 o_y=11xxxx00 o_z=01101100
+ROW pea_param_nz
+CYCLE 0 i_a=101011 o_d=101011 o_a=011101
+CYCLE 1 i_a=1x0z11 o_d=1x0z11 o_a=z111x0
+ROW pea_param_nz_lo5w2 LO=5 W=2
+CYCLE 0 i_a=1011 o_d=1011 o_a=1110
+CYCLE 1 i_a=x1z0 o_d=x1z0 o_a=z0x1
+ROW pea_param_nz_lo0w4 LO=0 W=4
+CYCLE 0 i_a=10110110 o_d=10110110 o_a=01101011
+CYCLE 1 i_a=1x0z0011 o_d=1x0z0011 o_a=00111x0z
+ROW pea_oor_bits
+CYCLE 0 a=1011 v=1xxxxxx1
+CYCLE 1 a=0110 v=0xxxxxx0
+CYCLE 2 a=x1z0 v=xxxxxxx0
+ROW pea_oor_param
+CYCLE 0 a=1011 b=101 p=xxx1 q=1xxx e=xxx101 f=xxx101
+CYCLE 1 a=0110 b=0x1 p=xxx0 q=0xxx e=xxx0x1 f=xxx0x1
+CYCLE 2 a=x1z0 b=z10 p=xxx0 q=xxxx e=xxxz10 f=xxxz10
+ROW pea_oor_param_lo0 LO=0
+CYCLE 0 a=1011 b=101 p=xxx1 q=1xxx e=xxx101 f=xxx101
+CYCLE 1 a=0110 b=0x1 p=xxx0 q=0xxx e=xxx0x1 f=xxx0x1
+CYCLE 2 a=x1z0 b=z10 p=xxx0 q=xxxx e=xxxz10 f=xxxz10
+ROW pea_oor_param_lo5 LO=5
+CYCLE 0 a=1011 b=101 p=xxx1 q=1xxx e=xxx101 f=xxx101
+CYCLE 1 a=0110 b=0x1 p=xxx0 q=0xxx e=xxx0x1 f=xxx0x1
+CYCLE 2 a=x1z0 b=z10 p=xxx0 q=xxxx e=xxxz10 f=xxxz10
+ROW pea_oor_lit
+CYCLE 0 a=1011 u=1xxxxxxx w=xxx0
+CYCLE 1 a=x1z0 u=0xxxxxxx w=xxx1
+ROW pea_oor_comb
+CYCLE 0 a=1011 v=10111010 r=100011
+CYCLE 1 a=0110 v=01100111 r=001110
+CYCLE 2 a=x1z0 v=x1z0x1z1 r=0x11z0
+ROW pea_oor_ff
+CYCLE 0 d=1011 q=10111011 s=011100
+CYCLE 1 d=0110 q=01100110 s=110001
+CYCLE 2 d=x1z0 q=x1z0x1z0 s=1z00x1
+ROW pea_oor_read
+CYCLE 0 v=10110011 y=101011 p=1011 o1=x o2=xxx o3=x o4=xxxxx
+CYCLE 1 v=1x0z0011 y=1x0z11 p=x1z0 o1=x o2=xxx o3=x o4=xxxxx
+ROW pea_oor_read_neg
+CYCLE 0 v=10110011 o1=x o2=x1
+CYCLE 1 v=1x0z0011 o1=x o2=x1

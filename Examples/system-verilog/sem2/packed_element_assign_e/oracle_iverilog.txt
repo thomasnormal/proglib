@@ -1,0 +1,131 @@
+Icarus Verilog version 13.0 (devel) (s20250103-64-gdad78d525) (`iverilog -g2012`, `vvp -n`), one run per row; testbench: harness/sv/gen_tb2.py for the row.
+ROW pea_2d
+CYCLE 0 i_a=101011 o_y=101011
+CYCLE 1 i_a=010110 o_y=010110
+CYCLE 2 i_a=1x0z11 o_y=1x0z11
+CYCLE 3 i_a=zzzxxx o_y=zzzxxx
+ROW pea_3d
+CYCLE 0 i_a=110001011101 o_y=100010110001
+CYCLE 1 i_a=1x0z11000011 o_y=1111001x0z11
+CYCLE 2 i_a=000000000111 o_y=111000000000
+ROW pea_3d_cell
+CYCLE 0 i_a=110001011101 o_y=101011001110
+CYCLE 1 i_a=1x0z11000011 o_y=011000z111x0
+CYCLE 2 i_a=000000000111 o_y=111000000000
+ROW pea_ranges
+CYCLE 0 i_a=101011 o_asc=011101 o_nz=101011 o_ascnz=101011
+CYCLE 1 i_a=010110 o_asc=110010 o_nz=010110 o_ascnz=010110
+CYCLE 2 i_a=1x0z11 o_asc=z111x0 o_nz=1x0z11 o_ascnz=1x0z11
+CYCLE 3 i_a=zzzxxx o_asc=xxxzzz o_nz=zzzxxx o_ascnz=zzzxxx
+ROW pea_bits
+CYCLE 0 a=1011 v=1zzz1zz1 w=0zz1 u=1z1z
+CYCLE 1 a=0110 v=0zzz1zz0 w=1zz0 u=0z1z
+CYCLE 2 a=x1z0 v=xzzzzzz0 w=1zz0 u=xzzz
+ROW pea_add
+CYCLE 0 a=111 b=001 o_y=000000 o_w=01001000
+CYCLE 1 a=101 b=110 o_y=001011 o_w=01011011
+CYCLE 2 a=011 b=011 o_y=011110 o_w=00110110
+CYCLE 3 a=x01 b=001 o_y=0xxxxx o_w=0xxxxxxx
+CYCLE 4 a=010 b=z00 o_y=0xxxxx o_w=0xxxxxxx
+ROW pea_partial
+CYCLE 0 d=101 o_v=zzz101zzz o_w=zzzz0101
+CYCLE 1 d=0x1 o_v=zzz0x1zzz o_w=zzzz00x1
+CYCLE 2 d=z10 o_v=zzzz10zzz o_w=zzzz0z10
+ROW pea_partial_net
+CYCLE 0 d=101 o_n=010zzzzzz
+CYCLE 1 d=0x1 o_n=1x0zzzzzz
+CYCLE 2 d=z10 o_n=x01zzzzzz
+ROW pea_oob
+ERROR (exit 2) <source>:5: error: Index o_y[2] is out of range.
+ERROR <source>:5: error: Variable 'o_y' cannot have multiple drivers.
+ERROR 2 error(s) during elaboration.
+ROW pea_xidx
+CYCLE 0 i_a=101011 o_y=zzz011 o_z=101zzz
+CYCLE 1 i_a=010110 o_y=zzz110 o_z=010zzz
+CYCLE 2 i_a=1x0z11 o_y=zzzz11 o_z=1x0zzz
+CYCLE 3 i_a=zzzxxx o_y=zzzxxx o_z=zzzzzz
+ROW pea_neg
+ERROR (exit 2) <source>:4: error: Index o_y[-1] is out of range.
+ERROR <source>:4: error: Variable 'o_y' cannot have multiple drivers.
+ERROR 2 error(s) during elaboration.
+ROW pea_neg1
+ERROR (exit 1) <source>:4: sorry: part selects straddling the start of signal (v[-('sd1)]) are not currently supported.
+ERROR 1 error(s) during elaboration.
+ROW pea_xlabel
+CYCLE 0 i_a=101011 o_d=zzz011
+CYCLE 1 i_a=1x0z11 o_d=zzzz11
+ROW pea_port
+CYCLE 0 i_a=101011 o_y=010100
+CYCLE 1 i_a=010110 o_y=101001
+CYCLE 2 i_a=1x0z11 o_y=0x1x00
+CYCLE 3 i_a=zzzxxx o_y=xxxxxx
+ROW pea_param
+CYCLE 0 i_a=101011 o_y=011101 o_z=110100
+CYCLE 1 i_a=1x0z11 o_y=z111x0 o_z=xxxxxx
+CYCLE 2 i_a=111000 o_y=000111 o_z=000001
+ROW pea_param_n3w5 N=3 W=5
+CYCLE 0 i_a=101011100111111 o_y=11111zzzzz10101 o_z=101101101000000
+CYCLE 1 i_a=1x0z1100110z011 o_y=0z011zzzzz1x0z1 o_z=xxxxx10100xxxxx
+CYCLE 2 i_a=000001111100000 o_y=00000zzzzz00000 o_z=000010000000001
+ROW pea_param_n4w2 N=4 W=2
+CYCLE 0 i_a=10110011 o_y=11zzzz10 o_z=11000100
+CYCLE 1 i_a=1x0z1111 o_y=11zzzz1x o_z=xxxx0000
+CYCLE 2 i_a=00011011 o_y=11zzzz00 o_z=01101100
+ROW pea_param_nz
+CYCLE 0 i_a=101011 o_d=101011 o_a=011101
+CYCLE 1 i_a=1x0z11 o_d=1x0z11 o_a=z111x0
+ROW pea_param_nz_lo5w2 LO=5 W=2
+CYCLE 0 i_a=1011 o_d=1011 o_a=1110
+CYCLE 1 i_a=x1z0 o_d=x1z0 o_a=z0x1
+ROW pea_param_nz_lo0w4 LO=0 W=4
+CYCLE 0 i_a=10110110 o_d=10110110 o_a=01101011
+CYCLE 1 i_a=1x0z0011 o_d=1x0z0011 o_a=00111x0z
+ROW pea_oor_bits
+ERROR (exit 3) <source>:5: sorry: part selects straddling the start of signal (v[-('sd1)]) are not currently supported.
+ERROR <source>:6: error: Index v[8] is out of range.
+ERROR <source>:6: error: Variable 'v' cannot have multiple drivers.
+ERROR 3 error(s) during elaboration.
+ROW pea_oor_param
+ERROR (exit 13) m.sv:15: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:16: error: Index e[4] is out of range.
+ERROR <source>:16: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:18: error: Index f[1] is out of range.
+ERROR <source>:18: error: Variable 'f' cannot have multiple drivers.
+ERROR <source>:19: error: Index f[4] is out of range.
+ERROR <source>:19: error: Variable 'f' cannot have multiple drivers.
+ERROR 13 error(s) during elaboration.
+ROW pea_oor_param_lo0 LO=0
+ERROR (exit 13) .sv:15: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:16: error: Index e[2] is out of range.
+ERROR <source>:16: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:18: error: Index f[-1] is out of range.
+ERROR <source>:18: error: Variable 'f' cannot have multiple drivers.
+ERROR <source>:19: error: Index f[2] is out of range.
+ERROR <source>:19: error: Variable 'f' cannot have multiple drivers.
+ERROR 13 error(s) during elaboration.
+ROW pea_oor_param_lo5 LO=5
+ERROR (exit 13) m.sv:15: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:16: error: Index e[7] is out of range.
+ERROR <source>:16: error: Variable 'e' cannot have multiple drivers.
+ERROR <source>:18: error: Index f[4] is out of range.
+ERROR <source>:18: error: Variable 'f' cannot have multiple drivers.
+ERROR <source>:19: error: Index f[7] is out of range.
+ERROR <source>:19: error: Variable 'f' cannot have multiple drivers.
+ERROR 13 error(s) during elaboration.
+ROW pea_oor_lit
+ERROR (exit 2) <source>:4: sorry: part selects straddling the start of signal (u['sd8]) are not currently supported.
+ERROR <source>:6: sorry: part selects straddling the start of signal (w['sd3]) are not currently supported.
+ERROR 2 error(s) during elaboration.
+ROW pea_oor_comb
+ERROR (exit 134) <source>:4: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+ERROR <source>:12: assert: elab_lval.cc:611: failed assertion rcl
+ROW pea_oor_ff
+ERROR (exit 134) <source>:8: assert: elab_lval.cc:611: failed assertion rcl
+ROW pea_oor_read
+ERROR (exit 3) <source>:6: error: Index y[2] is out of range.
+ERROR <source>:6: error: Unable to elaborate r-value: y['sd2]
+ERROR <source>:8: error: Index y[2] is out of range.
+ERROR 3 error(s) during elaboration.
+ROW pea_oor_read_neg
+CYCLE 0 v=10110011 o1=x o2=x1
+CYCLE 1 v=1x0z0011 o1=x o2=x1

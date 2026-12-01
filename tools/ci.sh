@@ -887,9 +887,21 @@ if [ "$xcelium_ready" -eq 1 ] || { command -v iverilog >/dev/null 2>&1 && comman
     --sim "${SV_SIM:-iverilog}" --golden --golden-strict --no-xcheck \
     --case package_signed_struct_elem_e --case mixed_array_edge_e \
     --case unsupported_part_target_e --case signed_packed_array_target_e
+  # Continuous element writes of packed arrays on canonical E (sem2/packed_element_assign_e);
+  # the default run above covers the same rows on run2.
+  maybe "sv2-ecanon-elemwrite" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
+    --sim "${SV_SIM:-iverilog}" --backend ecanon --no-xcheck \
+    --case pea_2d --case pea_3d --case pea_ranges --case pea_bits --case pea_add \
+    --case pea_partial --case pea_oob --case pea_xidx --case pea_neg --case pea_neg1 \
+    --case pea_xlabel --case pea_port --case pea_param \
+    --case pea_param_n3w5 --case pea_param_n4w2 --case pea_param_nz \
+    --case pea_param_nz_lo5w2 --case pea_param_nz_lo0w4 --case pea_oor_bits --case pea_oor_param \
+    --case pea_oor_lit --case pea_oor_comb \
+    --case pea_oor_ff --case pea_oor_read --case pea_oor_read_neg
 else
   echo "=== [sv2-ecanon-harness] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-harness")
   echo "=== [sv2-round1-xcelium-golden] SKIP (no admitted simulator)"; skip+=("sv2-round1-xcelium-golden")
+  echo "=== [sv2-ecanon-elemwrite] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-elemwrite")
 fi
 if [ "$xcelium_ready" -eq 1 ] && command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; then
   maybe "sv2-picorv32-e-run" Examples/system-verilog/cores/picorv32/e_run_check.py python3 Examples/system-verilog/cores/picorv32/e_run_check.py

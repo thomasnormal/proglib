@@ -1,5 +1,43 @@
 # [unreleased] — 2026-11-04 (an Sv landing builds the comb chain above it)
 
+## Continuous assignments to elements of packed arrays — 2026-12-01
+
+Canonical E, `X.e` and `PDesign.instantiateCoreMem` wrote a continuous
+assignment to an element of a multi-dimensional packed array
+(`assign o_y[1] = i_a[1]` on `logic [1:0][2:0]`) at bit `index` with the
+right-hand side evaluated at width 1: `o_y = xx1011` where every simulator
+gives `101011`. The `BitSel` arm and the scalar one-index `ArraySel` arm of
+`settleAssignAt` now write through `execScalarTarget`, i.e. the window
+`instLhs2` gives on every route: offset `index * element width` (each raw
+`ArraySel` label normalized by its declared range), width the element width,
+and the right-hand side evaluated at that width (IEEE 1800-2023 §§7.4.5,
+10.3.2, 11.5.1). The old write `CoreMemDesign.writeScalarBitAssign` is
+unchanged and no longer called by `settleAssignAt`; the old settle pass is
+retained as `settleAssignAtV0`.
+
+A write through a constant label outside the declared range has no effect
+(§11.5.1). `instLhsLeaf2`, the target lowering every route shares, refused a
+negative constant `BitSel` label ("negative constant index"); it now lowers it
+to the zero-width window `.slice n 0 0`, the no-op it already used for an
+`ArraySel` label outside its dimension. run2, the memory route and canonical E
+(continuous, blocking and nonblocking writes) now give the simulators' value
+there; a label past the end already wrote nothing. The old lowering is
+retained as `instLhsLeaf2V0`/`instLhs2V0`: `instLhs2_of_V0` proves every target
+lowered before lowers the same, `instLhs2_eq_V0_or_neg` that the negative label
+is the only target that changed. Reads are unchanged: past the end they give
+x; a negative constant label in a read is still refused (`BitSel:index`).
+
+`settleAssignAt_eq_beforeArrayBitSel` became false (counterexample: `pea_2d`,
+where the retained `settleAssignAtBeforeArrayBitSel` gives `xx1011` and
+`settleAssignAt` `101011`) and is restated with the hypothesis that every
+element write agrees with the old one; its previous statement holds of
+`settleAssignAtV0` (`settleAssignAtV0_eq_beforeArrayBitSel`).
+`settleAssignAt_eq_V0` and its corollaries prove the new pass equal to the old
+one wherever every element width is 1 (constant in-range index, one-bit
+right-hand side). Receipt `sem2/packed_element_assign_e`: twenty-nine rows on
+all five routes (one of them through module instances, one clocked), Xcelium
+26.09-s001 and Icarus Verilog 13.0.
+
 ## Generated unpacked-array bit targets — 2026-11-25
 
 Canonical E now retains `mem[0][i]` as a parser-shaped memory bit target
