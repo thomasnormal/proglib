@@ -151,7 +151,10 @@ def parse_round_trip(text):
 
 
 def parse_sv2(text):
-    items = re.findall(r"^(\S+)\s+(?:FAIL\b|ERROR:|XCHECK-(?!UNAVAILABLE)[A-Z]+\b)",
+    # A case line is `<case> <verdict>`.  The multi-point cross-check also prints
+    # its own detail lines, `XCHECK ok|FAIL|UNCONFIRMED <point> ...`, at column 0;
+    # "XCHECK" is not a case (long run 46687396383 counted it as one).
+    items = re.findall(r"^(?!XCHECK\s)(\S+)\s+(?:FAIL\b|ERROR:|XCHECK-(?!UNAVAILABLE)[A-Z]+\b)",
                        text, re.M)
     complete = bool(re.search(r"^\d+ case\(s\) (?:failed|verified)", text, re.M))
     return _uniq(items), complete, []
@@ -642,6 +645,17 @@ def self_test():
             "✖ [3/9] Building Examples.«system-verilog».b.proof\n"
             "Some required targets logged failures:\n- Examples.c.spec\n"
             "PROBE-GREEN Examples/d.lean\n")
+    sv2 = ("fifo_d8_w32              XCHECK-FAIL: the cross-check does not agree\n"
+           "XCHECK FAIL FALL_THROUGH=0,DEPTH=8 top: resolved metadata disagrees\n"
+           "XCHECK ok   L=1 top\n"
+           "array_oob                FAIL: refused, but not for Select:oob\n"
+           "net_decl_driver          ERROR: runner2 failed (1):\n"
+           "ERROR: run2: unsupported: unsupported process\n"
+           "2 case(s) failed\n")
+    items, complete, _ = parse_sv2(sv2)
+    expect("sv2 case lines name cases; the cross-check's own XCHECK lines do not",
+           items, ["fifo_d8_w32", "array_oob", "net_decl_driver"])
+    expect("  ...and the run finished", complete, True)
     items, _, green = parse_lake(lake)
     expect("lake items from errors, marks and the failure list", items,
            ["Examples/x/a.lean", "Examples/system-verilog/b/proof.lean", "Examples/c/spec.lean"])
