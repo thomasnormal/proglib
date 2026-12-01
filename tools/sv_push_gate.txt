@@ -427,3 +427,13 @@ Examples/system-verilog/sem2/genvar_indexed_unpacked_chain/agree.lean
 Examples/system-verilog/sem2/packed_element_assign_e/agree.lean
 
 Examples/system-verilog/sem2/generate_scoped_decls_f9/agree.lean
+Examples/system-verilog/dynamic_array_struct_defaults/proof.lean
+Examples/system-verilog/dynamic_array_struct_field_defaults/proof.lean
+Examples/system-verilog/dynamic_struct_reduction/proof.lean
+Examples/system-verilog/fixed_array_struct_initializer/proof.lean
+Examples/system-verilog/fixed_array_struct_pattern/proof.lean
+Examples/system-verilog/fixed_array_struct_self_copy/proof.lean
+Examples/system-verilog/fixed_array_unpacked_union/proof.lean
+Examples/system-verilog/queue_empty_pop_struct_default/proof.lean
+Examples/system-verilog/struct_array_field_default/proof.lean
+Examples/system-verilog/struct_array_ordering_with_field/proof.lean
