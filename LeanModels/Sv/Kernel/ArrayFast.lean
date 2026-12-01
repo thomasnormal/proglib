@@ -101,7 +101,12 @@ theorem fastWriteWin_ok_of_flat (E : Elab) (fallback : Store) (a : Array Val)
       Store.set (arrayStore a fallback) x
         ((arrayStore a fallback x).write lo part) by
     unfold Elab.writeWin
-    rw [hx]]
+    rw [hx]
+    funext y
+    by_cases hxy : y = x
+    · subst y
+      simp [Store.set]
+    · simp [Store.set, hxy]]
   rw [arrayStore_set_flat_store a fallback x
     ((a.getD x.decl (fallback x)).write lo part) hp hb]
   simp [arrayStore, Array.getD, hp, hb]
@@ -158,8 +163,16 @@ theorem fastWriteWins_ok_of_flat (E : Elab) (fallback : Store) (a : Array Val)
           rw [arrayStore_set_flat_store a fallback {path := [], decl}
             ((a.getD decl (fallback {path := [], decl})).write
               head.1.2.1 (value.extract head.2 head.1.2.2)) hp hb]
+          have hwin :
+              E.writeWin (arrayStore a fallback) head.1.fst head.1.snd.fst
+                  (value.extract head.2 head.1.snd.snd) =
+                Store.set (arrayStore a fallback) {path := [], decl}
+                  ((a.getD decl (fallback {path := [], decl})).write
+                    head.1.2.1 (value.extract head.2 head.1.2.2)) := by
+            rw [Elab.writeWin_eq_set]
+            simp [hx, arrayStore, Array.getD, hb]
           simp only [Elab.writeWins]
-          simp [Elab.writeWin, hx, hb, old, a1, arrayStore, Array.getD]
+          rw [← hwin]
         | cons hd tl => simp_all
 
 def fastActivateAssign (E : Elab) (c : FastConfig) (t : Lhs2) (e : Expr2) : Res (Array Val) := do
