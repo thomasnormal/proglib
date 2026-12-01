@@ -159,6 +159,18 @@ std::optional<Json> unqualifiedType(clang::QualType unqualified,
     return llvm::json::Object{{"kind", "pointer"},
                               {"pointee", std::move(*pointee)}};
   }
+  if (const auto *reference = llvm::dyn_cast<clang::LValueReferenceType>(type)) {
+    auto referent = typeTree(reference->getPointeeType(), context, depth + 1);
+    if (!referent) return std::nullopt;
+    return llvm::json::Object{{"kind", "lvalue_reference"},
+                              {"referent", std::move(*referent)}};
+  }
+  if (const auto *reference = llvm::dyn_cast<clang::RValueReferenceType>(type)) {
+    auto referent = typeTree(reference->getPointeeType(), context, depth + 1);
+    if (!referent) return std::nullopt;
+    return llvm::json::Object{{"kind", "rvalue_reference"},
+                              {"referent", std::move(*referent)}};
+  }
   if (const auto *array = llvm::dyn_cast<clang::ConstantArrayType>(type)) {
     auto element = typeTree(array->getElementType(), context, depth + 1);
     if (!element) return std::nullopt;

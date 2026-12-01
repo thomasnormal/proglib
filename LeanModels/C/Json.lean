@@ -208,6 +208,10 @@ partial def parseStructuredQualType (j : Json) : Except String LeanModels.Clang.
         | some kind => .ok (.cBuiltinKind kind)
         | none => .error s!"unsupported C builtin QualType {name.quote}"
     | "pointer" => .ok (.pointer (← parseStructuredQualType (← getField j "pointee")))
+    | "lvalue_reference" =>
+        .ok (.lvalueReference (← parseStructuredQualType (← getField j "referent")))
+    | "rvalue_reference" =>
+        .ok (.rvalueReference (← parseStructuredQualType (← getField j "referent")))
     | "array" =>
         .ok (.array (← parseStructuredQualType (← getField j "element"))
           (← getOptNat j "extent"))

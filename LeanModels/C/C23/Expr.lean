@@ -2060,12 +2060,18 @@ def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
       | _ =>
           let vs ← evalArgs ctx args
           ctx.call callee none (args.zipWith (fun e v =>
-            { value := v, promotedType := e.structuredType?, sourceExpr := some e }) vs)
+            { value := v, promotedType := e.structuredType?, sourceExpr := some e,
+              sourceObj := match e with
+                | .declRef (some id) .. => ctx.idEnv.lookup? id
+                | _ => none }) vs)
   | none =>
       let target ← evalExpr ctx callee
       let vs ← evalArgs ctx args
       ctx.call callee (some target) (args.zipWith (fun e v =>
-        { value := v, promotedType := e.structuredType?, sourceExpr := some e }) vs)
+        { value := v, promotedType := e.structuredType?, sourceExpr := some e,
+          sourceObj := match e with
+            | .declRef (some id) .. => ctx.idEnv.lookup? id
+            | _ => none }) vs)
   termination_by 2 * (callee.size + Expr.sizes args) + 2
   decreasing_by
     all_goals simp_wf

@@ -1237,13 +1237,29 @@ A parameter IS an object (§6.9.2p7: "the parameters are declared as if by
 declaration in the compound statement"), which is why 1 of the corpus's
 31 `&`-of-automatic sites takes the address of one. Measured parameter
 counts: 0-9, and 39 of 58 functions take two or fewer. -/
-def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CVal → ExecM Ctx
+def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CallArgument → ExecM Ctx
   | ctx, [], [] => pure ctx
   | _, [], _ :: _ => refuseUnsupported "more arguments than parameters"
   | _, _ :: _, [] => refuseUnsupported "fewer arguments than parameters"
-  | ctx, d :: ps, v :: vs =>
+  | ctx, d :: ps, argument :: vs =>
     match d with
     | .param id n ty vaList _ structuredType =>
+        let isReference := structuredType.any fun type =>
+          match type.unqualified with
+          | .lvalueReference _ | .rvalueReference _ => true
+          | _ => false
+        if isReference then
+          match argument.sourceObj with
+          | some object =>
+              let env' := match n with
+                | some nm => (nm, object) :: ctx.env
+                | none => ctx.env
+              let idEnv' := match id with
+                | some declaration => (declaration, object) :: ctx.idEnv
+                | none => ctx.idEnv
+              bindParams lay { ctx with env := env', idEnv := idEnv' } ps vs
+          | none => refuseUnsupported "reference parameter requires a named lvalue argument"
+        else
         match if vaList then some 1 else lay.sizeAtStructured id ty structuredType with
         | none => refuseUnsupported s!"no layout for parameter type '{ty}'"
         | some sz => do
@@ -1259,7 +1275,7 @@ def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CVal →
             let storageTy := lay.storageTypeAt id ty
             let (m', o) := m.allocStructured .automatic sz storageTy structuredType
             set m'
-            liftEval (storeAtCtx ctx (Ptr.toObject o) ty v
+            liftEval (storeAtCtx ctx (Ptr.toObject o) ty argument.value
               structuredType)
             -- …and the ONLY difference an unnamed parameter makes is that
             -- no identifier denotes the object, which in this model is
@@ -1460,7 +1476,7 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
     | some body => do
         let thisArg := if f.method then args.head? else none
         let userArgs := if f.method then args.drop 1 else args
-        let fixedArgs := (userArgs.take f.params.length).map CallArgument.value
+        let fixedArgs := userArgs.take f.params.length
         let extraArgs := userArgs.drop f.params.length
         if args.length < f.params.length then
           refuseUnsupported "fewer arguments than parameters"

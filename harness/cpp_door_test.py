@@ -23,6 +23,9 @@ CASES = [
     ("cleanup-attribute", "void done(int *p){} int main(){__attribute__((cleanup(done))) int x=7; return x;}"),
     ("destructor-attribute", "__attribute__((destructor)) static void fini(){} int main(){return 0;}"),
     ("constructor-priority", "int counter=0; __attribute__((constructor(101))) static void a(){counter+=1;} __attribute__((constructor(102))) static void b(){counter+=11;} int main(){return counter;}"),
+    ("reference-parameter", "void inc(int &r){r++;} int main(){int x=1; inc(x); return x;}", "MATCH"),
+    ("reference-local", "int main(){int x=1; int &r=x; r=5; return x; }"),
+    ("reference-return", "int g; int &get(){return g;} int main(){get()=4; return g; }"),
 ]
 
 
@@ -48,7 +51,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 0 MATCH and 11 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 1 MATCH and 13 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

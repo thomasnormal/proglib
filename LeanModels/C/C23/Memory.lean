@@ -279,6 +279,7 @@ structure CallArgument where
   value : CVal
   promotedType : Option QualType
   sourceExpr : Option Expr := none
+  sourceObj : Option ObjId := none
 deriving Repr, Inhabited
 
 instance : BEq CallArgument where
