@@ -47,6 +47,9 @@ CASES = [
     ("const-local-object", "int main(){const unsigned x=7; return int(x)-7;}", "MATCH"),
     ("constexpr-local-object", "int main(){constexpr unsigned x=7; return int(x)-7;}", "MATCH"),
     ("const-data-member", "struct S{const unsigned v=7;}; int main(){S s; return int(s.v)-7;}"),
+    ("nested-plain-struct", "struct O{struct I{unsigned v;}; I i;}; int main(){O o{{7}}; return o.i.v-7;}"),
+    ("member-array-reference", "struct O{unsigned a[2];}; int main(){O o{{1,2}}; unsigned &r=o.a[1]; return r-2;}"),
+    ("local-array-reference", "int main(){unsigned a[2]={1,2}; unsigned &r=a[1]; return r-2;}"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -89,7 +92,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 33 MATCH and 20 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 33 MATCH and 23 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

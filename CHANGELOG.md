@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added source-derived refusal rows for nested plain structs and references
+  to array elements, preserving the current lifetime and nested-record
+  boundaries.
+
 - Added source-derived C++ rows for local `const` and `constexpr` objects.
   Static constexpr members and const data-member initialization remain loud
   parser boundaries until static-member storage and const member initializer
