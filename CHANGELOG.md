@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added source-derived C++ object-model rows for local arrays, local structs,
+  non-static member writes through `this`, and constant function-local static
+  initialization. These rows execute through the shared parser-native object,
+  layout, and member-call semantics.
+
 - Added parser-native user-provided C++ constructor definitions and member
   initializer lists. Constructor calls with Clang's resolved constructor type
   evaluate their argument expressions, bind the constructor parameters, and

@@ -39,6 +39,10 @@ CASES = [
     ("plain-class-this", "struct S{int v; int get(){return v;}}; int main(){S s; s.v=3; return s.get();}", "MATCH"),
     ("class-constructor-member", "class C{int v; public: C(int x):v(x){} int get() const{return v;}}; int main(){C c(9); return c.get();}", "MATCH"),
     ("default-member-initializer", "struct S{int a=5; int b;}; int main(){S s{.b=2}; return s.a*10+s.b;}", "MATCH"),
+    ("local-array-object", "int main(){unsigned a[4]={0,0,0,0}; unsigned i=2; a[i]=5; return a[i];}", "MATCH"),
+    ("local-struct-object", "struct R{unsigned x,y;}; int main(){R r{}; r.x=3; r.y=5; return r.x+r.y;}", "MATCH"),
+    ("class-member-write", "struct C{int v; void set(int x){v=x;}}; int main(){C c; c.set(7); return c.v;}", "MATCH"),
+    ("local-static-constant", "int f(int x){static const int k=16; return x+k;} int main(){return f(3);}", "MATCH"),
     ("member-name-collision", "int get(){return 1;} struct S{int get(){return 3;}}; int main(){S s; return s.get();}", "MATCH"),
 ]
 
@@ -65,7 +69,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 11 MATCH and 17 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 15 MATCH and 17 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 
