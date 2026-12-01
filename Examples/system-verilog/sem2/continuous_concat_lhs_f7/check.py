@@ -34,7 +34,7 @@ initial begin row(12'habc); row(12'h000); row(12'bxzz101010101); $finish; end en
                 out = subprocess.run(["vvp", str(exe)], cwd=work, check=True, text=True, stdout=subprocess.PIPE, timeout=180).stdout
                 version = "Icarus Verilog 13.0"
             else:
-                out = subprocess.run(["/var/tmp/thomas-ahle/fleet2/bin/refsim", "-q", "-sv", "-timescale", "1ns/1ps", "-top", "tb", str(source), str(tb_path)], cwd=work, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180).stdout
+                out = subprocess.run(["xrun", "-q", "-sv", "-timescale", "1ns/1ps", "-top", "tb", str(source), str(tb_path)], cwd=work, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180).stdout
                 version = "Xcelium 26.09-s001"
             got = sim_rows(out)
             if got != EXPECTED:
