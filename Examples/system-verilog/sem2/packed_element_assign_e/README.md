@@ -70,16 +70,19 @@ binding its exact failure, see `oracle_iverilog.txt`). It gives z for x on
 rows (the model refuses them), so the harness runs no simulator on them.
 Xcelium is the reference on all of these rows.
 
-`agree.lean` (in `tools/sv_push_gate.txt`) pins every row on run2, the memory
-route, canonical E (`PDesign.instantiateE2`), `X.e` and
-`PDesign.instantiateCoreMem` to the Xcelium trace, or to its loud refusal, and
+`agree.lean` (in `tools/sv_push_gate.txt`) pins every row on the memory route,
+canonical E (`PDesign.instantiateE2`), `X.e` and `PDesign.instantiateCoreMem` to
+the Xcelium trace, or to its loud refusal, and
 pins that the two retained old settle passes (`settleAssignAtBeforeArrayBitSel`
 and `settleAssignAtV0`) still give `xx1011` on `pea_2d`: the counterexample to
 the previous statement of `CoreMemDesign.settleAssignAt_eq_beforeArrayBitSel`.
 `harness/sv/cases2.json` carries 27 of the 29 rows (all but the two `pea_oor_param`
 override rows); `tools/ci.sh` runs 25 of them through `diff_test2.py --backend ecanon`
 (all but `pea_3d_cell`, which canonical E still refuses, and `pea_partial_net`); the
-default `diff_test2.py` run covers run2.
+default `diff_test2.py` run covers run2.  run2 is pinned there and not in `agree.lean`:
+it is retiring, and `tools/check_run2_ratchet.sh` admits no new Lean code naming it
+(the two `pea_oor_param` override rows, whose `ArraySel` lowering the fix leaves
+unchanged by `instLhsLeaf2_eq_V0_or_neg`, are therefore not run on run2).
 
 Envelopes: `python3.12 extractors/sv/extract.py --top <row module> <row module>.sv`
 from the repository root, one per source file.
