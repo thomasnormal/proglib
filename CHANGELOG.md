@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added source-derived C++ rows for `always_inline` and `cold` declaration
+  attributes. Their execution remains the ordinary parser-resolved function
+  semantics, while `noreturn` remains outside the terminating tier.
+
 - Added source-derived C++ signature rows for struct and pointer parameters,
   a void-pointer parameter, noinline declaration attributes, and an unlikely
   statement attribute. Const struct reference binding remains an explicit

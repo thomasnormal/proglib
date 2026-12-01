@@ -38,6 +38,8 @@ CASES = [
     ("void-pointer-parameter", "unsigned f(void *p){return *(unsigned*)p;} int main(){unsigned x=7; return f(&x)-7;}", "MATCH"),
     ("noinline-attribute", "__attribute__((noinline)) int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
     ("unlikely-statement-attribute", "int main(){int x=3; if(x) [[unlikely]] return 0; return 1;}", "MATCH"),
+    ("always-inline-attribute", "__attribute__((always_inline)) inline int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
+    ("cold-attribute", "__attribute__((cold)) int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -80,7 +82,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 25 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 27 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 
