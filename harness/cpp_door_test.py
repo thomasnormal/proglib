@@ -26,12 +26,16 @@ CASES = [
     ("reference-parameter", "void inc(int &r){r++;} int main(){int x=1; inc(x); return x;}", "MATCH"),
     ("reference-local", "int main(){int x=1; int &r=x; r=5; return x; }", "MATCH"),
     ("reference-return", "int g; int &get(){return g;} int main(){get()=4; return g; }"),
-    ("enum-class-underlying", "enum class E : unsigned char { A = 200 }; int main(){return static_cast<int>(E::A)-190;}", "MATCH"),
+    ("enum-class-underlying", "enum class E : unsigned char { A = 200 }; int main(){return static_cast<int>(E::A)-190;}"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
     ("cpp-inline-function", "inline int h(int x){return x+1;} int main(){return h(4);}", "MATCH"),
     ("resolved-overload", "int f(int){return 10;} long f(long){return 20;} int main(){return f(1);}", "MATCH"),
+    ("destructor-scope-exit", "int g=0; struct D{int v; ~D(){g=7;}}; int main(){{D d{1}; (void)d.v;} return g;}"),
+    ("global-constructor-side-effect", "int counter=0; struct Init{Init(){counter=42;}}; Init init_obj; int main(){return counter;}"),
+    ("enum-static-cast-range", "enum E{A=1,B=2}; int main(){E e=static_cast<E>(5); return e;}"),
+    ("union-inactive-member", "union U{int i; float f;}; int main(){U u; u.f=1.0f; return u.i==1065353216;}"),
     ("plain-class-this", "struct S{int v; int get(){return v;}}; int main(){S s; s.v=3; return s.get();}", "MATCH"),
     ("class-constructor-member", "class C{int v; public: C(int x):v(x){} int get() const{return v;}}; int main(){C c(9); return c.get();}"),
     ("default-member-initializer", "struct S{int a=5; int b;}; int main(){S s{.b=2}; return s.a*10+s.b;}"),
@@ -61,7 +65,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 10 MATCH and 14 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 9 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

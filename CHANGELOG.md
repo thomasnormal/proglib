@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Closed the C++ shared-front-door wrong-answer boundary for unconverted
+  records and casts. User-provided constructors and destructors, C++ union
+  semantics, default member initializers, and static or functional casts now
+  retain Clang's node kind and refuse at extraction. Implicit defaulted
+  constructors remain available for the admitted trivial object path.
+
 - Added parser-native `CXXConstructExpr` ingestion and an exact semantic
   boundary for C++ construction. Trivial default construction now preserves
   the allocated object's lifetime so non-virtual member calls through `this`

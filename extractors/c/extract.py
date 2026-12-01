@@ -586,6 +586,8 @@ class Extractor:
         # both endpoints.
         if k not in VOCAB:
             return self.unsupported_leaf(n, span)
+        if LANGUAGE == "cpp" and k in {"CXXStaticCastExpr", "CXXFunctionalCastExpr"}:
+            return self.unsupported_leaf(n, span)
         fn = getattr(self, "e_" + k, None)
         if fn is None:
             return self.unsupported_leaf(n, span)
@@ -743,10 +745,34 @@ class Extractor:
                         out["record_layout"] = matches.pop(0)
         return out
 
-    # CXXRecordDecl has the same parser-owned field/layout observations as a
-    # C RecordDecl.  Keep its Clang node kind in the envelope while sharing
-    # the declaration handler and the C memory/layout bridge.
-    e_CXXRecordDecl = e_RecordDecl
+    # CXXRecordDecl shares the C layout bridge only for plain data members.
+    # Constructor, destructor, base, access, static-member and default-
+    # initializer facts must not disappear into that bridge. Refuse the
+    # record until each such parser node has its own C++ semantic case.
+    def e_CXXRecordDecl(self, n):
+        if n.get("tagUsed") == "union":
+            raise SystemExit("extract.py: C++ union semantics are not converted")
+        for child in kids(n):
+            kind = child.get("kind")
+            if kind == "CXXRecordDecl" and not kids(child):
+                # Clang's implicit redeclaration carries no semantic facts.
+                # The complete outer record remains the identity-bearing node.
+                continue
+            if kind in {"CXXConstructorDecl", "CXXDestructorDecl"} and child.get("isImplicit"):
+                # Clang synthesizes these declarations for every ordinary
+                # class. Their empty/defaulted behavior is represented by
+                # the retained CXXConstructExpr and object storage.
+                continue
+            if kind not in {"FieldDecl", "CXXMethodDecl"}:
+                raise SystemExit(
+                    "extract.py: unsupported C++ record child '%s'" % kind)
+            if kind == "FieldDecl":
+                extras = [c.get("kind") for c in kids(child)
+                          if c.get("kind") != "ConstantExpr"]
+                if extras:
+                    raise SystemExit(
+                        "extract.py: unsupported C++ field child '%s'" % extras[0])
+        return self.e_RecordDecl(n)
 
     def e_TypedefDecl(self, n):
         under = next((c for c in kids(n) if c.get("kind") in TYPES), None)
@@ -1091,6 +1117,7 @@ class Extractor:
                 "sub": self.node(c[0]) if c else None, "type": qual(n)}
 
     e_CStyleCastExpr = e_ImplicitCastExpr
+
     e_CXXStaticCastExpr = e_ImplicitCastExpr
     e_CXXFunctionalCastExpr = e_ImplicitCastExpr
 
