@@ -29,6 +29,9 @@ CASES = [
     ("enum-class-underlying", "enum class E : unsigned char { A = 200 }; int main(){return static_cast<int>(E::A)-190;}", "MATCH"),
     ("static-cast-integer", "int main(){unsigned x=7; return static_cast<int>(x+5);}", "MATCH"),
     ("functional-cast-integer", "int main(){unsigned x=7; return int(x+5);}", "MATCH"),
+    ("admitted-function-call", "int h(unsigned x){return int(x+1);} int main(){return h(4)-5;}", "MATCH"),
+    ("postfix-in-value", "int main(){unsigned u=3; unsigned v=u++|1; return int(v+u)-7;}", "MATCH"),
+    ("static-constexpr-member-read", "struct S{static constexpr unsigned k=7;}; int main(){return int(S::k)-7;}"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -71,7 +74,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 18 MATCH and 17 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 20 MATCH and 18 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

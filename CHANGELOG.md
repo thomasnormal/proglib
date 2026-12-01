@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added source-derived expression rows for admitted function calls and
+  postfix increment values. Static constexpr member reads remain an explicit
+  refusal until parser-native static-member storage is modeled.
+
 - Added parser-native C++ static and functional integer casts. The semantic
   case evaluates the operand and converts to Clang's parser-provided integer
   destination type. Enum casts without parser-native range evidence remain
