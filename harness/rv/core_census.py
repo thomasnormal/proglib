@@ -48,6 +48,46 @@ def _envelope(path: Path) -> tuple[str, list[int]]:
     return top, args
 
 
+def _source_lines(path: Path) -> tuple[dict[str, int], list[int]]:
+    """Read source spans from the approved parser envelope.
+
+    The census never re-parses SystemVerilog.  Generated declarations and
+    processes have no direct source span and therefore remain unlocated.
+    """
+    data = json.loads(path.read_text())
+    modules = data.get("design", {}).get("modules", [])
+    if not modules or not isinstance(modules[0], dict):
+        return {}, []
+    module = modules[0]
+
+    def line(node: Any) -> int | None:
+        span = node.get("span") if isinstance(node, dict) else None
+        value = span.get("line") if isinstance(span, dict) else None
+        return value if isinstance(value, int) else None
+
+    decl_lines = {
+        decl["name"]: source_line
+        for decl in module.get("decls", [])
+        if isinstance(decl, dict)
+        and isinstance(decl.get("name"), str)
+        and (source_line := line(decl)) is not None
+    }
+    decl_lines.update({
+        port["name"]: source_line
+        for port in module.get("ports", [])
+        if isinstance(port, dict)
+        and isinstance(port.get("name"), str)
+        and (source_line := line(port)) is not None
+    })
+    process_lines = [
+        source_line
+        for process in module.get("processes", [])
+        if isinstance(process, dict)
+        and (source_line := line(process)) is not None
+    ]
+    return decl_lines, process_lines
+
+
 def _probe(path: Path, args: list[int]) -> str:
     resolved = path.resolve()
     try:
@@ -125,6 +165,7 @@ def rows (d : CoreMemDesign) : String :=
 
 def census(path: Path) -> dict[str, Any]:
     top, args = _envelope(path)
+    decl_lines, process_lines = _source_lines(path)
     output = _probe(path, args)
     rows: list[dict[str, Any]] = []
     if output == "TIMEOUT":
@@ -161,6 +202,19 @@ def census(path: Path) -> dict[str, Any]:
                          "status": status, "requirement": requirement})
     else:
         raise RuntimeError("unknown loader result: " + output)
+    for row in rows:
+        source_line: int | None = None
+        if row["category"] in {"memory", "declaration"}:
+            source_line = decl_lines.get(row["name"])
+        elif row["category"] in {"process", "continuous_assign"}:
+            try:
+                process_index = int(row["name"])
+            except ValueError:
+                process_index = -1
+            if 0 <= process_index < len(process_lines):
+                source_line = process_lines[process_index]
+        if source_line is not None:
+            row["source_line"] = source_line
     counts = {status: sum(row["status"] == status for row in rows) for status in STATUSES}
     return {
         "schema": SCHEMA,
@@ -203,6 +257,22 @@ def self_test() -> None:
         raise AssertionError(
             "loader self-test did not exercise every emitted row category: "
             + repr(sorted(categories))
+        )
+    locations = {
+        (row["category"], row["name"]): row.get("source_line")
+        for row in memory_result["rows"]
+    }
+    expected_locations = {
+        ("memory", "cells"): 6,
+        ("declaration", "clk"): 3,
+        ("declaration", "d"): 3,
+        ("declaration", "q"): 4,
+        ("process", "0"): 7,
+        ("continuous_assign", "1"): 8,
+    }
+    if locations != expected_locations:
+        raise AssertionError(
+            "loader self-test lost parser source spans: " + repr(locations)
         )
     refusal_result = results[2]
     if refusal_result["counts"] != {"ADMITTED": 0, "REFUSED": 1, "NOT REACHED": 0}:
@@ -257,7 +327,8 @@ def self_test() -> None:
 def _print(result: dict[str, Any]) -> None:
     print(f"top={result['top']}")
     for row in result["rows"]:
-        print(f"{row['status']:11} {row['module']} {row['category']:<18} {row['kind']} {row['name']} :: {row['requirement']}")
+        location = f" line={row['source_line']}" if "source_line" in row else ""
+        print(f"{row['status']:11} {row['module']} {row['category']:<18} {row['kind']} {row['name']}{location} :: {row['requirement']}")
     counts = result["counts"]
     print("counts: " + ", ".join(f"{status}={counts[status]}" for status in STATUSES)
           + f"; remaining={result['remaining']}")
