@@ -76529,6 +76529,51 @@
       "canonical_e": true,
       "memory": true,
       "measured": "2026-12-01: Family F9 generate-if local unpacked memory at SYNC=1, IEEE 1800-2023 \u00a7\u00a77.4.2 and 27.5. The sequential read and nonblocking memory write remain in their source generate scope. Icarus Verilog 13.0 and Xcelium 24.03-s004 are the pinned simulators."
+    },
+    {
+      "name": "unsigned_bound_default_e",
+      "example": "sem2/unsigned_bound_e",
+      "top": "unsigned_bound_e",
+      "signals": [
+        "y",
+        "z"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.20.2 and 11.5.1: a typed int unsigned parameter and a localparam used directly as packed range bounds retain their declared value at each parameter point. The ordinary route and canonical E agree with the pinned simulators at safe bounds 0, 1, and 3."
+    },
+    {
+      "name": "unsigned_bound_zero_e",
+      "example": "sem2/unsigned_bound_e",
+      "top": "unsigned_bound_e",
+      "signals": [
+        "y",
+        "z"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.20.2 and 11.5.1: a typed int unsigned parameter and a localparam used directly as packed range bounds retain their declared value at each parameter point. The ordinary route and canonical E agree with the pinned simulators at safe bounds 0, 1, and 3.",
+      "params": {
+        "P": 0
+      }
+    },
+    {
+      "name": "unsigned_bound_one_e",
+      "example": "sem2/unsigned_bound_e",
+      "top": "unsigned_bound_e",
+      "signals": [
+        "y",
+        "z"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.20.2 and 11.5.1: a typed int unsigned parameter and a localparam used directly as packed range bounds retain their declared value at each parameter point. The ordinary route and canonical E agree with the pinned simulators at safe bounds 0, 1, and 3.",
+      "params": {
+        "P": 1
+      }
     }
   ]
 }

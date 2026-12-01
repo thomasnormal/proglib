@@ -3163,15 +3163,46 @@ def evalInt (env : IEnv) : PExpr → Except String Int
 /-- Exact-mode proof entry point.  INT-class trees whose constants are in
 `nvals` are evaluated through their propagated signed-32 type; the legacy
 `evalInt` path remains available for unbounded proof arithmetic. -/
+def IEnv.exactIntVal? (env : IEnv) (n : String) : Option Int :=
+  match env.vals.lookup n with
+  | some v => some (canonInt 32 true v)
+  | none =>
+      if n ∈ env.stale then none
+      else
+        match env.nvals.lookup n with
+        | some (v, w, s) => some (canonInt w s v)
+        | none => none
+
+/-! An integer-class binding is also available to the exact evaluator.  The
+legacy lookup admits only signed 32-bit typed constants, while the exact
+lookup preserves the declared type for every binding.  This bridge records
+the common signed-32 case used by the affine proof views. -/
+theorem IEnv.exactIntVal?_of_intVal {E : IEnv} {n : String} {v : Int}
+    (h : E.intVal? n = some v) :
+    E.exactIntVal? n = some (canonInt 32 true v) := by
+  rcases IEnv.intVal?_cases h with hv | ⟨w, s, hn, rfl, rfl⟩
+  · simp [IEnv.exactIntVal?, hv]
+  · cases hv : E.vals.lookup n with
+    | none =>
+        have hs : n ∉ E.stale := by
+          intro hs
+          simp [IEnv.intVal?, hv, hs] at h
+        simp [IEnv.exactIntVal?, IEnv.intVal?, hv, hn, hs]
+    | some x =>
+        have heq : x = v := by
+          simpa [IEnv.intVal?, hv, hn] using h
+        subst x
+        simp [IEnv.exactIntVal?, hv, hn]
+
 def evalIntExactRec (env : IEnv) : PExpr → Except String Int
   | .int v => .ok (canonInt 32 true v)
   | .paramRef n none =>
-      match env.intVal? n with
-      | some v => .ok (canonInt 32 true v)
+      match env.exactIntVal? n with
+      | some v => .ok v
       | none => .error s!"unbound parameter '{n}'"
   | .genvarRef n =>
-      match env.intVal? n with
-      | some v => .ok (canonInt 32 true v)
+      match env.exactIntVal? n with
+      | some v => .ok v
       | none => .error s!"genvar '{n}' outside its loop"
   | .unary op a =>
       if a.isIntExact env then do
@@ -3218,6 +3249,19 @@ def evalIntExactRec (env : IEnv) : PExpr → Except String Int
 def evalIntExact (env : IEnv) (e : PExpr) : Except String Int :=
   if !env.int32 then evalInt env e else evalIntExactRec env e
 
+/-! Conservativity for the existing proof-facing integer bindings.  The exact
+evaluator now reads the declared typed value, and this theorem shows that its
+signed-32 result is unchanged on the old `intVal?` fragment. -/
+theorem evalIntExact_paramRef_of_intVal {E : IEnv} {n : String} {v : Int}
+    (hm : E.int32 = true) (h : E.intVal? n = some v) :
+    evalIntExact E (.paramRef n none) = .ok (canonInt 32 true v) := by
+  simp [evalIntExact, evalIntExactRec, IEnv.exactIntVal?_of_intVal h, hm]
+
+theorem evalIntExact_genvarRef_of_intVal {E : IEnv} {n : String} {v : Int}
+    (hm : E.int32 = true) (h : E.intVal? n = some v) :
+    evalIntExact E (.genvarRef n) = .ok (canonInt 32 true v) := by
+  simp [evalIntExact, evalIntExactRec, IEnv.exactIntVal?_of_intVal h, hm]
+
 /-! Constant-context sites use the same evaluator in exact mode. -/
 def evalConstInt (env : IEnv) (e : PExpr) : Except String Int :=
   do
@@ -3228,6 +3272,10 @@ def evalConstInt (env : IEnv) (e : PExpr) : Except String Int :=
     (.binary (.m0 .add) (.paramRef "N" none) (.int 1))).toOption == some 6
 #guard (evalIntExact ({ nvals := [("N", (2147483647, 32, true))], int32 := true } : IEnv)
     (.binary (.m0 .add) (.paramRef "N" none) (.int 1))).toOption == some (-2147483648)
+#guard (evalIntExact ({ nvals := [("P", (3, 32, false))], int32 := true } : IEnv)
+    (.paramRef "P" none)).toOption == some 3
+#guard (evalIntExact ({ nvals := [("P", (4294967296, 64, false))], int32 := true } : IEnv)
+    (.paramRef "P" none)).toOption == some 4294967296
 
 /- Unary minus on an INT-class operand keeps the IEEE 1800 signed 32-bit
    minimum (§§11.6 and 11.8).  Both spellings cover the parser's retained

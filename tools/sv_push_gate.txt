@@ -427,6 +427,7 @@ Examples/system-verilog/sem2/genvar_indexed_unpacked_chain/agree.lean
 Examples/system-verilog/sem2/packed_element_assign_e/agree.lean
 
 Examples/system-verilog/sem2/generate_scoped_decls_f9/agree.lean
+Examples/system-verilog/sem2/unsigned_bound_e/agree.lean
 Examples/system-verilog/dynamic_array_struct_defaults/proof.lean
 Examples/system-verilog/dynamic_array_struct_field_defaults/proof.lean
 Examples/system-verilog/dynamic_struct_reduction/proof.lean

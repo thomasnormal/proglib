@@ -212,7 +212,8 @@ theorem EI.int (env : IEnv) (v : Int) (h : InR32 v) : EI env (.int v) v :=
 theorem EI.ref (env : IEnv) (n : String) (v : Int) (hb : IntB env n v) (h : InR32 v) :
     EI env (.paramRef n none) v := by
   obtain ⟨-, -, hix, hin⟩ := EA.ref env n v hb h
-  exact ⟨hix, hin, by simp only [evalIntExactRec, hb.intVal, canonInt32_id h]⟩
+  have he := IEnv.exactIntVal?_of_intVal hb.intVal
+  exact ⟨hix, hin, by simp only [evalIntExactRec, he, canonInt32_id h]⟩
 
 theorem EI.add (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI env r b) (h : InR32 (a + b)) :
     EI env (.binary (.m0 .add) l r) (a + b) := by
