@@ -1100,7 +1100,6 @@ WHITELIST_CLASS.update({
     'star_lab::list_tail': 'starred.display',
     'star_lab::list_two': 'starred.display',
     'star_lab::nested': 'starred.display',
-    'star_lab::star_call': 'starred.display',
     'star_lab::star_dict': 'starred.display',
     'star_lab::star_for': 'starred.display',
     'star_lab::star_int': 'starred.display',

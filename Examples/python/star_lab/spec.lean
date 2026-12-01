@@ -121,9 +121,10 @@ different message. -/
 
 /-! ### starred `for` targets reuse the existing unpacking worker -/
 
--- was `#py_check star_lab.star_call() = (Val.int 3)`
-#guard callFunction star_lab "star_call" #[] 4096 matches
-  .unsupported "unsupported expression 'Starred:call'"
+-- The starred CALL argument is admitted (f9a64fac3: the extractor emits the
+-- `<star-arg>` marker), so with the regenerated envelope this is CPython's
+-- answer again; the refusal guard it replaces pinned the stale envelope.
+#py_check star_lab.star_call() = (Val.int 3)
 -- was `#py_check star_lab.star_set() = (Val.int 2)`
 #guard callFunction star_lab "star_set" #[] 4096 matches
   .unsupported "unsupported expression 'Set:display'"

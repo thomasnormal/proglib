@@ -72,7 +72,8 @@
                   "end_lineno": 20,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -110,7 +111,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -130,10 +132,71 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "[*a, k]"
+              "text": "[*a, k]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 21,
+                    "col_offset": 12,
+                    "end_lineno": 21,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 21,
+                      "col_offset": 13,
+                      "end_lineno": 21,
+                      "end_col_offset": 14
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 21,
+                    "col_offset": 16,
+                    "end_lineno": 21,
+                    "end_col_offset": 17
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 19,
+                "col_offset": 14,
+                "end_lineno": 19,
+                "end_col_offset": 15
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -175,7 +238,8 @@
                   "end_lineno": 25,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -213,7 +277,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -233,10 +298,71 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "[k, *a]"
+              "text": "[k, *a]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 26,
+                    "col_offset": 12,
+                    "end_lineno": 26,
+                    "end_col_offset": 13
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 26,
+                    "col_offset": 15,
+                    "end_lineno": 26,
+                    "end_col_offset": 17
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 26,
+                      "col_offset": 16,
+                      "end_lineno": 26,
+                      "end_col_offset": 17
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 24,
+                "col_offset": 14,
+                "end_lineno": 24,
+                "end_col_offset": 15
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -278,7 +404,8 @@
                   "end_lineno": 30,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -316,7 +443,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -336,7 +464,8 @@
                   "end_lineno": 31,
                   "end_col_offset": 5
                 },
-                "id": "b"
+                "id": "b",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -356,9 +485,11 @@
                     "end_lineno": 31,
                     "end_col_offset": 10
                   },
-                  "id": "k"
+                  "id": "k",
+                  "machine_context": "Load"
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -378,10 +509,84 @@
                 "end_col_offset": 19
               },
               "py_kind": "Starred:display",
-              "text": "[*a, *b]"
+              "text": "[*a, *b]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 32,
+                    "col_offset": 12,
+                    "end_lineno": 32,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 32,
+                      "col_offset": 13,
+                      "end_lineno": 32,
+                      "end_col_offset": 14
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 32,
+                    "col_offset": 16,
+                    "end_lineno": 32,
+                    "end_col_offset": 18
+                  },
+                  "py_kind": "Starred",
+                  "text": "*b",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 32,
+                      "col_offset": 17,
+                      "end_lineno": 32,
+                      "end_col_offset": 18
+                    },
+                    "id": "b",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 29,
+                "col_offset": 13,
+                "end_lineno": 29,
+                "end_col_offset": 14
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -413,7 +618,8 @@
                   "end_lineno": 36,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -451,7 +657,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -471,10 +678,50 @@
                 "end_col_offset": 15
               },
               "py_kind": "Starred:display",
-              "text": "[*a]"
+              "text": "[*a]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 37,
+                    "col_offset": 12,
+                    "end_lineno": 37,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 37,
+                      "col_offset": 13,
+                      "end_lineno": 37,
+                      "end_col_offset": 14
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -506,7 +753,8 @@
                   "end_lineno": 41,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -544,7 +792,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -564,10 +813,50 @@
                 "end_col_offset": 16
               },
               "py_kind": "Starred:display",
-              "text": "(*a,)"
+              "text": "(*a,)",
+              "machine_kind": "Tuple",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 42,
+                    "col_offset": 12,
+                    "end_lineno": 42,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 42,
+                      "col_offset": 13,
+                      "end_lineno": 42,
+                      "end_col_offset": 14
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -609,7 +898,8 @@
                   "end_lineno": 46,
                   "end_col_offset": 5
                 },
-                "id": "t"
+                "id": "t",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -647,7 +937,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -667,10 +958,71 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "(k, *t)"
+              "text": "(k, *t)",
+              "machine_kind": "Tuple",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 47,
+                    "col_offset": 12,
+                    "end_lineno": 47,
+                    "end_col_offset": 13
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 47,
+                    "col_offset": 15,
+                    "end_lineno": 47,
+                    "end_col_offset": 17
+                  },
+                  "py_kind": "Starred",
+                  "text": "*t",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 47,
+                      "col_offset": 16,
+                      "end_lineno": 47,
+                      "end_col_offset": 17
+                    },
+                    "id": "t",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 45,
+                "col_offset": 15,
+                "end_lineno": 45,
+                "end_col_offset": 16
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -712,7 +1064,8 @@
                   "end_lineno": 51,
                   "end_col_offset": 5
                 },
-                "id": "t"
+                "id": "t",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -750,7 +1103,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -770,10 +1124,71 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "(*t, k)"
+              "text": "(*t, k)",
+              "machine_kind": "Tuple",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 52,
+                    "col_offset": 12,
+                    "end_lineno": 52,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*t",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 52,
+                      "col_offset": 13,
+                      "end_lineno": 52,
+                      "end_col_offset": 14
+                    },
+                    "id": "t",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 52,
+                    "col_offset": 16,
+                    "end_lineno": 52,
+                    "end_col_offset": 17
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 50,
+                "col_offset": 15,
+                "end_lineno": 50,
+                "end_col_offset": 16
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -815,7 +1230,8 @@
                   "end_lineno": 57,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -853,7 +1269,8 @@
                     "repr": "3"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -873,10 +1290,108 @@
                 "end_col_offset": 25
               },
               "py_kind": "Starred:display",
-              "text": "[1, *a, k, *a]"
+              "text": "[1, *a, k, *a]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Constant",
+                  "span": {
+                    "lineno": 58,
+                    "col_offset": 12,
+                    "end_lineno": 58,
+                    "end_col_offset": 13
+                  },
+                  "value": {
+                    "type": "int",
+                    "repr": "1"
+                  }
+                },
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 58,
+                    "col_offset": 15,
+                    "end_lineno": 58,
+                    "end_col_offset": 17
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 58,
+                      "col_offset": 16,
+                      "end_lineno": 58,
+                      "end_col_offset": 17
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 58,
+                    "col_offset": 19,
+                    "end_lineno": 58,
+                    "end_col_offset": 20
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 58,
+                    "col_offset": 22,
+                    "end_lineno": 58,
+                    "end_col_offset": 24
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 58,
+                      "col_offset": 23,
+                      "end_lineno": 58,
+                      "end_col_offset": 24
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 55,
+                "col_offset": 11,
+                "end_lineno": 55,
+                "end_col_offset": 12
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -908,10 +1423,50 @@
                 "end_col_offset": 16
               },
               "py_kind": "Starred:display",
-              "text": "[*[]]"
+              "text": "[*[]]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 62,
+                    "col_offset": 12,
+                    "end_lineno": 62,
+                    "end_col_offset": 15
+                  },
+                  "py_kind": "Starred",
+                  "text": "*[]",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "List",
+                    "span": {
+                      "lineno": 62,
+                      "col_offset": 13,
+                      "end_lineno": 62,
+                      "end_col_offset": 15
+                    },
+                    "elts": [],
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -953,10 +1508,60 @@
                 "end_col_offset": 15
               },
               "py_kind": "Starred:display",
-              "text": "[*s]"
+              "text": "[*s]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 66,
+                    "col_offset": 12,
+                    "end_lineno": 66,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*s",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 66,
+                      "col_offset": 13,
+                      "end_lineno": 66,
+                      "end_col_offset": 14
+                    },
+                    "id": "s",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "s",
+              "span": {
+                "lineno": 65,
+                "col_offset": 13,
+                "end_lineno": 65,
+                "end_col_offset": 14
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -998,10 +1603,86 @@
                 "end_col_offset": 22
               },
               "py_kind": "Starred:display",
-              "text": "[*range(n)]"
+              "text": "[*range(n)]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 70,
+                    "col_offset": 12,
+                    "end_lineno": 70,
+                    "end_col_offset": 21
+                  },
+                  "py_kind": "Starred",
+                  "text": "*range(n)",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Call",
+                    "span": {
+                      "lineno": 70,
+                      "col_offset": 13,
+                      "end_lineno": 70,
+                      "end_col_offset": 21
+                    },
+                    "func": {
+                      "kind": "Name",
+                      "span": {
+                        "lineno": 70,
+                        "col_offset": 13,
+                        "end_lineno": 70,
+                        "end_col_offset": 18
+                      },
+                      "id": "range",
+                      "machine_context": "Load"
+                    },
+                    "starargs": [],
+                    "kwargs": [],
+                    "args": [
+                      {
+                        "kind": "Name",
+                        "span": {
+                          "lineno": 70,
+                          "col_offset": 19,
+                          "end_lineno": 70,
+                          "end_col_offset": 20
+                        },
+                        "id": "n",
+                        "machine_context": "Load"
+                      }
+                    ],
+                    "keywords": [],
+                    "call_unsupported": null
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "n",
+              "span": {
+                "lineno": 69,
+                "col_offset": 15,
+                "end_lineno": 69,
+                "end_col_offset": 16
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1043,7 +1724,8 @@
                   "end_lineno": 74,
                   "end_col_offset": 5
                 },
-                "id": "t"
+                "id": "t",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1081,7 +1763,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1101,10 +1784,71 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "[*t, k]"
+              "text": "[*t, k]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 75,
+                    "col_offset": 12,
+                    "end_lineno": 75,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*t",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 75,
+                      "col_offset": 13,
+                      "end_lineno": 75,
+                      "end_col_offset": 14
+                    },
+                    "id": "t",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                },
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 75,
+                    "col_offset": 16,
+                    "end_lineno": 75,
+                    "end_col_offset": 17
+                  },
+                  "id": "k",
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 73,
+                "col_offset": 15,
+                "end_lineno": 73,
+                "end_col_offset": 16
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1146,7 +1890,8 @@
                   "end_lineno": 79,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1184,7 +1929,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1213,7 +1959,36 @@
                     "end_col_offset": 16
                   },
                   "py_kind": "Starred:display",
-                  "text": "[*a]"
+                  "text": "[*a]",
+                  "machine_kind": "List",
+                  "machine_value": null,
+                  "machine_elts": [
+                    {
+                      "kind": "Unsupported",
+                      "span": {
+                        "lineno": 80,
+                        "col_offset": 13,
+                        "end_lineno": 80,
+                        "end_col_offset": 15
+                      },
+                      "py_kind": "Starred",
+                      "text": "*a",
+                      "machine_kind": "Starred",
+                      "machine_value": {
+                        "kind": "Name",
+                        "span": {
+                          "lineno": 80,
+                          "col_offset": 14,
+                          "end_lineno": 80,
+                          "end_col_offset": 15
+                        },
+                        "id": "a",
+                        "machine_context": "Load"
+                      },
+                      "machine_context": "Load"
+                    }
+                  ],
+                  "machine_context": "Load"
                 },
                 {
                   "kind": "Name",
@@ -1223,12 +1998,35 @@
                     "end_lineno": 80,
                     "end_col_offset": 19
                   },
-                  "id": "k"
+                  "id": "k",
+                  "machine_context": "Load"
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 78,
+                "col_offset": 11,
+                "end_lineno": 78,
+                "end_col_offset": 12
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1270,7 +2068,8 @@
                   "end_lineno": 86,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1308,7 +2107,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1328,7 +2128,8 @@
                   "end_lineno": 87,
                   "end_col_offset": 5
                 },
-                "id": "b"
+                "id": "b",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1340,7 +2141,36 @@
                 "end_col_offset": 12
               },
               "py_kind": "Starred:display",
-              "text": "[*a]"
+              "text": "[*a]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 87,
+                    "col_offset": 9,
+                    "end_lineno": 87,
+                    "end_col_offset": 11
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 87,
+                      "col_offset": 10,
+                      "end_lineno": 87,
+                      "end_col_offset": 11
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1375,10 +2205,14 @@
                     "end_lineno": 88,
                     "end_col_offset": 5
                   },
-                  "id": "b"
+                  "id": "b",
+                  "machine_context": "Load"
                 },
-                "attr": "append"
+                "attr": "append",
+                "machine_context": "Load"
               },
+              "starargs": [],
+              "kwargs": [],
               "args": [
                 {
                   "kind": "Name",
@@ -1388,7 +2222,8 @@
                     "end_lineno": 88,
                     "end_col_offset": 14
                   },
-                  "id": "k"
+                  "id": "k",
+                  "machine_context": "Load"
                 }
               ],
               "keywords": [],
@@ -1428,8 +2263,11 @@
                       "end_lineno": 89,
                       "end_col_offset": 15
                     },
-                    "id": "len"
+                    "id": "len",
+                    "machine_context": "Load"
                   },
+                  "starargs": [],
+                  "kwargs": [],
                   "args": [
                     {
                       "kind": "Name",
@@ -1439,7 +2277,8 @@
                         "end_lineno": 89,
                         "end_col_offset": 17
                       },
-                      "id": "a"
+                      "id": "a",
+                      "machine_context": "Load"
                     }
                   ],
                   "keywords": [],
@@ -1461,8 +2300,11 @@
                       "end_lineno": 89,
                       "end_col_offset": 23
                     },
-                    "id": "len"
+                    "id": "len",
+                    "machine_context": "Load"
                   },
+                  "starargs": [],
+                  "kwargs": [],
                   "args": [
                     {
                       "kind": "Name",
@@ -1472,7 +2314,8 @@
                         "end_lineno": 89,
                         "end_col_offset": 25
                       },
-                      "id": "b"
+                      "id": "b",
+                      "machine_context": "Load"
                     }
                   ],
                   "keywords": [],
@@ -1494,7 +2337,8 @@
                       "end_lineno": 89,
                       "end_col_offset": 29
                     },
-                    "id": "a"
+                    "id": "a",
+                    "machine_context": "Load"
                   },
                   "index": {
                     "kind": "Constant",
@@ -1508,7 +2352,8 @@
                       "type": "int",
                       "repr": "0"
                     }
-                  }
+                  },
+                  "machine_context": "Load"
                 },
                 {
                   "kind": "Subscript",
@@ -1526,7 +2371,8 @@
                       "end_lineno": 89,
                       "end_col_offset": 35
                     },
-                    "id": "b"
+                    "id": "b",
+                    "machine_context": "Load"
                   },
                   "index": {
                     "kind": "Constant",
@@ -1540,12 +2386,35 @@
                       "type": "int",
                       "repr": "2"
                     }
-                  }
+                  },
+                  "machine_context": "Load"
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "k",
+              "span": {
+                "lineno": 83,
+                "col_offset": 10,
+                "end_lineno": 83,
+                "end_col_offset": 11
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1577,10 +2446,52 @@
                 "end_col_offset": 15
               },
               "py_kind": "Starred:display",
-              "text": "[*5]"
+              "text": "[*5]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 96,
+                    "col_offset": 12,
+                    "end_lineno": 96,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*5",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Constant",
+                    "span": {
+                      "lineno": 96,
+                      "col_offset": 13,
+                      "end_lineno": 96,
+                      "end_col_offset": 14
+                    },
+                    "value": {
+                      "type": "int",
+                      "repr": "5"
+                    }
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1612,10 +2523,51 @@
                 "end_col_offset": 18
               },
               "py_kind": "Starred:display",
-              "text": "[*None]"
+              "text": "[*None]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 100,
+                    "col_offset": 12,
+                    "end_lineno": 100,
+                    "end_col_offset": 17
+                  },
+                  "py_kind": "Starred",
+                  "text": "*None",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Constant",
+                    "span": {
+                      "lineno": 100,
+                      "col_offset": 13,
+                      "end_lineno": 100,
+                      "end_col_offset": 17
+                    },
+                    "value": {
+                      "type": "none"
+                    }
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1673,7 +2625,8 @@
                   "end_lineno": 104,
                   "end_col_offset": 12
                 },
-                "id": "x"
+                "id": "x",
+                "machine_context": "Load"
               },
               "op": "Add",
               "right": {
@@ -1684,11 +2637,42 @@
                   "end_lineno": 104,
                   "end_col_offset": 16
                 },
-                "id": "y"
+                "id": "y",
+                "machine_context": "Load"
               }
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [
+            {
+              "arg": "x",
+              "span": {
+                "lineno": 103,
+                "col_offset": 9,
+                "end_lineno": 103,
+                "end_col_offset": 10
+              }
+            },
+            {
+              "arg": "y",
+              "span": {
+                "lineno": 103,
+                "col_offset": 12,
+                "end_lineno": 103,
+                "end_col_offset": 13
+              }
+            }
+          ],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1720,7 +2704,8 @@
                   "end_lineno": 109,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1758,7 +2743,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1770,18 +2756,117 @@
               "end_col_offset": 19
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "Call",
               "span": {
                 "lineno": 110,
                 "col_offset": 11,
                 "end_lineno": 110,
                 "end_col_offset": 19
               },
-              "py_kind": "Starred:call",
-              "text": "pair(*a)"
+              "func": {
+                "kind": "Name",
+                "span": {
+                  "lineno": 110,
+                  "col_offset": 11,
+                  "end_lineno": 110,
+                  "end_col_offset": 15
+                },
+                "id": "pair",
+                "machine_context": "Load"
+              },
+              "starargs": [
+                {
+                  "kind": "Name",
+                  "span": {
+                    "lineno": 110,
+                    "col_offset": 17,
+                    "end_lineno": 110,
+                    "end_col_offset": 18
+                  },
+                  "id": "a",
+                  "machine_context": "Load"
+                }
+              ],
+              "kwargs": [],
+              "args": [
+                {
+                  "kind": "Call",
+                  "span": {
+                    "lineno": 110,
+                    "col_offset": 16,
+                    "end_lineno": 110,
+                    "end_col_offset": 18
+                  },
+                  "func": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 110,
+                      "col_offset": 16,
+                      "end_lineno": 110,
+                      "end_col_offset": 18
+                    },
+                    "id": "<star-arg>"
+                  },
+                  "args": [
+                    {
+                      "kind": "Name",
+                      "span": {
+                        "lineno": 110,
+                        "col_offset": 17,
+                        "end_lineno": 110,
+                        "end_col_offset": 18
+                      },
+                      "id": "a",
+                      "machine_context": "Load"
+                    }
+                  ],
+                  "keywords": [],
+                  "call_unsupported": null
+                }
+              ],
+              "keywords": [],
+              "call_unsupported": null,
+              "machine_args": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 110,
+                    "col_offset": 16,
+                    "end_lineno": 110,
+                    "end_col_offset": 18
+                  },
+                  "py_kind": "Starred",
+                  "text": "*a",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 110,
+                      "col_offset": 17,
+                      "end_lineno": 110,
+                      "end_col_offset": 18
+                    },
+                    "id": "a",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_keywords": []
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1813,7 +2898,8 @@
                   "end_lineno": 116,
                   "end_col_offset": 5
                 },
-                "id": "a"
+                "id": "a",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -1851,7 +2937,8 @@
                     "repr": "2"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -1878,26 +2965,64 @@
                   "end_lineno": 117,
                   "end_col_offset": 14
                 },
-                "id": "len"
+                "id": "len",
+                "machine_context": "Load"
               },
+              "starargs": [],
+              "kwargs": [],
               "args": [
                 {
-                  "kind": "Unsupported",
+                  "kind": "Set",
                   "span": {
                     "lineno": 117,
                     "col_offset": 15,
                     "end_lineno": 117,
                     "end_col_offset": 19
                   },
-                  "py_kind": "Set:display",
-                  "text": "{*a}"
+                  "elts": [
+                    {
+                      "kind": "Unsupported",
+                      "span": {
+                        "lineno": 117,
+                        "col_offset": 16,
+                        "end_lineno": 117,
+                        "end_col_offset": 18
+                      },
+                      "py_kind": "Starred",
+                      "text": "*a",
+                      "machine_kind": "Starred",
+                      "machine_value": {
+                        "kind": "Name",
+                        "span": {
+                          "lineno": 117,
+                          "col_offset": 17,
+                          "end_lineno": 117,
+                          "end_col_offset": 18
+                        },
+                        "id": "a",
+                        "machine_context": "Load"
+                      },
+                      "machine_context": "Load"
+                    }
+                  ]
                 }
               ],
               "keywords": [],
               "call_unsupported": null
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -1929,7 +3054,8 @@
                   "end_lineno": 123,
                   "end_col_offset": 5
                 },
-                "id": "d"
+                "id": "d",
+                "machine_context": "Store"
               }
             ],
             "value": {
@@ -2015,10 +3141,50 @@
                 "end_col_offset": 15
               },
               "py_kind": "Starred:display",
-              "text": "[*d]"
+              "text": "[*d]",
+              "machine_kind": "List",
+              "machine_value": null,
+              "machine_elts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "lineno": 124,
+                    "col_offset": 12,
+                    "end_lineno": 124,
+                    "end_col_offset": 14
+                  },
+                  "py_kind": "Starred",
+                  "text": "*d",
+                  "machine_kind": "Starred",
+                  "machine_value": {
+                    "kind": "Name",
+                    "span": {
+                      "lineno": 124,
+                      "col_offset": 13,
+                      "end_lineno": 124,
+                      "end_col_offset": 14
+                    },
+                    "id": "d",
+                    "machine_context": "Load"
+                  },
+                  "machine_context": "Load"
+                }
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -2094,7 +3260,8 @@
                     "repr": "3"
                   }
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           },
           {
@@ -2122,7 +3289,8 @@
                     "end_lineno": 130,
                     "end_col_offset": 13
                   },
-                  "id": "x"
+                  "id": "x",
+                  "machine_context": "Load"
                 },
                 {
                   "kind": "Name",
@@ -2132,12 +3300,25 @@
                     "end_lineno": 130,
                     "end_col_offset": 16
                   },
-                  "id": "y"
+                  "id": "y",
+                  "machine_context": "Load"
                 }
-              ]
+              ],
+              "machine_context": "Load"
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       },
       {
         "kind": "FunctionDef",
@@ -2184,7 +3365,18 @@
               }
             }
           }
-        ]
+        ],
+        "machine_arguments": {
+          "posonlyargs": [],
+          "args": [],
+          "vararg": null,
+          "kwonlyargs": [],
+          "kw_defaults": [],
+          "kwarg": null,
+          "defaults": []
+        },
+        "machine_decorators": [],
+        "machine_returns": null
       }
     ]
   },

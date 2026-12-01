@@ -826,7 +826,7 @@
   {"file": "Examples/python/star_lab/star_lab.py", "function": "fresh", "args": [[9]], "expect": "unsupported"},
   {"file": "Examples/python/star_lab/star_lab.py", "function": "star_int", "args": [[]], "expect": "unsupported"},
   {"file": "Examples/python/star_lab/star_lab.py", "function": "star_none", "args": [[]], "expect": "unsupported"},
-  {"file": "Examples/python/star_lab/star_lab.py", "function": "star_call", "args": [[]], "expect": "unsupported"},
+  {"file": "Examples/python/star_lab/star_lab.py", "function": "star_call", "args": [[]], "expect": "match", "note": "The starred call argument is admitted (f9a64fac3); with the regenerated envelope the model answers CPython's 3, so the row left the whitelist (2026-12)."},
   {"file": "Examples/python/star_lab/star_lab.py", "function": "star_set", "args": [[]], "expect": "unsupported"},
   {"file": "Examples/python/star_lab/star_lab.py", "function": "star_dict", "args": [[]], "expect": "unsupported"},
   {"file": "Examples/python/star_lab/star_lab.py", "function": "star_target", "args": [[]], "expect": "match"},
