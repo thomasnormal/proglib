@@ -80,6 +80,7 @@ resolved or has changed (the same alarms an Icarus declaration has).
 """
 
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -172,6 +173,42 @@ def extractor_python():
     if env:
         return env
     return shutil.which("python3.12") or sys.executable
+
+
+def resolve_case_files(example, fbase, top):
+    """Resolve a case's source and envelope without stopping the batch.
+
+    The case's explicit file stem is authoritative.  Older rows can lack it
+    while their example directory contains one unambiguous ``.sv.json``
+    envelope whose stem differs from the module name.  That single candidate
+    is safe to use because the envelope and source are paired by stem.  An
+    ambiguous or missing directory remains a loud row error.
+    """
+    directory = os.path.join(REPO, "Examples", "system-verilog", example)
+    stems = []
+    for stem in (fbase, top):
+        if stem not in stems:
+            stems.append(stem)
+    for stem in stems:
+        source = os.path.join(directory, stem + ".sv")
+        envelope = source + ".json"
+        if os.path.isfile(source) and os.path.isfile(envelope):
+            return source, envelope
+
+    candidates = sorted(glob.glob(os.path.join(directory, "*.sv.json")))
+    paired = [path for path in candidates
+              if os.path.isfile(path[:-5])]
+    if len(paired) == 1:
+        envelope = paired[0]
+        return envelope[:-5], envelope
+
+    tried = ", ".join(stems)
+    if paired:
+        available = ", ".join(os.path.basename(path) for path in paired)
+        raise HarnessError("ambiguous source/envelope for %s (tried %s; candidates %s)"
+                           % (example, tried, available))
+    raise HarnessError("source/envelope not found for %s (tried %s)"
+                       % (example, tried))
 
 
 def case_point(case):
@@ -556,13 +593,19 @@ def main():
         # register_file lives in cv32e40p_register_file_ff.sv but declares
         # module cv32e40p_register_file).
         fbase = case.get("file", top)
-        dut_sv = os.path.join(REPO, "Examples", "system-verilog", example,
-                              fbase + ".sv")
-        envelope = retained_envelopes.get(name, dut_sv + ".json")
+        try:
+            dut_sv, default_envelope = resolve_case_files(example, fbase, top)
+            envelope = retained_envelopes.get(name, default_envelope)
+            case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope)
+        except (HarnessError, OSError, ValueError) as exc:
+            failures += 1
+            print("%-24s ERROR: %s" % (name, exc))
+            report_annotation("%s: %s" % (name, exc), level="error",
+                              title="SV differential failure")
+            continue
         # The testbench protocol is driven by the parser-retained event list,
         # including asynchronous reset inputs.  Keep this metadata attached to
         # the row so every simulator invocation uses the same AST-derived set.
-        case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope)
         sigmas = case.get("accept_sigmas", ["src"])
         case_sims = [s for s in sims
                      if not (case.get("xrun_only") and s == "iverilog")]
