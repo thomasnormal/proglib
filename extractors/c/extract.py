@@ -1684,7 +1684,13 @@ def extract(path, source_name=None, standard="c23", language="c"):
 
     structured_by_decl = {row["decl_id"]: row["type"] for row in structured_rows}
     structured_by_expr = {row["expr_id"]: row["type"] for row in structured_expr_rows if not row.get("arg")}
-    structured_expr_by_id = {row["expr_id"]: row for row in structured_expr_rows if not row.get("arg")}
+    structured_expr_by_id = {}
+    for row in structured_expr_rows:
+        if row.get("arg"):
+            continue
+        previous = structured_expr_by_id.get(row["expr_id"])
+        if previous is None or row.get("overridden_initializers"):
+            structured_expr_by_id[row["expr_id"]] = row
     structured_arg_by_expr = {row["expr_id"]: row for row in structured_expr_rows if row.get("arg")}
     def attach_decl_type(value):
         if isinstance(value, dict):

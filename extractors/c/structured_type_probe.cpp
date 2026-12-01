@@ -18,6 +18,7 @@
 #include "llvm/Support/raw_ostream.h"
 
 #include <optional>
+#include <algorithm>
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
@@ -395,28 +396,49 @@ public:
         if (syntactic && syntactic != init) {
           bool overrideShape = observed->getType()->isUnionType() &&
               syntactic->getNumInits() > 1;
+          if (observed->getType()->isArrayType() &&
+              syntactic->getNumInits() > 2)
+            overrideShape = true;
           std::vector<std::string> fields;
           std::vector<unsigned> arrayIndices;
+          std::vector<unsigned> positionalArrayIndices;
+          unsigned nextArrayIndex = 0;
+          const bool arrayInitializer = observed->getType()->isArrayType();
           for (unsigned index = 0; index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
             if (const auto *designated =
                     llvm::dyn_cast_or_null<clang::DesignatedInitExpr>(initializer)) {
+              bool hasArrayDesignator = false;
               for (const auto &designator : designated->designators()) {
                 if (designator.isFieldDesignator() && designator.getFieldName())
                   fields.push_back(designator.getFieldName()->getName().str());
                 else if (designator.isArrayDesignator())
-                  arrayIndices.push_back(designator.getArrayIndex());
+                  {
+                    arrayIndices.push_back(designator.getArrayIndex());
+                    hasArrayDesignator = true;
+                  }
                 else if (designator.isArrayRangeDesignator())
                   overrideShape = true;
               }
+              if (arrayInitializer) {
+                if (!hasArrayDesignator)
+                  positionalArrayIndices.push_back(nextArrayIndex++);
+                for (const auto &designator : designated->designators())
+                  if (designator.isArrayDesignator())
+                    nextArrayIndex = designator.getArrayIndex() + 1;
+              }
+            } else if (arrayInitializer) {
+              positionalArrayIndices.push_back(nextArrayIndex++);
             }
           }
           for (unsigned left = 0; left < fields.size(); ++left)
             for (unsigned right = left + 1; right < fields.size(); ++right)
               overrideShape = overrideShape || fields[left] == fields[right];
-          for (unsigned left = 0; left < arrayIndices.size(); ++left)
-            for (unsigned right = left + 1; right < arrayIndices.size(); ++right)
-              overrideShape = overrideShape || arrayIndices[left] == arrayIndices[right];
+          if (!arrayInitializer) {
+            for (unsigned left = 0; left < arrayIndices.size(); ++left)
+              for (unsigned right = left + 1; right < arrayIndices.size(); ++right)
+                overrideShape = overrideShape || arrayIndices[left] == arrayIndices[right];
+          }
           if (overrideShape) for (unsigned index = 0;
                                   index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
