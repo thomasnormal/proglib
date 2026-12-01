@@ -396,9 +396,6 @@ public:
         if (syntactic && syntactic != init) {
           bool overrideShape = observed->getType()->isUnionType() &&
               syntactic->getNumInits() > 1;
-          if (observed->getType()->isArrayType() &&
-              syntactic->getNumInits() > 2)
-            overrideShape = true;
           std::vector<std::string> fields;
           std::vector<unsigned> arrayIndices;
           std::vector<unsigned> positionalArrayIndices;
@@ -434,11 +431,12 @@ public:
           for (unsigned left = 0; left < fields.size(); ++left)
             for (unsigned right = left + 1; right < fields.size(); ++right)
               overrideShape = overrideShape || fields[left] == fields[right];
-          if (!arrayInitializer) {
-            for (unsigned left = 0; left < arrayIndices.size(); ++left)
-              for (unsigned right = left + 1; right < arrayIndices.size(); ++right)
-                overrideShape = overrideShape || arrayIndices[left] == arrayIndices[right];
-          }
+          for (unsigned left = 0; left < arrayIndices.size(); ++left)
+            for (unsigned right = left + 1; right < arrayIndices.size(); ++right)
+              overrideShape = overrideShape || arrayIndices[left] == arrayIndices[right];
+          for (unsigned positional : positionalArrayIndices)
+            for (unsigned designated : arrayIndices)
+              overrideShape = overrideShape || positional == designated;
           if (overrideShape) for (unsigned index = 0;
                                   index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);

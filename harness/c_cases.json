@@ -224,19 +224,19 @@
     "id": "initializer-override-side-effect-array",
     "source": "int g; int f(void) { g = 1; return 7; } int main(void) { int a[2] = { f(), 2, [0] = 1 }; return g * 10 + a[0]; }",
     "expect": "refuse",
-    "error": "initializer evaluations have an unspecified order"
+    "error": "overridden initializer evaluation is unspecified"
   },
   {
     "id": "initializer-override-side-effect-nested",
     "source": "int g; int f(void) { g = 1; return 7; } struct In { int x, y; }; struct O { struct In in; int z; }; int main(void) { struct O o = { .in = { .x = f(), .x = 1 } }; return g * 10 + o.in.x; }",
     "expect": "refuse",
-    "error": "initializer evaluations have an unspecified order"
+    "error": "overridden initializer evaluation is unspecified"
   },
   {
     "id": "initializer-override-side-effect-assignment",
     "source": "int g; int main(void) { int a[2] = { (g = 1), 2, [0] = 5 }; return g * 10 + a[0]; }",
     "expect": "refuse",
-    "error": "initializer evaluations have an unspecified order"
+    "error": "overridden initializer evaluation is unspecified"
   },
   {
     "id": "initializer-distinct-designators-defined",
