@@ -40,6 +40,10 @@ CASES = [
     ("unlikely-statement-attribute", "int main(){int x=3; if(x) [[unlikely]] return 0; return 1;}", "MATCH"),
     ("always-inline-attribute", "__attribute__((always_inline)) inline int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
     ("cold-attribute", "__attribute__((cold)) int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
+    ("void-early-return", "void f(unsigned &a,unsigned b){if(a<b)return;a=a-b;} int main(){unsigned a=3; f(a,5); return a-3;}", "MATCH"),
+    ("sizeof-typedef", "typedef unsigned U; int main(){return int(sizeof(U))-4;}", "MATCH"),
+    ("conditional-expression", "int main(){unsigned a=1,b=2; return (a==b?3u:4u)-4;}", "MATCH"),
+    ("logical-not", "int main(){unsigned a=0; return (!a)-1;}", "MATCH"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -82,7 +86,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 27 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 31 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 

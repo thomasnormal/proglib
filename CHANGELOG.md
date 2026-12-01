@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added source-derived C++ rows for void early return, typedef `sizeof`,
+  conditional expressions, and logical-not over unsigned values. These rows
+  use the shared statement and expression semantics.
+
 - Added source-derived C++ rows for `always_inline` and `cold` declaration
   attributes. Their execution remains the ordinary parser-resolved function
   semantics, while `noreturn` remains outside the terminating tier.
