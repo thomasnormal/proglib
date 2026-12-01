@@ -1077,6 +1077,25 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
           match storage with
           | some "auto" | some "register" | some "static" | none => pure ()
           | some s => refuseUnsupported s!"block-scope storage class '{s}' is outside the tier"
+          let isReference := structuredType.any fun type =>
+            match type.unqualified with
+            | .lvalueReference _ | .rvalueReference _ => true
+            | _ => false
+          if isReference then
+            match init with
+            | some (.implicitCast "LValueToRValue" (.declRef (some targetId) ..) ..)
+            | some (.cast "LValueToRValue" (.declRef (some targetId) ..) ..)
+            | some (.declRef (some targetId) ..) =>
+                match ctx.idEnv.lookup? targetId with
+                | some targetObject =>
+                    let ctx' := { ctx with env := (name, targetObject) :: ctx.env }
+                    let ctx' := match id with
+                      | some declaration => { ctx' with idEnv := (declaration, targetObject) :: ctx'.idEnv }
+                      | none => ctx'
+                    declare fuel ctx' ds
+                | none => refuseUnsupported "reference initializer target is not in scope"
+            | _ => refuseUnsupported "reference initializer requires a named lvalue"
+          else
           let variableLength := structuredType.any fun type =>
             match type.unqualified with
             | .array _ none => true
