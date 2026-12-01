@@ -7580,8 +7580,14 @@
       "kinds": {},
       "where": [],
       "match": [
-        {"file": "LeanModels/Sv/Param.lean", "text": "ElabSystemTask:$error"},
-        {"file": "LeanModels/Sv/Param.lean", "text": "ElabSystemTask:$fatal"}
+        {
+          "file": "LeanModels/Sv/Param.lean",
+          "text": "ElabSystemTask:$error"
+        },
+        {
+          "file": "LeanModels/Sv/Param.lean",
+          "text": "ElabSystemTask:$fatal"
+        }
       ],
       "evidence": "Examples/system-verilog/sem2/elab_task_check_e/agree.lean and Icarus Verilog 13.0 rows",
       "verified_by_run": true,
@@ -7898,27 +7904,6 @@
       "kinds": {
         "extractor": [
           "ForLoopStatement:condition"
-        ]
-      },
-      "evidence": "current symbolic refusal census",
-      "verified_by_run": false,
-      "decided_by": "ls-sv"
-    },
-    {
-      "id": "boundary-extractor-generatedecl-instance-name",
-      "tag": "GenerateDecl:instance-name",
-      "group": "generate",
-      "layers": [
-        "extractor"
-      ],
-      "trigger": "a source-shaped design reaching this retained refusal boundary",
-      "why": "The parser-native extractor retains this construct as a named refusal until its exact IEEE 1800 semantics and differential rows are implemented.",
-      "category": "later",
-      "proposed": false,
-      "prerequisite": "a parser-native semantic case with Icarus/Xcelium differential rows",
-      "kinds": {
-        "extractor": [
-          "GenerateDecl:instance-name"
         ]
       },
       "evidence": "current symbolic refusal census",

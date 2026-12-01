@@ -905,6 +905,10 @@ structure CoreMemScope where
   module-level signals keep their module scope, while these names receive
   the active generate-instance prefix. -/
   generatedDecls : List String := []
+  /-- Unpacked declarations in the active conditional-generate branch. Slang
+  retains their hierarchical declaration name while references in the branch
+  retain the source leaf name. -/
+  memoryAliases : List (String × String) := []
   localParams : List (String × Int) := []
   /-- Non-INT generate-local constants retain their declared width and
   signedness while their lexical scope is substituted. -/
@@ -943,6 +947,24 @@ def coreMemScopedName (scope : CoreMemScope) (name : String) : String :=
 @[simp] theorem coreMemScopedName_empty (name : String) :
     coreMemScopedName ({ } : CoreMemScope) name = name := by
   rfl
+
+def coreMemLeafName (name : String) : String :=
+  (name.splitOn ".").getLastD name
+
+def coreMemMemoryAliases : List PDecl → List (String × String)
+  | [] => []
+  | d :: rest =>
+      let tail := coreMemMemoryAliases rest
+      if d.unpackedDims.isEmpty then tail
+      else (coreMemLeafName d.name, d.name) :: tail
+
+def coreMemBranchDecls : List GenItem → List PDecl
+  | [] => []
+  | .decl d :: rest => d :: coreMemBranchDecls rest
+  | _ :: rest => coreMemBranchDecls rest
+
+def coreMemMemoryName (scope : CoreMemScope) (name : String) : String :=
+  (scope.memoryAliases.lookup name).getD name
 
 def coreMemDirectGeneratedDeclNames : List GenItem → List String
   | [] => []
@@ -1013,12 +1035,12 @@ def coreMemSubstExpr (scope : CoreMemScope) : PExpr → PExpr
   | .reduce op a => .reduce op (coreMemSubstExpr scope a)
   | .cast s a => .cast s (coreMemSubstExpr scope a)
   | .arrayElem n xs => match scope.genLabels with
-      | [] => .arrayElem n (xs.map (coreMemSubstExpr scope))
-      | _ => .arrayElem (coreMemGeneratedName scope n) (xs.map (coreMemSubstExpr scope))
+      | [] => .arrayElem (coreMemMemoryName scope n) (xs.map (coreMemSubstExpr scope))
+      | _ => .arrayElem (coreMemGeneratedName scope (coreMemMemoryName scope n)) (xs.map (coreMemSubstExpr scope))
   | .arrayPart n xs mode a b => match scope.genLabels with
-      | [] => .arrayPart n (xs.map (coreMemSubstExpr scope)) mode
+      | [] => .arrayPart (coreMemMemoryName scope n) (xs.map (coreMemSubstExpr scope)) mode
           (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
-      | _ => .arrayPart (coreMemGeneratedName scope n) (xs.map (coreMemSubstExpr scope)) mode
+      | _ => .arrayPart (coreMemGeneratedName scope (coreMemMemoryName scope n)) (xs.map (coreMemSubstExpr scope)) mode
           (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
   | .functionCall n xs => .functionCall n (xs.map (coreMemSubstExpr scope))
   | e => e
@@ -1035,15 +1057,15 @@ def coreMemSubstLhs (scope : CoreMemScope) : PLhs → PLhs
       | _ => .partSel (coreMemGeneratedName scope n) (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
   | .concat xs => .concat (xs.map (coreMemSubstLhs scope))
   | .arrayElem n xs => match scope.genLabels with
-      | [] => .arrayElem n (xs.map (coreMemSubstExpr scope))
-      | _ => .arrayElem (coreMemGeneratedName scope n) (xs.map (coreMemSubstExpr scope))
+      | [] => .arrayElem (coreMemMemoryName scope n) (xs.map (coreMemSubstExpr scope))
+      | _ => .arrayElem (coreMemGeneratedName scope (coreMemMemoryName scope n)) (xs.map (coreMemSubstExpr scope))
   | .arrayBitSel n xs bit => match scope.genLabels with
-      | [] => .arrayBitSel n (xs.map (coreMemSubstExpr scope)) (coreMemSubstExpr scope bit)
-      | _ => .arrayBitSel (coreMemGeneratedName scope n) (xs.map (coreMemSubstExpr scope)) (coreMemSubstExpr scope bit)
+      | [] => .arrayBitSel (coreMemMemoryName scope n) (xs.map (coreMemSubstExpr scope)) (coreMemSubstExpr scope bit)
+      | _ => .arrayBitSel (coreMemGeneratedName scope (coreMemMemoryName scope n)) (xs.map (coreMemSubstExpr scope)) (coreMemSubstExpr scope bit)
   | .arrayPart n xs mode a b => match scope.genLabels with
-      | [] => .arrayPart n (xs.map (coreMemSubstExpr scope)) mode
+      | [] => .arrayPart (coreMemMemoryName scope n) (xs.map (coreMemSubstExpr scope)) mode
           (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
-      | _ => .arrayPart (coreMemGeneratedName scope n) (xs.map (coreMemSubstExpr scope)) mode
+      | _ => .arrayPart (coreMemGeneratedName scope (coreMemMemoryName scope n)) (xs.map (coreMemSubstExpr scope)) mode
           (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
   | .aggregateMember n path => match scope.genLabels with
       | [] => .aggregateMember n (path.map fun (field, ix) => (field, ix.map (coreMemSubstExpr scope)))
@@ -1151,11 +1173,15 @@ def coreMemGeneratedDeclsItem (env : IEnv) (iterFuel : Nat)
       | .ok v =>
           if v != 0 then
             do
-              let (ds, _) ← coreMemGeneratedDeclsList env iterFuel scope thenB
+              let scope' := { scope with
+                memoryAliases := coreMemMemoryAliases (coreMemBranchDecls thenB) ++ scope.memoryAliases }
+              let (ds, _) ← coreMemGeneratedDeclsList env iterFuel scope' thenB
               pure ds
           else
             do
-              let (ds, _) ← coreMemGeneratedDeclsList env iterFuel scope elseB
+              let scope' := { scope with
+                memoryAliases := coreMemMemoryAliases (coreMemBranchDecls elseB) ++ scope.memoryAliases }
+              let (ds, _) ← coreMemGeneratedDeclsList env iterFuel scope' elseB
               pure ds
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
@@ -1208,11 +1234,15 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
       | .ok v =>
           if v != 0 then
             do
-              let (ps, _) ← coreMemExpandList env iterFuel scope thenB
+              let scope' := { scope with
+                memoryAliases := coreMemMemoryAliases (coreMemBranchDecls thenB) ++ scope.memoryAliases }
+              let (ps, _) ← coreMemExpandList env iterFuel scope' thenB
               pure ps
           else
             do
-              let (ps, _) ← coreMemExpandList env iterFuel scope elseB
+              let scope' := { scope with
+                memoryAliases := coreMemMemoryAliases (coreMemBranchDecls elseB) ++ scope.memoryAliases }
+              let (ps, _) ← coreMemExpandList env iterFuel scope' elseB
               pure ps
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope

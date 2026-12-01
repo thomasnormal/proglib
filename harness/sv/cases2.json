@@ -76351,6 +76351,176 @@
       ],
       "refusal": "BitSel:index",
       "measured": "2026-12-01: IEEE 1800-2023 \u00a7\u00a77.4.2, 7.4.5, 10.3.2 and 11.5.1: a continuous assignment to an element of a packed array writes that element's window (offset = element offset x element width, width = element width) with the right-hand side evaluated at the element width. A read through a negative constant label (v[-1]) gives x in the simulators; every route refuses it loudly (BitSel:index, negative constant index), unchanged by the fix. Xcelium 26.09-s001 (through the license gate) gives the trace in the fixture's oracle_xcelium.txt; the model refuses this row, so no model value is claimed. Fixture Examples/system-verilog/sem2/packed_element_assign_e pins every route."
+    },
+    {
+      "name": "gen_nested_decl_demo_f9_m0",
+      "example": "sem2/generate_scoped_decls_f9",
+      "file": "gen_nested_decl_demo",
+      "top": "gen_nested_decl_demo",
+      "params": {
+        "N": 2,
+        "MODE": 0
+      },
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "00"
+        },
+        {
+          "i_a": "01"
+        },
+        {
+          "i_a": "10"
+        },
+        {
+          "i_a": "x1"
+        },
+        {
+          "i_a": "z0"
+        }
+      ],
+      "canonical_e": true,
+      "measured": "2026-12-01: Family F9, IEEE 1800-2023 \u00a7\u00a77.4.2, 27.4, and 27.5. Generate-for and generate-if scopes retain source-shaped local declarations and per-instance names. Icarus Verilog 13.0 and Xcelium 24.03-s004 are the pinned simulators."
+    },
+    {
+      "name": "gen_nested_decl_demo_f9_m1",
+      "example": "sem2/generate_scoped_decls_f9",
+      "file": "gen_nested_decl_demo",
+      "top": "gen_nested_decl_demo",
+      "params": {
+        "N": 2,
+        "MODE": 1
+      },
+      "signals": [
+        "i_a",
+        "o_y"
+      ],
+      "stimulus": [
+        {
+          "i_a": "00"
+        },
+        {
+          "i_a": "01"
+        },
+        {
+          "i_a": "10"
+        },
+        {
+          "i_a": "x1"
+        },
+        {
+          "i_a": "z0"
+        }
+      ],
+      "canonical_e": true,
+      "measured": "2026-12-01: Family F9, IEEE 1800-2023 \u00a7\u00a77.4.2, 27.4, and 27.5. The alternate generate-if branch remains source-shaped at each generate-for point. Icarus Verilog 13.0 and Xcelium 24.03-s004 are the pinned simulators."
+    },
+    {
+      "name": "gen_if_mem_demo_f9_sync0",
+      "example": "sem2/generate_scoped_decls_f9",
+      "file": "gen_if_mem_demo",
+      "top": "gen_if_mem_demo",
+      "params": {
+        "SYNC": 0
+      },
+      "clock": "i_clk",
+      "signals": [
+        "i_we",
+        "i_waddr",
+        "i_wdata",
+        "i_raddr",
+        "o_rdata"
+      ],
+      "stimulus": [
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "00"
+        },
+        {
+          "i_we": "1",
+          "i_waddr": "01",
+          "i_wdata": "10100101",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "1",
+          "i_waddr": "01",
+          "i_wdata": "x1z0x1z0",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "01"
+        }
+      ],
+      "canonical_e": true,
+      "memory": true,
+      "measured": "2026-12-01: Family F9 generate-if local unpacked memory at SYNC=0, IEEE 1800-2023 \u00a7\u00a77.4.2 and 27.5. The memory read is retained inside the ternary expression and the blocking bypass is source-shaped. Icarus Verilog 13.0 and Xcelium 24.03-s004 are the pinned simulators."
+    },
+    {
+      "name": "gen_if_mem_demo_f9_sync1",
+      "example": "sem2/generate_scoped_decls_f9",
+      "file": "gen_if_mem_demo",
+      "top": "gen_if_mem_demo",
+      "params": {
+        "SYNC": 1
+      },
+      "clock": "i_clk",
+      "signals": [
+        "i_we",
+        "i_waddr",
+        "i_wdata",
+        "i_raddr",
+        "o_rdata"
+      ],
+      "stimulus": [
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "00"
+        },
+        {
+          "i_we": "1",
+          "i_waddr": "01",
+          "i_wdata": "10100101",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "1",
+          "i_waddr": "01",
+          "i_wdata": "x1z0x1z0",
+          "i_raddr": "01"
+        },
+        {
+          "i_we": "0",
+          "i_waddr": "00",
+          "i_wdata": "00000000",
+          "i_raddr": "01"
+        }
+      ],
+      "canonical_e": true,
+      "memory": true,
+      "measured": "2026-12-01: Family F9 generate-if local unpacked memory at SYNC=1, IEEE 1800-2023 \u00a7\u00a77.4.2 and 27.5. The sequential read and nonblocking memory write remain in their source generate scope. Icarus Verilog 13.0 and Xcelium 24.03-s004 are the pinned simulators."
     }
   ]
 }
