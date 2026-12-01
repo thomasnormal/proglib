@@ -281,6 +281,24 @@
     "return_value": 5
   },
   {
+    "id": "gnu-constructor-attribute-refusal",
+    "source": "int counter = 0; __attribute__((constructor)) static void init(void) { counter = 42; } int main(void) { return counter; }",
+    "expect": "extract",
+    "error": "unsupported function attribute 'ConstructorAttr'"
+  },
+  {
+    "id": "gnu-destructor-attribute-refusal",
+    "source": "__attribute__((destructor)) static void bye(void) { } int main(void) { return 0; }",
+    "expect": "extract",
+    "error": "unsupported function attribute 'DestructorAttr'"
+  },
+  {
+    "id": "gnu-constructor-priority-refusal",
+    "source": "int v = 0; __attribute__((constructor(102))) static void second(void) { v = v * 10 + 2; } __attribute__((constructor(101))) static void first(void) { v = v * 10 + 1; } int main(void) { return v; }",
+    "expect": "extract",
+    "error": "unsupported function attribute 'ConstructorAttr'"
+  },
+  {
     "id": "scalar-member-explicit-cast-store",
     "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; s.m = (uint32_t)(x - 1); return (int)s.m - 4; }",
     "expect": "match",

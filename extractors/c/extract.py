@@ -1411,6 +1411,10 @@ def extract(path, source_name=None, standard="c23", language="c"):
             if candidate.get("storageClass") in ("static", "extern") or not candidate.get("inline"):
                 return False
         return True
+    unsupported_function_attributes = {"ConstructorAttr", "DestructorAttr"}
+    def unsupported_function_attribute(node):
+        return next((c.get("kind") for c in kids(node)
+                      if c.get("kind") in unsupported_function_attributes), None)
     # Clang accepts source bytes inside literals that are not UTF-8.  Keep
     # those parser-owned bytes available for diagnostic slicing without
     # rejecting an otherwise valid translation unit at the Python boundary.
@@ -1445,6 +1449,10 @@ def extract(path, source_name=None, standard="c23", language="c"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
+            if d.get("kind") == "FunctionDecl":
+                attr = unsupported_function_attribute(d)
+                if attr:
+                    die("unsupported function attribute '%s'" % attr)
             if d.get("kind") == "FunctionDecl" and inline_without_external_definition(d) and was_called(d):
                 die("C99 inline function definition has no external definition")
             ex.loc.file, ex.loc.line = loc.file, loc.line
@@ -1485,6 +1493,9 @@ def extract(path, source_name=None, standard="c23", language="c"):
         all_loc.absorb((raw.get("range") or {}).get("begin"))
         if raw.get("kind") != "FunctionDecl":
             continue
+        attr = unsupported_function_attribute(raw)
+        if attr:
+            die("unsupported function attribute '%s'" % attr)
         if not is_user_header(all_loc.file):
             continue
         if inline_without_external_definition(raw):
