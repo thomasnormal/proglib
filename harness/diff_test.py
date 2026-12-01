@@ -110,6 +110,17 @@ class ClockTraceUnderrun(Exception):
     canonicalized exception can never accidentally match a model row."""
 
 
+def _time_signature(args, kwargs):
+    """CPython 3.9's own argument errors for `time.time(...)`, so that the
+    stubs below raise what the real function raises: with exception messages
+    compared, a stub's `time() takes 1 positional argument but 2 were given`
+    would be a fabricated oracle answer (clock_lab.call_with_arg)."""
+    if kwargs:
+        raise TypeError("time.time() takes no keyword arguments")
+    if args:
+        raise TypeError("time.time() takes no arguments (%d given)" % len(args))
+
+
 class _ReplayClock(object):
     """A stub bound to the module's `time` name: `.time()` pops the next
     reading of a fixed trace. Underrun raises ClockTraceUnderrun — loud,
@@ -118,7 +129,8 @@ class _ReplayClock(object):
     def __init__(self, readings):
         self._readings = list(readings)
 
-    def time(self):
+    def time(self, *args, **kwargs):
+        _time_signature(args, kwargs)
         if not self._readings:
             raise ClockTraceUnderrun()
         return float(self._readings.pop(0))
@@ -133,7 +145,8 @@ class _RecordingClock(object):
     def __init__(self):
         self.readings = []
 
-    def time(self):
+    def time(self, *args, **kwargs):
+        _time_signature(args, kwargs)
         import time as _time
         r = _time.time()
         self.readings.append(int(r))
@@ -270,7 +283,10 @@ def run_cpython(mod, fname, args):
         v = fn(*py_args)
     except Exception as e:  # runtime errors are data, not harness failures
         name = type(e).__name__
-        result = {"status": "exn", "exn": name}
+        # The MESSAGE as CPython's traceback prints it after `Class: `, so
+        # that a model line which carries one can be held to it
+        # (`_same_result`); harness/library_oracle.py records it the same way.
+        result = {"status": "exn", "exn": name, "exnmsg": str(e)}
         _add_observed_args(result, py_args, before)
         return result
     try:
@@ -290,11 +306,36 @@ def _add_observed_args(result, args, before):
         result["args_after_refused"] = str(u)
 
 
-def _same_result(left, right):
-    """Compare the semantic result while ignoring opt-in observation fields."""
-    fields = ("status", "value", "exn", "exnmsg", "type", "msg")
-    return {k: left.get(k) for k in fields if k in left} == \
-        {k: right.get(k) for k in fields if k in right}
+def _same_result(oracle, model):
+    """Compare the semantic result while ignoring opt-in observation fields.
+
+    THE EXCEPTION-MESSAGE STEP (AGENTS.md; harness/library_survey.py and
+    harness/leanpy_survey.py read it the same way): the classes must agree;
+    the MESSAGE is compared whenever the model's line CARRIES one (`exnmsg`,
+    present exactly when the model's `PyErr` has a message, under
+    `--observations`), and a payload-free model error is a gap in the
+    semantics, not a mismatch.  The comparison used to put `exnmsg` in the
+    compared fields while the oracle never recorded one, so every raising row
+    run with `--observations` (810 of them, since 0463fad7e put the flag on
+    the whole batch) differed on a field only one side had."""
+    fields = ("status", "value", "exn", "type", "msg")
+    if {k: oracle.get(k) for k in fields if k in oracle} != \
+            {k: model.get(k) for k in fields if k in model}:
+        return False
+    if model.get("status") == "exn" and "exnmsg" in model:
+        return oracle.get("exnmsg") == model["exnmsg"]
+    return True
+
+
+def _row_id(stem, call):
+    """A failing row's stable name for CI (`FAILED-ROW` lines, the known-red
+    file): `<file stem>::<call>`, with a call longer than 100 characters cut
+    and tagged by a digest of the whole, so that a 4,300-digit argument does
+    not become a 4,300-character name."""
+    if len(call) > 100:
+        import hashlib
+        call = "%s...#%s" % (call[:72], hashlib.sha256(call.encode("utf-8")).hexdigest()[:10])
+    return "%s::%s" % (stem, call)
 
 
 def run_lean_batch(runner_cmd, jobs, on_result, batch_flags=()):
@@ -441,11 +482,12 @@ def main(argv=None):
         cases = json.load(f)
 
     # Pass 1: CPython side of every row, plus its batch job line.
-    calls = []    # (call_repr, expect, cpy_result, observe_args)
+    calls = []    # (call_repr, expect, cpy_result, observe_args, row_id)
     jobs = []
     for case in cases:
         src = case["file"]
         fname = case["function"]
+        stem = os.path.splitext(os.path.basename(src))[0]
         expect = case.get("expect", "match")
         observe_args = bool(case.get("observations", False))
         json_path = os.path.splitext(src)[0] + ".json"
@@ -463,19 +505,22 @@ def main(argv=None):
                 cpy, trace = run_cpython(mod, fname, args), None
             else:
                 cpy, trace = run_cpython_clock(mod, fname, args, clock_spec)
-            calls.append((call, expect, cpy, observe_args))
+            calls.append((call, expect, cpy, observe_args, _row_id(stem, call)))
             jobs.append(batch_job(json_path, fname, args, fuel, trace,
                                   case.get("recursion_base")))
 
     # Pass 2: the Lean side — ONE runner process for all rows, verdicts
     # streamed to stderr as they land.
     rows = []
+    failed_rows = []      # (row_id, verdict), named at the end for CI
     failures = 0
     whitelisted = 0
+    unobserved = 0        # observation rows the proof interpreter cannot show
 
     def on_result(i, lean):
-        nonlocal failures, whitelisted
-        call, expect, cpy, observe_args = calls[i]
+        nonlocal failures, whitelisted, unobserved
+        call, expect, cpy, observe_args, row_id = calls[i]
+        failures_before = failures
         if opts.proof_interpreter and lean.get("status") in ("unsupported",
                                                              "timeout"):
             # Loud, never wrong: the proof interpreter's tier is narrower
@@ -512,16 +557,29 @@ def main(argv=None):
             else:
                 verdict = "MISMATCH"
                 failures += 1
-        if observe_args and verdict == "MATCH":
+        if observe_args and verdict == "MATCH" and opts.proof_interpreter:
+            # The runner refuses `--observations` with `--proof-interpreter`
+            # (its observations are read off the monadic run), so the proof
+            # interpreter's line carries no `args_after`: the row is compared
+            # on its value here and on its observations by the native run.
+            unobserved += 1
+        elif observe_args and verdict == "MATCH":
             if cpy.get("args_after") != lean.get("args_after") or \
                cpy.get("mutated") != lean.get("mutated"):
                 verdict = "MISMATCH"
                 failures += 1
         rows.append((call, pretty(cpy), pretty(lean), verdict))
+        if failures > failures_before:
+            failed_rows.append((row_id, verdict))
         print("[%d/%d] %-10s %s" % (i + 1, len(jobs), verdict, call),
               file=sys.stderr)
 
-    if any(call[3] for call in calls):
+    # `--observations` carries the post-call argument state the observation
+    # rows compare.  The runner refuses it together with
+    # `--proof-interpreter` (Main.lean `--batch`), so it is added to the
+    # native run only: adding it to both made every one of the proof
+    # interpreter's rows a runner-error from 0463fad7e (2026-11-12) on.
+    if any(call[3] for call in calls) and not opts.proof_interpreter:
         batch_flags = list(batch_flags) + ["--observations"]
     run_lean_batch(runner_cmd, jobs, on_result, batch_flags)
 
@@ -543,9 +601,17 @@ def main(argv=None):
                              if "recursion_base" in case})
     if explicit_bases:
         print("normalized recursion bases:", ", ".join(map(str, explicit_bases)))
+    # One line per failing row, tab-separated and named `<file stem>::<call>`,
+    # for tools/ci_known_red.py (the table above pads its columns).
+    for row_id, verdict in failed_rows:
+        print("FAILED-ROW\t%s\t%s" % (row_id, verdict))
     if opts.proof_interpreter:
         print("interpreter: LeanModels/Python/Semantics.lean (the one the "
               "theorems are about)")
+        if unobserved:
+            print("observation rows compared on their value only: %d (the "
+                  "runner shows observations for the native run, not this one)"
+                  % unobserved)
         print("%d cases: %d failed, %d refused, %d matched"
               % (len(rows), failures, whitelisted,
                  len(rows) - failures - whitelisted))
