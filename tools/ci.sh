@@ -65,6 +65,14 @@ RESULTS_ARG=""
 VERBOSE=0
 LIST=0
 LIST_TARGETS=0
+# THE DRIVER'S STATE IS NOT ENVIRONMENT.  The workflow exports CI_RESULTS to its
+# steps, and a name that arrives exported stays exported when this script assigns
+# it, so every phase's processes inherited the driver's own state: the copy of
+# `step` that tools/test_cpp_ci.py runs in a shell of its own took the results
+# path for its own and called ci_record, which only this script defines (run
+# 46687350938, six failures).  None of these is read from the environment, so
+# none is passed on to it.
+export -n CI_RESULTS CI_FILTER CI_ALL_PHASES VERBOSE 2>/dev/null || true
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --require-build) REQUIRE_BUILD=1; shift ;;

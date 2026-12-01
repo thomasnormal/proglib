@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Check the CI driver's C++ extractor admission without invoking real tools."""
+"""Check the CI driver's C++ extractor admission without invoking real tools,
+with and without its per-phase verdict recording."""
 
+import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 
 CI_DRIVER = Path(__file__).resolve().parent / "ci.sh"
+REPO_ROOT = CI_DRIVER.parent.parent
+# The driver's own state, which tools/ci.sh keeps out of the environment.  A
+# phase's tests must not depend on whether their caller exported any of it:
+# the workflow exports CI_RESULTS, and run 46687350938 failed six of these tests
+# because the isolated `step` below picked it up.
+DRIVER_STATE = ("CI_RESULTS", "CI_FILTER", "CI_ALL_PHASES", "VERBOSE")
 CPP_PUSH_GATE = Path(__file__).resolve().parent / "cpp_push_gate.txt"
 TINYXML2_TARGETS = (
     "Examples.cpp.tinyxml2.BaseGetLineNum",
@@ -66,6 +77,30 @@ class CppCiTests(unittest.TestCase):
 
     def invoke(self, tools=(), override=None, extractor_status=0,
                comparison_status=0, include_comparison=False):
+        """Run the scenario twice, as tools/ci.sh runs a phase: without a
+        results directory, and with one, where `step` records each verdict
+        through the real ci_record and tools/ci_known_red.py.  Both runs must
+        make the same decisions; the second must leave exactly one verdict file
+        per phase that ran, with that phase's result.  Returns the first."""
+        plain = self.invoke_once(tools, override, extractor_status,
+                                 comparison_status, include_comparison, None)
+        with tempfile.TemporaryDirectory(prefix="cpp-ci-results-") as results:
+            recorded = self.invoke_once(tools, override, extractor_status,
+                                        comparison_status, include_comparison, results)
+            for key in ("pass", "fail", "skip", "calls", "queries", "env_calls"):
+                self.assertEqual(recorded[key], plain[key], key)
+            ran = plain["pass"] + plain["fail"]
+            self.assertEqual(sorted(p.stem for p in Path(results).glob("*.json")), sorted(ran))
+            for name in ran:
+                verdict = json.loads((Path(results) / (name + ".json")).read_text())
+                self.assertEqual(verdict["phase"], name)
+                self.assertEqual(verdict["status"], "pass" if name in plain["pass"] else "fail")
+                self.assertIn("    [%s] %s" % (name, "PASS" if name in plain["pass"] else "FAIL"),
+                              recorded["output"])
+        return plain
+
+    def invoke_once(self, tools, override, extractor_status, comparison_status,
+                    include_comparison, results):
         fixtures = """
 set -u
 pass=(); fail=(); skip=(); calls=(); queries=(); env_calls=()
@@ -91,6 +126,8 @@ env() {
   LEANCPP_TEST_LEAN=1 "$@"
 }
 python3() {
+  # the verdict recorder is the real one, run by the real interpreter
+  case "${1:-}" in tools/ci_known_red.py) "$CI_TEST_PYTHON" "$@"; return ;; esac
   calls+=("${LEANCPP_TEST_LEAN:-}|${LEANCPP_CLANG:-}|$*")
   case "$*" in
     extractors/cpp/test_extract.py) return "$CI_EXTRACTOR_STATUS" ;;
@@ -108,6 +145,9 @@ for query in "${queries[@]}"; do printf '__QUERY__\\t%s\\n' "$query"; done
 for invocation in "${env_calls[@]}"; do printf '__ENV__\\t%s\\n' "$invocation"; done
 """
         environment = os.environ.copy()
+        for name in DRIVER_STATE:
+            environment.pop(name, None)
+        environment["CI_TEST_PYTHON"] = sys.executable
         environment.pop("LEANCPP_CLANG", None)
         environment["LEANCPP_TEST_LEAN"] = "0"
         environment["CI_AVAILABLE_TOOLS"] = "|".join(tools)
@@ -117,10 +157,16 @@ for invocation in "${env_calls[@]}"; do printf '__ENV__\\t%s\\n' "$invocation"; 
             environment["LEANCPP_CLANG"] = override
         registration = (driver_cpp_registration() if include_comparison
                         else "\ncpp_extractor_step\n")
+        # The results directory is a shell variable of the driver, set the way
+        # tools/ci.sh sets it, and ci_record is the driver's own function.
+        recording = ""
+        if results is not None:
+            recording = ("CI_RESULTS=%s\nran=()\n" % shlex.quote(results)
+                         + driver_function("ci_record"))
         result = subprocess.run(
-            ["bash", "-c", fixtures + driver_function("step")
+            ["bash", "-c", fixtures + recording + driver_function("step")
              + driver_function("cpp_extractor_step") + registration + report],
-            env=environment,
+            env=environment, cwd=str(REPO_ROOT),
             capture_output=True,
             text=True,
             timeout=10,
@@ -254,6 +300,51 @@ for invocation in "${env_calls[@]}"; do printf '__ENV__\\t%s\\n' "$invocation"; 
         with patch.object(Path, "read_text", return_value=changed):
             with self.assertRaisesRegex(AssertionError, "unconditional at top level"):
                 driver_cpp_registration()
+
+
+class DriverStateTests(unittest.TestCase):
+    """The failure of run 46687350938 end to end: tools/ci.sh, called with its
+    state variables exported the way the workflow exports CI_RESULTS, runs one
+    phase in a scratch checkout; the phase is a stub that records its own
+    environment.  None of the driver's state may reach it, and the phase must
+    still get its verdict file."""
+
+    def test_driver_state_does_not_reach_a_phase(self):
+        with tempfile.TemporaryDirectory(prefix="ci-driver-state-") as tmp:
+            root = Path(tmp) / "checkout"
+            tools = root / "tools"
+            tools.mkdir(parents=True)
+            for name in ("ci.sh", "ci_phases.tsv", "ci_known_red.py", "ci_known_red.tsv"):
+                shutil.copy2(REPO_ROOT / "tools" / name, tools / name)
+            seen = Path(tmp) / "phase-environment.json"
+            # The stub reports which of the driver's names it can see, and
+            # nothing else of its environment.
+            (tools / "test_ci_entrypoint.py").write_text(
+                "import json, os\n"
+                "json.dump([n for n in %r if n in os.environ], open(%r, 'w'))\n"
+                % (DRIVER_STATE, str(seen)),
+                encoding="utf-8")
+            stubs = Path(tmp) / "bin"
+            stubs.mkdir()
+            (stubs / "python3").symlink_to(sys.executable)
+            for tool in ("lake", "lean"):
+                (stubs / tool).write_text("#!/bin/sh\nexit 97\n", encoding="utf-8")
+                (stubs / tool).chmod(0o755)
+            results = Path(tmp) / "results"
+            environment = os.environ.copy()
+            for name in ("LS_CI_SELF_TEST", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"):
+                environment.pop(name, None)
+            environment["PATH"] = str(stubs) + os.pathsep + environment.get("PATH", "")
+            environment.update({"CI_RESULTS": str(results), "CI_FILTER": " inherited ",
+                                "CI_ALL_PHASES": " inherited ", "VERBOSE": "1"})
+            completed = subprocess.run(
+                ["bash", str(tools / "ci.sh"), "--phase", "ci-entrypoint-tests",
+                 "--results", str(results)],
+                cwd=tmp, env=environment, capture_output=True, text=True, timeout=120)
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertEqual(json.loads(seen.read_text()), [])
+            verdict = json.loads((results / "ci-entrypoint-tests.json").read_text())
+            self.assertEqual(verdict["status"], "pass")
 
 
 if __name__ == "__main__":
