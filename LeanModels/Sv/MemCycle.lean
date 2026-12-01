@@ -583,7 +583,12 @@ def evalMemExprs (d : MemDesign2) (fuel : Nat) (st : MemCycleState) :
       .ok (v :: vs)
 
 def updateScalarBlocking (st : MemCycleState) (target : Lhs2) (v : LVec) : Res MemCycleState :=
-  match resolveLhs2 1 st.scalar target with
+  match target with
+  | .concat _ => do
+      let windows ← resolveConcatLhs2 1 st.scalar target
+      let scalar ← writeConcatLhs2 st.scalar v windows
+      .ok { st with scalar }
+  | _ => match resolveLhs2 1 st.scalar target with
   | .unsupported msg => .unsupported msg
   | .timeout => .timeout
   | .ok (_, none) => .ok st
@@ -592,8 +597,24 @@ def updateScalarBlocking (st : MemCycleState) (target : Lhs2) (v : LVec) : Res M
       | none => .unsupported s!"unknown assignment target '{n}'"
       | some old => .ok { st with scalar := SvState.set st.scalar n (old.insertAt lo (v.resizeU w)) }
 
+def scalarNbaWindowsMem (value : LVec) : List (String × Nat × Nat) → NbaQueue2
+  | windows =>
+      let total := windows.foldl (fun n (_, _, width) => n + width) 0
+      let replacement := value.resizeU total
+      let rec go (remaining : List (String × Nat × Nat)) (remainingWidth : Nat) : NbaQueue2 :=
+        match remaining with
+        | [] => []
+        | (name, lo, width) :: rest =>
+            let nextWidth := remainingWidth - width
+            (name, lo, replacement.extract nextWidth width) :: go rest nextWidth
+      go windows total
+
 def enqueueScalarNba (st : MemCycleState) (q : MemPending) (target : Lhs2) (v : LVec) : Res MemPending :=
-  match resolveLhs2 1 st.scalar target with
+  match target with
+  | .concat _ => do
+      let windows ← resolveConcatLhs2 1 st.scalar target
+      .ok (q.1 ++ scalarNbaWindowsMem v windows, q.2)
+  | _ => match resolveLhs2 1 st.scalar target with
   | .unsupported msg => .unsupported msg
   | .timeout => .timeout
   | .ok (_, none) => .ok q

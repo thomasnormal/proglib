@@ -4193,6 +4193,11 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
               let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
               let st' ← E.writeMemoryAssign env elems st target md v
               E.settleAssignAtBeforeArrayBitSel env elems st' view (index + 1) rest
+      | .concat _ => do
+          let (lhs, width) ← E.scalarLhs2 env elems target
+          let v ← E.evalScalarAssignAtView env elems st view (some width) index value
+          let st' ← E.writeScalarLhs2 st lhs v
+          E.settleAssignAtBeforeArrayBitSel env elems st' (E.scalar.view st'.scalar) (index + 1) rest
       | _ => .unsupported "10.3: packed or multi-rank continuous memory target is outside this slice"
   | .edge _ :: rest => E.settleAssignAtBeforeArrayBitSel env elems st view (index + 1) rest
   | .initial _ :: rest => E.settleAssignAtBeforeArrayBitSel env elems st view (index + 1) rest
@@ -4355,6 +4360,11 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
               let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
               let st' ← E.writeMemoryAssign env elems st target md v
               E.settleAssignAt env elems st' view (index + 1) rest
+      | .concat _ => do
+          let (lhs, width) ← E.scalarLhs2 env elems target
+          let v ← E.evalScalarAssignAtView env elems st view (some width) index value
+          let st' ← E.writeScalarLhs2 st lhs v
+          E.settleAssignAt env elems st' (E.scalar.view st'.scalar) (index + 1) rest
       | _ => .unsupported "10.3: packed or multi-rank continuous memory target is outside this slice"
   | .edge _ :: rest => E.settleAssignAt env elems st view (index + 1) rest
   | .initial _ :: rest => E.settleAssignAt env elems st view (index + 1) rest

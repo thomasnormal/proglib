@@ -75397,6 +75397,27 @@
         }
       ],
       "measured": "2026-11-30: IEEE 1800-2023 §§5.7.1, 6.11, and 11.5.1 require the constant index expression ((P + 1) >>> 30) + 4 to use signed 32-bit INT arithmetic. Icarus Verilog 13.0 and Xcelium 24.03-s004 both produce e=1,0 on the unchanged source. The ordinary routes refuse the unbounded/exact index mismatch with int32 range."
+    },
+    {
+      "name": "continuous_concat_lhs_f7",
+      "example": "sem2/continuous_concat_lhs_f7",
+      "top": "concat_lhs_demo",
+      "signals": [
+        "i_word",
+        "o_hi",
+        "o_lo"
+      ],
+      "stimulus": [
+        {
+          "i_word": "101010111100"
+        },
+        {
+          "i_word": "000000000000"
+        },
+        {
+          "i_word": "xzz101010101"
+        }
+      ]
     }
   ]
 }
