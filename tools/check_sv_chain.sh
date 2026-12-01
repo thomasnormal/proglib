@@ -79,6 +79,7 @@ example_modules() {
 all_sv_modules() {
   find LeanModels/Sv -type f -name '*.lean' -print 2>/dev/null |
     sed -e 's/\.lean$//' -e 's#/#.#g' | sort -u
+  [ -f LeanModels.lean ] && printf '%s\n' LeanModels
 }
 
 # Fill the global arrays LIB and EX (bash 3.2 has no mapfile).
@@ -110,8 +111,12 @@ have_chain() {
 # `public`, `meta` and `all` are Lean's own grammar (Lean/Parser/Module.lean); a missed spelling would be a silent gap.
 # The operands' trailing slashes matter: `tools/ci.sh` runs self-tests in a view where both are symlinks, and BSD `grep -r`
 # skips a bare symlink operand (0 of 1661 imports read, measured) where GNU grep follows it.
+# `LeanModels.lean` is scanned separately because it is the library root outside those directory operands.
 import_edges() {
-  grep -rE --include='*.lean' '^[[:space:]]*(public[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]' LeanModels/ Examples/ 2>/dev/null |
+  {
+    [ -f LeanModels.lean ] && grep -H -E '^[[:space:]]*(public[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]' LeanModels.lean || true
+    grep -rE --include='*.lean' '^[[:space:]]*(public[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]' LeanModels/ Examples/ 2>/dev/null || true
+  } |
     sed -E -e 's/«//g' -e 's/»//g' -e 's#//*#.#g' \
       -e 's/^([^:]*)\.lean:[[:space:]]*(public[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]+(all[[:space:]]+)?([^[:space:]]+).*$/\1 \5 /'
 }
@@ -377,6 +382,7 @@ assert sys.argv[1:] == ["--check"]
 open("sv-refusals-register-called", "w").close()
 STUB
   mk LeanModels/Sv/Obs.lean        '-- imports nothing'
+  mk LeanModels.lean               'import LeanModels.Sv.Obs'
   mk LeanModels/Sv/Foo.lean        'import LeanModels.Sv.Obs'
   mk LeanModels/Sv/CombBar.lean    'import LeanModels.Sv.Foo'
   mk LeanModels/Sv/PinAxioms.lean  'import LeanModels.Sv.CombBar'
@@ -400,13 +406,14 @@ STUB
   dep() { out="$(cd / && PATH="$tmp:$PATH" env -u LEANSLOT bash "$tree/tools/check_sv_chain.sh" --dependents "$@" 2>/dev/null)"; rc=$?; out="$(printf '%s' "$out" | tr '\n' ' ')"; }
   local ex='Examples.«system-verilog».ex'
   : > "$STUB_LOG"; dep LeanModels/Sv/Obs.lean
-  check "--dependents walks through every Sv module and the Examples" "$out" "LeanModels.Sv.CombBar LeanModels.Sv.Foo LeanModels.Sv.Leaf LeanModels.Sv.PinAxioms LeanModels.Sv.Solo LeanModels.Sv.Tests $ex.proof $ex.top $ex.via Examples.«system-verilog».sem2.s"
+  check "--dependents walks through every Sv module, the root and the Examples" "$out" "LeanModels.Sv.CombBar LeanModels.Sv.Foo LeanModels.Sv.Leaf LeanModels.Sv.PinAxioms LeanModels.Sv.Solo LeanModels.Sv.Tests LeanModels $ex.proof $ex.top $ex.via Examples.«system-verilog».sem2.s"
   check "  ...exits 0" "$rc" 0
   check "  ...and runs no lake" "$(grep -c '^lake' "$STUB_LOG")" 0
   dep LeanModels/Sv/CombBar.lean
   check "--dependents: a module is not its own dependent" "$out" "LeanModels.Sv.PinAxioms $ex.proof $ex.top $ex.via Examples.«system-verilog».sem2.s"
   dep LeanModels/Sv/CombBar.lean LeanModels/Sv/Obs.lean
-  check "--dependents: a seed importing another seed IS one" "$out" "LeanModels.Sv.CombBar LeanModels.Sv.Foo LeanModels.Sv.Leaf LeanModels.Sv.PinAxioms LeanModels.Sv.Solo LeanModels.Sv.Tests $ex.proof $ex.top $ex.via Examples.«system-verilog».sem2.s"
+  check "--dependents: a seed importing another seed IS one" "$out" "LeanModels.Sv.CombBar LeanModels.Sv.Foo LeanModels.Sv.Leaf LeanModels.Sv.PinAxioms LeanModels.Sv.Solo LeanModels.Sv.Tests LeanModels $ex.proof $ex.top $ex.via Examples.«system-verilog».sem2.s"
+  check "--dependents: the root library importer is retained" "$(printf '%s' "$out" | tr ' ' '\n' | grep -cx 'LeanModels')" 1
   dep LeanModels/Sv/Leaf.lean
   check "--dependents: a leaf nothing imports prints nothing" "$out" ""
   check "  ...and exits 0" "$rc" 0
