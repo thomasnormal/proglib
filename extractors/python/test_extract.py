@@ -253,17 +253,28 @@ class ExtractorTests(unittest.TestCase):
              {"type": "none"}])
 
     def test_non_literal_default_stays_unsupported(self):
-        # A Name default (the easter.py EASTER_WESTERN shape) and a negative
-        # number (UnaryOp, not Constant) are both non-literal: the function
-        # keeps args_unsupported="defaults" and emits NO default keys —
-        # mixed literal/non-literal included.
+        # A Name default (the easter.py EASTER_WESTERN shape), a sign applied
+        # to anything but an int literal (a name, a bool), and a mix of a
+        # literal with a non-literal are non-literal: the function keeps
+        # args_unsupported="defaults" and emits NO default keys.
         for src in ("def f(a, m=EASTER_WESTERN):\n    return a\n",
-                    "def f(a, lo=-1):\n    return a\n",
+                    "def f(a, lo=-x):\n    return a\n",
+                    "def f(a, lo=-True):\n    return a\n",
                     "def f(a, b=1, c=NAMED):\n    return a\n"):
             fn = self._first_fn(src)
             self.assertEqual(fn["args_unsupported"], "defaults", src)
             self.assertTrue(
                 all("default" not in p for p in fn["args"]), src)
+
+    def test_signed_int_literal_default_is_admitted(self):
+        # ad4ab9ce2 / 4a52e8ef: a unary-signed INT literal (`lo=-1`, `hi=+1`)
+        # is in the literal-default subset, normalized to the integer CPython
+        # evaluates the default to (literal_const_payload's docstring).
+        for src, value in (("def f(a, lo=-1):\n    return a\n", "-1"),
+                           ("def f(a, hi=+1):\n    return a\n", "1")):
+            fn = self._first_fn(src)
+            self.assertIsNone(fn["args_unsupported"], src)
+            self.assertEqual(fn["args"][1]["default"], {"type": "int", "repr": value}, src)
 
     def test_default_free_param_object_unchanged(self):
         # Byte-level compatibility: a param without a default has exactly the
@@ -562,9 +573,17 @@ class ExtractorTests(unittest.TestCase):
         self.assertEqual(e["keywords"], [], src)
 
     def test_call_starred_argument_uses_synthetic_expansion_marker(self):
+        # f9a64fac3 (docs/python-real.md): a positional `*xs` argument is
+        # admitted into the synthetic `<star-arg>` marker, in place, between
+        # its neighbours; `**` unpacking stays loud (the test above).
         e = self._first_return_expr("def f(xs):\n    return g(1, *xs, 2)\n")
-        self.assertEqual(e["kind"], "Unsupported")
-        self.assertEqual(e["py_kind"], "Starred:call")
+        self.assertEqual(e["kind"], "Call")
+        self.assertIsNone(e["call_unsupported"])
+        self.assertEqual([a["kind"] for a in e["args"]], ["Constant", "Call", "Constant"])
+        marker = e["args"][1]
+        self.assertEqual(marker["func"]["id"], "<star-arg>")
+        self.assertEqual([a["id"] for a in marker["args"]], ["xs"])
+        self.assertEqual([a["id"] for a in e["starargs"]], ["xs"])
 
     def test_sorted_shadowing_assignment_after_is_admitted(self):
         # H7 refinement: a single direct assignment with every call AFTER
@@ -1275,19 +1294,34 @@ class ExtractorTests(unittest.TestCase):
         self.assertEqual(e["kind"], "ListComp")
         self.assertEqual(e["target"]["id"], "x")
 
-    def test_dict_comprehension_lowers_to_dict_generator(self):
+    def test_dict_comprehension_one_clause_is_a_direct_node(self):
+        # f783d1cf7 (docs/python-real.md): the one-clause, unfiltered
+        # comprehension is emitted as its own `DictComp` node -- no lowering
+        # to `dict(<generator>)` (engineering rule 2); filtered and
+        # multi-clause forms stay loud.
         e = self._first_return_expr(
             "def f(xs):\n    return {x: x + 1 for x in xs}\n")
-        self.assertEqual(e["kind"], "Unsupported")
-        self.assertEqual(e["py_kind"], "DictComp")
+        self.assertEqual(e["kind"], "DictComp")
+        self.assertEqual(e["target"]["id"], "x")
+        self.assertEqual(e["key"]["id"], "x")
+        self.assertEqual(e["value"]["kind"], "BinOp")
+        self.assertEqual(e["ifs"], [])
+        for src in ("def f(xs):\n    return {x: x for x in xs if x}\n",
+                    "def f(xs):\n    return {x: y for x in xs for y in x}\n"):
+            e = self._first_return_expr(src)
+            self.assertEqual(e["kind"], "Unsupported", src)
+            self.assertEqual(e["py_kind"], "DictComp", src)
 
-    def test_dict_comprehension_shadow_stays_unsupported(self):
+    def test_dict_comprehension_ignores_a_shadowed_dict_name(self):
+        # A comprehension builds a dict without looking the name `dict` up,
+        # so a module that rebinds `dict` gets the same direct node.  (The
+        # retired lowering to `dict(...)` had to refuse here.)
         env = self._envelope_of(
             "dict = 0\n"
             "def f(xs):\n    return {x: x for x in xs}\n")
         e = env["module"]["body"][1]["body"][0]["value"]
-        self.assertEqual(e["kind"], "Unsupported")
-        self.assertEqual(e["py_kind"], "DictComp")
+        self.assertEqual(e["kind"], "DictComp")
+        self.assertEqual(e["ifs"], [])
 
     def test_matmul_is_structured(self):
         e = self._first_return_expr("def f(a, b):\n    return a @ b\n")
