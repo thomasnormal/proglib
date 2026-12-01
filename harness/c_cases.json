@@ -157,8 +157,44 @@
     "id": "union-partial-overlap-direct-member-assignment",
     "source": "struct P { int a, b; }; union W { struct P p; struct { int z; struct P q; } w; }; int main(void) { union W u; u.p.a = 1; u.p.b = 2; u.w.q = u.p; return u.w.q.a * 10 + u.w.q.b; }",
     "expect": "refuse",
-    "error": "overlapping aggregate assignment requires a complete range proof",
+    "error": "overlappingAggregateAssignment",
     "sanitize": true
+  },
+  {
+    "id": "scalar-member-explicit-cast-store",
+    "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; s.m = (uint32_t)(x - 1); return (int)s.m - 4; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "scalar-member-implicit-conversion-store",
+    "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; s.m = x - 1; return (int)s.m - 4; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "scalar-member-cast-plus-store",
+    "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; s.m = (uint32_t)(x - 1) + 0u; return (int)s.m - 4; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "scalar-arrow-explicit-cast-store",
+    "source": "#include <stdint.h>\nstruct S { uint32_t m; }; static void set(struct S *p, uint64_t x) { p->m = (uint32_t)(x - 1); } int main(void) { struct S s; set(&s, 5); return (int)s.m - 4; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "scalar-array-explicit-cast-store",
+    "source": "#include <stdint.h>\nint main(void) { uint32_t a[2]; uint64_t x = 5; a[0] = (uint32_t)(x - 1); return (int)a[0] - 4; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "scalar-member-const-temporary-store",
+    "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; const uint32_t t = (uint32_t)(x - 1); s.m = t; return (int)s.m - 4; }",
+    "expect": "match",
+    "return_value": 0
   },
   {
     "id": "union-overridden-initializer-side-effect",

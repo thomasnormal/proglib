@@ -2365,17 +2365,21 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           refuseUnsupported "unsequenced side effects in assignment"
         let p ← evalLValue ctx l
         let lStructured := ctx.layout.structuredTypeAt l
-        if lStructured.any (fun type => type.aggregateObject) &&
-            (ctx.layout.structuredTypeAt r).any (fun type => type.aggregateObject) &&
-            containsMemberExpr r then
-          refuseUnsupported "overlapping aggregate assignment requires a complete range proof"
         -- C23 §6.5.16.1p3 requires overlapping aggregate assignment
         -- ranges to be exact.  The parser keeps the source as a dereference
         -- of a pointer in this case.  Probe that pointer only for a pure
         -- address expression, so the probe cannot duplicate an observable
         -- side effect.  The ordinary RHS evaluation below remains the one
         -- evaluation that supplies the assigned bytes.
-        let sourcePointer ← pointerValueAt ctx r
+        let sourcePointer ← match ctx.layout.structuredTypeAt r with
+          | some sourceType =>
+              if sourceType.aggregateObject then
+                match r with
+                | .implicitCast "LValueToRValue" sub .. => some <$> evalLValue ctx sub
+                | .cast "LValueToRValue" sub .. => some <$> evalLValue ctx sub
+                | _ => pure none
+              else pointerValueAt ctx r
+          | none => pointerValueAt ctx r
         let overlapping ←
           match lStructured, sourcePointer with
           | some destinationType, some source =>
