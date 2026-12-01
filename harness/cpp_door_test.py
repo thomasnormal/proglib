@@ -29,6 +29,9 @@ CASES = [
     ("enum-class-underlying", "enum class E : unsigned char { A = 200 }; int main(){return static_cast<int>(E::A)-190;}", "MATCH"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
+    ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
+    ("cpp-inline-function", "inline int h(int x){return x+1;} int main(){return h(4);}", "MATCH"),
+    ("resolved-overload", "int f(int){return 10;} long f(long){return 20;} int main(){return f(1);}", "MATCH"),
 ]
 
 
@@ -54,7 +57,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 5 MATCH and 12 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 8 MATCH and 12 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 
