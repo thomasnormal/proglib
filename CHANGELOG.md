@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added source-derived C++ rows for pointer-returning functions,
+  function-pointer calls, constexpr functions, void-pointer returns, and
+  declarations in `for` statements.
+
 - Added source-derived refusal rows for nested plain structs and references
   to array elements, preserving the current lifetime and nested-record
   boundaries.

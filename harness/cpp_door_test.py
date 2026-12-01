@@ -50,6 +50,11 @@ CASES = [
     ("nested-plain-struct", "struct O{struct I{unsigned v;}; I i;}; int main(){O o{{7}}; return o.i.v-7;}"),
     ("member-array-reference", "struct O{unsigned a[2];}; int main(){O o{{1,2}}; unsigned &r=o.a[1]; return r-2;}"),
     ("local-array-reference", "int main(){unsigned a[2]={1,2}; unsigned &r=a[1]; return r-2;}"),
+    ("void-pointer-return", "void *f(void *p){return p;} int main(){unsigned x=7; return *(unsigned*)f(&x)-7;}", "MATCH"),
+    ("pointer-return", "unsigned *f(unsigned *p){return p;} int main(){unsigned x=7; return *f(&x)-7;}", "MATCH"),
+    ("function-pointer-call", "int h(int x){return x+1;} int main(){int (*p)(int)=h; return p(4)-5;}", "MATCH"),
+    ("constexpr-function", "constexpr int f(int x){return x*x;} int main(){return f(4)-16;}", "MATCH"),
+    ("for-declaration", "int main(){unsigned n=0; for(unsigned i=0;i<3;i++) n+=i; return n-3;}", "MATCH"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -92,7 +97,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 33 MATCH and 23 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 38 MATCH and 23 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 
