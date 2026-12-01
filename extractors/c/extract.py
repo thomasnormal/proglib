@@ -85,6 +85,7 @@ EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr"
          "ConditionalOperator", "ParenExpr", "ExprWithCleanups",
          "MaterializeTemporaryExpr",
          "CXXConstructExpr",
+         "CXXDefaultInitExpr",
          "ImplicitCastExpr", "CStyleCastExpr",
          "CXXStaticCastExpr", "CXXFunctionalCastExpr", "CXXThisExpr", "CXXMemberCallExpr",
          "InitListExpr", "DesignatedInitUpdateExpr", "ImplicitValueInitExpr", "CompoundLiteralExpr", "UnaryExprOrTypeTraitExpr",
@@ -788,14 +789,23 @@ class Extractor:
                 continue
             if kind == "CXXConstructorDecl":
                 continue
+            if kind == "CXXDestructorDecl":
+                raise SystemExit("extract.py: user-provided C++ destructor is not converted")
             if kind == "AccessSpecDecl":
                 continue
             if kind not in {"FieldDecl", "CXXMethodDecl"}:
+                # Clang stores an in-class field initializer as a child of
+                # FieldDecl, and the use-site CXXDefaultInitExpr retains the
+                # executable parser node. Other record children remain loud.
+                if kind in {"CXXConstructorDecl", "CXXDestructorDecl", "AccessSpecDecl",
+                            "IntegerLiteral", "CXXDefaultInitExpr"}:
+                    continue
                 raise SystemExit(
                     "extract.py: unsupported C++ record child '%s'" % kind)
             if kind == "FieldDecl":
                 extras = [c.get("kind") for c in kids(child)
-                          if c.get("kind") != "ConstantExpr"]
+                          if c.get("kind") not in {"ConstantExpr", "IntegerLiteral",
+                                                    "CXXDefaultInitExpr"}]
                 if extras:
                     raise SystemExit(
                         "extract.py: unsupported C++ field child '%s'" % extras[0])
@@ -1141,6 +1151,12 @@ class Extractor:
         return {"args": self.seq(kids(n)),
                 "ctor_type": (n.get("ctorType") or {}).get("qualType"),
                 "type": qual(n)}
+
+    def e_CXXDefaultInitExpr(self, n):
+        children = kids(n)
+        if len(children) != 1:
+            raise SystemExit("extract.py: CXXDefaultInitExpr did not retain its initializer")
+        return {"sub": self.node(children[0]), "type": qual(n)}
 
     def e_ImplicitCastExpr(self, n):
         c = kids(n)

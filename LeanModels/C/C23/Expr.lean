@@ -2208,6 +2208,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
       -- full-expression node and evaluate its child under C23's rules.
       evalExpr ctx sub
   | .materializeTemporary sub _ _ .. => evalExpr ctx sub
+  | .defaultInit sub _ _ .. => evalExpr ctx sub
   | .construct _ _ _ _ _ =>
       refuseUnsupported "C++ object construction in value position"
   | .stmtExpr (some body) _ _ .. => evalStmtExprBody ctx body
@@ -3127,6 +3128,7 @@ def Expr.nodeIsPure : Expr → Bool
   -- §6.7.11 — aggregate initialization writes through the layout.
   | .initList .. | .arrayInitList .. | .implicitValueInit .. | .compoundLit .. => false
   | .construct .. => false
+  | .defaultInit .. => false
   | .designatedUpdate .. => false
   | .stmtExpr .. => false
   | .strLit .. | .predefined .. => false
@@ -3859,6 +3861,7 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
       | implicitValueInit _ _ _ => simp [Expr.nodeIsPure] at hnode
       | compoundLit _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | construct _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
+      | defaultInit _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | stmtExpr _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | unsupported _ _ _ => simp [Expr.nodeIsPure] at hnode
 
