@@ -161,6 +161,66 @@
     "sanitize": true
   },
   {
+    "id": "unseq-pointer-store-name-increment",
+    "source": "int main(void) { int x = 5; int *q = &x; *q = x++; return x; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in assignment"
+  },
+  {
+    "id": "unseq-index-store-name-increment",
+    "source": "int main(void) { int x = 5; int *q = &x; q[0] = x++; return x; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in assignment"
+  },
+  {
+    "id": "unseq-dot-store-arrow-increment",
+    "source": "struct S { int a; }; int main(void) { struct S s = { 5 }; struct S *p = &s; s.a = p->a++; return s.a; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in assignment"
+  },
+  {
+    "id": "unseq-arrow-store-dot-increment",
+    "source": "struct S { int a; }; int main(void) { struct S s = { 5 }; struct S *p = &s; p->a = s.a++; return s.a; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in assignment"
+  },
+  {
+    "id": "unseq-two-arrow-members",
+    "source": "struct S { int a; }; int main(void) { struct S s = { 5 }; struct S *p = &s, *q = &s; p->a = q->a++; return s.a; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in assignment"
+  },
+  {
+    "id": "unseq-union-member-alias",
+    "source": "int main(void) { union { int a; int b; } u = { 1 }; return (u.a = 5) + u.b; }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in binary operands"
+  },
+  {
+    "id": "unseq-distinct-postincrements-defined",
+    "source": "int main(void) { int x = 1, y = 1; int r = x++ + y++; return r + x + y - 4 + 1; }",
+    "expect": "match",
+    "return_value": 3
+  },
+  {
+    "id": "unseq-index-postincrement-defined",
+    "source": "int main(void) { int a[3] = { 10, 20, 30 }, i = 0, b = 2; int r = a[i++] + b; return r + i - 1; }",
+    "expect": "match",
+    "return_value": 12
+  },
+  {
+    "id": "unseq-loop-postincrement-defined",
+    "source": "int main(void) { int i = 0, n = 3, c = 0; while (i++ < n) c++; return c; }",
+    "expect": "match",
+    "return_value": 3
+  },
+  {
+    "id": "unseq-user-call-unspecified-order",
+    "source": "int g = 1; int parity_bump(void) { g = 10; return 0; } int main(void) { return g + parity_bump(); }",
+    "expect": "refuse",
+    "error": "unsequenced side effects in binary operands"
+  },
+  {
     "id": "scalar-member-explicit-cast-store",
     "source": "#include <stdint.h>\nstruct S { uint32_t m; }; int main(void) { struct S s; uint64_t x = 5; s.m = (uint32_t)(x - 1); return (int)s.m - 4; }",
     "expect": "match",

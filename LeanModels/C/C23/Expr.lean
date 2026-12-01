@@ -1753,14 +1753,34 @@ def hasIndirectDesignator (e : Expr) : Bool :=
     | .index .. => true
     | _ => false
 
+def hasArrowDesignator (e : Expr) : Bool :=
+  (e.subexprs false).any fun n => match n with
+    | .member _ _ true .. => true
+    | _ => false
+
+def unionMemberKeys (ctx : Ctx) (e : Expr) : List (String × String) :=
+  (e.subexprs false).filterMap fun n => match n with
+    | .member base field _ _ _ _ (some recordId) .. =>
+        if ctx.layout.isUnionDecl recordId then
+          (lvalueKey base).map (fun key => (key, field))
+        else none
+    | _ => none
+
+def unionMemberConflict (ctx : Ctx) (lhs rhs : Expr) : Bool :=
+  let left := unionMemberKeys ctx lhs
+  let right := unionMemberKeys ctx rhs
+  left.any fun (base, field) => right.any fun (otherBase, otherField) =>
+    base == otherBase && field != otherField
+
 def hasWrite (e : Expr) : Bool := !(directWriteTargets e).isEmpty
 
 def hasIndirectWrite (e : Expr) : Bool :=
   (e.subexprs false).any fun n => match n with
     | .unop op sub .. =>
-        (op == "++" || op == "--") && hasIndirectDesignator sub
-    | .compoundAssign _ lhs .. => hasIndirectDesignator lhs
-    | .binop "=" lhs .. => hasIndirectDesignator lhs
+        (op == "++" || op == "--") &&
+          (hasIndirectDesignator sub || hasArrowDesignator sub)
+    | .compoundAssign _ lhs .. => hasIndirectDesignator lhs || hasArrowDesignator lhs
+    | .binop "=" lhs .. => hasIndirectDesignator lhs || hasArrowDesignator lhs
     | _ => false
 
 def readKeys (e : Expr) : List String :=
@@ -1776,6 +1796,8 @@ def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let writes := directWriteTargets rhs
   if hasIndirectWrite rhs &&
       (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) then
+    true
+  else if (hasIndirectDesignator lhs || hasArrowDesignator lhs) && hasWrite rhs then
     true
   else
   match target with
@@ -1841,6 +1863,9 @@ def binaryHasUnsequencedWrite (ctx : Ctx) (lhs rhs : Expr) : Bool :=
     (unknownCall ctx rhs && !(ctx.callHasVlaParam rhs) && hasObservableReadOrWrite ctx lhs) ||
     (hasIndirectDesignator lhs && hasWrite rhs) ||
     (hasIndirectDesignator rhs && hasWrite lhs) ||
+    (hasArrowDesignator lhs && hasWrite rhs) ||
+    (hasArrowDesignator rhs && hasWrite lhs) ||
+    (unionMemberConflict ctx lhs rhs && (hasWrite lhs || hasWrite rhs)) ||
     writesOverlap leftWrites rightWrites ||
     writesKeyIn leftWrites rightReads ||
     writesKeyIn rightWrites leftReads
