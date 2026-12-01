@@ -361,11 +361,13 @@ partial def parseExpr (j : Json) : Except String Expr := do
           (← getStr j "ctor_type") (← ty) span structuredType
     | "CXXDefaultInitExpr" =>
         return .defaultInit (← sub "sub") (← ty) span structuredType
+    | "CXXStaticCastExpr" =>
+        return .cppCast (← getStr j "cast") (← sub "sub") (← ty) span structuredType false
+    | "CXXFunctionalCastExpr" =>
+        return .cppCast (← getStr j "cast") (← sub "sub") (← ty) span structuredType true
     | "ImplicitCastExpr" =>
         return .implicitCast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
     | "CStyleCastExpr" =>
-        return .cast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
-    | "CXXStaticCastExpr" | "CXXFunctionalCastExpr" =>
         return .cast (← getStr j "cast") (← sub "sub") (← ty) span structuredType
     | "InitListExpr" =>
         let inits ← (← getArr j "inits").mapM parseExpr

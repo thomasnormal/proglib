@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added parser-native C++ static and functional integer casts. The semantic
+  case evaluates the operand and converts to Clang's parser-provided integer
+  destination type. Enum casts without parser-native range evidence remain
+  explicit refusals, including the undefined out-of-range probe.
+
 - Added source-derived C++ object-model rows for local arrays, local structs,
   non-static member writes through `this`, and constant function-local static
   initialization. These rows execute through the shared parser-native object,

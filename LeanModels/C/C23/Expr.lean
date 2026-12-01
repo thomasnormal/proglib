@@ -2209,6 +2209,18 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
       evalExpr ctx sub
   | .materializeTemporary sub _ _ .. => evalExpr ctx sub
   | .defaultInit sub _ _ .. => evalExpr ctx sub
+  | .cppCast _ sub _ _ structured _ => do
+      let value ← evalExpr ctx sub
+      let (_, n) ← asInt value
+      match structured.map LeanModels.Clang.QualType.unqualified with
+      | some (.enumeration _) =>
+          refuseUnsupported "C++ enum cast requires parser-native range evidence"
+      | some (.enumerationWithUnderlying _ _) =>
+          refuseUnsupported "C++ enum cast requires parser-native range evidence"
+      | _ => pure ()
+      let some target := structured.bind intTyOfStructured
+        | refuseUnsupported "C++ integer cast lacks parser-native destination type"
+      pure (convert target n)
   | .construct _ _ _ _ _ =>
       refuseUnsupported "C++ object construction in value position"
   | .stmtExpr (some body) _ _ .. => evalStmtExprBody ctx body
@@ -3129,6 +3141,7 @@ def Expr.nodeIsPure : Expr → Bool
   | .initList .. | .arrayInitList .. | .implicitValueInit .. | .compoundLit .. => false
   | .construct .. => false
   | .defaultInit .. => false
+  | .cppCast .. => true
   | .designatedUpdate .. => false
   | .stmtExpr .. => false
   | .strLit .. | .predefined .. => false
@@ -3862,6 +3875,12 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
       | compoundLit _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | construct _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | defaultInit _ _ _ _ => simp [Expr.nodeIsPure] at hnode
+      | cppCast _ sub _ _ _ _ =>
+          have hp' := hp
+          simp only [Expr.isPure, Expr.subexprs, List.all_cons, Bool.and_eq_true] at hp'
+          obtain ⟨i1, i2⟩ := ih sub (by simp only [Expr.size_cppCast] at he; omega)
+            hp'.2
+          exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
       | stmtExpr _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | unsupported _ _ _ => simp [Expr.nodeIsPure] at hnode
 

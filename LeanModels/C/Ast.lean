@@ -284,6 +284,9 @@ inductive Expr where
   /-- Clang's parser-resolved in-class default member initializer. -/
   | defaultInit (sub : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
+  /-- C++ integer static and functional casts, retained as parser nodes. -/
+  | cppCast (cast : String) (sub : Expr) (ty : String) (span : CSpan)
+      (structuredType : Option LeanModels.Clang.QualType) (functional : Bool)
   /-- An implicit conversion, carrying clang's `castKind`. The 8 kinds are
   the whole conversion lattice and they arrive PRE-SOLVED — the tier never
   re-derives a promotion, it reads one off. -/
@@ -346,6 +349,7 @@ def Expr.span : Expr → CSpan
   | .materializeTemporary _ _ span ..
   | .construct _ _ _ span ..
   | .defaultInit _ _ span ..
+  | .cppCast _ _ _ span ..
   | .implicitCast _ _ _ span .. | .cast _ _ _ span .. | .initList _ _ _ _ span ..
   | .arrayInitList _ _ _ _ _ span .. | .designatedUpdate _ _ _ span ..
   | .implicitValueInit _ span .. | .compoundLit _ _ span ..
@@ -578,6 +582,7 @@ def Expr.ty : Expr → String
   | .exprWithCleanups _ t _ .. | .materializeTemporary _ t _ .. => t
   | .construct _ _ t _ .. => t
   | .defaultInit _ t _ .. => t
+  | .cppCast _ _ t _ .. => t
   | .implicitCast _ _ t _ .. | .cast _ _ t _ .. => t
   | .initList _ _ _ t _ .. | .compoundLit _ t _ .. | .implicitValueInit t _ .. => t
   | .arrayInitList _ _ _ _ t _ .. | .designatedUpdate _ _ t _ .. => t
@@ -602,6 +607,7 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .exprWithCleanups _ _ _ q | .materializeTemporary _ _ _ q
   | .construct _ _ _ _ q
   | .defaultInit _ _ _ q
+  | .cppCast _ _ _ _ q _
   | .typeTrait _ _ _ _ _ _ _ _ q | .constExpr _ _ _ _ q | .vaArg _ _ _ q => q
   | .offsetOf _ _ _ q => q
   | .genericSelection _ _ _ _ _ q => q
@@ -634,6 +640,8 @@ def Expr.kindName : Expr → String
   | .materializeTemporary .. => "MaterializeTemporaryExpr"
   | .construct .. => "CXXConstructExpr"
   | .defaultInit .. => "CXXDefaultInitExpr"
+  | .cppCast _ _ _ _ _ true => "CXXFunctionalCastExpr"
+  | .cppCast _ _ _ _ _ false => "CXXStaticCastExpr"
   | .implicitCast .. => "ImplicitCastExpr"
   | .cast .. => "CStyleCastExpr"
   | .initList .. => "InitListExpr"
@@ -670,6 +678,7 @@ def Expr.subexprs (e : Expr) (includeTraitOperands : Bool := true) : List Expr :
       e :: s.subexprs includeTraitOperands
   | .construct args .. => e :: args.flatMap (·.subexprs includeTraitOperands)
   | .defaultInit sub .. => e :: sub.subexprs includeTraitOperands
+  | .cppCast _ sub .. => e :: sub.subexprs includeTraitOperands
   | .initList xs _ _ _ _ .. => e :: xs.flatMap (·.subexprs includeTraitOperands)
   | .arrayInitList xs filler _ _ _ _ .. =>
       e :: (xs.flatMap (·.subexprs includeTraitOperands) ++
@@ -746,6 +755,11 @@ def Expr.sizes (es : List Expr) : Nat := (es.flatMap (·.subexprs)).length
 @[simp] theorem Expr.size_defaultInit (sub : Expr) (t : String) (s : CSpan)
     (q : Option LeanModels.Clang.QualType) :
     (Expr.defaultInit sub t s q).size = sub.size + 1 := by
+  simp [Expr.size, Expr.subexprs]
+
+@[simp] theorem Expr.size_cppCast (ck : String) (sub : Expr) (t : String) (s : CSpan)
+    (q : Option LeanModels.Clang.QualType) (functional : Bool) :
+    (Expr.cppCast ck sub t s q functional).size = sub.size + 1 := by
   simp [Expr.size, Expr.subexprs]
 
 @[simp] theorem Expr.size_call (c : Expr) (args : List Expr) (t : String) (s : CSpan) (q : Option LeanModels.Clang.QualType) :

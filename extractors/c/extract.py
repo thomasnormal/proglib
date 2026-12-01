@@ -587,8 +587,6 @@ class Extractor:
         # both endpoints.
         if k not in VOCAB:
             return self.unsupported_leaf(n, span)
-        if LANGUAGE == "cpp" and k in {"CXXStaticCastExpr", "CXXFunctionalCastExpr"}:
-            return self.unsupported_leaf(n, span)
         fn = getattr(self, "e_" + k, None)
         if fn is None:
             return self.unsupported_leaf(n, span)
@@ -1165,8 +1163,15 @@ class Extractor:
 
     e_CStyleCastExpr = e_ImplicitCastExpr
 
-    e_CXXStaticCastExpr = e_ImplicitCastExpr
-    e_CXXFunctionalCastExpr = e_ImplicitCastExpr
+    def e_CXXStaticCastExpr(self, n):
+        c = kids(n)
+        return {"cast": n.get("castKind"), "sub": self.node(c[0]) if c else None,
+                "type": qual(n)}
+
+    def e_CXXFunctionalCastExpr(self, n):
+        c = kids(n)
+        return {"cast": n.get("castKind"), "sub": self.node(c[0]) if c else None,
+                "type": qual(n)}
 
     def e_InitListExpr(self, n):
         # Preserve both clang fields, including the leading filler and every
