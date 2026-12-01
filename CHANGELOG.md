@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added source-derived C++ rows for local `const` and `constexpr` objects.
+  Static constexpr members and const data-member initialization remain loud
+  parser boundaries until static-member storage and const member initializer
+  nodes are modeled.
+
 - Added source-derived C++ rows for void early return, typedef `sizeof`,
   conditional expressions, and logical-not over unsigned values. These rows
   use the shared statement and expression semantics.

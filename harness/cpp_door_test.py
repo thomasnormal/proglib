@@ -44,6 +44,9 @@ CASES = [
     ("sizeof-typedef", "typedef unsigned U; int main(){return int(sizeof(U))-4;}", "MATCH"),
     ("conditional-expression", "int main(){unsigned a=1,b=2; return (a==b?3u:4u)-4;}", "MATCH"),
     ("logical-not", "int main(){unsigned a=0; return (!a)-1;}", "MATCH"),
+    ("const-local-object", "int main(){const unsigned x=7; return int(x)-7;}", "MATCH"),
+    ("constexpr-local-object", "int main(){constexpr unsigned x=7; return int(x)-7;}", "MATCH"),
+    ("const-data-member", "struct S{const unsigned v=7;}; int main(){S s; return int(s.v)-7;}"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "MATCH"),
@@ -86,7 +89,7 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 31 MATCH and 19 loud REFUSE, native Clang compilation succeeds")
+    print("C++ door rows: 33 MATCH and 20 loud REFUSE, native Clang compilation succeeds")
     return 0
 
 
