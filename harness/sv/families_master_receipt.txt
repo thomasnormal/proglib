@@ -1,0 +1,45 @@
+FAMILIES-ON-MASTER receipt, public master f5d735202 (2026-12-01)
+
+The ten clean-room family sources under /var/tmp/.../walls-public/families were
+re-extracted with extractors/sv/extract.py on current master. Each ordinary
+canonical-E row below was then loaded with PDesign.instantiateE2 and stepped
+at the listed point. `load_design_sv2` itself was used where the defaults
+cross-check refused the envelope. A row is marked CHANGED when its result or
+refusal differs from the 962cae473 report beside the source.
+
+01_user_functions
+  local_fn_demo []: INITIAL_UNSUPPORTED CallExpression [CHANGED from module-member SubroutineSymbol]
+  pkg_fn_body_demo []: STEP_OK [CHANGED from SubroutineSymbol:body]
+  pkg_fn_call_demo [8]: INITIAL_UNSUPPORTED CaseStatement:function-body [CHANGED from SubroutineSymbol:body]
+02_const_expr_gaps
+  const_cast_demo [8]: STEP_OK [CHANGED from explicit-cast refusal]
+  const_fill_demo []: load_design_sv2 REFUSED, localparam P unbased-unsized literal in a constant context
+  const_reduce_demo []: load_design_sv2 REFUSED, localparam P reduction in a constant context
+  const_bits_expr_demo [4]: load_design_sv2 REFUSED, localparam W $bits argument outside declared-signal tier
+  const_fn_vardecl_demo [4]: load_design_sv2 REFUSED, localparam P VariableDeclStatement:type in constant function
+  const_string_param_demo [439721161573]: STEP_OK [CHANGED from Constant:untyped-width]
+03_hierarchy_coremem
+  parent_hier_demo [2,8]: INITIAL_UNSUPPORTED Instance: module instance u_plain outside canonical E memory route
+04_packed_2d_bit_assign
+  packed2d_assign_demo [2,4]: STEP_OK [CHANGED from silent xxx10101 wrong result]
+05_comb_for_and_struct_slice
+  comb_for_demo [4]: INITIAL_UNSUPPORTED ForLoopStatement
+  struct_member_range_demo [7,4]: INITIAL_UNSUPPORTED RangeSelectExpression:member-range
+  struct_array_member_demo []: INITIAL_UNSUPPORTED MemberAccessExpression:packed-array-chain [CHANGED refusal tag]
+06_gen_if_const_fn
+  gen_if_const_fn_demo [2]: INSTANTIATE_UNSUPPORTED generate if expression outside generate integer guards
+07_continuous_concat_lhs
+  concat_lhs_demo []: INITIAL_UNSUPPORTED 10.3 packed or multi-rank continuous memory target outside this slice
+08_gen_scoped_decls
+  gen_nested_decl_demo [2,0]: INITIAL_UNSUPPORTED GenerateDecl:instance-name
+  gen_if_mem_demo [0]: INITIAL_UNSUPPORTED ArraySel
+09_event_multiple_write
+  multi_bank_ff_demo [2]: INSTANTIATE_UNSUPPORTED Event:multiple-write
+10_plusargs_syscall_and_fuel
+  plusargs_assign_demo [0]: INITIAL_UNSUPPORTED SysCall
+  gen_fuel_demo []: load_design_sv2 REFUSED, generate g_bit iteration fuel exhausted
+
+The loaded rows were run by one Lean process in /tmp/sv-families-ok.lean.
+The failed-load rows were separately run through load_design_sv2 and retained
+the named refusal. No simulator result is claimed by this receipt. The changed
+rows are existing public fixes and are not modified here.
