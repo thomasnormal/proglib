@@ -284,7 +284,7 @@ def run_xcelium(dut_sv, tb_text, workdir):
     tb_path = os.path.join(workdir, "tb.sv")
     with open(tb_path, "w") as f:
         f.write(tb_text)
-    p = run_cmd(["xrun", "-sv", "-q", "-timescale", "1ns/1ns", dut_sv, tb_path],
+    p = run_cmd([simulator_command("xrun"), "-sv", "-q", "-timescale", "1ns/1ns", dut_sv, tb_path],
                 cwd=workdir, timeout=900)
     if p.returncode != 0:
         raise SimulatorError("xrun failed (%d) in %s:\n%s\n%s"
@@ -293,19 +293,62 @@ def run_xcelium(dut_sv, tb_text, workdir):
     return cycle_lines(p.stdout)
 
 
+def simulator_command(sim):
+    """Return the simulator executable selected for the differential run."""
+    if sim == "iverilog":
+        return os.environ.get("SV_IVERILOG", "iverilog")
+    if sim == "vvp":
+        return os.environ.get("SV_VVP", "vvp")
+    if sim == "xrun":
+        return os.environ.get("SV_XRUN", "xrun")
+    raise ValueError("unknown simulator %s" % sim)
+
+
+def simulator_version(command, *args):
+    """Return the first version line, or raise a harness error."""
+    try:
+        p = run_cmd([command, *args], cwd=REPO, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise HarnessError("could not query simulator version for %s: %s"
+                           % (command, exc))
+    if p.returncode != 0:
+        raise HarnessError("simulator version command failed for %s (%d):\n%s\n%s"
+                           % (command, p.returncode, p.stdout[-1000:], p.stderr[-1000:]))
+    for line in (p.stdout + "\n" + p.stderr).splitlines():
+        if line.strip():
+            return line.strip()
+    raise HarnessError("simulator version command returned no output for %s" % command)
+
+
+def report_simulator_versions(sims):
+    """Print the exact simulator pair used by this invocation."""
+    for sim in sims:
+        if sim == "iverilog":
+            print("SIMULATOR iverilog: %s" %
+                  simulator_version(simulator_command("iverilog"), "-V"))
+            print("SIMULATOR vvp: %s" %
+                  simulator_version(simulator_command("vvp"), "-V"))
+        elif sim == "xrun":
+            print("SIMULATOR xrun: %s" %
+                  simulator_version(simulator_command("xrun"), "-version"))
+        elif sim == "verilator":
+            print("SIMULATOR verilator: %s" %
+                  simulator_version("verilator", "--version"))
+
+
 def run_iverilog(dut_sv, tb_text, workdir):
     os.makedirs(workdir, exist_ok=True)
     tb_path = os.path.join(workdir, "tb.sv")
     with open(tb_path, "w") as f:
         f.write(tb_text)
     sim_path = os.path.join(workdir, "sim")
-    p = run_cmd(["iverilog", "-g2012", "-o", sim_path, tb_path, dut_sv],
+    p = run_cmd([simulator_command("iverilog"), "-g2012", "-o", sim_path, tb_path, dut_sv],
                 cwd=workdir, timeout=300)
     if p.returncode != 0:
         raise SimulatorError("iverilog failed (%d) in %s:\n%s\n%s"
                            % (p.returncode, workdir, p.stdout[-3000:],
                               p.stderr[-2000:]), "compile", p)
-    p = run_cmd(["vvp", sim_path], cwd=workdir, timeout=900)
+    p = run_cmd([simulator_command("vvp"), sim_path], cwd=workdir, timeout=900)
     if p.returncode != 0:
         raise SimulatorError("vvp failed (%d) in %s:\n%s\n%s"
                            % (p.returncode, workdir, p.stdout[-3000:],
@@ -412,9 +455,9 @@ def diff_traces(sim_lines, lean_lines):
 
 
 def requested_simulators(requested):
-    have_xrun = shutil.which("xrun") is not None
-    have_iv = (shutil.which("iverilog") is not None
-               and shutil.which("vvp") is not None)
+    have_xrun = shutil.which(simulator_command("xrun")) is not None
+    have_iv = (shutil.which(simulator_command("iverilog")) is not None
+               and shutil.which(simulator_command("vvp")) is not None)
     have_verilator = shutil.which("verilator") is not None
     if requested == "xrun":
         return ["xrun"] if have_xrun else []
@@ -476,9 +519,20 @@ def main():
 
     sims = requested_simulators(args.sim)
     if not sims and xref is None:
+        if args.sim in ("xrun", "iverilog", "verilator"):
+            print("diff_test2: requested simulator %s is unavailable (%s)" %
+                  (args.sim, simulator_command("iverilog") if args.sim == "iverilog"
+                   else args.sim))
+            return 2
         print("SKIP: no requested simulator on PATH (sv phase-2 differential "
               "harness not exercised)")
         return 0
+
+    try:
+        report_simulator_versions(sims)
+    except HarnessError as exc:
+        print("diff_test2: %s" % exc)
+        return 2
 
     ensure_oleans(args.verbose, args.backend)
 
