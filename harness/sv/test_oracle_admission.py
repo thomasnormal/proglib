@@ -82,6 +82,57 @@ class VerilatorRunnerTests(unittest.TestCase):
         self.assertEqual(Path(calls[1][0][0]).name, "Vtb")
 
 
+class SimulatorVersionTests(unittest.TestCase):
+    def test_icarus_report_prints_compiler_and_runtime_versions(self):
+        versions = iter((
+            "Icarus Verilog version 13.0 (devel) (s20250103-64-gdad78d525)",
+            "Icarus Verilog runtime version 13.0 (devel) (s20250103-64-gdad78d525)",
+        ))
+        output = io.StringIO()
+        with mock.patch.object(diff_test2, "simulator_version",
+                               side_effect=lambda command, *args: next(versions)):
+            with contextlib.redirect_stdout(output):
+                diff_test2.report_simulator_versions(["iverilog"])
+        text = output.getvalue()
+        self.assertIn("SIMULATOR iverilog: Icarus Verilog version 13.0", text)
+        self.assertIn("SIMULATOR vvp: Icarus Verilog runtime version 13.0", text)
+
+
+class CaseFileResolutionTests(unittest.TestCase):
+    def test_unique_envelope_stem_is_used_when_module_name_differs(self):
+        with tempfile.TemporaryDirectory(prefix="sv-case-files-test-") as directory:
+            fixture = Path(directory) / "Examples" / "system-verilog" / "fixture"
+            fixture.mkdir(parents=True)
+            source = fixture / "fixture_e.sv"
+            envelope = fixture / "fixture_e.sv.json"
+            source.write_text("module fixture; endmodule\n")
+            envelope.write_text("{}\n")
+            with mock.patch.object(diff_test2, "REPO", directory):
+                self.assertEqual(
+                    diff_test2.resolve_case_files("fixture", "fixture", "fixture"),
+                    (str(source), str(envelope)),
+                )
+
+    def test_memory_edge_loop_uses_explicit_source_stem(self):
+        with open(diff_test2.CASES_JSON) as handle:
+            cases = json.load(handle)["cases"]
+        case = next(case for case in cases if case["name"] == "memory_edge_loop_e")
+        source, envelope = diff_test2.resolve_case_files(
+            case["example"], case.get("file", case["top"]), case["top"])
+        self.assertEqual(Path(source).name, "memory_edge_loop_e.sv")
+        self.assertEqual(Path(envelope).name, "memory_edge_loop_e.sv.json")
+
+    def test_every_phase2_case_has_a_resolvable_source_and_envelope(self):
+        with open(diff_test2.CASES_JSON) as handle:
+            cases = json.load(handle)["cases"]
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                source, envelope = diff_test2.resolve_case_files(
+                    case["example"], case.get("file", case["top"]), case["top"])
+                self.assertTrue(Path(source).is_file())
+                self.assertTrue(Path(envelope).is_file())
+
+
 class VerificationAccountingTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory(prefix="sv-admission-test-")
@@ -116,6 +167,10 @@ class VerificationAccountingTests(unittest.TestCase):
             "run_xcelium", return_value=self.trace)
         self.run_verilator = self.patch_runner(
             "run_verilator", return_value=self.trace)
+        # Version reporting is deliberately exercised by the real harness, but
+        # these accounting tests mock every external command. Keep their
+        # simulator-selection assertions independent from that probe.
+        self.report_versions = self.patch_runner("report_simulator_versions")
         self.patch_runner("run_cmd", side_effect=AssertionError(
             "accounting tests must not launch external commands"))
         generator = mock.patch.object(diff_test2.gen_tb2, "generate_tb2",
