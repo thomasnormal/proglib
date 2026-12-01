@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added source-derived C++ signature rows for struct and pointer parameters,
+  a void-pointer parameter, noinline declaration attributes, and an unlikely
+  statement attribute. Const struct reference binding remains an explicit
+  refusal until its parser-preserving lvalue identity is complete.
+
 - Added source-derived expression rows for admitted function calls and
   postfix increment values. Static constexpr member reads remain an explicit
   refusal until parser-native static-member storage is modeled.

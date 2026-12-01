@@ -2047,6 +2047,11 @@ def containsMemberExpr : Expr → Bool
   | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => containsMemberExpr sub
   | _ => false
 
+def directSourceObject (ctx : Ctx) : Expr → Option ObjId
+  | .declRef (some id) .. => ctx.idEnv.lookup? id
+  | .implicitCast _ sub .. | .cast _ sub .. | .paren sub .. => directSourceObject ctx sub
+  | _ => none
+
 mutual
 
 def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
@@ -2065,17 +2070,13 @@ def evalCall (ctx : Ctx) (callee : Expr) (args : List Expr) : EvalM CVal := do
           let vs ← evalArgs ctx args
           ctx.call callee none (args.zipWith (fun e v =>
             { value := v, promotedType := e.structuredType?, sourceExpr := some e,
-              sourceObj := match e with
-                | .declRef (some id) .. => ctx.idEnv.lookup? id
-                | _ => none }) vs)
+              sourceObj := directSourceObject ctx e }) vs)
   | none =>
       let target ← evalExpr ctx callee
       let vs ← evalArgs ctx args
       ctx.call callee (some target) (args.zipWith (fun e v =>
         { value := v, promotedType := e.structuredType?, sourceExpr := some e,
-          sourceObj := match e with
-            | .declRef (some id) .. => ctx.idEnv.lookup? id
-            | _ => none }) vs)
+          sourceObj := directSourceObject ctx e }) vs)
   termination_by 2 * (callee.size + Expr.sizes args) + 2
   decreasing_by
     all_goals simp_wf
