@@ -572,8 +572,12 @@ class UnavailableOracleTests(unittest.TestCase):
     def test_unexpected_diagnostic_exit_stage_or_output_remains_failure(self):
         for case in self.cases:
             record = case["icarus_unavailable"]["failures"][0]
-            for field, value in (("returncode", 99), ("stage", "unrecognized"),
-                                 ("stdout", "unexpected output"), ("stderr", "different error")):
+            fields = (("returncode", 99), ("stage", "unrecognized"),
+                      ("stdout", "unexpected output"), ("stderr", "different error"))
+            if case["icarus_unavailable"].get("match") == "stage":
+                # A stage declaration names the stage only (StageMatchTests).
+                fields = (("stage", "unrecognized"),)
+            for field, value in fields:
                 changed = dict(record, **{field: value})
                 with self.subTest(name=case["name"], field=field):
                     status, output = self.run_main(case, changed)
@@ -718,8 +722,9 @@ class HostFramingTests(unittest.TestCase):
                 self.assertNotIn("unexpected simulator failure", output)
 
     def test_host_framing_does_not_admit_a_different_failure(self):
-        compile_case, _, darwin = next(t for t in self.framed() if t[1]["stage"] == "compile")
-        runtime_case, _, rdarwin = next(t for t in self.framed() if t[1]["stage"] == "runtime")
+        exact = [t for t in self.framed() if t[0]["icarus_unavailable"].get("match", "exact") == "exact"]
+        compile_case, _, darwin = next(t for t in exact if t[1]["stage"] == "compile")
+        runtime_case, _, rdarwin = next(t for t in exact if t[1]["stage"] == "runtime")
         variants = [
             (compile_case, dict(darwin, stderr=darwin["stderr"].replace(
                 "Abort trap: 6", "Segmentation fault: 11"))),
@@ -744,6 +749,71 @@ class HostFramingTests(unittest.TestCase):
                 self.assertEqual(status, 1, output)
                 self.assertIn("unexpected simulator failure", output)
                 self.assertNotIn("UNAVAILABLE ORACLE", output)
+
+
+class StageMatchTests(unittest.TestCase):
+    """`"match": "stage"` (oracle_disagreements.py, "A VERSION-INDEPENDENT ICARUS
+    DECLARATION"): the row states that Icarus does not run the design.  Any failure
+    at a recorded stage is recognized, whatever its exit status and output; a failure
+    at another stage, a successful run and an unknown mode are not."""
+
+    setUp = UnavailableOracleTests.setUp
+    run_main = UnavailableOracleTests.run_main
+    STAGE_ROWS = {"pea_oob", "pea_neg", "pea_neg1", "pea_oor_bits", "pea_oor_param",
+                  "pea_oor_comb", "pea_oor_ff", "pea_oor_read"}
+    # Icarus 12.0 (conda-forge build) on pea_oob, measured 2026-12-01: an internal
+    # assertion where Icarus 13.0 reports an out-of-range index and a second driver.
+    ICARUS12_PEA_OOB = dict(stage="compile", returncode=134, stdout="",
+                            stderr="<source>:5: assert: ../elab_net.cc:467: failed assertion rcl\n")
+
+    def stage_cases(self):
+        return [c for c in self.cases if c["icarus_unavailable"].get("match") == "stage"]
+
+    def test_the_stage_declarations_are_exactly_the_packed_element_rows(self):
+        self.assertEqual({c["name"] for c in self.stage_cases()}, self.STAGE_ROWS)
+        for case in self.stage_cases():
+            with self.subTest(name=case["name"]):
+                # The observed failures stay recorded as evidence, every one at the compile stage.
+                failures = case["icarus_unavailable"]["failures"]
+                self.assertTrue(failures)
+                self.assertEqual({f["stage"] for f in failures}, {"compile"})
+
+    def test_any_failure_at_the_recorded_stage_is_recognized(self):
+        for case in self.stage_cases():
+            record = case["icarus_unavailable"]["failures"][0]
+            for observed in (self.ICARUS12_PEA_OOB, dict(record, returncode=99),
+                             dict(record, stdout="unexpected output"),
+                             dict(record, stderr="different error")):
+                with self.subTest(name=case["name"], observed=observed):
+                    status, output = self.run_main(case, observed)
+                    self.assertEqual(status, 1, output)  # unavailable is never verified
+                    self.assertIn("UNAVAILABLE ORACLE", output)
+                    self.assertNotIn("unexpected simulator failure", output)
+
+    def test_a_failure_at_another_stage_stays_hard(self):
+        for case in self.stage_cases():
+            record = dict(case["icarus_unavailable"]["failures"][0], stage="runtime")
+            with self.subTest(name=case["name"]):
+                status, output = self.run_main(case, record)
+                self.assertEqual(status, 1, output)
+                self.assertIn("unexpected simulator failure", output)
+                self.assertNotIn("UNAVAILABLE ORACLE", output)
+
+    def test_success_still_requires_retiring_the_declaration(self):
+        for case in self.stage_cases():
+            with self.subTest(name=case["name"]):
+                status, output = self.run_main(case, succeeds=True)
+                self.assertEqual(status, 1, output)
+                self.assertIn("restriction resolved; retire", output)
+                self.assertNotIn("PASS", output)
+
+    def test_an_unknown_match_mode_is_rejected(self):
+        case = copy.deepcopy(self.stage_cases()[0])
+        case["icarus_unavailable"]["match"] = "fuzzy"
+        status, output = self.run_main(case)
+        self.assertEqual(status, 1, output)
+        self.assertIn("unknown match mode", output)
+        self.assertNotIn("UNAVAILABLE ORACLE", output)
 
 
 if __name__ == "__main__":

@@ -1528,11 +1528,25 @@ unwritten (IEEE 1800-2023 §11.5.1), the model's value; declaration
 (`pea_neg`, `pea_neg1`, `pea_oor_bits`, `pea_oor_param`, `pea_oor_comb`,
 `pea_oor_ff` and `pea_oor_read`: negative and past-the-end constant labels
 in continuous, `always_comb` and `always_ff` writes and in reads) do not run
-on Icarus 13.0 either: an elaboration error
-or a "sorry" for the label, and an internal assertion (`elab_lval.cc`) for
-the procedural writes of a packed array. Xcelium 26.09-s001 runs all of
-them and gives the model's value; declaration
-`iverilog-out-of-range-constant-label`, each binding its exact failure.
+on Icarus 13.0 either: an elaboration error or a "sorry" for the label, and
+an internal assertion (`elab_lval.cc`) for the procedural writes of a packed
+array. Xcelium 26.09-s001 runs all of them and gives the model's value;
+declaration `iverilog-out-of-range-constant-label`. Icarus 12.0 (CI's) does
+not run these eight sources either; on seven of them (all but `pea_neg1`) it
+fails with other diagnostics, mostly internal assertions (`elab_net.cc`,
+`elab_lval.cc`, `elab_expr.cc`) whose text and exit status depend on the
+Icarus build. So all eight declarations match the compile stage only
+(`"match": "stage"`, below) and keep the 13.0 failures as recorded evidence.
+
+A declaration with `"match": "stage"` (`oracle_disagreements.py`, 2026-12-01)
+states only that Icarus does not run the design: any failure at one of its
+recorded stages is recognized, whatever the exit status, stdout and stderr.
+Everything else is as for an exact declaration: the four input hashes are
+checked, a failure at another stage (a compile-stage row that fails at run
+time) is a hard failure, and a successful Icarus run still demands that the
+declaration be retired. It is meant for designs that crash Icarus inside the
+compiler, where the assertion text is a property of the build and not of the
+design; every other row keeps the default exact comparison.
 
 These entries record gaps in oracle coverage. They do not establish
 simulator agreement for the affected source programs or exclude the

@@ -84,5 +84,12 @@ it is retiring, and `tools/check_run2_ratchet.sh` admits no new Lean code naming
 (the two `pea_oor_param` override rows, whose `ArraySel` lowering the fix leaves
 unchanged by `instLhsLeaf2_eq_V0_or_neg`, are therefore not run on run2).
 
+Seven rows that Icarus does not run (`pea_oob`, `pea_neg`, `pea_oor_bits`,
+`pea_oor_param`, `pea_oor_comb`, `pea_oor_ff`, `pea_oor_read`) declare that
+version-independently: their `icarus_unavailable` declaration matches any failure at
+the compile stage (`"match": "stage"`), not the text of one Icarus build, because
+Icarus 12.0 and 13.0 fail on them with different diagnostics (internal assertions
+whose file, line and return status differ between builds).
+
 Envelopes: `python3.12 extractors/sv/extract.py --top <row module> <row module>.sv`
 from the repository root, one per source file.

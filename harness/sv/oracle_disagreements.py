@@ -131,8 +131,34 @@ def _check_bindings(case, row, source, envelope, tb_text):
                                % (row["id"], label))
 
 
+# A VERSION-INDEPENDENT ICARUS DECLARATION (2026-12-01).  Some designs crash
+# Icarus itself: an internal `assert:` whose file, line and exit status move
+# between Icarus builds (CI's 12.0-2build2 and the recording host's 13.0 devel
+# on the sem2/packed_element_assign_e rows).  An `icarus_unavailable` row with
+# `"match": "stage"` states only that Icarus does not run the design: a failure
+# at any of its recorded stages is recognized whatever its exit status and
+# output.  Its recorded failures stay as the evidence of what was observed; the
+# input bindings, the retirement alarm on a successful run and the rejection of
+# a failure at an unrecorded stage are those of an exact declaration.  The
+# default, `"match": "exact"`, is the comparison of every field above.
+ICARUS_MATCH_MODES = ("exact", "stage")
+
+
+def icarus_failure_recognized(row, observed):
+    """Whether an observed Icarus failure is one the declaration `row` names."""
+    mode = row.get("match", "exact")
+    if mode not in ICARUS_MATCH_MODES:
+        raise HarnessError("%s: unknown match mode %r; review the declaration"
+                           % (row.get("id"), mode))
+    failures = row.get("failures", [])
+    if mode == "stage":
+        return observed["stage"] in [f.get("stage") for f in failures]
+    return canonical_failure(observed) in [canonical_failure(f) for f in failures]
+
+
 def oracle_unavailability(case, source, envelope, tb_text, source_path, error):
-    """Recognize only a bound, previously observed Icarus tool failure.
+    """Recognize only a bound, previously observed Icarus tool failure (or,
+    for a `"match": "stage"` declaration, a failure at a recorded stage).
 
     Successful compilation/simulation is checked by the caller's retirement
     alarm. No successful trace can be classified as an unavailable oracle.
@@ -144,8 +170,7 @@ def oracle_unavailability(case, source, envelope, tb_text, source_path, error):
     observed = dict(stage=error.stage, returncode=error.returncode,
                     stdout=error.stdout.replace(source_path, "<source>"),
                     stderr=error.stderr.replace(source_path, "<source>"))
-    recorded = [canonical_failure(f) for f in row.get("failures", [])]
-    if canonical_failure(observed) not in recorded:
+    if not icarus_failure_recognized(row, observed):
         raise HarnessError("%s: unexpected simulator failure; review the declaration\n%s"
                            % (row["id"], json.dumps(observed, indent=2, sort_keys=True)))
     return row["id"]
