@@ -97,17 +97,50 @@ def default_cache():
     return os.path.join(tempfile.gettempdir(), "leanpy-cache")
 
 
+IMPORT_LINE = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(\S+)")
+# What pins everything OUTSIDE the repository's own sources: the toolchain and
+# the package versions. A change to one of these changes the binary too.
+BUILD_CONFIG = ("lean-toolchain", "lakefile.toml", "lake-manifest.json")
+
+
+def _module_file(module):
+    """The in-repo source of a module name, or None (Lean core, Mathlib, ...)."""
+    parts = [p.strip("«»") for p in module.split(".")]
+    path = os.path.join(REPO_ROOT, *parts) + ".lean"
+    return path if os.path.isfile(path) else None
+
+
 def lean_sources():
-    """Every Lean source the runner is built from, sorted by path."""
-    out = []
-    roots = [os.path.join(REPO_ROOT, "LeanModels"), os.path.join(REPO_ROOT, "Main.lean")]
-    for root in roots:
-        if os.path.isfile(root):
-            out.append(root)
-        else:
-            out.extend(os.path.join(d, f) for d, _, fs in os.walk(root)
-                       for f in fs if f.endswith(".lean"))
-    return sorted(out)
+    """Every Lean source the runner is built from, sorted by path: Main.lean
+    and its transitive imports inside this repository, plus BUILD_CONFIG.
+
+    THE RUNNER'S IMPORT CLOSURE, NOT ALL OF LeanModels (2026-12).  The digest
+    used to cover every `.lean` file under LeanModels/, every lane's included,
+    so an SV or C edit made a current runner look stale and the survey refused
+    it in CI on every run.  The imports are read with the same line rule as
+    tools/check_sv_chain.sh; a line that merely looks like an import can only
+    ADD a file, which errs on the safe side (more files, more re-stamping).
+    """
+    seen = set()
+    todo = [os.path.join(REPO_ROOT, "Main.lean")]
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        try:
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            continue                  # the digest refuses an unreadable file
+        for line in lines:
+            m = IMPORT_LINE.match(line)
+            if m:
+                dep = _module_file(m.group(1))
+                if dep is not None:
+                    todo.append(dep)
+    config = [os.path.join(REPO_ROOT, c) for c in BUILD_CONFIG]
+    return sorted(seen) + [c for c in config if os.path.isfile(c)]
 
 
 def newest_lean_source():
@@ -205,6 +238,27 @@ def runner_command(build, quiet=False, strict=False):
             "leanpy: WARNING the runner binary is older than %s and %s — rerun "
             "with --build for an answer from the current semantics\n" % (rel, why))
     return [BIN]
+
+
+def stamp_after_build():
+    """`tools/leanpy --stamp-after-build`: record the source digest beside the
+    runner, for a caller that has JUST run `lake build leanmodels-run` and seen
+    it succeed (tools/ci.sh lake-build).  That is the same sound observation
+    `runner_command(build=True)` records after its own build; CI needs it as a
+    separate step because its build cache restores an OLD binary next to a
+    FRESH checkout, so the mtime bootstrap never fires there."""
+    if not os.path.exists(BIN):
+        sys.stderr.write("leanpy: --stamp-after-build: no runner at %s\n" % BIN)
+        return 2
+    digest = lean_source_digest()
+    if digest is None:
+        sys.stderr.write("leanpy: --stamp-after-build: a runner source is unreadable\n")
+        return 2
+    with open(STAMP, "w") as f:
+        f.write(digest)
+    print("leanpy: stamped %s (%d sources)" % (os.path.relpath(STAMP, REPO_ROOT),
+                                               len(lean_sources())))
+    return 0
 
 
 EXTRACTOR = os.path.join(REPO_ROOT, "extractors/python/extract.py")
@@ -319,6 +373,8 @@ def envelope_for(src, cache_dir, keep=False):
 
 
 def main(argv=None):
+    if (sys.argv[1:] if argv is None else argv) == ["--stamp-after-build"]:
+        return stamp_after_build()
     parser = argparse.ArgumentParser(prog="leanpy", add_help=True,
                                      description="run a Python file under the Lean semantics")
     parser.add_argument("file", metavar="file.py")
