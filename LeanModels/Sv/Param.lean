@@ -3392,6 +3392,10 @@ def evalGenGuard32 (env : IEnv) : PExpr → Except String Int
       let v ← evalAt env ty a
       let u := v.emod ((2 : Int) ^ ty.1)
       .ok (guard32 (clog2 u.toNat : Int))
+  | e@(.functionCall _ _) => do
+      let closed ← constCalls env e env.int32
+      let ty ← ctype env closed
+      evalAt env ty closed
   | _ => .error "expression outside generate integer guards"
 
 /-! A generate condition is a constant expression, so its operands retain
