@@ -1369,6 +1369,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
     called_function_ids = set()
     def collect_called(value):
         if isinstance(value, dict):
+            if value.get("kind") == "UnaryExprOrTypeTraitExpr" and value.get("name") in ("sizeof", "alignof"):
+                return
             if value.get("kind") == "DeclRefExpr":
                 ref = value.get("referencedDecl") or {}
                 if ref.get("kind") == "FunctionDecl" and isinstance(ref.get("id"), str):
@@ -1381,11 +1383,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
     for top_level in kids(tu):
         if top_level.get("kind") != "FunctionDecl":
             continue
-        current = top_level
-        while isinstance(current, dict) and isinstance(current.get("id"), str):
-            file_scope_function_ids.add(current["id"])
-            previous = current.get("previousDecl")
-            current = function_nodes.get(previous) if isinstance(previous, str) else None
+        if isinstance(top_level.get("id"), str):
+            file_scope_function_ids.add(top_level["id"])
     def was_called(node):
         node_id = node.get("id")
         canonical = function_aliases.get(node_id, node_id)
@@ -1401,12 +1400,14 @@ def extract(path, source_name=None, standard="c23", language="c"):
             return False
         if not any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             return False
+        canonical = function_aliases.get(node.get("id"), node.get("id"))
         for candidate_id, candidate in function_nodes.items():
             if candidate_id == node.get("id"):
                 continue
             if candidate_id not in file_scope_function_ids:
                 continue
-            if candidate.get("name") != node.get("name"): continue
+            if function_aliases.get(candidate_id, candidate_id) != canonical:
+                continue
             if candidate.get("storageClass") in ("static", "extern") or not candidate.get("inline"):
                 return False
         return True
