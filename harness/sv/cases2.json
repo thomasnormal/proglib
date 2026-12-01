@@ -73109,6 +73109,7 @@
       "name": "memory_edge_loop_e",
       "example": "sem2/memory_edge_loop_e",
       "top": "memory_edge_loop",
+      "file": "memory_edge_loop_e",
       "params": {
         "W": 8,
         "N": 4
