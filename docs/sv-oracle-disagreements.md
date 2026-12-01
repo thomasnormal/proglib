@@ -6,6 +6,16 @@ and print both complete traces. Their count is separate from verified
 simulator matches. The source programs, observation signals and stimuli
 remain unchanged.
 
+## Runtime part-select overhang (`c36`, `c84`, `c101`) — 2026-12-01
+
+IEEE 1800-2023 §11.5.1 specifies that a run-time indexed part-select returns
+the in-range bits and `x` for each bit outside the declared range. The seven
+audit rows use an eight-bit source and a two-bit upward select at index 7.
+Run2 and canonical E return `x0`, matching Icarus Verilog 13.0. The memory
+route refuses the partial target because it is outside its one-cell fragment.
+Xcelium 24.03-s004 returns `xx` on the same rows. This is a declared oracle
+disagreement. No model change is warranted.
+
 Each `oracle_disagreement` entry in `harness/sv/cases.json` or `cases2.json`
 records the standard clause, observed simulator, declaration date,
 retirement condition, both complete traces, and SHA-256 bindings for the
