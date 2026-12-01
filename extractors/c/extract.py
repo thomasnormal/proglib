@@ -1323,17 +1323,6 @@ def extract(path, source_name=None, standard="c23", language="c"):
     joined = canonicalize_ids({"ast": raw_tu, "structured": raw_structured_types})
     joined["layouts"] = record_layouts
     tu = joined["ast"]
-    if LANGUAGE == "cpp":
-        def contains_namespace(value):
-            if isinstance(value, dict):
-                if value.get("kind") == "NamespaceDecl":
-                    return True
-                return any(contains_namespace(child) for child in value.values())
-            if isinstance(value, list):
-                return any(contains_namespace(child) for child in value)
-            return False
-        if contains_namespace(tu):
-            die("C++ namespace declarations are not converted")
     # The record-layout plugin runs in its own Clang invocation, so its
     # pointer identities cannot equal the JSON dump's process addresses.
     # Both are parser traversals, however, and the plugin records the stable
@@ -1546,6 +1535,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
+            if LANGUAGE == "cpp" and d.get("kind") == "NamespaceDecl":
+                die("C++ namespace declarations are not converted")
             if d.get("kind") == "FunctionDecl":
                 attr = unsupported_function_attribute(d)
                 if attr:

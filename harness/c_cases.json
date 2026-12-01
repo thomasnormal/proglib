@@ -2855,5 +2855,68 @@
     "source": "int main(void) { int n=3; int (*p)[n++]=0; return n==4 ? 0 : 1; }",
     "expect": "match",
     "return_value": 0
+  },
+  {
+    "id": "audit6-i01_single_positional_then_designator",
+    "source": "/* { f(), [0] = 5 }: f() is overridden; whether it is evaluated is unspecified (6.7.10p20 fn). */\nint g;\nint f(void) { g = 1; return 7; }\nint main(void) { int a[2] = { f(), [0] = 5 }; return g * 10 + a[0]; }\n",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified",
+    "sanitize": true
+  },
+  {
+    "id": "audit6-i02_struct_positional_then_designator",
+    "source": "/* { f(), .a = 1 }: f() is overridden; unspecified whether evaluated. */\nint g;\nint f(void) { g = 1; return 7; }\nstruct S { int a, b; };\nint main(void) { struct S s = { f(), .a = 1 }; return g * 10 + s.a; }\n",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified",
+    "sanitize": true
+  },
+  {
+    "id": "audit6-i03_struct_designator_then_positional",
+    "source": "/* { .b = f(), .a = 1, 2 }: the positional 2 initializes b, overriding f(); unspecified. */\nint g;\nint f(void) { g = 1; return 7; }\nstruct S { int a, b; };\nint main(void) { struct S s = { .b = f(), .a = 1, 2 }; return g * 10 + s.b; }\n",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified",
+    "sanitize": true
+  },
+  {
+    "id": "audit6-i04_overridden_division_by_zero",
+    "source": "/* { 10 / z, [0] = 1 }: if the overridden initializer is evaluated the behaviour is undefined; whether it is is unspecified. */\nint main(void) { int z = 0; int a[2] = { 10 / z, [0] = 1 }; return a[0]; }\n",
+    "expect": "refuse",
+    "error": "overridden initializer evaluation is unspecified",
+    "sanitize": true
+  },
+  {
+    "id": "audit6-o01_struct_from_indexed_increment",
+    "source": "/* s = a[i++]: the right operand is evaluated once; i == 1, s == a[0]. Defined: 112. */\nstruct P { int x, y; };\nint main(void) { struct P a[3] = {{1, 2}, {3, 4}, {5, 6}}; struct P s; int i = 0; s = a[i++]; return i * 100 + s.x * 10 + s.y; }\n",
+    "expect": "match",
+    "return_value": 112,
+    "sanitize": true
+  },
+  {
+    "id": "audit6-o02_struct_from_call_deref",
+    "source": "/* s = *get(): get is called once; calls == 1, s == g[0]. Defined: 112. */\nstruct P { int x, y; };\nstruct P g[2] = {{1, 2}, {3, 4}};\nint calls = 0;\nstruct P *get(void) { return &g[calls++]; }\nint main(void) { struct P s; s = *get(); return calls * 100 + s.x * 10 + s.y; }\n",
+    "expect": "match",
+    "return_value": 112,
+    "sanitize": true
+  },
+  {
+    "id": "audit6-o03_struct_from_postincrement_pointer",
+    "source": "/* s = *p++: p advances once. Defined: 112. */\nstruct P { int x, y; };\nint main(void) { struct P a[2] = {{1, 2}, {3, 4}}, *p = a, s; s = *p++; return (int)(p - a) * 100 + s.x * 10 + s.y; }\n",
+    "expect": "match",
+    "return_value": 112,
+    "sanitize": true
+  },
+  {
+    "id": "audit6-o04_struct_member_from_arrow_postincrement",
+    "source": "/* s = (p++)->in: evaluated once. Defined: 112. */\nstruct In { int x, y; }; struct O { struct In in; int z; };\nint main(void) { struct O a[2] = {{{1, 2}, 0}, {{3, 4}, 0}}, *p = a; struct In s; s = (p++)->in; return (int)(p - a) * 100 + s.x * 10 + s.y; }\n",
+    "expect": "match",
+    "return_value": 112,
+    "sanitize": true
+  },
+  {
+    "id": "audit6-o05_struct_from_index_call",
+    "source": "/* s = a[next()]: next is called once. Defined: 112. */\nstruct P { int x, y; };\nint k = 0;\nint next(void) { return k++; }\nint main(void) { struct P a[2] = {{1, 2}, {3, 4}}, s; s = a[next()]; return k * 100 + s.x * 10 + s.y; }\n",
+    "expect": "match",
+    "return_value": 112,
+    "sanitize": true
   }
 ]

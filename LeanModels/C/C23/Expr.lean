@@ -2422,14 +2422,32 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         -- address expression, so the probe cannot duplicate an observable
         -- side effect.  The ordinary RHS evaluation below remains the one
         -- evaluation that supplies the assigned bytes.
-        let sourcePointer ← match ctx.layout.structuredTypeAt r with
+        /- An aggregate lvalue-to-rvalue conversion is one evaluation of its
+        address followed by one load.  The overlap probe must share that
+        address and load.  Evaluating the lvalue once for the probe and then
+        evaluating the whole RHS again runs side effects in the source
+        lvalue twice, violating C23 §6.5.17.2p3. -/
+        let aggregateSource ← match ctx.layout.structuredTypeAt r with
           | some sourceType =>
               if sourceType.aggregateObject then
                 match r with
-                | .implicitCast "LValueToRValue" sub .. => some <$> evalLValue ctx sub
-                | .cast "LValueToRValue" sub .. => some <$> evalLValue ctx sub
+                | .implicitCast "LValueToRValue" sub .. => do
+                    let source ← evalLValue ctx sub
+                    let value ← ctx.loadAt source r.ty
+                      (ctx.layout.exprSizeAt sub r.ty)
+                      (ctx.layout.structuredTypeAt sub) (some sub)
+                    pure (some (source, value))
+                | .cast "LValueToRValue" sub .. => do
+                    let source ← evalLValue ctx sub
+                    let value ← ctx.loadAt source r.ty
+                      (ctx.layout.exprSizeAt sub r.ty)
+                      (ctx.layout.structuredTypeAt sub) (some sub)
+                    pure (some (source, value))
                 | _ => pure none
-              else pointerValueAt ctx r
+              else pure none
+          | none => pure none
+        let sourcePointer ← match aggregateSource with
+          | some (source, _) => pure (some source)
           | none => pointerValueAt ctx r
         let overlapping ←
           match lStructured, sourcePointer with
@@ -2453,7 +2471,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
               refuseUB (.overlappingAggregateAssignment object p.off.toNat
                 source.off.toNat ((ctx.layout.exprSizeAt l l.ty).getD 0))
           | _, _ => refuseUnsupported "overlapping aggregate assignment lacks object identity"
-        let v ← evalExpr ctx r
+        let v ← match aggregateSource with
+          | some (_, value) => pure value
+          | none => evalExpr ctx r
         match ctx.layout.bitFieldOf l with
         | some (offsetBits, width) =>
             let stored ← storeBitField l.ty p offsetBits width lStructured v

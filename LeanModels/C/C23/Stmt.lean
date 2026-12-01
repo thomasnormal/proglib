@@ -441,7 +441,7 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
         initObject fuel ctx p ty base structured declaration
         initObject fuel ctx p ty update structured declaration
     | .arrayInitList inits filler _ overridden _ _ nodeType => do
-        let _ ← if overridden && !inits.isEmpty then
+        let _ ← if overridden then
           refuseUnsupported "overridden initializer evaluation is unspecified"
         else pure ()
         let type := structured.orElse (fun _ => initializationType ctx.layout nodeType none)
@@ -455,7 +455,7 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
             initElems fuel ctx p ty stride extent 0 entries (some element)
         | _, _, _ => refuseUnsupported "unsupported Clang array_filler initializer"
     | .initList inits field overridden _ _ nodeType => do
-        let _ ← if overridden && !inits.isEmpty then
+        let _ ← if overridden then
           refuseUnsupported "overridden initializer evaluation is unspecified"
         else pure ()
         let type := structured.orElse (fun _ => initializationType ctx.layout nodeType none)

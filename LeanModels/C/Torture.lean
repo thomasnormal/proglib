@@ -969,8 +969,7 @@ def hasCppStaticMember (envl : Envelope) : Bool :=
   (allDecls envl).any fun decl => match decl with
     | .record _ _ fields _ _ _ => fields.any fun field =>
         match field with
-        | .var _ _ _ (some "static") (some init) .. => !cppStaticInitConstant init
-        | .var _ _ _ (some "static") none .. => true
+        | .var _ _ _ (some "static") _ .. => true
         | _ => false
     | _ => false
 
@@ -984,6 +983,52 @@ def hasCppUnsupportedAttribute (envl : Envelope) : Bool :=
     envl.language == "cpp" && f.attributes.any fun attr =>
       !(attr.endsWith "AlwaysInlineAttr" || attr.endsWith "NoInlineAttr" ||
         attr.endsWith "ColdAttr" || attr.endsWith "NoReturnAttr")
+
+def cppReferenceType : LeanModels.Clang.QualType → Bool
+  | type => match type.unqualified with
+      | .lvalueReference _ | .rvalueReference _ => true
+      | _ => false
+
+def cppReferenceDecl : Decl → Bool
+  | .param _ _ _ _ _ structuredType => structuredType.any cppReferenceType
+  | .var _ _ _ _ _ _ _ _ structuredType => structuredType.any cppReferenceType
+  | _ => false
+
+def cppDoorExpressionReason : Expr → Option String
+  | .call .. => some "C++ direct call has no C++ call rule"
+  | .memberCall .. => some "C++ member call has no sequencing rule"
+  | .construct .. => some "C++ construction semantics are not converted"
+  | .defaultInit .. => some "C++ default member initialization is not converted"
+  | .cppCast .. => some "C++ static or functional cast is not converted"
+  | .typeTrait .. => some "C++ type-trait semantics are not converted"
+  | .cast _ _ _ _ (some type) .. =>
+      match type.unqualified with
+      | .enumeration _ | .enumerationWithUnderlying _ _ =>
+          some "C++ cast to enumeration lacks range semantics"
+      | _ => none
+  | .binop op _ _ _ _ .. =>
+      if op == "=" || op == "<<" || op == ">>" then
+        some "C++ assignment or shift semantics are not converted"
+      else none
+  | .compoundAssign .. => some "C++ compound assignment semantics are not converted"
+  | .unop op _ _ _ _ .. =>
+      if op == "++" || op == "--" then
+        some "C++ increment semantics are not converted"
+      else none
+  | _ => none
+
+def cppDoorReason (envl : Envelope) : Option String :=
+  if envl.language != "cpp" then none
+  else
+    match envl.unit.exprs.findSome? fun expression =>
+        (expression.subexprs true).findSome? cppDoorExpressionReason with
+    | some reason => some reason
+    | none =>
+        let functions := envl.unit.functionDefns ++ envl.definitionRegistry
+        if functions.any (fun f => f.params.any cppReferenceDecl) ||
+            (allDecls envl).any cppReferenceDecl then
+          some "C++ reference parameter semantics are not converted"
+        else none
 
 /-- The one execution path shared by the batch scorer and single-file CLI. -/
 def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=
@@ -1000,6 +1045,9 @@ def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=
       refuseUnsupported "C++ dynamic local static initialization is not converted"
     if envl.language == "cpp" && hasCppUnsupportedAttribute envl then
       refuseUnsupported "C++ declaration attribute is not converted"
+    match cppDoorReason envl with
+    | some reason => refuseUnsupported reason
+    | none => pure ()
     let functions ← match envl.functionDefns with
       | .ok fs => pure fs
       | .error reason => refuseUnsupported reason

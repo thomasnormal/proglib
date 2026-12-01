@@ -31,6 +31,8 @@ PINNED_VERSION = _extract.PINNED_FRONTEND_VERSION
 PROFILE_FLAGS = ["-std=c23", "-D_FORTIFY_SOURCE=0"]
 COMPILE_FLAGS = ["--no-default-config", "-std=c23", "-O0", "-g",
                  "-D_FORTIFY_SOURCE=0", "-fno-strict-aliasing"]
+GCC_COMPILE_FLAGS = ["-std=c2x", "-O0", "-g", "-D_FORTIFY_SOURCE=0",
+                     "-fno-strict-aliasing"]
 
 
 def run(args, env=None, timeout=120):
@@ -47,6 +49,17 @@ def oracle():
     first = probed.stdout.splitlines()[0] if probed.stdout else ""
     if probed.returncode != 0 or first != PINNED_VERSION:
         return None, "expected %s, got %s" % (PINNED_VERSION, first or "<none>")
+    return executable, first
+
+
+def gcc_oracle():
+    executable = shutil.which(os.environ.get("LEAN_C_GCC", "gcc"))
+    if not executable:
+        return None, "set LEAN_C_GCC to GCC 11.5.0"
+    probed = run([executable, "--version"])
+    first = probed.stdout.splitlines()[0] if probed.stdout else ""
+    if probed.returncode != 0 or not first.startswith("gcc (GCC) 11.5.0"):
+        return None, "expected GCC 11.5.0, got " + (first or "<none>")
     return executable, first
 
 
@@ -150,7 +163,7 @@ def selected(row, key, record_layout_plugin, structured_type_plugin=None,
     return row.get(key)
 
 
-def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin=None,
+def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_plugin=None,
              floating_bits_plugin=None):
     expected_kind = selected(row, "expect", record_layout_plugin,
                              structured_type_plugin, floating_bits_plugin)
@@ -171,7 +184,7 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     if compiled.returncode and expected_kind != "extract":
         return "ORACLE", "native compile failed: " + compiled.stderr[-800:]
     if expected_kind == "extract":
-        native_run = optimized_run = sanitized_run = None
+        native_run = optimized_run = gcc_run = gcc_optimized_run = sanitized_run = None
         sanitizer_ub = False
     else:
         native_run = run([str(native)], timeout=30)
@@ -181,6 +194,19 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
         if optimized_compile.returncode:
             return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
         optimized_run = run([str(optimized)], timeout=30)
+        gcc_binary = work / (row["id"] + "-gcc")
+        gcc_compile = run([gcc] + GCC_COMPILE_FLAGS + ["-I", str(work),
+                            str(source), "-o", str(gcc_binary)])
+        if gcc_compile.returncode:
+            return "ORACLE", "GCC O0 compile failed: " + gcc_compile.stderr[-800:]
+        gcc_run = run([str(gcc_binary)], timeout=30)
+        gcc_optimized = work / (row["id"] + "-gcc-o2")
+        gcc_optimized_compile = run([gcc] + [x for x in GCC_COMPILE_FLAGS if x != "-O0"] +
+                                    ["-O2", "-I", str(work), str(source),
+                                     "-o", str(gcc_optimized)])
+        if gcc_optimized_compile.returncode:
+            return "ORACLE", "GCC O2 compile failed: " + gcc_optimized_compile.stderr[-800:]
+        gcc_optimized_run = run([str(gcc_optimized)], timeout=30)
         sanitized = work / (row["id"] + "-san")
         sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
                                 ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
@@ -229,11 +255,6 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
                 env=model_env(clang, record_layout_plugin, structured_type_plugin,
                               floating_bits_plugin), timeout=180)
     if expected_kind == "refuse":
-        if (not row.get("allow_nondet") and not sanitizer_ub and
-                optimized_run.returncode != native_run.returncode) or \
-                (not row.get("allow_nondet") and not sanitizer_ub and
-                 optimized_run.stdout != native_run.stdout):
-            return "NONDET", "O0 and O2 native results differ"
         if model.returncode == 3:
             detail = model.stderr.strip() or "native exit %d" % native_run.returncode
             expected_error = selected(row, "error", record_layout_plugin,
@@ -241,6 +262,13 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
             if expected_error and expected_error not in detail:
                 return "DIVERGE", "expected refusal %r, got %r" % (expected_error, detail)
             return "REFUSE", detail
+        if (not sanitizer_ub and not row.get("implementation_defined") and
+                not row.get("allow_nondet")):
+            native_runs = (native_run, optimized_run, gcc_run, gcc_optimized_run)
+            if any(item.returncode != native_runs[0].returncode or
+                   item.stdout != native_runs[0].stdout
+                   for item in native_runs[1:]):
+                return "NONDET", "Clang/GCC O0/O2 native results differ"
         if model.returncode == 0:
             return "DIVERGE", "model returned %s for a refusal row" % model.stdout.strip()
         return "ORACLE", "model runner failed: " + (model.stderr or model.stdout)[-800:]
@@ -260,14 +288,37 @@ def classify(row, clang, work, record_layout_plugin=None, structured_type_plugin
     native_value = native_run.returncode if native_run.returncode >= 0 else None
     if value != expected or native_value != (expected % 256):
         return "DIVERGE", "model=%d native_exit=%r expected=%d" % (value, native_value, expected)
+    if not row.get("implementation_defined"):
+        native_runs = (native_run, optimized_run, gcc_run, gcc_optimized_run)
+        if any(item.returncode != native_run.returncode or
+               item.stdout != native_run.stdout for item in native_runs[1:]):
+            return "NONDET", "Clang/GCC O0/O2 native results differ"
     if "expected_stdout" in row:
         marker = model.stdout.rfind("ok\t")
         model_stdout = model.stdout[:marker] if marker >= 0 else ""
         expected_stdout = row["expected_stdout"]
-        if model_stdout != expected_stdout or native_run.stdout != expected_stdout:
-            return "DIVERGE", "stdout model=%r native=%r expected=%r" % (
-                model_stdout, native_run.stdout, expected_stdout)
-    return "MATCH", "model=%d native_exit=%d" % (value, native_value)
+        if (model_stdout != expected_stdout or
+                any(item.stdout != expected_stdout for item in
+                    (native_run, optimized_run, gcc_run, gcc_optimized_run))):
+            return "DIVERGE", "stdout does not match expected output"
+    return "MATCH", "model=%d clang/gcc O0/O2 agree" % value
+
+
+def _cleanup_row_binaries(row, work):
+    """Delete every native binary as soon as this row has been classified."""
+    stem = row["id"]
+    for path in work.glob(stem + "*"):
+        if path.is_file() and path.suffix not in (".json", ".c"):
+            path.unlink(missing_ok=True)
+
+
+def classify(row, clang, gcc, work, record_layout_plugin=None,
+             structured_type_plugin=None, floating_bits_plugin=None):
+    try:
+        return _classify(row, clang, gcc, work, record_layout_plugin,
+                         structured_type_plugin, floating_bits_plugin)
+    finally:
+        _cleanup_row_binaries(row, work)
 
 
 def main():
@@ -303,12 +354,22 @@ def main():
         if args.json:
             args.json.write_text(json.dumps({"compiler": detail, "counts": counts}, indent=2) + "\n")
         return 0 if args.allow_oracle else 2
+    gcc, gcc_detail = gcc_oracle()
+    print("GCC oracle:", gcc_detail)
+    if gcc is None:
+        if args.json:
+            args.json.write_text(json.dumps({"compiler": detail,
+                                              "gcc": gcc_detail,
+                                              "counts": {"ORACLE": len(rows)}}, indent=2) + "\n")
+        return 0 if args.allow_oracle else 2
     counts = {}
     results = {}
-    with tempfile.TemporaryDirectory(prefix="c-diff-") as temp:
+    temp_root = os.environ.get("TMPDIR")
+    temp_kwargs = {"dir": temp_root} if temp_root else {}
+    with tempfile.TemporaryDirectory(prefix="c-diff-", **temp_kwargs) as temp:
         work = Path(temp)
         for row in rows:
-            verdict, why = classify(row, clang, work, args.record_layout_plugin,
+            verdict, why = classify(row, clang, gcc, work, args.record_layout_plugin,
                                     args.structured_type_plugin,
                                     args.floating_bits_plugin)
             counts[verdict] = counts.get(verdict, 0) + 1

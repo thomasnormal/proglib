@@ -6,6 +6,7 @@
 // Source ranges remain provenance only. No type spelling is parsed in either
 // layer.
 #include "clang/AST/ASTConsumer.h"
+#include "clang/AST/Expr.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/Type.h"
 #include "clang/Basic/TargetInfo.h"
@@ -400,6 +401,17 @@ public:
         auto contains = [&](auto &&self, const clang::Stmt *root,
                             const clang::Stmt *target) -> bool {
           if (root == target) return true;
+          const auto *rootExpr = llvm::dyn_cast<clang::Expr>(root);
+          const auto *targetExpr = llvm::dyn_cast<clang::Expr>(target);
+          if (rootExpr && targetExpr) {
+            const auto rootOffset = sourceOffset(rootExpr, context->getSourceManager());
+            const auto targetOffset = sourceOffset(targetExpr, context->getSourceManager());
+            const auto rootEnd = sourceEndOffset(rootExpr, context->getSourceManager());
+            const auto targetEnd = sourceEndOffset(targetExpr, context->getSourceManager());
+            if (rootOffset && targetOffset && rootEnd && targetEnd &&
+                *rootOffset == *targetOffset && *rootEnd == *targetEnd &&
+                root->getStmtClass() == target->getStmtClass()) return true;
+          }
           for (const clang::Stmt *child : root->children())
             if (child && self(self, child, target)) return true;
           return false;
@@ -409,19 +421,37 @@ public:
           bool overrideShape = observed->getType()->isUnionType() &&
               syntactic->getNumInits() > 1;
           std::vector<std::string> fields;
+          std::vector<unsigned> positionalFieldIndices;
+          std::vector<unsigned> designatedFieldIndices;
           std::vector<unsigned> arrayIndices;
           std::vector<unsigned> positionalArrayIndices;
           unsigned nextArrayIndex = 0;
           const bool arrayInitializer = observed->getType()->isArrayType();
+          const clang::RecordDecl *recordInitializer = nullptr;
+          if (!arrayInitializer)
+            if (const auto *recordType = observed->getType()->getAs<clang::RecordType>())
+              recordInitializer = recordType->getDecl();
+          unsigned nextFieldIndex = 0;
           for (unsigned index = 0; index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
             if (const auto *designated =
                     llvm::dyn_cast_or_null<clang::DesignatedInitExpr>(initializer)) {
               bool hasArrayDesignator = false;
               for (const auto &designator : designated->designators()) {
-                if (designator.isFieldDesignator() && designator.getFieldName())
+                if (designator.isFieldDesignator() && designator.getFieldName()) {
                   fields.push_back(designator.getFieldName()->getName().str());
-                else if (designator.isArrayDesignator())
+                  if (recordInitializer) {
+                    unsigned fieldIndex = 0;
+                    for (const auto *field : recordInitializer->fields()) {
+                      if (field->getIdentifier() == designator.getFieldName()) {
+                        designatedFieldIndices.push_back(fieldIndex);
+                        nextFieldIndex = fieldIndex + 1;
+                        break;
+                      }
+                      ++fieldIndex;
+                    }
+                  }
+                } else if (designator.isArrayDesignator())
                   {
                     arrayIndices.push_back(designator.getArrayIndex());
                     hasArrayDesignator = true;
@@ -438,6 +468,8 @@ public:
               }
             } else if (arrayInitializer) {
               positionalArrayIndices.push_back(nextArrayIndex++);
+            } else if (recordInitializer) {
+              positionalFieldIndices.push_back(nextFieldIndex++);
             }
           }
           for (unsigned left = 0; left < fields.size(); ++left)
@@ -449,14 +481,47 @@ public:
           for (unsigned positional : positionalArrayIndices)
             for (unsigned designated : arrayIndices)
               overrideShape = overrideShape || positional == designated;
+          for (unsigned left : positionalFieldIndices)
+            for (unsigned right : designatedFieldIndices)
+              overrideShape = overrideShape || left == right;
+          // The semantic InitListExpr can omit an initializer whose target is
+          // later overridden. Clang leaves the ordering and evaluation choice
+          // unspecified in that shape. Compare the syntactic parser children
+          // with the semantic children directly. Requiring the shape test
+          // keeps distinct designators defined while positional/designated
+          // collisions remain loud.
+          auto potentiallyUndefined = [&](auto &&self, const clang::Stmt *node) -> bool {
+            if (!node) return false;
+            if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(node)) {
+              if (binary->getOpcode() == clang::BO_Div ||
+                  binary->getOpcode() == clang::BO_Rem) {
+                const auto *rhs = binary->getRHS()->IgnoreParenImpCasts();
+                if (const auto *literal = llvm::dyn_cast<clang::IntegerLiteral>(rhs))
+                  return literal->getValue() == 0;
+                // A non-constant divisor can make evaluation of an omitted
+                // initializer undefined.  Keep the parser-marked override
+                // loud until that choice is modeled universally.
+                return true;
+              }
+            }
+            for (const clang::Stmt *child : node->children())
+              if (child && self(self, child)) return true;
+            return false;
+          };
           if (overrideShape) for (unsigned index = 0;
                                   index < syntactic->getNumInits(); ++index) {
             const auto *initializer = syntactic->getInit(index);
-            if (!initializer || !initializer->HasSideEffects(*context)) continue;
+            if (!initializer) continue;
+            if (!initializer->HasSideEffects(*context) &&
+                !potentiallyUndefined(potentiallyUndefined, initializer)) continue;
+            const clang::Stmt *effect = initializer;
+            if (const auto *designated =
+                    llvm::dyn_cast<clang::DesignatedInitExpr>(initializer))
+              effect = designated->getInit();
             bool retained = false;
             for (unsigned kept = 0; kept < init->getNumInits(); ++kept) {
               if (const auto *semantic = init->getInit(kept))
-                retained = retained || contains(contains, semantic, initializer);
+                retained = retained || contains(contains, semantic, effect);
             }
             overriddenWithEffects = overriddenWithEffects || !retained;
           }

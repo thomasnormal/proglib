@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Closed the C++ execution door around unconverted calls, references,
+  construction, casts, assignments, shifts, increments, type traits, and
+  static data members. Source namespaces from system headers remain usable
+  while user-file namespace declarations refuse loudly.
+- Fixed aggregate assignment source evaluation to run a side-effecting
+  lvalue once, and refuse parser-marked overridden initializers, including
+  positional and designated collisions.
+- Extended C differential rows to compare Clang and GCC at `-O0` and `-O2`.
+
 - Added source-derived C++ rows for pointer-returning functions,
   function-pointer calls, constexpr functions, void-pointer returns, and
   declarations in `for` statements.
