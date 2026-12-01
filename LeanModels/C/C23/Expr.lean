@@ -2365,6 +2365,10 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           refuseUnsupported "unsequenced side effects in assignment"
         let p ← evalLValue ctx l
         let lStructured := ctx.layout.structuredTypeAt l
+        if lStructured.any (fun type => type.aggregateObject) &&
+            (ctx.layout.structuredTypeAt r).any (fun type => type.aggregateObject) &&
+            containsMemberExpr r then
+          refuseUnsupported "overlapping aggregate assignment requires a complete range proof"
         -- C23 §6.5.16.1p3 requires overlapping aggregate assignment
         -- ranges to be exact.  The parser keeps the source as a dereference
         -- of a pointer in this case.  Probe that pointer only for a pure
@@ -2792,7 +2796,8 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   termination_by e => 2 * e.size + 1
   decreasing_by
     all_goals (simp_wf <;> (try simp [Expr.sizes_cons, Expr.size_unop, Expr.size_pos,
-      Expr.size_memberCall, Expr.sizes, Expr.size_constExpr, Expr.size, Expr.subexprs]) <;> (try omega))
+      Expr.size_memberCall,
+      Expr.sizes, Expr.size_constExpr, Expr.size, Expr.subexprs]) <;> (try omega))
     all_goals omega
 
 /-- §6.5.3.3p4 — a call's arguments, evaluated in the CALLER's scope,
