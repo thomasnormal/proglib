@@ -11,13 +11,13 @@ concatenation, storage and process rules.
 | `replicated.sv` | `repeated 10101010 xz01xz01` | Complete replicated element groups and four-state bits |
 | `runtime.sv` | `live 1xz1 9 2`, `captured 1xz1 0` | Current reads, whole-struct self-swap and NBA capture |
 | `effects.sv` | `effects 1111 4` | Deliberate effectful-operand refusal |
-| `multidim.sv` | `multidim a5` | Deliberate existing multidimensional-storage refusal |
+| `multidim.sv` | `multidim a5` | Parameter-free multidimensional packed initializer |
 | `self_alias.sv` | `self 7 3` | Whole-RHS snapshot for a split-cell unpacked self-read |
 
-Final independent observations dated 2026-10-20 use `["-ii_val"]`. All five
+Final independent observations dated 2026-10-20 use `["-ii_val"]`. All six
 runnable sources agree completely under both schedule oracles; all except
-`runtime` also agree with the time-zero runner. The three further sources
-are deliberate model refusals and establish no execution agreement.
+`runtime` also agree with the time-zero runner. `effects.sv` remains a
+deliberate model refusal and establishes no execution agreement.
 There is no output projection or additional filtering. Binary/hex values keep
 declared widths; signed decimal printing uses the ordinary integral rule.
 Observations occur at tick zero, plus tick one in `runtime`.

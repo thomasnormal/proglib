@@ -120,15 +120,20 @@ def fixtureReceipt : IO Unit := do
     | throw (IO.userError "self-alias pattern failed to load")
   unless runSelfCheck selfDesign 32768 == .ok ["self 7 3"] do
     throw (IO.userError "self-alias pattern snapshot disagrees")
-  for name in ["effects", "multidim"] do
-    match loadEnvelopeDesign
-        (← IO.FS.readFile s!"Examples/system-verilog/assignment_patterns/{name}.sv.json") with
-    | .error _ => pure ()
-    | .ok design =>
-        unless match runSelfCheck design 32768 with
-            | .unsupported _ => true
-            | _ => false do
-          throw (IO.userError s!"{name} lost its refusal boundary")
+  match loadEnvelopeDesign
+      (← IO.FS.readFile "Examples/system-verilog/assignment_patterns/effects.sv.json") with
+  | .error _ => pure ()
+  | .ok design =>
+      unless match runSelfCheck design 32768 with
+          | .unsupported _ => true
+          | _ => false do
+        throw (IO.userError "effects lost its refusal boundary")
+  match loadEnvelopeDesign
+      (← IO.FS.readFile "Examples/system-verilog/assignment_patterns/multidim.sv.json") with
+  | .error _ => throw (IO.userError "multidim failed to load")
+  | .ok multidim =>
+      unless runSelfCheck multidim 32768 == .ok ["multidim a5"] do
+        throw (IO.userError "multidim transcript differs")
 
 #eval fixtureReceipt
 
