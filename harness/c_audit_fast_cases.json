@@ -1,0 +1,132 @@
+[
+  {
+    "audit_set": "prior",
+    "expect": "match",
+    "id": "c-audit/audit6/v01_typedef_used_twice.c",
+    "return_value": 4,
+    "source_file": "harness/c_audit_battery/audit6/v01_typedef_used_twice.c"
+  },
+  {
+    "audit_set": "prior",
+    "expect": "refuse",
+    "id": "c-audit/audit4/v05_zero_bound.c",
+    "source_file": "harness/c_audit_battery/audit4/v05_zero_bound.c"
+  },
+  {
+    "audit_set": "prior",
+    "expect": "match",
+    "id": "c-audit/audit6/v19_parameter_pointer_to_vla_bound.c",
+    "return_value": 17,
+    "source_file": "harness/c_audit_battery/audit6/v19_parameter_pointer_to_vla_bound.c"
+  },
+  {
+    "audit_set": "prior",
+    "expect": "match",
+    "id": "c-audit/audit5/n6_18_ctrl_generic_not_evaluated.c",
+    "return_value": 3,
+    "source_file": "harness/c_audit_battery/audit5/n6_18_ctrl_generic_not_evaluated.c"
+  },
+  {
+    "audit_set": "prior",
+    "expect": "match",
+    "id": "c-audit/audit6/p17_assign_from_other_variable.c",
+    "return_value": 10,
+    "source_file": "harness/c_audit_battery/audit6/p17_assign_from_other_variable.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att/a01_postinc_bound.c",
+    "return_value": 43,
+    "source_file": "harness/c_audit_battery/audit7/att/a01_postinc_bound.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att/a07_macro_decls_macro_bound.c",
+    "return_value": 32,
+    "source_file": "harness/c_audit_battery/audit7/att/a07_macro_decls_macro_bound.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att2/a16_header_global_bound.c",
+    "return_value": 4,
+    "source_file": "harness/c_audit_battery/audit7/att2/a16_header_global_bound.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att2/q01_explicit_uchar_cast_bound.c",
+    "return_value": 1,
+    "source_file": "harness/c_audit_battery/audit7/att2/q01_explicit_uchar_cast_bound.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att2/h11_param_inner_bound_simple.c",
+    "return_value": 4,
+    "source_file": "harness/c_audit_battery/audit7/att2/h11_param_inner_bound_simple.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "refuse",
+    "id": "c-audit/audit7/att2/h14_param_2d_inner_zero.c",
+    "source_file": "harness/c_audit_battery/audit7/att2/h14_param_2d_inner_zero.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att3/g10_generic_ctrl_unevaluated.c",
+    "return_value": 3,
+    "source_file": "harness/c_audit_battery/audit7/att3/g10_generic_ctrl_unevaluated.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att3/b14_for_decl_ptr_vla.c",
+    "return_value": 23,
+    "source_file": "harness/c_audit_battery/audit7/att3/b14_for_decl_ptr_vla.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "refuse",
+    "id": "c-audit/audit7/att/c01_zero_bound.c",
+    "source_file": "harness/c_audit_battery/audit7/att/c01_zero_bound.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att/d09_sizeof_nonvla_not_evaluated.c",
+    "return_value": 14,
+    "source_file": "harness/c_audit_battery/audit7/att/d09_sizeof_nonvla_not_evaluated.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att/i06_char_access_ok.c",
+    "return_value": 1,
+    "source_file": "harness/c_audit_battery/audit7/att/i06_char_access_ok.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att2/p15_bound_twice_same_typedef_ptr.c",
+    "return_value": 2,
+    "source_file": "harness/c_audit_battery/audit7/att2/p15_bound_twice_same_typedef_ptr.c"
+  },
+  {
+    "audit_set": "prior",
+    "expect": "match",
+    "id": "c-audit/audit4/v39_ptr_to_2d_vla_inner_side_effect.c",
+    "return_value": 4,
+    "source_file": "harness/c_audit_battery/audit4/v39_ptr_to_2d_vla_inner_side_effect.c"
+  },
+  {
+    "audit_set": "audit7",
+    "expect": "match",
+    "id": "c-audit/audit7/att2/b01_vla_bound_from_header_global/b01_vla_bound_from_header_global.c",
+    "return_value": 0,
+    "source_file": "harness/c_audit_battery/audit7/att2/b01_vla_bound_from_header_global/b01_vla_bound_from_header_global.c"
+  }
+]
