@@ -21,7 +21,9 @@ Guarantees:
   * Widths are ELABORATED widths from pyslang's compilation (e.g. the
     unbased unsized literal '0 in an 8-bit context is emitted as an
     8-bit Literal).
-  * Hard errors (non-zero exit, no output): unreadable file / not UTF-8.
+  * Hard errors (non-zero exit, no output): unreadable file / not UTF-8 and
+    Slang ERROR diagnostics.  Pass ``--allow-diagnostics`` when a diagnostic-
+    capture consumer explicitly needs the partial envelope.
 
 Requires python3.12 + pyslang 11.x.
 """
@@ -31694,6 +31696,31 @@ def _slang_error_nodes(comp, sm):
     return nodes
 
 
+def _slang_error_messages(comp, sm):
+    """Return Slang's own file/line/message text for compilation errors."""
+    try:
+        engine = _slang_driver().diagEngine
+        found = set()
+        for diagnostic in comp.getAllDiagnostics():
+            if not diagnostic.isError():
+                continue
+            line = sm.getLineNumber(diagnostic.location)
+            filename = os.path.basename(str(sm.getFileName(diagnostic.location)))
+            message = " ".join(engine.formatMessage(diagnostic).split())
+            found.add((line, filename, message))
+        return ["%s:%d: %s" % (filename, line, message)
+                for line, filename, message in sorted(found)]
+    except Exception as exc:  # noqa: BLE001
+        return ["<frontend>:1: slang diagnostics could not be listed: %s: %s"
+                % (type(exc).__name__, exc)]
+
+
+def _raise_frontend_errors(comp, sm):
+    messages = _slang_error_messages(comp, sm)
+    if messages:
+        raise ExtractError("\n".join(messages))
+
+
 def _top_is_parametric(module):
     return any(p.get("kind") == "ParameterDecl" for p in module.get("params", []))
 
@@ -38587,7 +38614,7 @@ def convert_module_sym(sm, inst):
 
 def process_symbolic(top, sources, incdirs, out_path, probed=False,
                      retain_loops=True, retain_proc_rewrites=False,
-                     defines=None):
+                     defines=None, allow_errors=True):
     """`--top` mode: compile all sources as ONE slang compilation (name
     resolution across packages/files) and emit the top module in the
     extended symbolic vocabulary as one sv-0.2 envelope. `probed`: the
@@ -38634,6 +38661,9 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
     comp = _sym_top_compilation(top)
     comp.addSyntaxTree(tree)
     sm = tree.sourceManager
+
+    if not allow_errors and any(d.isError() for d in comp.getAllDiagnostics()):
+        _raise_frontend_errors(comp, sm)
 
     inst = None
     for cand in comp.getRoot().topInstances:
@@ -38904,7 +38934,7 @@ def _probe_strip_spans(node):
 
 def write_probe_sidecar(top, sources, incdirs, out_path, points,
                         retain_loops=True, retain_proc_rewrites=False,
-                        defines=None):
+                        defines=None, allow_errors=True):
     """Extract `top` at every probe point (`parse_probe_points`) and write
     the sidecar next to the envelope `out_path` (already written at the
     defaults). Returns the sidecar path. Each point holds its overrides,
@@ -38940,7 +38970,11 @@ def write_probe_sidecar(top, sources, incdirs, out_path, points,
                 process_symbolic(top, sources, incdirs, tmp,
                                  retain_loops=retain_loops,
                                  retain_proc_rewrites=retain_proc_rewrites,
-                                 defines=defines)
+                                 defines=defines,
+                                 # Point-specific frontend errors are recorded
+                                 # in the sidecar rather than aborting the
+                                 # complete multi-point extraction.
+                                 allow_errors=True)
                 # The P-elaborated hierarchy (slang's own instance values).
                 if incdirs or defines:
                     popt = pyslang.parsing.PreprocessorOptions()
@@ -39042,7 +39076,8 @@ def _compilation_with_choice(choice):
     return Compilation(pyslang.Bag([options]))
 
 
-def process_file(source_path, min_typ_max="typ", defines=None):
+def process_file(source_path, min_typ_max="typ", defines=None,
+                 allow_errors=False):
     global _SOURCE_BYTES
     try:
         with open(source_path, "rb") as f:
@@ -39068,6 +39103,9 @@ def process_file(source_path, min_typ_max="typ", defines=None):
     comp = _compilation_with_choice(min_typ_max)
     comp.addSyntaxTree(tree)
     sm = tree.sourceManager
+
+    if not allow_errors and any(d.isError() for d in comp.getAllDiagnostics()):
+        _raise_frontend_errors(comp, sm)
 
     envelope = {
         "schema_version": SCHEMA_VERSION,
@@ -39170,6 +39208,10 @@ def main(argv=None):
     parser.add_argument("--census", action="store_true",
                         help="after extraction, print one JSON line for every "
                              "retained Unsupported node")
+    parser.add_argument("--allow-diagnostics", "--allow-errors",
+                        dest="allow_errors", action="store_true",
+                        help="retain an envelope despite Slang ERROR diagnostics "
+                             "(diagnostics remain visible as Unsupported nodes)")
     args = parser.parse_args(argv)
 
     try:
@@ -39182,7 +39224,8 @@ def main(argv=None):
                                    args.out, probed=points is not None,
                                    retain_loops=args.retain_loops,
                                    retain_proc_rewrites=args.retain_proc_rewrites,
-                                   defines=args.defines)
+                                   defines=args.defines,
+                                   allow_errors=args.allow_errors)
             print(out)
             if args.census:
                 with open(out, encoding="utf-8") as f:
@@ -39194,7 +39237,8 @@ def main(argv=None):
                                           out, points,
                                           retain_loops=args.retain_loops,
                                           retain_proc_rewrites=args.retain_proc_rewrites,
-                                          defines=args.defines))
+                                          defines=args.defines,
+                                          allow_errors=args.allow_errors))
         else:
             if args.incdirs or args.out:
                 raise ExtractError("-I/-o require --top (symbolic mode)")
@@ -39203,7 +39247,8 @@ def main(argv=None):
             if args.retain_loops:
                 raise ExtractError("--retain-loops requires --top (symbolic mode)")
             for src in args.sources:
-                process_file(src, args.min_typ_max, defines=args.defines)
+                process_file(src, args.min_typ_max, defines=args.defines,
+                             allow_errors=args.allow_errors)
                 if args.census:
                     with open(src + ".json", encoding="utf-8") as f:
                         envelope = json.load(f)

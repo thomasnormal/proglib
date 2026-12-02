@@ -72,7 +72,8 @@ class SlangErrors(unittest.TestCase):
     def envelope(self, source, probed=False):
         src = self.write(source)
         out = Path(str(src) + ".json")
-        extract.process_symbolic("t", [str(src)], [], str(out), probed=probed)
+        extract.process_symbolic("t", [str(src)], [], str(out), probed=probed,
+                                 allow_errors=True)
         return json.loads(out.read_text())
 
     def module(self, source, probed=False):
@@ -81,7 +82,8 @@ class SlangErrors(unittest.TestCase):
     def sidecar(self, source, points):
         src = self.write(source)
         out = Path(str(src) + ".json")
-        extract.process_symbolic("t", [str(src)], [], str(out), probed=True)
+        extract.process_symbolic("t", [str(src)], [], str(out), probed=True,
+                                 allow_errors=True)
         extract.write_probe_sidecar("t", [str(src)], [], str(out), extract.parse_probe_points(points))
         return json.loads(Path(str(out)[:-5] + ".probes.json").read_text())["points"]
 
@@ -158,7 +160,8 @@ class SlangErrors(unittest.TestCase):
         outs = []
         for i in range(2):
             out = Path(str(src) + ".%d.json" % i)
-            extract.process_symbolic("t", [str(src)], [], str(out))
+            extract.process_symbolic("t", [str(src)], [], str(out),
+                                     allow_errors=True)
             outs.append(out.read_text())
         self.assertEqual(outs[0], outs[1])
 
@@ -209,7 +212,8 @@ class SlangErrors(unittest.TestCase):
     def run_main(self, source, extra_args=()):
         src = self.write(source)
         out = Path(str(src) + ".cli.json")
-        code = extract.main(["--top", "t", str(src), "-o", str(out)] + list(extra_args))
+        code = extract.main(["--top", "t", str(src), "-o", str(out),
+                             "--allow-diagnostics"] + list(extra_args))
         self.assertEqual(code, 0)            # the exit status is unchanged: the verdict is in the envelope
         return json.loads(out.read_text())["design"]["modules"][0], out
 
@@ -225,6 +229,17 @@ class SlangErrors(unittest.TestCase):
     def test_cli_parameter_free_top_always_marks(self):
         m, _ = self.run_main(legal(REPROS["missing_include"][0]))
         self.assertEqual([n["sv_kind"] for n in sv_errors(m)], ["SlangError:CouldNotOpenIncludeFile"])
+
+    def test_cli_stops_with_the_frontend_diagnostic_by_default(self):
+        src = self.write(legal("import nopkg::*;"), "cli-strict.sv")
+        out = Path(str(src) + ".json")
+        self.assertEqual(extract.main(["--top", "t", str(src), "-o", str(out)]), 1)
+        self.assertFalse(out.exists())
+
+    def test_flat_cli_stops_with_the_frontend_diagnostic_by_default(self):
+        src = self.write(legal("import nopkg::*;"), "flat-strict.sv")
+        self.assertEqual(extract.main([str(src)]), 1)
+        self.assertFalse(Path(str(src) + ".json").exists())
 
     def test_a_probed_call_does_not_leak_into_the_next_unprobed_call(self):
         source = self.parametric("import nopkg::*;")
@@ -254,8 +269,29 @@ class SlangErrors(unittest.TestCase):
 
     def test_the_m0_single_file_mode_does_not_carry_the_marker(self):
         src = self.write(legal(REPROS["missing_include"][0]), "m0.sv")
-        extract.process_file(str(src), "typ")
+        extract.process_file(str(src), "typ", allow_errors=True)
         self.assertNotIn("SlangError", (self.dir / "m0.sv.json").read_text())
+
+    def test_compilation_error_stops_before_writing_an_envelope(self):
+        fixture = Path(__file__).resolve().parents[2] / "harness/sv/parser_errors/undeclared_package_default.sv"
+        src = self.write(fixture.read_text(), "undeclared-package-default.sv")
+        out = Path(str(src) + ".json")
+        with self.assertRaises(extract.ExtractError) as raised:
+            extract.process_symbolic("undeclared_package_default", [str(src)], [], str(out),
+                                     allow_errors=False)
+        self.assertIn("unknown class or package 'missing_pkg'", str(raised.exception))
+        self.assertRegex(str(raised.exception), r"undeclared-package-default\.sv:\d+: ")
+        self.assertFalse(out.exists())
+
+    def test_allow_errors_is_an_explicit_escape_hatch(self):
+        fixture = Path(__file__).resolve().parents[2] / "harness/sv/parser_errors/undeclared_package_default.sv"
+        src = self.write(fixture.read_text(), "undeclared-package-default-allow.sv")
+        out = Path(str(src) + ".json")
+        extract.process_symbolic("undeclared_package_default", [str(src)], [], str(out),
+                                 allow_errors=True)
+        module = json.loads(out.read_text())["design"]["modules"][0]
+        self.assertEqual([n["sv_kind"] for n in sv_errors(module)],
+                         ["SlangError:UnknownClassOrPackage"])
 
 
 if __name__ == "__main__":
