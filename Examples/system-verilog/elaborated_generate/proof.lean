@@ -107,15 +107,20 @@ def fixtureReceipt : IO Unit := do
         world := next
       unless world.out.halted && world.out.flush == expected do
         throw (IO.userError s!"{name} complete timed transcript differs")
-  for name in ["member", "dependent"] do
-    match loadEnvelopeDesign
-        (← IO.FS.readFile s!"Examples/system-verilog/elaborated_generate/{name}.sv.json") with
-    | .error _ => pure ()
-    | .ok design =>
-        unless match runSelfCheck design 32768 with
-            | .unsupported _ => true
-            | _ => false do
-          throw (IO.userError s!"{name} lost its refusal boundary")
+  match loadEnvelopeDesign
+      (← IO.FS.readFile "Examples/system-verilog/elaborated_generate/member.sv.json") with
+  | .error _ => throw (IO.userError "member failed to load")
+  | .ok member =>
+      unless runSelfCheck member 32768 == .ok ["active member"] do
+        throw (IO.userError "member transcript differs")
+  match loadEnvelopeDesign
+      (← IO.FS.readFile "Examples/system-verilog/elaborated_generate/dependent.sv.json") with
+  | .error _ => pure ()
+  | .ok design =>
+      unless match runSelfCheck design 32768 with
+          | .unsupported _ => true
+          | _ => false do
+        throw (IO.userError "dependent lost its refusal boundary")
 
 #eval fixtureReceipt
 

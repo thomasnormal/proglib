@@ -12,14 +12,15 @@ legacy elaborated frontend and existing vector/process semantics.
 | `imports.sv` | `cells 2 8 3 9` | Scoped package imports, aliases, genvar values and hierarchical fixed-array cells |
 | `parameters.sv` | `parameters 10xz -3 c7 -3` | Exact four-state, signed and hierarchical parameter constants |
 | `choices.sv` | `choices 1 2 3` | Definite-one and ambiguous truthiness, exact X/Z case selection |
-| `member.sv` | `active member` | Deliberate active subroutine-member refusal |
+| `member.sv` | `active member` | Active generate member with an inert subroutine declaration |
 | `hierarchy.sv` | `instance 5` | Portless instance storage, admitted by the static hierarchy rung |
 | `dependent.sv` | `dependent 6` | Deliberate dependent static-initialization refusal |
 
-Final independent observations dated 2026-10-20 use `["-ii_val"]`. All eight
+Final independent observations dated 2026-10-20 use `["-ii_val"]`. All nine
 runnable sources agree completely under both schedule oracles; `parameters`
-and `choices` plus `hierarchy` also agree with the time-zero runner. The two other sources
-are deliberate model refusals and are not counted as execution matches.
+and `choices` plus `hierarchy` and `member` also agree with the time-zero
+runner. `dependent` remains a deliberate model refusal and is not counted as
+an execution match.
 There is no output projection or additional filtering. Decimal values print
 directly as signed 32-bit integers; binary/hex values retain declared widths.
 Observations occur at ticks zero, one or three as stated in each source.
