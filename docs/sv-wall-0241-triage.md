@@ -1,8 +1,8 @@
 # Wall-family triage at public master 0241bfaa
 
 This table records the first blocking family for the 86-module census. The
-receipts are public-safe clean-room measurements kept with the maintainers
-(they are not part of this repository). A family marked
+receipts are the public-safe clean-room measurements from the `on-0241bfaa`
+wall-audit bundle. A family marked
 as waiting has an owner or audit already in progress. No REAL-BLOCKS increase
 is claimed by this census.
 
