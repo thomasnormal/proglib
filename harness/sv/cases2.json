@@ -6310,8 +6310,8 @@
           "a": "1111"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
-      "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-02: run2 and canonical E reach the IEEE 1800-2023 §4.7 scheduler wall before the partial-overhang operation, so no simulator value is claimed. The earlier `ArraySel:partial-overhang` rationale remains recorded here for the source shape: 11.5.1 gives x in the out-of-range bits and changes only in-range write bits, while Xcelium 24.03-s004 used a whole-select x result in the prior simulator run."
     },
     {
       "name": "array_oob_inner",
