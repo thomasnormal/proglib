@@ -12,8 +12,8 @@ load_design_sv2 delayControlWall
   from "Examples/system-verilog/sem2/delay_control_wall/delay_control_wall.sv.json"
 
 #guard match delayControlWall.pdesign.processes with
-  | [.alwaysPlain "clk"
-      (.block [.unsupported "TimedStatement:DelayControl" "#1 q <= d;"])] => true
+  | [.alwaysEvent [{ signal := "clk", edge := .posedge }]
+      (.block [.unsupported "TimedStatement:DelayControl" "#1;"])] => true
   | _ => false
 
 #guard delayControlWall.pdesign.generates == []
