@@ -11,6 +11,7 @@ conflict-markers	fast	infra
 argv-guards	fast	infra
 ci-entrypoint-tests	fast	infra
 cpp-ci-wiring-tests	fast	cpp
+sv-ci-wiring-tests	fast	sv
 xcelium-probe-tests	fast	sv
 xcelium-golden-tests	fast	sv
 xcelium-compare-tests	fast	sv
