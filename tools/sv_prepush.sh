@@ -58,6 +58,7 @@ extractor_changed=0
 grep -q '^extractors/sv/' <<<"$CHANGED_TEXT" && extractor_changed=1
 sv_changed=0
 grep -qE '^(LeanModels/Sv/|extractors/sv/)' <<<"$CHANGED_TEXT" && sv_changed=1
+sv_paths="$(printf '%s\n' "$CHANGED_TEXT" | grep '^LeanModels/Sv/.*\.lean$' || true)"
 if [ "$MODE" = auto ]; then
   if ((extractor_changed)); then MODE=full; else MODE=quick; fi
 elif [ "$MODE" = quick ] && ((extractor_changed)); then
@@ -71,6 +72,24 @@ fi
 # commit builds it).  The build itself stays here, as before: tools/ci.sh never
 # runs Lean off a CI runner (A11).
 mapfile -t CI_TARGETS < <(bash tools/ci.sh --list-targets --lane sv --changed-from "$BASE")
+# Keep the reverse-dependency expansion local to this pre-push entry point as
+# well as in ci.sh.  A changed SV module can have importers outside the
+# changed directory, and those importers are the targets that expose a loader
+# break.  `check_sv_chain.sh` walks the complete transitive import graph.
+if ((sv_changed)) && [[ -n "$sv_paths" ]]; then
+  mapfile -t SV_DEP_MODULES < <(bash tools/check_sv_chain.sh --dependents $sv_paths)
+  for dep in "${SV_DEP_MODULES[@]}"; do
+    case "$dep" in
+      Examples.«system-verilog».*)
+        rel="${dep#Examples.«system-verilog».}"
+        CI_TARGETS+=("Examples/system-verilog/${rel//./\/}.lean")
+        ;;
+      LeanModels.*)
+        CI_TARGETS+=("${dep//./\/}.lean")
+        ;;
+    esac
+  done
+fi
 GATE=()
 if ((sv_changed)); then
   if [ "$MODE" = quick ]; then

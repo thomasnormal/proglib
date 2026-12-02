@@ -2500,8 +2500,31 @@ def CoreMemProc.caseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
       PStmt.caseMemoryWidthsSafe env elems memories body
   | _ => true
 
+def CoreMemDesign.caseMemoryWidthsSafeList (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) : List CoreMemProc → Bool
+  | [] => true
+  | p :: rest =>
+      CoreMemProc.caseMemoryWidthsSafe env elems memories p &&
+        CoreMemDesign.caseMemoryWidthsSafeList env elems memories rest
+
+/-- The structural traversal is definitionally equivalent to the standard list
+`all` result, while remaining reducible on arrays built by the loader. -/
+theorem CoreMemDesign.caseMemoryWidthsSafeList_eq_all
+    (env : IEnv) (elems : List (String × Nat)) (memories : Array CoreMemDecl)
+    (ps : List CoreMemProc) :
+    CoreMemDesign.caseMemoryWidthsSafeList env elems memories ps =
+      ps.all (CoreMemProc.caseMemoryWidthsSafe env elems memories) := by
+  induction ps with
+  | nil => rfl
+  | cons p rest ih => simp [CoreMemDesign.caseMemoryWidthsSafeList, ih]
+
 def CoreMemDesign.caseMemoryWidthsSafe (E : CoreMemDesign) : Bool :=
-  E.processes.toList.all (CoreMemProc.caseMemoryWidthsSafe E.env E.elems E.memories)
+  CoreMemDesign.caseMemoryWidthsSafeList E.env E.elems E.memories E.processes.toList
+
+theorem CoreMemDesign.caseMemoryWidthsSafe_eq_all (E : CoreMemDesign) :
+    E.caseMemoryWidthsSafe =
+      E.processes.toList.all (CoreMemProc.caseMemoryWidthsSafe E.env E.elems E.memories) := by
+  exact CoreMemDesign.caseMemoryWidthsSafeList_eq_all E.env E.elems E.memories E.processes.toList
 
 def coreMemCaseMemoryWidthRefusal : String :=
   "CaseStatement:memory-width"

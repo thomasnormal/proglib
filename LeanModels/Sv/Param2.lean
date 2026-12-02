@@ -366,10 +366,19 @@ def GenItem.twoStateSignedWidthViol (env : IEnv) (decls : List PDecl) (g : GenIt
 def GenItem.twoStateSignedWidthViolList (env : IEnv) (decls : List PDecl) (gs : List GenItem) : Option String :=
   GenItem.twoStateSignedWidthViolListFuel env decls 64 gs
 
+/- The expensive width walk is relevant only when the source envelope contains
+   a signed declaration that can be a target.  Keep this structural gate
+   separate so loader tactics reduce ordinary designs without entering the
+   detector's fuel-bounded walk. -/
+def PDesign.hasSignedTargetDecl (d : PDesign) : Bool :=
+  d.decls.any (fun decl => decl.isSigned)
+
 def PDesign.twoStateSignedWidthRefusal (d : PDesign) (env : IEnv) : Option String :=
-  match PProcess.twoStateSignedWidthViolList env d.decls d.processes with
-  | some msg => some msg
-  | none => GenItem.twoStateSignedWidthViolList env d.decls d.generates
+  if d.hasSignedTargetDecl then
+    match PProcess.twoStateSignedWidthViolList env d.decls d.processes with
+    | some msg => some msg
+    | none => GenItem.twoStateSignedWidthViolList env d.decls d.generates
+  else none
 
 /-! ## Packed-array select paths (`arrayElem` / `arrayPart`)
 

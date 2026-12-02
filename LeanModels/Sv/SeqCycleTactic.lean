@@ -1026,7 +1026,16 @@ from the context (the same step budget as `sv_seq_arith_pass`). -/
 macro "sv_seq_arith_pass2" " at " h:ident : tactic =>
   `(tactic| simp (config := {maxSteps := 4000000}) (disch := omega) only [LeanModels.Sv.CombView.canonInt32_of_bounds,
       LeanModels.Sv.CombView.convertConst32, LeanModels.Sv.CombView.convertConst1_ite,
-      LeanModels.Sv.Kernel.seqE_ite_ne_zero, decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq, if_pos, if_neg,
+      LeanModels.Sv.Kernel.seqE_ite_ne_zero,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList,
+      LeanModels.Sv.Kernel.CoreMemProc.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe,
+      decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq, if_pos, if_neg,
       LeanModels.Sv.Kernel.seqE_canonU32_of_bounds, LeanModels.Sv.Kernel.seqE_convertU32_of_bounds,
       LeanModels.Sv.Kernel.seqE_emod_32,
       LeanModels.Sv.Kernel.seqE_clog2_pos, LeanModels.Sv.CombView.clog2_le,
@@ -1049,7 +1058,17 @@ macro "sv_seq_inst" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : 
   `(tactic| (
     simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
-      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked, $ls,*] at $h:ident
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked,
+      LeanModels.Sv.PDesign.twoStateSignedWidthRefusal,
+      LeanModels.Sv.PDesign.hasSignedTargetDecl,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList,
+      LeanModels.Sv.Kernel.CoreMemProc.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe, $ls,*] at $h:ident
     sv_seq_inst_pass [$ls,*] at $h:ident
     (try sv_seq_arith_pass at $h:ident)
     -- short of the normal form: the sized constant expressions and the conditional generate constructs (a condition,
@@ -1066,7 +1085,17 @@ macro "sv_seq_inst_fast" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ide
   `(tactic| (
     simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
-      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked, $ls,*] at $h:ident
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked,
+      LeanModels.Sv.PDesign.twoStateSignedWidthRefusal,
+      LeanModels.Sv.PDesign.hasSignedTargetDecl,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList,
+      LeanModels.Sv.Kernel.CoreMemProc.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe, $ls,*] at $h:ident
     sv_seq_inst_pass_cfg false [$ls,*] at $h:ident
     (try sv_seq_arith_pass at $h:ident)
     repeat (

@@ -11,6 +11,15 @@ Examples/system-verilog/first_theorem/dff_arst_proof.lean
 Examples/system-verilog/seq_cycle/cnt_proof.lean
 Examples/system-verilog/seq_cycle/amem_proof.lean
 Examples/system-verilog/seq_cycle/shreg_proof.lean
+Examples/system-verilog/seq_cycle/arst_proof.lean
+Examples/system-verilog/seq_cycle/blk_proof.lean
+Examples/system-verilog/seq_cycle/case_proof.lean
+Examples/system-verilog/seq_cycle/confluence_proof.lean
+Examples/system-verilog/seq_cycle/gen_proof.lean
+Examples/system-verilog/seq_cycle/plain_proof.lean
+Examples/system-verilog/seq_cycle/unsigned_proof.lean
+Examples/system-verilog/seq_cycle/seq_time_zero.lean
+Examples/system-verilog/seq_multi/edges_proof.lean
 # combinational proof
 Examples/system-verilog/adder/proof.lean
 # sem2 agreement examples (canonical E)
@@ -19,3 +28,5 @@ Examples/system-verilog/sem2/clocked_param_loop_e/agree.lean
 Examples/system-verilog/sem2/clocked_param_width_topo_e/agree.lean
 # a core wall probe (darkriscv)
 Examples/system-verilog/cores/darkriscv/walls/unary_initializer_probe.lean
+Examples/system-verilog/cores/picorv32/picorv32_regs_refines.lean
+Examples/system-verilog/sem2/fsm_logic_confluence_e/agree.lean
