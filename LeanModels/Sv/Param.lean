@@ -3374,10 +3374,8 @@ def evalGenGuard32 (env : IEnv) : PExpr → Except String Int
       let v ← evalAt env ty a
       let u := v.emod ((2 : Int) ^ ty.1)
       .ok (guard32 (clog2 u.toNat : Int))
-  | e@(.functionCall _ _) => do
-      let closed ← constCalls env e env.int32
-      let ty ← ctype env closed
-      evalAt env ty closed
+  | .functionCall _ _ =>
+      .error "function call under generate guard operator"
   | _ => .error "expression outside generate integer guards"
 
 /-! A generate condition is a constant expression, so its operands retain
@@ -3390,12 +3388,19 @@ through `guard32` changes the selected generate branch (`fold_cgrow`, where
 def evalGenGuard (env : IEnv) (e : PExpr) : Except String Int :=
   if !env.stale.isEmpty && e.mentionsAny env.stale then
     .error "Constant:override-type — generate condition depends on an overridden untyped parameter"
-  else match ctype env e with
-  | .ok ty =>
-      match evalAt env ty e with
-      | .ok v => .ok v
+  else match e with
+  | .functionCall _ _ =>
+      do
+        let closed ← constCalls env e env.int32
+        let ty ← ctype env closed
+        evalAt env ty closed
+  | _ =>
+      match ctype env e with
+      | .ok ty =>
+          match evalAt env ty e with
+          | .ok v => .ok v
+          | .error _ => evalGenGuard32 env e
       | .error _ => evalGenGuard32 env e
-  | .error _ => evalGenGuard32 env e
 
 #guard (match evalGenGuard { nvals := [("N", (16, 32, true))] } (.paramRef "N" none) with
   | .ok 16 => true | _ => false)
