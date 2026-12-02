@@ -122,6 +122,26 @@ class CaseFileResolutionTests(unittest.TestCase):
         self.assertEqual(Path(source).name, "memory_edge_loop_e.sv")
         self.assertEqual(Path(envelope).name, "memory_edge_loop_e.sv.json")
 
+    def test_port_connection_refusal_alias_matches_full_envelope_kind(self):
+        with tempfile.TemporaryDirectory(prefix="sv-refusal-alias-test-") as directory:
+            envelope = Path(directory) / "dut.sv.json"
+            envelope.write_text(json.dumps({
+                "kind": "Unsupported",
+                "sv_kind": "PortConnection:net-width",
+            }))
+            with mock.patch.object(
+                diff_test2,
+                "run_lean",
+                side_effect=diff_test2.HarnessError(
+                    "unsupported process 'PortConnection:net-width'"),
+            ):
+                matched, detail = diff_test2.check_refusal(
+                    {"name": "port_net_width_refuse",
+                     "refusal": "PortConn:net-width"},
+                    str(envelope), "src")
+        self.assertTrue(matched, detail)
+        self.assertEqual(detail, "PortConn:net-width")
+
     def test_every_phase2_case_has_a_resolvable_source_and_envelope(self):
         with open(diff_test2.CASES_JSON) as handle:
             cases = json.load(handle)["cases"]

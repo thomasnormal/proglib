@@ -113,6 +113,12 @@ SV_LEAN_MODULES = ["Basic", "Ast", "Semantics", "Obs", "Sem2", "CombGuard2",
 
 SIGMA_NAMES = ("src", "rev")
 
+# The refusal registry keeps the short tag, while Slang's envelope node uses
+# the full parser-node name for this connection shape.
+REFUSAL_KIND_ALIASES = {
+    "PortConn:net-width": ("PortConn:net-width", "PortConnection:net-width"),
+}
+
 
 def run_cmd(cmd, cwd, timeout):
     return subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
@@ -468,10 +474,12 @@ def check_refusal(case, envelope, sigma, probes=None, xout=None, runner=RUNNER):
     """A loud-refusal row: `(True, detail)` when the runner refuses the
     case and names the expected kind (in its error or the envelope)."""
     kind = case["refusal"]
+    aliases = REFUSAL_KIND_ALIASES.get(kind, (kind,))
     try:
         run_lean(envelope, case["name"], sigma, probes, xout, runner)
     except HarnessError as exc:
-        if kind in str(exc) or kind in envelope_refusal_kinds(envelope):
+        envelope_kinds = envelope_refusal_kinds(envelope)
+        if any(alias in str(exc) or alias in envelope_kinds for alias in aliases):
             return True, kind
         return False, "refused, but not for %s:\n%s" % (kind, exc)
     return False, "expected a loud refusal (%s); the model ran" % kind
