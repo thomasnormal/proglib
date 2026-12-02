@@ -179,12 +179,45 @@ def twoStateSignedWidthAssign (env : IEnv) (decls : List PDecl)
         | _, _, _ => none
   | _, _ => none
 
+/-! Temporary containment for the corresponding four-state signed assignment.
+
+At the default point the target and signed source have the same width.  A
+parameter override can widen the target, where the current assignment bridge
+loses the source signedness instead of sign-extending it as required by
+IEEE 1800-2023 §§6.11 and 11.8.  Keep this shape loud until the E assignment
+bridge carries the instantiated signed width.
+-/
+def signedWidthAssign (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match findDeclByName decls target, PExpr.signedSourceName? value with
+  | some dst, some source =>
+      if dst.twoState || !dst.isSigned then none
+      else
+        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
+          findDeclByName decls source with
+        | some targetDefault, some targetWidth, some src =>
+            match PType.defaultWidth? src.type with
+            | some sourceDefault =>
+                if src.isSigned && targetDefault == sourceDefault &&
+                    targetWidth > targetDefault then
+                  some "Resize:signed-width"
+                else none
+            | none => none
+        | _, _, _ => none
+  | _, _ => none
+
+def signedWidthAssignAny (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match twoStateSignedWidthAssign env decls target value with
+  | some msg => some msg
+  | none => signedWidthAssign env decls target value
+
 mutual
   def PStmt.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
       Nat → PStmt → Option String
     | 0, _ => none
     | fuel + 1, .blockingAssign target value | fuel + 1, .nbaAssign target value =>
-        twoStateSignedWidthAssign env decls target value
+        signedWidthAssignAny env decls target value
     | fuel + 1, .ifStmt _ yes no =>
         match PStmt.twoStateSignedWidthViolFuel env decls fuel yes with
         | some msg => some msg
@@ -192,7 +225,7 @@ mutual
     | fuel + 1, .block body => PStmt.twoStateSignedWidthViolListFuel env decls fuel body
     | fuel + 1, .forLoop _ _ _ _ body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
     | fuel + 1, .blockingAssignL target value | fuel + 1, .nbaAssignL target value =>
-        twoStateSignedWidthAssign env decls target.name value
+        signedWidthAssignAny env decls target.name value
     | fuel + 1, .caseStmt _ items default? _ _ =>
         match PStmt.twoStateSignedWidthViolItemsFuel env decls fuel items with
         | some msg => some msg
@@ -230,8 +263,8 @@ mutual
     | fuel + 1, .alwaysComb body | fuel + 1, .alwaysLatch body | fuel + 1, .alwaysImplicit body
     | fuel + 1, .initial body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
     | fuel + 1, .alwaysEvent _ body | fuel + 1, .alwaysFFR _ _ body _ => PStmt.twoStateSignedWidthViolFuel env decls fuel body
-    | fuel + 1, .assign target value => twoStateSignedWidthAssign env decls target value
-    | fuel + 1, .assignL target value => twoStateSignedWidthAssign env decls target.name value
+    | fuel + 1, .assign target value => signedWidthAssignAny env decls target value
+    | fuel + 1, .assignL target value => signedWidthAssignAny env decls target.name value
     | fuel + 1, .unsupported .. => none
     termination_by fuel => fuel
     decreasing_by all_goals omega

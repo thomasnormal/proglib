@@ -8723,6 +8723,33 @@
       "evidence": "Param.lean and Param2.lean LocalDecl cases; procedural local declaration refusal rows",
       "verified_by_run": true,
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
+    },
+    {
+      "id": "resize-signed-width",
+      "tag": "Resize:signed-width",
+      "group": "expressions",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "a signed source assigned to a four-state signed target whose packed width changes at a parameter override",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed source extension to survive conversion. The current width bridge loses that signedness at widened four-state targets, so the exact shape is refused instead of returning a wrong value.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a width-aware signed assignment bridge with a conservativity theorem and differential rows",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "PDesign.twoStateSignedWidthRefusal"
+        },
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "PDesign.instantiateCoreMem"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/w3_signed_width/agree.lean; Examples/system-verilog/sem2/w3_signed_width/check.py",
+      "verified_by_run": true,
+      "decided_by": "ls-sv",
+      "since": "2026-12-02"
     }
 ,
     {

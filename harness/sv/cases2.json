@@ -77709,6 +77709,166 @@
       ],
       "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened two-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 4. W=70.",
       "refusal": "Resize:bit-signed-width"
+    },
+    {
+      "name": "w3_c01_same_ss__W8",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ss",
+      "params": {
+        "W": 8
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=8."
+    },
+    {
+      "name": "w3_c01_same_ss__W40",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ss",
+      "params": {
+        "W": 40
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=40.",
+      "refusal": "Resize:signed-width"
+    },
+    {
+      "name": "w3_c01_same_ss__W70",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ss",
+      "params": {
+        "W": 70
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=70.",
+      "refusal": "Resize:signed-width"
+    },
+    {
+      "name": "w3_c01_same_ssp__W8",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ssp",
+      "params": {
+        "W": 8
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=8."
+    },
+    {
+      "name": "w3_c01_same_ssp__W40",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ssp",
+      "params": {
+        "W": 40
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=40.",
+      "refusal": "Resize:signed-width"
+    },
+    {
+      "name": "w3_c01_same_ssp__W70",
+      "example": "sem2/w3_signed_width",
+      "top": "c01_same_ssp",
+      "params": {
+        "W": 70
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10110101"
+        },
+        {
+          "s": "01100101"
+        },
+        {
+          "s": "11111111"
+        },
+        {
+          "s": "00000000"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=70.",
+      "refusal": "Resize:signed-width"
     }
 ,
     {
