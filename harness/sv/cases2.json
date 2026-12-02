@@ -72361,6 +72361,8 @@
       "name": "unpacked_dynamic_target",
       "example": "sem2/unpacked_dynamic_target",
       "top": "unpacked_dynamic_target",
+      "refusal": "AssignmentExpression:target",
+      "measured": "2026-12-02: the loader refuses the dynamic unpacked assignment target `out[index] = source` at `AssignmentExpression:target`; no simulator or model value is claimed.",
       "signals": [
         "index",
         "source",
