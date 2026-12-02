@@ -20,7 +20,11 @@ def main():
  if value.get('kind') != 'Unary' or not value.get('user_function_inline'):
   raise RuntimeError(f'default collect-all lost the source-call boundary: {value!r}')
  print('extractor default route: source-call boundary retained as explicit inline metadata')
- retained=json.loads((HERE/'function_source_edge_canonical_e.sv.json').read_text())
+ with tempfile.NamedTemporaryFile(suffix='.json') as f:
+  run(['python3','extractors/sv/extract.py','--retain-proc-rewrites','--top',
+       'function_source_edge_canonical_e','-o',f.name,
+       str((HERE/'function_source_edge_canonical_e.sv').relative_to(ROOT))])
+  retained=json.loads(Path(f.name).read_text())
  retained_value=retained['design']['modules'][0]['processes'][0]['body']['value']
  if retained_value.get('kind') != 'FunctionCall' or not retained_value.get('symbolic_user_function_retained'):
   raise RuntimeError(f'retained-procedure envelope lost FunctionCall: {retained_value!r}')

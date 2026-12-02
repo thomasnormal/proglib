@@ -217,27 +217,29 @@
                 "name": "q"
               },
               "value": {
-                "kind": "Unary",
+                "kind": "FunctionCall",
                 "span": {
                   "line": 7,
                   "col": 10,
                   "end_line": 7,
                   "end_col": 19
                 },
+                "name": "invert",
+                "args": [
+                  {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 7,
+                      "col": 17,
+                      "end_line": 7,
+                      "end_col": 18
+                    },
+                    "width": 1,
+                    "name": "d"
+                  }
+                ],
                 "width": 1,
-                "op": "!",
-                "operand": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 7,
-                    "col": 17,
-                    "end_line": 7,
-                    "end_col": 18
-                  },
-                  "width": 1,
-                  "name": "d"
-                },
-                "user_function_inline": true
+                "symbolic_user_function_retained": true
               }
             }
           }
@@ -248,5 +250,6 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
 }

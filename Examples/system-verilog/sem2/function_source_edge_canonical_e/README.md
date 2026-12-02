@@ -30,3 +30,7 @@ source location and marks the existing inline representation explicitly. The
 
 The current receipt confirms eight matching source rows on both pinned
 simulators and the ordinary source-call boundary.
+
+The current public-master recheck still reaches this same admitted ordinary
+route. No loader wall remains for this family, so it is closed in the ls-sv3
+generic wall queue.
