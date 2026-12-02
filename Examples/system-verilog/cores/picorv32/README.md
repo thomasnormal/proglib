@@ -2351,3 +2351,22 @@ their zeroes are `not reached`, not admissions.
 
 No construct-specific fixture is attributed to this run.  The measurement used
 the clocked stages and did not use `#reduce`.
+
+## 2026-12-02 current RISCV_FORMAL admission boundary
+
+The current pinned RISCV_FORMAL source has SHA-256
+`0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622` and its
+checked-in envelope has SHA-256
+`9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e`.
+The current `core_census.py` run reports `ADMITTED=0, REFUSED=1, NOT REACHED=0`
+with the exact refusal
+`Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory always_comb time-zero activation; canonical E refuses the unresolved startup ordering`.
+
+The simulator-only `e_run_check.py` probe reports Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreeing on 2000/2000
+cycles, then reports `E-RUN: design refused at Event:time-zero`. E-RUN is
+therefore still 0/0 and no whole-core E trace or ADDI invariant is claimed.
+DarkRISCV remains refused at `Shift:invalid-compilation`, and the SERV child
+probe remains refused at the defaults-division envelope mismatch. The admitted
+clean-room memory census fixtures `genmem_for` and `genmem_if` report 10/0/0
+and 5/0/0 respectively.
