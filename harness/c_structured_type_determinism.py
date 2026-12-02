@@ -60,6 +60,24 @@ def validate_type(value):
         raise RuntimeError(f"unsupported structured type kind: {kind!r}")
 
 
+def validate_record(record):
+    if (not isinstance(record, dict) or record.get("kind") not in
+            ("StructuredType", "StructuredExprType", "StructuredExprArgType") or
+            type(record.get("offset")) is not int or record["offset"] < 0):
+        raise RuntimeError(f"invalid structured type record: {record!r}")
+    if record.get("unsupported_bound_kind"):
+        raise RuntimeError(
+            "structured probe returned an unsupported bound node: " +
+            str(record["unsupported_bound_kind"]))
+    if record["kind"] in ("StructuredExprType", "StructuredExprArgType"):
+        if (type(record.get("end_offset")) is not int or
+                record["end_offset"] < record["offset"] or
+                not isinstance(record.get("expr_kind"), str) or
+                not record["expr_kind"]):
+            raise RuntimeError(f"invalid structured expression identity: {record!r}")
+    validate_type(record.get("type"))
+
+
 def run(clang, plugin, source):
     command = [clang, "--no-default-config", "-std=c23", "-fsyntax-only",
                "-Xclang", "-load", "-Xclang", plugin,
@@ -80,17 +98,7 @@ def run(clang, plugin, source):
     if not isinstance(document, list):
         raise RuntimeError("probe output is not an array")
     for record in document:
-        if (not isinstance(record, dict) or record.get("kind") not in
-                ("StructuredType", "StructuredExprType", "StructuredExprArgType") or
-                type(record.get("offset")) is not int or record["offset"] < 0):
-            raise RuntimeError(f"invalid structured type record: {record!r}")
-        if record["kind"] in ("StructuredExprType", "StructuredExprArgType"):
-            if (type(record.get("end_offset")) is not int or
-                    record["end_offset"] < record["offset"] or
-                    not isinstance(record.get("expr_kind"), str) or
-                    not record["expr_kind"]):
-                raise RuntimeError(f"invalid structured expression identity: {record!r}")
-        validate_type(record.get("type"))
+        validate_record(record)
     ids = {}
     def canonical(value):
         if isinstance(value, dict):
@@ -141,6 +149,15 @@ def self_test():
         pass
     else:
         raise RuntimeError("backward expression range was accepted")
+    try:
+        validate_record({"kind": "StructuredExprArgType", "offset": 4,
+                         "end_offset": 7, "expr_kind": "UnaryExprOrTypeTraitExpr",
+                         "unsupported_bound_kind": "CharacterLiteral",
+                         "type": {"kind": "builtin", "name": "int"}})
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("unsupported bound marker was accepted")
     print("c_structured_type_determinism: self-test ok")
     return 0
 
