@@ -72382,7 +72382,9 @@
           "index": "xx",
           "source": "0011"
         }
-      ]
+      ],
+      "refusal": "AssignmentExpression:target",
+      "measured": "2026-12-02: the loader refuses the dynamic unpacked assignment target `out[index] = source` at `AssignmentExpression:target`; no simulator or model value is claimed."
     },
     {
       "name": "unpacked_dynamic_read",
