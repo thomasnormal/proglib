@@ -71306,6 +71306,8 @@
       "name": "signed_net_fixed",
       "example": "sem2/signed_net_fixed",
       "top": "signed_net_fixed",
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-02: the preemptive schedule guard refuses processes 0 and 1 under IEEE 1800-2023 §4.7 because they may observe an intermediate write; no simulator or model value is claimed. The schedule fix is in its third audit round and is expected to replace this refusal with a named obligation and a re-pinned row once landed.",
       "signals": [
         "a",
         "b",
