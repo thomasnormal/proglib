@@ -1,0 +1,292 @@
+[
+  {
+    "id": "c1-own/macro_include_00.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/macro_include_00.c"
+  },
+  {
+    "id": "c1-own/macro_include_01.c",
+    "expect": "match",
+    "return_value": 5,
+    "source_file": "harness/c1_own/macro_include_01.c"
+  },
+  {
+    "id": "c1-own/macro_include_02.c",
+    "expect": "match",
+    "return_value": 7,
+    "source_file": "harness/c1_own/macro_include_02.c"
+  },
+  {
+    "id": "c1-own/macro_include_03.c",
+    "expect": "match",
+    "return_value": 6,
+    "source_file": "harness/c1_own/macro_include_03.c"
+  },
+  {
+    "id": "c1-own/macro_include_04.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/macro_include_04.c"
+  },
+  {
+    "id": "c1-own/macro_include_05.c",
+    "expect": "match",
+    "return_value": 6,
+    "source_file": "harness/c1_own/macro_include_05.c"
+  },
+  {
+    "id": "c1-own/macro_include_06.c",
+    "expect": "match",
+    "return_value": 5,
+    "source_file": "harness/c1_own/macro_include_06.c"
+  },
+  {
+    "id": "c1-own/macro_include_07.c",
+    "expect": "match",
+    "return_value": 7,
+    "source_file": "harness/c1_own/macro_include_07.c"
+  },
+  {
+    "id": "c1-own/macro_include_08.c",
+    "expect": "match",
+    "return_value": 5,
+    "source_file": "harness/c1_own/macro_include_08.c"
+  },
+  {
+    "id": "c1-own/macro_include_09.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/macro_include_09.c"
+  },
+  {
+    "id": "c1-own/macro_include_10.c",
+    "expect": "match",
+    "return_value": 6,
+    "source_file": "harness/c1_own/macro_include_10.c"
+  },
+  {
+    "id": "c1-own/macro_include_11.c",
+    "expect": "match",
+    "return_value": 8,
+    "source_file": "harness/c1_own/macro_include_11.c"
+  },
+  {
+    "id": "c1-own/expr_00_unary_plus.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/expr_00_unary_plus.c"
+  },
+  {
+    "id": "c1-own/expr_01_unary_minus_then_plus.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_01_unary_minus_then_plus.c"
+  },
+  {
+    "id": "c1-own/expr_02_multiply.c",
+    "expect": "match",
+    "return_value": 6,
+    "source_file": "harness/c1_own/expr_02_multiply.c"
+  },
+  {
+    "id": "c1-own/expr_03_divide.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/expr_03_divide.c"
+  },
+  {
+    "id": "c1-own/expr_04_remainder.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/expr_04_remainder.c"
+  },
+  {
+    "id": "c1-own/expr_05_conditional.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_05_conditional.c"
+  },
+  {
+    "id": "c1-own/expr_06_comma.c",
+    "expect": "match",
+    "return_value": 5,
+    "source_file": "harness/c1_own/expr_06_comma.c"
+  },
+  {
+    "id": "c1-own/expr_07_cast_unsigned.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_07_cast_unsigned.c"
+  },
+  {
+    "id": "c1-own/expr_08_cast_uchar.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_08_cast_uchar.c"
+  },
+  {
+    "id": "c1-own/expr_09_shift.c",
+    "expect": "match",
+    "return_value": 6,
+    "source_file": "harness/c1_own/expr_09_shift.c"
+  },
+  {
+    "id": "c1-own/expr_10_bit_or.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/expr_10_bit_or.c"
+  },
+  {
+    "id": "c1-own/expr_11_bit_and.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/expr_11_bit_and.c"
+  },
+  {
+    "id": "c1-own/expr_12_bit_xor.c",
+    "expect": "match",
+    "return_value": 2,
+    "source_file": "harness/c1_own/expr_12_bit_xor.c"
+  },
+  {
+    "id": "c1-own/expr_13_compare_lt.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_13_compare_lt.c"
+  },
+  {
+    "id": "c1-own/expr_14_compare_eq.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_14_compare_eq.c"
+  },
+  {
+    "id": "c1-own/expr_15_logical_and.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_15_logical_and.c"
+  },
+  {
+    "id": "c1-own/expr_16_logical_or.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_16_logical_or.c"
+  },
+  {
+    "id": "c1-own/expr_17_paren.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/expr_17_paren.c"
+  },
+  {
+    "id": "c1-own/parameter_00.c",
+    "expect": "match",
+    "return_value": 20,
+    "source_file": "harness/c1_own/parameter_00.c"
+  },
+  {
+    "id": "c1-own/parameter_01.c",
+    "expect": "match",
+    "return_value": 21,
+    "source_file": "harness/c1_own/parameter_01.c"
+  },
+  {
+    "id": "c1-own/parameter_02.c",
+    "expect": "match",
+    "return_value": 22,
+    "source_file": "harness/c1_own/parameter_02.c"
+  },
+  {
+    "id": "c1-own/parameter_03.c",
+    "expect": "match",
+    "return_value": 23,
+    "source_file": "harness/c1_own/parameter_03.c"
+  },
+  {
+    "id": "c1-own/parameter_04.c",
+    "expect": "match",
+    "return_value": 24,
+    "source_file": "harness/c1_own/parameter_04.c"
+  },
+  {
+    "id": "c1-own/parameter_05.c",
+    "expect": "match",
+    "return_value": 25,
+    "source_file": "harness/c1_own/parameter_05.c"
+  },
+  {
+    "id": "c1-own/parameter_06.c",
+    "expect": "match",
+    "return_value": 26,
+    "source_file": "harness/c1_own/parameter_06.c"
+  },
+  {
+    "id": "c1-own/parameter_07.c",
+    "expect": "match",
+    "return_value": 27,
+    "source_file": "harness/c1_own/parameter_07.c"
+  },
+  {
+    "id": "c1-own/parameter_08.c",
+    "expect": "match",
+    "return_value": 28,
+    "source_file": "harness/c1_own/parameter_08.c"
+  },
+  {
+    "id": "c1-own/parameter_09.c",
+    "expect": "match",
+    "return_value": 29,
+    "source_file": "harness/c1_own/parameter_09.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_00.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_00.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_01.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_01.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_02.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_02.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_03.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_03.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_04.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_04.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_05.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_05.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_06.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_06.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_07.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_07.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_08.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_08.c"
+  },
+  {
+    "id": "c1-own/undefined_bound_09.c",
+    "expect": "refuse",
+    "source_file": "harness/c1_own/undefined_bound_09.c"
+  }
+]
