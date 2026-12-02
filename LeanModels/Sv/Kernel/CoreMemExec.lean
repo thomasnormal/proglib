@@ -2431,31 +2431,111 @@ def CoreMemDesign.loopsCert (E : CoreMemDesign) : Bool :=
 def coreMemLoopRefusal : String :=
   "ForLoopStatement:" ++ int32RangeRefusal
 
+/-! A memory-read case subject whose declared element width is below the
+comparison width is currently evaluated by the E case arm without the §12.5
+extension context. Keep that specific wrong-answer shape loud until the
+context-aware evaluator is threaded through the memory route. -/
+
+def coreMemMemorySubjectWidth? (memories : Array CoreMemDecl) : PExpr → Option Nat
+  | .arrayElem name _ =>
+      memories.find? (fun m => m.source.name == name) |>.map (fun m => m.shape.elemWidth)
+  | .arrayPart name _ _ _ _ =>
+      memories.find? (fun m => m.source.name == name) |>.map (fun m => m.shape.elemWidth)
+  | .resize _ subject | .signedResize _ subject | .cast _ subject =>
+      coreMemMemorySubjectWidth? memories subject
+  | .unary _ subject | .reduce _ subject | .squash2 _ subject | .sysCall _ subject =>
+      coreMemMemorySubjectWidth? memories subject
+  | .bitSel subject _ | .partSel subject _ _ =>
+      coreMemMemorySubjectWidth? memories subject
+  | _ => none
+
+def coreMemCaseMemoryWidthSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) (subject : PExpr) (items : List (List PExpr × PStmt)) : Bool :=
+  match coreMemMemorySubjectWidth? memories subject, caseWidth2 env elems subject items with
+  | some own, some compared => own ≥ compared
+  | _, _ => true
+
+mutual
+def PStmt.caseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) : PStmt → Bool
+  | .caseStmt subject items default? _ _ =>
+      coreMemCaseMemoryWidthSafe env elems memories subject items &&
+        PStmt.itemsCaseMemoryWidthsSafe env elems memories items &&
+        PStmt.optCaseMemoryWidthsSafe env elems memories default?
+  | .ifStmt _ yes no => PStmt.caseMemoryWidthsSafe env elems memories yes &&
+      PStmt.optCaseMemoryWidthsSafe env elems memories no
+  | .block body => PStmt.listCaseMemoryWidthsSafe env elems memories body
+  | .forLoop _ _ _ _ body => PStmt.caseMemoryWidthsSafe env elems memories body
+  | _ => true
+
+def PStmt.optCaseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) :
+    Option PStmt → Bool
+  | none => true
+  | some body => PStmt.caseMemoryWidthsSafe env elems memories body
+
+def PStmt.listCaseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) :
+    List PStmt → Bool
+  | [] => true
+  | body :: rest => PStmt.caseMemoryWidthsSafe env elems memories body &&
+      PStmt.listCaseMemoryWidthsSafe env elems memories rest
+
+def PStmt.itemsCaseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) :
+    List (List PExpr × PStmt) → Bool
+  | [] => true
+  | (_, body) :: rest => PStmt.caseMemoryWidthsSafe env elems memories body &&
+      PStmt.itemsCaseMemoryWidthsSafe env elems memories rest
+end
+
+def CoreMemProc.caseMemoryWidthsSafe (env : IEnv) (elems : List (String × Nat))
+    (memories : Array CoreMemDecl) :
+    CoreMemProc → Bool
+  | .edge p => PStmt.caseMemoryWidthsSafe env elems memories p.body
+  | .initial body | .comb body | .implicit body | .event _ body | .latch body =>
+      PStmt.caseMemoryWidthsSafe env elems memories body
+  | _ => true
+
+def CoreMemDesign.caseMemoryWidthsSafe (E : CoreMemDesign) : Bool :=
+  E.processes.toList.all (CoreMemProc.caseMemoryWidthsSafe E.env E.elems E.memories)
+
+def coreMemCaseMemoryWidthRefusal : String :=
+  "CaseStatement:memory-width"
+
 def PDesign.instantiateCoreMem (d : PDesign) (args : List Int)
     (iterFuel : Nat := 4096) : Res CoreMemDesign := do
   let E ← PDesign.instantiateCoreMemUnchecked d args iterFuel
   -- The syntactic pre-check first: a design without an edge-kind loop never forces the
   -- instantiated process bodies (concrete `rfl` proofs of `X.e = .ok E` stay as cheap as before).
-  if !d.edgeHasLoop || E.loopsCert then .ok E else .unsupported coreMemLoopRefusal
+  if !d.edgeHasLoop || E.loopsCert then
+    if E.caseMemoryWidthsSafe then .ok E else
+      .unsupported "CaseStatement:memory-width"
+  else .unsupported coreMemLoopRefusal
 
 /-- Outside the changed set (every edge-process loop certified) the instantiation is the old one. -/
 theorem PDesign.instantiateCoreMem_eq_of_loopsCert {d : PDesign} {args : List Int} {iterFuel : Nat}
     {E : CoreMemDesign} (h : PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E)
-    (hc : E.loopsCert = true) : PDesign.instantiateCoreMem d args iterFuel = .ok E := by
-  simp [PDesign.instantiateCoreMem, h, hc]
+    (hc : E.loopsCert = true)
+    (hk : E.caseMemoryWidthsSafe = true) :
+    PDesign.instantiateCoreMem d args iterFuel = .ok E := by
+  simp [PDesign.instantiateCoreMem, h, hc, hk]
 
 /-- A design without an edge-kind loop instantiates exactly as before. -/
 theorem PDesign.instantiateCoreMem_eq_of_noLoop {d : PDesign} {args : List Int} {iterFuel : Nat}
     {E : CoreMemDesign} (h : PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E)
-    (hd : d.edgeHasLoop = false) : PDesign.instantiateCoreMem d args iterFuel = .ok E := by
-  simp [PDesign.instantiateCoreMem, h, hd]
+    (hd : d.edgeHasLoop = false)
+    (hk : E.caseMemoryWidthsSafe = true) :
+    PDesign.instantiateCoreMem d args iterFuel = .ok E := by
+  simp [PDesign.instantiateCoreMem, h, hd, hk]
 
 /-- A design the instantiation admits is the old instantiation's, and when it has an edge-kind loop,
 every edge-process loop is certified. -/
 theorem PDesign.instantiateCoreMem_ok {d : PDesign} {args : List Int} {iterFuel : Nat}
     {E : CoreMemDesign} (h : PDesign.instantiateCoreMem d args iterFuel = .ok E) :
     PDesign.instantiateCoreMemUnchecked d args iterFuel = .ok E ∧
-      (d.edgeHasLoop = true → E.loopsCert = true) := by
+      (d.edgeHasLoop = true → E.loopsCert = true) ∧
+      E.caseMemoryWidthsSafe = true := by
   unfold PDesign.instantiateCoreMem at h
   cases hu : PDesign.instantiateCoreMemUnchecked d args iterFuel with
   | timeout => simp [hu] at h
@@ -2465,8 +2545,11 @@ theorem PDesign.instantiateCoreMem_ok {d : PDesign} {args : List Int} {iterFuel 
       simp only [Res.ok_bind] at h
       split at h
       · rename_i hc
-        cases h
-        exact ⟨rfl, fun hd => by simpa [hd] using hc⟩
+        split at h
+        · rename_i hk
+          cases h
+          exact ⟨rfl, fun hd => by simpa [hd] using hc, hk⟩
+        · cases h
       · cases h
 
 /-! The ordinary E entry.  Parameterized unpacked declarations are canonical

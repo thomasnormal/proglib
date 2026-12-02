@@ -8697,6 +8697,30 @@
       "verified_by_run": true,
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
     }
+,
+    {
+      "id": "case-memory-width",
+      "tag": "CaseStatement:memory-width",
+      "group": "statements",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "a case subject that reads a memory element narrower than its comparison items",
+      "why": "IEEE 1800-2023 \u00a712.5 compares the subject and items at the widest operand width. Canonical E does not yet carry that context through a memory read, so this exact shape is refused instead of returning a wrong arm.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a width-aware canonical-E case bridge with a conservativity theorem and differential rows",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "PDesign.instantiateCoreMem"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/w1_case_memory_width/agree.lean",
+      "verified_by_run": true,
+      "decided_by": "ls-sv",
+      "since": "2026-12-02"
+    }
   ],
   "svgolf": {
     "intro": "svGolf asks for two things about each design you submit: a Lean proof that it meets the task's trusted statement under the ls-sv\nsemantics, and a score from a pinned Yosys flow. The checker refuses a design or a proof when the proof and the score could be about\ndifferent circuits, or when the evidence could be forged. This document lists every refusal the checker makes, why, and what you\ncan write instead, then says which refusals are meant to go away and which never will.\n\nIt has two halves that are easy to confuse. **The checker's own stages** (source gate, banlist, fourstate, statement, axioms, score,\npost-synthesis check) are described below stage by stage. **The language tier** (`ls-sv`, the semantics your proof is about) refuses\nmore constructs than the checker does; those show up as `extract` or `design` failures and are summarised near the end and listed in\nfull in `docs/sv-refusals.md` of the proglib repository.\n\nThis file is generated from `docs/sv-refusals.json` of proglib by `tools/gen_sv_refusals.py` and is written to be read without\nthe rest of that repository: links to proglib documents are given as repository paths.",

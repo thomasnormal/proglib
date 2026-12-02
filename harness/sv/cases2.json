@@ -77550,5 +77550,130 @@
         ]
       }
     }
+,
+    {
+      "name": "w1_d22_memff_nocast",
+      "example": "sem2/w1_case_memory_width",
+      "top": "d22_memff_nocast",
+      "memory": true,
+      "clock": "clk",
+      "signals": [
+        "z"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "i": "0101"
+        },
+        {
+          "a": "11111111",
+          "i": "0101"
+        },
+        {
+          "a": "1x0z0101",
+          "i": "0101"
+        },
+        {
+          "a": "01111111",
+          "i": "0101"
+        }
+      ],
+      "refusal": "CaseStatement:memory-width",
+      "measured": "IEEE 1800-2023 \u00a712.5: a case subject and its items are compared at the widest operand width. Canonical E contains the memory-read subject narrower than the 8-bit items until the width-aware case bridge is landed. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows. The default fixture is a named refusal."
+    },
+    {
+      "name": "w1_d23_memff_nocast_p__W4",
+      "example": "sem2/w1_case_memory_width",
+      "top": "d23_memff_nocast_p",
+      "memory": true,
+      "clock": "clk",
+      "signals": [
+        "z"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "i": "0101"
+        },
+        {
+          "a": "11111111",
+          "i": "0101"
+        },
+        {
+          "a": "1x0z0101",
+          "i": "0101"
+        },
+        {
+          "a": "01111111",
+          "i": "0101"
+        }
+      ],
+      "refusal": "CaseStatement:memory-width",
+      "measured": "IEEE 1800-2023 \u00a712.5: a case subject and its items are compared at the widest operand width. Canonical E contains the memory-read subject narrower than the 8-bit items until the width-aware case bridge is landed. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows. The default W=4 point is a named refusal."
+    },
+    {
+      "name": "w1_d23_memff_nocast_p__W8",
+      "example": "sem2/w1_case_memory_width",
+      "top": "d23_memff_nocast_p",
+      "params": {
+        "W": 8
+      },
+      "memory": true,
+      "clock": "clk",
+      "signals": [
+        "z"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "i": "0101"
+        },
+        {
+          "a": "11111111",
+          "i": "0101"
+        },
+        {
+          "a": "1x0z0101",
+          "i": "0101"
+        },
+        {
+          "a": "01111111",
+          "i": "0101"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a712.5: a case subject and its items are compared at the widest operand width. Canonical E contains the memory-read subject narrower than the 8-bit items until the width-aware case bridge is landed. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows. At W=8 the memory element equals the comparison width."
+    },
+    {
+      "name": "w1_d23_memff_nocast_p__W40",
+      "example": "sem2/w1_case_memory_width",
+      "top": "d23_memff_nocast_p",
+      "params": {
+        "W": 40
+      },
+      "memory": true,
+      "clock": "clk",
+      "signals": [
+        "z"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "i": "0101"
+        },
+        {
+          "a": "11111111",
+          "i": "0101"
+        },
+        {
+          "a": "1x0z0101",
+          "i": "0101"
+        },
+        {
+          "a": "01111111",
+          "i": "0101"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a712.5: a case subject and its items are compared at the widest operand width. Canonical E contains the memory-read subject narrower than the 8-bit items until the width-aware case bridge is landed. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows. At W=40 the memory element is wider than the comparison width."
+    }
   ]
 }
