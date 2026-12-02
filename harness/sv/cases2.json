@@ -73117,7 +73117,8 @@
       "top": "memory_edge_loop",
       "file": "memory_edge_loop_e",
       "refusal": "Schedule:preemptive",
-      "measured": "2026-12-02: the canonical memory route refuses the edge-loop row because processes 0 and 1 may observe an intermediate write under IEEE 1800-2023 §4.7; the source-shaped loop remains loud and no simulator or model value is claimed.",
+      "canonical_e": true,
+      "measured": "2026-12-02: run2 retains the Schedule:preemptive refusal, while canonical E executes the source-shaped edge loop and checks its five-row trace against the pinned simulators under IEEE 1800-2023 §4.7.",
       "params": {
         "W": 8,
         "N": 4
