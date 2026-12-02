@@ -70,6 +70,15 @@ python3 harness/sv/diff_test2.py --golden --golden-strict   # XREF-DIFF fails th
 python3 harness/sv/diff_test2.py --golden --sim xrun        # on a machine with no xrun: model vs pin only
 ```
 
+The bare `--golden` option checks both exact-version files. A row present in
+the 26.09-s001 set is checked against that set. A row absent there is checked
+against its 24.03-s004 entry, so a historical row is never silently treated as
+unpinned. Passing a path, as in
+`--golden harness/sv/xcelium_golden_24_03_s004.json`, keeps the single-file
+behavior and checks only that file. The run ends with a `golden versions
+checked` line that reports the number of rows checked against each exact
+version.
+
 After a row's normal checks it prints one status line:
 
 | status | meaning |
@@ -191,6 +200,17 @@ source operator. The historical Xcelium **24.03-s004** set remains complete in
 and successful in both sets, **0 traces differ**. The sets are compared by row name and recorded cycle lines. The count was
 measured from the two committed JSON sets during this refresh and is recorded
 here with the exact simulator versions.
+
+The ten rows present in the 24.03 set and absent from the public-master pin
+were recorded during the pinned Xcelium **24.03-s004** run on **2026-12-01**.
+They are the signed-power rows added for IEEE 1800-2023 §11.4.3 Table 11-4:
+`pow_table_8_posneg`, `pow_table_w40_base_neg_exp_neg`,
+`pow_table_w40_base_pos_exp_neg`, `pow_table_w40_base_zero_exp_neg`,
+`pow_table_w64_base_neg_exp_neg`, `pow_table_w64_base_pos_exp_neg`,
+`pow_table_w64_base_zero_exp_neg`, `pow_table_w8_base_neg_exp_neg`,
+`pow_table_w8_base_pos_exp_neg`, and `pow_table_w8_base_zero_exp_neg`.
+They remain in the historical file with their 24.03 traces and are not
+presented as 26.09 measurements.
 
 Captured 2026-10-29 on the internal Xcelium host, the historical 24.03-s004
 pin recorded `simulator.version` / `simulator.version_raw` as follows:

@@ -10,7 +10,9 @@ is the single place that defines the golden file format and its content hash.
 
   * `row_hash`   -- the content hash a golden entry is keyed by;
   * `load` / `save` -- the file, deterministic bytes (sorted rows, fixed indent);
-  * `Xref`       -- what `diff_test2.py --golden` uses to compare a model trace
+  * `Xref`       -- what `diff_test2.py --golden PATH` uses to compare a model trace
+  * `VersionedXref` -- the bare `--golden` comparison across the current and
+                      historical exact-version pins
                     with the pinned Xcelium trace (XREF-MATCH / -DECLARED /
                     -DIFF / -STALE / -NONE).
 
@@ -220,3 +222,45 @@ class Xref:
         return ("xref vs pinned Xcelium %s: %d XREF-MATCH, %d XREF-DECLARED, %d XREF-DIFF, "
                 "%d XREF-STALE, %d XREF-NONE"
                 % (self.version, c["match"], c["declared"], c["diff"], c["stale"], c["none"]))
+
+
+class VersionedXref:
+    """Compare against the exact-version pins without mixing their rows.
+
+    The current 26.09 pin is preferred whenever it contains a row.  Rows that
+    predate that pin are checked against their 24.03 pin.  Explicit paths use
+    :class:`Xref` directly, so this policy applies only to the bare
+    ``diff_test2.py --golden`` option.
+    """
+
+    def __init__(self):
+        self._by_version = {
+            version: Xref(path_for_version(version))
+            for version in ("xrun(64) 26.09-s001", "xrun(64) 24.03-s004")
+        }
+        self._checked = {version: 0 for version in self._by_version}
+
+    @property
+    def counts(self):
+        return {
+            key: sum(xref.counts[key] for xref in self._by_version.values())
+            for key in ("match", "declared", "diff", "stale", "none")
+        }
+
+    def check(self, name, dut_sv, tb, params, model_traces, diff_traces, declaration=None):
+        current = self._by_version["xrun(64) 26.09-s001"]
+        historical = self._by_version["xrun(64) 24.03-s004"]
+        xref = current if name in current.golden["rows"] else historical
+        version = xref.version
+        self._checked[version] += 1
+        return xref.check(name, dut_sv, tb, params, model_traces, diff_traces, declaration)
+
+    def summary(self):
+        c = self.counts
+        versions = "; ".join(
+            "%s=%d" % (version, self._checked[version])
+            for version in ("xrun(64) 26.09-s001", "xrun(64) 24.03-s004"))
+        return ("xref vs versioned pinned Xcelium: %d XREF-MATCH, %d XREF-DECLARED, "
+                "%d XREF-DIFF, %d XREF-STALE, %d XREF-NONE\n"
+                "golden versions checked: %s"
+                % (c["match"], c["declared"], c["diff"], c["stale"], c["none"], versions))

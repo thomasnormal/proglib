@@ -242,6 +242,18 @@ class VersionedGoldenTests(unittest.TestCase):
         self.assertEqual(len(usable), 499)
         self.assertEqual(differences, [])
 
+    def test_versioned_lookup_prefers_current_and_falls_back_to_historical(self):
+        versioned = G.VersionedXref()
+        selected = []
+        for version, xref in versioned._by_version.items():
+            xref.check = lambda *args, _version=version, **kwargs: (
+                selected.append(_version) or ("XREF-NONE", []))
+        versioned.check("acg_alias_wr", "dut", "tb", {}, [[]], diff_test2.diff_traces)
+        versioned.check("pow_table_8_posneg", "dut", "tb", {}, [[]], diff_test2.diff_traces)
+        self.assertEqual(selected, ["xrun(64) 24.03-s004", "xrun(64) 26.09-s001"])
+        self.assertIn("xrun(64) 26.09-s001=1", versioned.summary())
+        self.assertIn("xrun(64) 24.03-s004=1", versioned.summary())
+
 
 class CommittedGoldenTests(unittest.TestCase):
     """The checked-in pin is well formed and every entry belongs to a row of the

@@ -522,9 +522,9 @@ def main():
     ap.add_argument("--xcheck", action=argparse.BooleanOptionalAction, default=True,
                     help="multi-point cross-check of every row with parameter "
                     "overrides (default: on)")
-    ap.add_argument("--golden", nargs="?", const=xcelium_golden.GOLDEN_JSON, default=None,
+    ap.add_argument("--golden", nargs="?", const="", default=None,
                     metavar="PATH", help="also compare each simulated row with its pinned "
-                    "Xcelium trace (default file: harness/sv/xcelium_golden.json; default: off)")
+                    "Xcelium trace (bare option checks the exact-version pins; PATH selects one file; default: off)")
     ap.add_argument("--golden-strict", action="store_true",
                     help="with --golden: XREF-DIFF rows make the exit code nonzero")
     args = ap.parse_args()
@@ -549,7 +549,8 @@ def main():
     xref = None
     if args.golden is not None:
         try:
-            xref = xcelium_golden.Xref(args.golden)
+            xref = (xcelium_golden.VersionedXref() if args.golden == ""
+                    else xcelium_golden.Xref(args.golden))
         except (OSError, ValueError) as exc:
             print("diff_test2: --golden: %s" % exc)
             return 2
