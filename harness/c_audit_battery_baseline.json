@@ -4,29 +4,13 @@
       "class": "OVER-REFUSAL REFUSE:variable-length",
       "source_file": "harness/c_audit_battery/audit4/v11_two_dim.c"
     },
-    "c-audit/audit4/v24_pointer_to_vla.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit4/v24_pointer_to_vla.c"
-    },
     "c-audit/audit4/v34_vla_param_call_bound.c": {
       "class": "OVER-REFUSAL REFUSE:function-to-pointer",
       "source_file": "harness/c_audit_battery/audit4/v34_vla_param_call_bound.c"
     },
-    "c-audit/audit4/v35_sizeof_vla_side_effect.c": {
-      "class": "OVER-REFUSAL REFUSE:integer",
-      "source_file": "harness/c_audit_battery/audit4/v35_sizeof_vla_side_effect.c"
-    },
     "c-audit/audit4/v38_vla_param_call_in_pointer.c": {
       "class": "OVER-REFUSAL REFUSE:function-to-pointer",
       "source_file": "harness/c_audit_battery/audit4/v38_vla_param_call_in_pointer.c"
-    },
-    "c-audit/audit4/v39_ptr_to_2d_vla_inner_side_effect.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit4/v39_ptr_to_2d_vla_inner_side_effect.c"
-    },
-    "c-audit/audit4/v42_function_pointer_param_with_vla_param.c": {
-      "class": "OVER-REFUSAL LEANC-ERROR:EXTRACT",
-      "source_file": "harness/c_audit_battery/audit4/v42_function_pointer_param_with_vla_param.c"
     },
     "c-audit/audit4/v50_star_prototype_then_definition.c": {
       "class": "OVER-REFUSAL LEANC-ERROR:EXTRACT",
@@ -40,25 +24,13 @@
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit5/n6_13_sizeof_pointer_to_vla.c"
     },
-    "c-audit/audit5/n6_18_ctrl_generic_not_evaluated.c": {
-      "class": "OVER-REFUSAL REFUSE:unsequenced",
-      "source_file": "harness/c_audit_battery/audit5/n6_18_ctrl_generic_not_evaluated.c"
+    "c-audit/audit6/v21_typeof_unqual_vla.c": {
+      "class": "ORACLE",
+      "source_file": "harness/c_audit_battery/audit6/v21_typeof_unqual_vla.c"
     },
     "c-audit/audit7/att/a02_call_bound_global.c": {
       "class": "OVER-REFUSAL REFUSE:function-to-pointer",
       "source_file": "harness/c_audit_battery/audit7/att/a02_call_bound_global.c"
-    },
-    "c-audit/audit7/att/a07_macro_decls_macro_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/a07_macro_decls_macro_bound.c"
-    },
-    "c-audit/audit7/att/a08_macro_decls_macro_ptr_bound.c": {
-      "class": "OVER-REFUSAL REFUSE:unsequenced",
-      "source_file": "harness/c_audit_battery/audit7/att/a08_macro_decls_macro_ptr_bound.c"
-    },
-    "c-audit/audit7/att/a09_macro_two_decl_stmts.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/a09_macro_two_decl_stmts.c"
     },
     "c-audit/audit7/att/a10_charlit_ptr_bound.c": {
       "class": "WRONG VALUE",
@@ -92,22 +64,6 @@
       "class": "OVER-REFUSAL REFUSE:unsequenced",
       "source_file": "harness/c_audit_battery/audit7/att/b08_typedef_loop_side_effect.c"
     },
-    "c-audit/audit7/att/c06_zero_cast_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/c06_zero_cast_bound.c"
-    },
-    "c-audit/audit7/att/c10_div_zero_cast_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/c10_div_zero_cast_bound.c"
-    },
-    "c-audit/audit7/att/d04_sizeof_deref_ptr_after_change.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit7/att/d04_sizeof_deref_ptr_after_change.c"
-    },
-    "c-audit/audit7/att/d05_sizeof_deref_ptr_shadow.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit7/att/d05_sizeof_deref_ptr_shadow.c"
-    },
     "c-audit/audit7/att/d06_sizeof_deref_postinc_ptr.c": {
       "class": "OVER-REFUSAL REFUSE:sizeof:",
       "source_file": "harness/c_audit_battery/audit7/att/d06_sizeof_deref_postinc_ptr.c"
@@ -128,14 +84,6 @@
       "class": "OVER-REFUSAL REFUSE:sizeof:",
       "source_file": "harness/c_audit_battery/audit7/att/d12_sizeof_2d_inner_side_effect.c"
     },
-    "c-audit/audit7/att/d13_sizeof_typedef_after_change.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit7/att/d13_sizeof_typedef_after_change.c"
-    },
-    "c-audit/audit7/att/d14_sizeof_typedef_twice.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit7/att/d14_sizeof_typedef_twice.c"
-    },
     "c-audit/audit7/att/d16_sizeof_vla_plus_read_unseq.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att/d16_sizeof_vla_plus_read_unseq.c"
@@ -152,41 +100,9 @@
       "class": "OVER-REFUSAL REFUSE:variable-length",
       "source_file": "harness/c_audit_battery/audit7/att/e04_array_of_typedef_vla.c"
     },
-    "c-audit/audit7/att/e05_typedef_ptr_stride.c": {
-      "class": "OVER-REFUSAL REFUSE:BitCast",
-      "source_file": "harness/c_audit_battery/audit7/att/e05_typedef_ptr_stride.c"
-    },
     "c-audit/audit7/att/e08_typedef_of_typedef.c": {
       "class": "OVER-REFUSAL REFUSE:variable-length",
       "source_file": "harness/c_audit_battery/audit7/att/e08_typedef_of_typedef.c"
-    },
-    "c-audit/audit7/att/f01_ptr_vla_index.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f01_ptr_vla_index.c"
-    },
-    "c-audit/audit7/att/f02_ptr_vla_stride_fixed.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f02_ptr_vla_stride_fixed.c"
-    },
-    "c-audit/audit7/att/f03_ptr_vla_increment.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f03_ptr_vla_increment.c"
-    },
-    "c-audit/audit7/att/f04_ptr_vla_difference.c": {
-      "class": "OVER-REFUSAL REFUSE:operator",
-      "source_file": "harness/c_audit_battery/audit7/att/f04_ptr_vla_difference.c"
-    },
-    "c-audit/audit7/att/f06_ptr_vla_one_past.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f06_ptr_vla_one_past.c"
-    },
-    "c-audit/audit7/att/f09_vm_compatible_runtime.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f09_vm_compatible_runtime.c"
-    },
-    "c-audit/audit7/att/f10_ptr_vla_wrong_stride_size.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/f10_ptr_vla_wrong_stride_size.c"
     },
     "c-audit/audit7/att/g01_2d_fill.c": {
       "class": "OVER-REFUSAL REFUSE:variable-length",
@@ -224,25 +140,9 @@
       "class": "OVER-REFUSAL LEANC-ERROR:EXTRACT",
       "source_file": "harness/c_audit_battery/audit7/att/h04_param_star_prototype.c"
     },
-    "c-audit/audit7/att/h05_param_inner_bound_side_effect.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/h05_param_inner_bound_side_effect.c"
-    },
-    "c-audit/audit7/att/h06_param_two_bounds_side_effects.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/h06_param_two_bounds_side_effects.c"
-    },
-    "c-audit/audit7/att/h07_param_static_too_small.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att/h07_param_static_too_small.c"
-    },
     "c-audit/audit7/att/h08_param_ptr_vla.c": {
       "class": "OVER-REFUSAL REFUSE:no",
       "source_file": "harness/c_audit_battery/audit7/att/h08_param_ptr_vla.c"
-    },
-    "c-audit/audit7/att/i04_arrow_postinc_bound.c": {
-      "class": "OVER-REFUSAL REFUSE:no",
-      "source_file": "harness/c_audit_battery/audit7/att/i04_arrow_postinc_bound.c"
     },
     "c-audit/audit7/att/j01_two_declarators_order.c": {
       "class": "OVER-REFUSAL REFUSE:unsequenced",
@@ -264,6 +164,10 @@
       "class": "OVER-REFUSAL REFUSE:no",
       "source_file": "harness/c_audit_battery/audit7/att/m01_c23_empty_init.c"
     },
+    "c-audit/audit7/att/n01_typeof_type.c": {
+      "class": "ORACLE",
+      "source_file": "harness/c_audit_battery/audit7/att/n01_typeof_type.c"
+    },
     "c-audit/audit7/att/n02_typeof_object_after_change.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att/n02_typeof_object_after_change.c"
@@ -284,22 +188,6 @@
       "class": "OVER-REFUSAL REFUSE:function-to-pointer",
       "source_file": "harness/c_audit_battery/audit7/att/o02_call_bound_pure.c"
     },
-    "c-audit/audit7/att/p01_bound_eq_operator.c": {
-      "class": "OVER-REFUSAL REFUSE:not",
-      "source_file": "harness/c_audit_battery/audit7/att/p01_bound_eq_operator.c"
-    },
-    "c-audit/audit7/att/p02_bound_le_with_compound.c": {
-      "class": "OVER-REFUSAL REFUSE:not",
-      "source_file": "harness/c_audit_battery/audit7/att/p02_bound_le_with_compound.c"
-    },
-    "c-audit/audit7/att/p03_bound_ge_with_compound.c": {
-      "class": "OVER-REFUSAL REFUSE:not",
-      "source_file": "harness/c_audit_battery/audit7/att/p03_bound_ge_with_compound.c"
-    },
-    "c-audit/audit7/att/p04_bound_ne.c": {
-      "class": "OVER-REFUSAL REFUSE:not",
-      "source_file": "harness/c_audit_battery/audit7/att/p04_bound_ne.c"
-    },
     "c-audit/audit7/att/p07_static_ptr_vla.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att/p07_static_ptr_vla.c"
@@ -308,25 +196,9 @@
       "class": "OVER-REFUSAL TIMEOUT:model",
       "source_file": "harness/c_audit_battery/audit7/att/p11_goto_shadow_name.c"
     },
-    "c-audit/audit7/att2/a15_macro_decls_assign_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att2/a15_macro_decls_assign_bound.c"
-    },
     "c-audit/audit7/att2/a16_header_global_bound.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att2/a16_header_global_bound.c"
-    },
-    "c-audit/audit7/att2/a17_enum_constant_bound.c": {
-      "class": "OVER-REFUSAL REFUSE:unbound",
-      "source_file": "harness/c_audit_battery/audit7/att2/a17_enum_constant_bound.c"
-    },
-    "c-audit/audit7/att2/a19_block_extern_sizeof.c": {
-      "class": "OVER-REFUSAL REFUSE:block-scope",
-      "source_file": "harness/c_audit_battery/audit7/att2/a19_block_extern_sizeof.c"
-    },
-    "c-audit/audit7/att2/a20_block_extern_decl_bound.c": {
-      "class": "OVER-REFUSAL REFUSE:block-scope",
-      "source_file": "harness/c_audit_battery/audit7/att2/a20_block_extern_decl_bound.c"
     },
     "c-audit/audit7/att2/a21_typeof_reevaluates_postinc.c": {
       "class": "WRONG VALUE",
@@ -356,33 +228,9 @@
       "class": "OVER-REFUSAL TIMEOUT:model",
       "source_file": "harness/c_audit_battery/audit7/att2/b11_goto_shadow_bounded.c"
     },
-    "c-audit/audit7/att2/h14_param_2d_inner_zero.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att2/h14_param_2d_inner_zero.c"
-    },
     "c-audit/audit7/att2/p13_static_ptr_vla_main.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att2/p13_static_ptr_vla_main.c"
-    },
-    "c-audit/audit7/att2/p14_static_ptr_vla_zero.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att2/p14_static_ptr_vla_zero.c"
-    },
-    "c-audit/audit7/att2/q01_explicit_uchar_cast_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att2/q01_explicit_uchar_cast_bound.c"
-    },
-    "c-audit/audit7/att2/q02_explicit_short_cast_bound.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att2/q02_explicit_short_cast_bound.c"
-    },
-    "c-audit/audit7/att2/q04_long_double_sizeof_vm_operand.c": {
-      "class": "OVER-REFUSAL REFUSE:sizeof:",
-      "source_file": "harness/c_audit_battery/audit7/att2/q04_long_double_sizeof_vm_operand.c"
-    },
-    "c-audit/audit7/att3/a27_macro_two_ptr_declarators.c": {
-      "class": "WRONG VALUE",
-      "source_file": "harness/c_audit_battery/audit7/att3/a27_macro_two_ptr_declarators.c"
     },
     "c-audit/audit7/att3/b12_goto_block_label_plain.c": {
       "class": "OVER-REFUSAL TIMEOUT:model",
@@ -403,10 +251,6 @@
     "c-audit/audit7/att3/e11_typedef_sizeof_bound.c": {
       "class": "WRONG VALUE",
       "source_file": "harness/c_audit_battery/audit7/att3/e11_typedef_sizeof_bound.c"
-    },
-    "c-audit/audit7/att3/g10_generic_ctrl_unevaluated.c": {
-      "class": "OVER-REFUSAL REFUSE:unsequenced",
-      "source_file": "harness/c_audit_battery/audit7/att3/g10_generic_ctrl_unevaluated.c"
     }
   },
   "source": "cpp-audit7 tip tables"
