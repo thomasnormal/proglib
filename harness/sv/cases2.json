@@ -78185,6 +78185,44 @@
       ],
       "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
       "refusal": "Resize:signed-expression-width"
+    },
+    {
+      "name": "two_latch_race_e",
+      "example": "sem2/two_latch_race_e",
+      "top": "two_latch_race_e",
+      "signals": [
+        "a",
+        "b",
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        }
+      ],
+      "refusal": "AlwaysLatch",
+      "measured": "IEEE 1800-2023 §4.7 active-region ordering wall. The ordinary scalar-cycle route retains the exact AlwaysLatch refusal and claims no canonical value. With an initial unknown phase, Icarus Verilog 13.0 reports y=1,1,0,0,1,1 while Xcelium 24.03-s004 reports y=1,0,0,1,1,0. The simulator traces are intentionally retained as disagreement evidence."
     }
   ]
 }
