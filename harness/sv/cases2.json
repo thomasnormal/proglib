@@ -1112,7 +1112,8 @@
           "d": "00000000"
         }
       ],
-      "measured": "2026-11-07: source-shaped always_comb memory reads now settle after the sequential MemState commit; no array expansion or NBA in always_comb is admitted."
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-02: run2 refuses the source-shaped sequential-memory plus always_comb reader because IEEE 1800-2023 §4.7 permits an intermediate write to be observed; no simulator value is claimed."
     },
     {
       "name": "unpacked_memory_netz",
