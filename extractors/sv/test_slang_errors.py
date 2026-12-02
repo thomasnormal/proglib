@@ -280,7 +280,7 @@ class SlangErrors(unittest.TestCase):
             extract.process_symbolic("undeclared_package_default", [str(src)], [], str(out),
                                      allow_errors=False)
         self.assertIn("unknown class or package 'missing_pkg'", str(raised.exception))
-        self.assertRegex(str(raised.exception), r"undeclared-package-default\.sv:\d+: ")
+        self.assertRegex(str(raised.exception), r"undeclared-package-default\.sv:\d+:\d+: error: ")
         self.assertFalse(out.exists())
 
     def test_allow_errors_is_an_explicit_escape_hatch(self):

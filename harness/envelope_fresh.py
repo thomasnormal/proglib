@@ -93,11 +93,13 @@ MANIFESTS = {
         # `--top` with `-o`.  A single static argv cannot express that, and the
         # first version of this entry was rejected by the extractor for all six
         # sv-0.1 envelopes.
+        # The corpus includes envelopes intentionally captured after errors.
         "extract": {
-            "sv-0.1": {"argv": ["{frontend}", "{repo}/extractors/sv/extract.py", "{src}"],
+            "sv-0.1": {"argv": ["{frontend}", "{repo}/extractors/sv/extract.py",
+                                "--allow-diagnostics", "{src}"],
                        "out": "{src}.json"},
             "sv-0.2": {"argv": ["{frontend}", "{repo}/extractors/sv/extract.py",
-                                "--top", "{top}", "{srcs}", "-o", "{out}"],
+                                "--allow-diagnostics", "--top", "{top}", "{srcs}", "-o", "{out}"],
                        "out": "{out}"},
         },
         "frontend": {

@@ -234,7 +234,8 @@ def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, data_fi
 
     if schema == "sv-0.2":
         out_path = os.path.join(workdir, "out.json")
-        cmd = [SV_PYTHON, EXTRACT, "--top", top]
+        # Replay older diagnostic envelopes using the extractor's capture mode.
+        cmd = [SV_PYTHON, EXTRACT, "--allow-diagnostics", "--top", top]
         if retain_loops:
             cmd.append("--retain-loops")
         if retain_proc_rewrites:
@@ -246,7 +247,7 @@ def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, data_fi
         # sv-0.1 has no -o: it writes <source>.json beside the source, which
         # inside the mirror is the scratch copy, not the committed file.
         out_path = os.path.join(workdir, recorded[0]) + ".json"
-        cmd = [SV_PYTHON, EXTRACT, recorded[0]]
+        cmd = [SV_PYTHON, EXTRACT, "--allow-diagnostics", recorded[0]]
 
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=TIMEOUT_S,

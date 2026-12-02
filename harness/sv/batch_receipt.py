@@ -1245,7 +1245,7 @@ def main() -> int:
             source = cleanroom / fixture.source
             if not source.exists():
                 raise SystemExit(f"missing fixture: {source}")
-            flags = ["--top", fixture.top]
+            flags = ["--allow-diagnostics", "--top", fixture.top]
             if fixture.retain_proc_rewrites:
                 flags.append("--retain-proc-rewrites")
             if fixture.retain_loops:

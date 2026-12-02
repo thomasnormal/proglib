@@ -260,7 +260,7 @@ def prepare_probes(cases, base, verbose):
             out = os.path.join(outdir, os.path.relpath(envelope, REPO).replace(os.sep, "__"))
             spec = ";".join(",".join("%s=%d" % kv for kv in pt) for pt in pts)
             p = run_cmd([extractor_python(), os.path.join("extractors", "sv", "extract.py"),
-                         "--top", env["top"], *srcs, "-o", out, "--probe-points", spec],
+                         "--allow-diagnostics", "--top", env["top"], *srcs, "-o", out, "--probe-points", spec],
                         cwd=REPO, timeout=900)
             if p.returncode != 0:
                 result[envelope] = ("error", "extractor failed (%d): %s"
@@ -303,7 +303,7 @@ def prepare_retained_loops(cases, base, verbose):
                        for s in env["source_files"]]
             out = os.path.join(outdir, name + ".sv.json")
             p = run_cmd([extractor_python(), os.path.join("extractors", "sv", "extract.py"),
-                         "--top", env["top"], *sources, "-o", out,
+                         "--allow-diagnostics", "--top", env["top"], *sources, "-o", out,
                          "--retain-loops"], cwd=REPO, timeout=900)
             if p.returncode != 0:
                 raise HarnessError("retained-loop extraction failed for %s:\n%s\n%s"

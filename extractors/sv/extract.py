@@ -31696,29 +31696,13 @@ def _slang_error_nodes(comp, sm):
     return nodes
 
 
-def _slang_error_messages(comp, sm):
-    """Return Slang's own file/line/message text for compilation errors."""
-    try:
-        engine = _slang_driver().diagEngine
-        found = set()
-        for diagnostic in comp.getAllDiagnostics():
-            if not diagnostic.isError():
-                continue
-            line = sm.getLineNumber(diagnostic.location)
-            filename = os.path.basename(str(sm.getFileName(diagnostic.location)))
-            message = " ".join(engine.formatMessage(diagnostic).split())
-            found.add((line, filename, message))
-        return ["%s:%d: %s" % (filename, line, message)
-                for line, filename, message in sorted(found)]
-    except Exception as exc:  # noqa: BLE001
-        return ["<frontend>:1: slang diagnostics could not be listed: %s: %s"
-                % (type(exc).__name__, exc)]
-
-
-def _raise_frontend_errors(comp, sm):
-    messages = _slang_error_messages(comp, sm)
-    if messages:
-        raise ExtractError("\n".join(messages))
+def _check_compilation_diagnostics(comp, sm, allow_errors):
+    """Report frontend errors with Slang's source locations and notes."""
+    diagnostics = comp.getAllDiagnostics()
+    errors = sum(diagnostic.isError() for diagnostic in diagnostics)
+    if errors and not allow_errors:
+        raise ExtractError(pyslang.DiagnosticEngine.reportAll(sm, diagnostics).rstrip())
+    return errors
 
 
 def _top_is_parametric(module):
@@ -38621,7 +38605,8 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
     caller will also write the `--probe-points` sidecar (see `SlangError`).
     `retain_loops` selects the structural `For` representation for literal
     counted loops (now the default), and `retain_proc_rewrites` selects the
-    source-preserving WP-PROC boundary mode."""
+    source-preserving WP-PROC boundary mode. In-process AST inspection can
+    retain diagnostic nodes; the CLI explicitly selects strict extraction."""
     global _SYM, _SOURCE_BYTES, _RETAIN_LOOPS, _RETAIN_PROC_REWRITES
     previous_retain_loops = _RETAIN_LOOPS
     previous_retain_proc_rewrites = _RETAIN_PROC_REWRITES
@@ -38662,8 +38647,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
     comp.addSyntaxTree(tree)
     sm = tree.sourceManager
 
-    if not allow_errors and any(d.isError() for d in comp.getAllDiagnostics()):
-        _raise_frontend_errors(comp, sm)
+    nerr = _check_compilation_diagnostics(comp, sm, allow_errors)
 
     inst = None
     for cand in comp.getRoot().topInstances:
@@ -38675,7 +38659,6 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
             "--top %s: no such module among top instances (%s)"
             % (top, ", ".join(c.name for c in comp.getRoot().topInstances)))
 
-    nerr = sum(1 for d in comp.getAllDiagnostics() if d.isError())
     if nerr:
         print("warning: %d compilation error diagnostic(s); extracting "
               "anyway (out-of-vocabulary nodes become Unsupported)" % nerr,
@@ -38934,7 +38917,7 @@ def _probe_strip_spans(node):
 
 def write_probe_sidecar(top, sources, incdirs, out_path, points,
                         retain_loops=True, retain_proc_rewrites=False,
-                        defines=None, allow_errors=True):
+                        defines=None):
     """Extract `top` at every probe point (`parse_probe_points`) and write
     the sidecar next to the envelope `out_path` (already written at the
     defaults). Returns the sidecar path. Each point holds its overrides,
@@ -39077,7 +39060,7 @@ def _compilation_with_choice(choice):
 
 
 def process_file(source_path, min_typ_max="typ", defines=None,
-                 allow_errors=False):
+                 allow_errors=True):
     global _SOURCE_BYTES
     try:
         with open(source_path, "rb") as f:
@@ -39104,8 +39087,7 @@ def process_file(source_path, min_typ_max="typ", defines=None,
     comp.addSyntaxTree(tree)
     sm = tree.sourceManager
 
-    if not allow_errors and any(d.isError() for d in comp.getAllDiagnostics()):
-        _raise_frontend_errors(comp, sm)
+    _check_compilation_diagnostics(comp, sm, allow_errors)
 
     envelope = {
         "schema_version": SCHEMA_VERSION,
@@ -39208,10 +39190,9 @@ def main(argv=None):
     parser.add_argument("--census", action="store_true",
                         help="after extraction, print one JSON line for every "
                              "retained Unsupported node")
-    parser.add_argument("--allow-diagnostics", "--allow-errors",
+    parser.add_argument("--allow-diagnostics",
                         dest="allow_errors", action="store_true",
-                        help="retain an envelope despite Slang ERROR diagnostics "
-                             "(diagnostics remain visible as Unsupported nodes)")
+                        help="extract a partial envelope despite Slang compilation errors")
     args = parser.parse_args(argv)
 
     try:
@@ -39237,8 +39218,7 @@ def main(argv=None):
                                           out, points,
                                           retain_loops=args.retain_loops,
                                           retain_proc_rewrites=args.retain_proc_rewrites,
-                                          defines=args.defines,
-                                          allow_errors=args.allow_errors))
+                                          defines=args.defines))
         else:
             if args.incdirs or args.out:
                 raise ExtractError("-I/-o require --top (symbolic mode)")
