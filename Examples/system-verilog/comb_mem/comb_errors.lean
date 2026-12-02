@@ -100,9 +100,9 @@ example (n : Nat) : CombDesign (readmemh_rom_scalar n) := by
 
 -- A fixed array at a genvar index: the extractor's refusal, named.
 #guard (match (cell_genvar_scalar 8).processes.toList with
-  | Process2.assign _ _ :: Process2.assign _ _ ::
-      Process2.unsupported k t :: _ =>
-      k == "ElementSelect:default-point-index" && t == "stage[i+1] = ~stage[i]"
+  | [Process2.unsupported k t] =>
+      k == "Instantiate" && t ==
+        "decl 'stage': unpacked array storage outside E (UnpackedDecl:memory)"
   | _ => false)
 
 -- The literal ROM inside a child module: the scalar route names hierarchy as
