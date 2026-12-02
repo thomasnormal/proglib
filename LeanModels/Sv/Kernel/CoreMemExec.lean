@@ -2023,6 +2023,9 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls }
+    let _ ← match d.twoStateSignedWidthRefusal env2 with
+      | some msg => Res.unsupported msg
+      | none => .ok ()
     let env2 := { env2 with functions := d.functions }
     let (generatedDecls, _) ← coreMemGeneratedDeclsList env2 iterFuel {} d.generates
     let localDecls := d.processes.flatMap coreMemLocalDeclsProc

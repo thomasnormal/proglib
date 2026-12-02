@@ -1,0 +1,423 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "c17_bit2p",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/w2_bit_signed_width/c17_bit2p.sv",
+      "sha256": "c4f48f68d9b5f30a367310f7d6447cf0f7f27a5bdb6cd31b015a8088e7287d38"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "c17_bit2p",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 34,
+              "end_line": 1,
+              "end_col": 39
+            },
+            "name": "W",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 34,
+                      "end_line": 1,
+                      "end_col": 39
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 34,
+                      "end_line": 1,
+                      "end_col": 39
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 38,
+                "end_line": 1,
+                "end_col": 39
+              },
+              "value": 4,
+              "resolved_width": 32
+            },
+            "resolved": 4,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 67,
+              "end_line": 1,
+              "end_col": 68
+            },
+            "name": "s",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 62,
+                      "end_line": 1,
+                      "end_col": 63
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 64,
+                      "end_line": 1,
+                      "end_col": 65
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "signed": true
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 90,
+              "end_line": 1,
+              "end_col": 91
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 84,
+                      "end_line": 1,
+                      "end_col": 86
+                    },
+                    "value": 79,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 87,
+                      "end_line": 1,
+                      "end_col": 88
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 80
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 22,
+              "end_line": 2,
+              "end_col": 23
+            },
+            "name": "v",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 2,
+                      "col": 15,
+                      "end_line": 2,
+                      "end_col": 18
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 2,
+                        "col": 15,
+                        "end_line": 2,
+                        "end_col": 16
+                      },
+                      "name": "W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 2,
+                        "col": 17,
+                        "end_line": 2,
+                        "end_col": 18
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 19,
+                      "end_line": 2,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "two_state": true,
+            "init": null,
+            "signed": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 15,
+                "end_line": 6,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 4,
+                    "col": 5,
+                    "end_line": 4,
+                    "end_col": 11
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 5,
+                      "end_line": 4,
+                      "end_col": 6
+                    },
+                    "width": 4,
+                    "name": "v",
+                    "signed": true
+                  },
+                  "value": {
+                    "kind": "Squash2",
+                    "span": null,
+                    "width": 4,
+                    "operand": {
+                      "kind": "Resize",
+                      "span": {
+                        "line": 4,
+                        "col": 9,
+                        "end_line": 4,
+                        "end_col": 10
+                      },
+                      "width": 4,
+                      "operand": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 4,
+                          "col": 9,
+                          "end_line": 4,
+                          "end_col": 10
+                        },
+                        "width": 8,
+                        "name": "s",
+                        "signed": true
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 5,
+                    "col": 5,
+                    "end_line": 5,
+                    "end_col": 29
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 5,
+                      "col": 5,
+                      "end_line": 5,
+                      "end_col": 6
+                    },
+                    "width": 80,
+                    "name": "y"
+                  },
+                  "value": {
+                    "kind": "Concat",
+                    "span": {
+                      "line": 5,
+                      "col": 9,
+                      "end_line": 5,
+                      "end_col": 28
+                    },
+                    "width": 80,
+                    "parts": [
+                      {
+                        "kind": "Repl",
+                        "span": {
+                          "line": 5,
+                          "col": 10,
+                          "end_line": 5,
+                          "end_col": 24
+                        },
+                        "width": 76,
+                        "count": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 5,
+                            "col": 12,
+                            "end_line": 5,
+                            "end_col": 16
+                          },
+                          "width": 32,
+                          "op": "-",
+                          "left": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 5,
+                              "col": 12,
+                              "end_line": 5,
+                              "end_col": 14
+                            },
+                            "value": 80,
+                            "resolved_width": 32
+                          },
+                          "right": {
+                            "kind": "ParamRef",
+                            "span": {
+                              "line": 5,
+                              "col": 15,
+                              "end_line": 5,
+                              "end_col": 16
+                            },
+                            "name": "W"
+                          }
+                        },
+                        "operand": {
+                          "kind": "Concat",
+                          "span": {
+                            "line": 5,
+                            "col": 17,
+                            "end_line": 5,
+                            "end_col": 23
+                          },
+                          "width": 1,
+                          "parts": [
+                            {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 5,
+                                "col": 18,
+                                "end_line": 5,
+                                "end_col": 22
+                              },
+                              "width": 1,
+                              "bits": "0"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 5,
+                          "col": 26,
+                          "end_line": 5,
+                          "end_col": 27
+                        },
+                        "width": 4,
+                        "name": "v",
+                        "signed": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

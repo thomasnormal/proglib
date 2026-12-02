@@ -135,6 +135,164 @@ def PExpr.readsSignalList : List PExpr → Bool
   | p :: ps => p.readsSignal || PExpr.readsSignalList ps
 end
 
+/-! ## Temporary containment for width-changing two-state signed targets
+
+The default-point envelope represents `bit signed` assignment conversion as a
+`Resize` followed by `Squash2`.  At a parameter point where that target widens,
+the current routes lose the source signedness and zero-extend it.  Keep this
+shape loud until the width-aware signed assignment bridge is available.
+-/
+
+def PType.defaultWidth? : PType → Option Nat
+  | .packed _ r | .typeRef _ _ r | .unrecoverable r => r
+
+def PExpr.signedSourceName? : PExpr → Option String
+  | .ident n => some n
+  | .resize _ e | .signedResize _ e | .squash2 _ e | .cast _ e => e.signedSourceName?
+  | _ => none
+termination_by structural e => e
+
+def declWidthFromDims? (env : IEnv) (name : String) : Option Nat :=
+  let rec find : List (String × List (Int × Int)) → Option (List (Int × Int))
+    | [] => none
+    | (n, ds) :: rest => if n == name then some ds else find rest
+    termination_by xs => xs
+  (find env.dims).map (List.foldl (fun w (m, l) => w * ((m - l).natAbs + 1)) 1)
+
+def findDeclByName (decls : List PDecl) (name : String) : Option PDecl :=
+  match decls with
+  | [] => none
+  | d :: rest => if d.name == name then some d else findDeclByName rest name
+
+def twoStateSignedWidthAssign (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match findDeclByName decls target, PExpr.signedSourceName? value with
+  | some dst, some source =>
+      if !dst.twoState || !dst.isSigned then none
+      else
+        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
+          findDeclByName decls source with
+        | some defaultWidth, some width, some src
+            => if src.isSigned && defaultWidth != width then
+                 some "Resize:bit-signed-width"
+               else none
+        | _, _, _ => none
+  | _, _ => none
+
+mutual
+  def PStmt.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → PStmt → Option String
+    | 0, _ => none
+    | fuel + 1, .blockingAssign target value | fuel + 1, .nbaAssign target value =>
+        twoStateSignedWidthAssign env decls target value
+    | fuel + 1, .ifStmt _ yes no =>
+        match PStmt.twoStateSignedWidthViolFuel env decls fuel yes with
+        | some msg => some msg
+        | none => no.bind (PStmt.twoStateSignedWidthViolFuel env decls fuel)
+    | fuel + 1, .block body => PStmt.twoStateSignedWidthViolListFuel env decls fuel body
+    | fuel + 1, .forLoop _ _ _ _ body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
+    | fuel + 1, .blockingAssignL target value | fuel + 1, .nbaAssignL target value =>
+        twoStateSignedWidthAssign env decls target.name value
+    | fuel + 1, .caseStmt _ items default? _ _ =>
+        match PStmt.twoStateSignedWidthViolItemsFuel env decls fuel items with
+        | some msg => some msg
+        | none => default?.bind (PStmt.twoStateSignedWidthViolFuel env decls fuel)
+    | fuel + 1, .localDecl .. | fuel + 1, .automaticDecl .. | fuel + 1, .unsupported .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PStmt.twoStateSignedWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List PStmt → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, stmt :: rest =>
+        match PStmt.twoStateSignedWidthViolFuel env decls fuel stmt with
+        | some msg => some msg
+        | none => PStmt.twoStateSignedWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PStmt.twoStateSignedWidthViolItemsFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List (List PExpr × PStmt) → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, (_, body) :: rest =>
+        match PStmt.twoStateSignedWidthViolFuel env decls fuel body with
+        | some msg => some msg
+        | none => PStmt.twoStateSignedWidthViolItemsFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PProcess.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → PProcess → Option String
+    | 0, _ => none
+    | fuel + 1, .alwaysFF _ body | fuel + 1, .alwaysFFNegedge _ body | fuel + 1, .alwaysPlain _ body
+    | fuel + 1, .alwaysComb body | fuel + 1, .alwaysLatch body | fuel + 1, .alwaysImplicit body
+    | fuel + 1, .initial body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
+    | fuel + 1, .alwaysEvent _ body | fuel + 1, .alwaysFFR _ _ body _ => PStmt.twoStateSignedWidthViolFuel env decls fuel body
+    | fuel + 1, .assign target value => twoStateSignedWidthAssign env decls target value
+    | fuel + 1, .assignL target value => twoStateSignedWidthAssign env decls target.name value
+    | fuel + 1, .unsupported .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PProcess.twoStateSignedWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List PProcess → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, p :: rest =>
+        match PProcess.twoStateSignedWidthViolFuel env decls fuel p with
+        | some msg => some msg
+        | none => PProcess.twoStateSignedWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def GenItem.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → GenItem → Option String
+    | 0, _ => none
+    | fuel + 1, .process p => PProcess.twoStateSignedWidthViolFuel env decls fuel p
+    | fuel + 1, .genIf _ yes no =>
+        match GenItem.twoStateSignedWidthViolListFuel env decls fuel yes with
+        | some msg => some msg
+        | none => GenItem.twoStateSignedWidthViolListFuel env decls fuel no
+    | fuel + 1, .genFor _ _ _ _ _ _ body => GenItem.twoStateSignedWidthViolListFuel env decls fuel body
+    | fuel + 1, .decl .. | fuel + 1, .localParam .. | fuel + 1, .elabSystemTask ..
+    | fuel + 1, .unsupported .. | fuel + 1, .inst .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def GenItem.twoStateSignedWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List GenItem → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, item :: rest =>
+        match GenItem.twoStateSignedWidthViolFuel env decls fuel item with
+        | some msg => some msg
+        | none => GenItem.twoStateSignedWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+end
+
+def PStmt.twoStateSignedWidthViol (env : IEnv) (decls : List PDecl) (s : PStmt) : Option String :=
+  PStmt.twoStateSignedWidthViolFuel env decls 64 s
+
+def PProcess.twoStateSignedWidthViol (env : IEnv) (decls : List PDecl) (p : PProcess) : Option String :=
+  PProcess.twoStateSignedWidthViolFuel env decls 64 p
+
+def PProcess.twoStateSignedWidthViolList (env : IEnv) (decls : List PDecl) (ps : List PProcess) : Option String :=
+  PProcess.twoStateSignedWidthViolListFuel env decls 64 ps
+
+def GenItem.twoStateSignedWidthViol (env : IEnv) (decls : List PDecl) (g : GenItem) : Option String :=
+  GenItem.twoStateSignedWidthViolFuel env decls 64 g
+
+def GenItem.twoStateSignedWidthViolList (env : IEnv) (decls : List PDecl) (gs : List GenItem) : Option String :=
+  GenItem.twoStateSignedWidthViolListFuel env decls 64 gs
+
+def PDesign.twoStateSignedWidthRefusal (d : PDesign) (env : IEnv) : Option String :=
+  match PProcess.twoStateSignedWidthViolList env d.decls d.processes with
+  | some msg => some msg
+  | none => GenItem.twoStateSignedWidthViolList env d.decls d.generates
+
 /-! ## Packed-array select paths (`arrayElem` / `arrayPart`)
 
 The envelope's `ArraySel` node carries a whole select chain over a declared
@@ -2490,6 +2648,9 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
+    let _ ← match d.twoStateSignedWidthRefusal env2 with
+      | some msg => Res.unsupported msg
+      | none => .ok ()
     let decls ← buildDeclsCalls env2 d.decls
     let elems ← buildElemsCalls env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
@@ -2566,6 +2727,19 @@ def expandIters2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
 end
 
 /-! ## `instantiate2` -/
+
+def PDesign.twoStateSignedWidthRefusalAt (d : PDesign) (args : List Int) : Res (Option String) := do
+  let envP ← bindPackageEnums { int32 := true } d.enums
+  let envP ← bindPackageParams envP d.packageParams
+  let env0 ← bindParamsRes envP d.params args
+  let env1 ← bindLocals env0 d.localParams
+  let env2 ← bindEnums env1 d.enums
+  let pws ← typedParamWidthsE env2
+    (d.params.map (fun p => (p.name, p.type?))
+      ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
+  let env2 := { env2 with pwidths := pws }
+  let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
+  pure (d.twoStateSignedWidthRefusal env2)
 
 /-! Generate expansion for the source-shaped automatic-function entry point.
 This mirrors `GenItem.expand2`, but leaves the established expansion and its

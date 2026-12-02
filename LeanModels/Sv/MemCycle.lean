@@ -372,6 +372,9 @@ def instantiateMem2 (d : PDesign) (args : List Int)
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
   let env ← d.paramEnv2 args
+  let _ ← match d.twoStateSignedWidthRefusal env with
+    | some msg => Res.unsupported msg
+    | none => .ok ()
   let int32Checks := d.int32ConstChecks args
   if !int32Checks.isEmpty then
     .unsupported (String.intercalate " | " int32Checks)

@@ -209,6 +209,16 @@ def main (argv : List String) : IO UInt32 := do
       let fuel := (getFOpt cj "fuel").bind (·.getNat?.toOption) |>.getD 1000
       let case ← findCase (← getArrF cj "cases") caseName
       let (pd, args) ← resolvePoint pd (getFOpt case "params")
+      -- Temporary W2 containment. The run2 definitions retain their existing
+      -- equations and proofs, so this route-level check keeps the parameter
+      -- override loud until signed assignment conversion is width-aware.
+      -- IEEE 1800-2023 §§6.11 and 11.8 require the signed source extension
+      -- to survive conversion into the two-state signed target.
+      match pd.twoStateSignedWidthRefusalAt args with
+      | .ok (some msg) => .error s!"instantiate2: {msg}"
+      | .ok none => pure ()
+      | .timeout => .error "instantiate2: signed-width containment check timed out"
+      | .unsupported msg => .error s!"instantiate2: {msg}"
       -- Exact 32-bit `int` constants must give the design the unbounded
       -- fast path gives (`PDesign.int32Agrees`): otherwise the proof-facing
       -- family is not the circuit a simulator elaborates here.
