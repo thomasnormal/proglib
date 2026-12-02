@@ -288,5 +288,47 @@
     "id": "c1-own/undefined_bound_09.c",
     "expect": "refuse",
     "source_file": "harness/c1_own/undefined_bound_09.c"
+  },
+  {
+    "id": "c1-own/typeof_00.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/typeof_00.c"
+  },
+  {
+    "id": "c1-own/typeof_01.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/typeof_01.c"
+  },
+  {
+    "id": "c1-own/typeof_02.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/typeof_02.c"
+  },
+  {
+    "id": "c1-own/typeof_03.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/typeof_03.c"
+  },
+  {
+    "id": "c1-own/extern_block_00.c",
+    "expect": "match",
+    "return_value": 3,
+    "source_file": "harness/c1_own/extern_block_00.c"
+  },
+  {
+    "id": "c1-own/extern_block_01.c",
+    "expect": "match",
+    "return_value": 4,
+    "source_file": "harness/c1_own/extern_block_01.c"
+  },
+  {
+    "expect": "match",
+    "return_value": 3,
+    "id": "c1-own/static_block_00.c",
+    "source_file": "harness/c1_own/static_block_00.c"
   }
 ]
