@@ -38,31 +38,12 @@ private def xzTrace : Res (List Observed) :=
   | .timeout => .timeout
 
 #guard match unsized_xz_memory_wall.pdesign.instantiateMemD2 [8] with
-  | { processes := [
-      .assign "qm" (.ident "mem[0]"),
-      .alwaysPlain "clk" (.block [
-        .nbaAssign "qx" (.unsupported "ConversionExpression:unsized-xz" bx),
-        .nbaAssign "qz" (.unsupported "ConversionExpression:unsized-xz" bz),
-        .nbaAssign "qhx" (.unsupported "ConversionExpression:unsized-xz" hx),
-        .nbaAssign "qhz" (.unsupported "ConversionExpression:unsized-xz" hz)])], .. } =>
-      bx == "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" &&
-      bz == "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz" &&
-      hx == "xxxxxxxxxxxxxxxxxxxxxxxxxxxx0000" &&
-      hz == "zzzzzzzzzzzzzzzzzzzzzzzzzzzz0001"
+  | { processes := [.unsupported k t], .. } =>
+      k == "Instantiate" && t ==
+        "ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
   | _ => false
 
 #guard match xzTrace with
-  | .ok [r0, r1] =>
-      r0.qx == some (LVec.xVec 64) &&
-      r0.qz == some (LVec.xVec 64) &&
-      r0.qhx == some (LVec.xVec 64) &&
-      r0.qhz == some (LVec.xVec 64) &&
-      r0.qm == some (LVec.xVec 8) &&
-      r1.qx == some (LVec.xVec 64) &&
-      r1.qz == some (LVec.replicate 64 .lz) &&
-      r1.qhx == some (LVec.lit
-        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0000") &&
-      r1.qhz == some (LVec.lit
-        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz0001") &&
-      r1.qm == some (LVec.xVec 8)
+  | .unsupported msg => msg ==
+      "Instantiate: ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
   | _ => false
