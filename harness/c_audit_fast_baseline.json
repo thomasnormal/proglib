@@ -1,0 +1,33 @@
+{
+  "known_reds": {
+    "c-audit/audit4/v39_ptr_to_2d_vla_inner_side_effect.c": {
+      "class": "WRONG VALUE",
+      "source_file": "harness/c_audit_battery/audit4/v39_ptr_to_2d_vla_inner_side_effect.c"
+    },
+    "c-audit/audit5/n6_18_ctrl_generic_not_evaluated.c": {
+      "class": "OVER-REFUSAL REFUSE:unsequenced",
+      "source_file": "harness/c_audit_battery/audit5/n6_18_ctrl_generic_not_evaluated.c"
+    },
+    "c-audit/audit7/att/a07_macro_decls_macro_bound.c": {
+      "class": "WRONG VALUE",
+      "source_file": "harness/c_audit_battery/audit7/att/a07_macro_decls_macro_bound.c"
+    },
+    "c-audit/audit7/att2/a16_header_global_bound.c": {
+      "class": "WRONG VALUE",
+      "source_file": "harness/c_audit_battery/audit7/att2/a16_header_global_bound.c"
+    },
+    "c-audit/audit7/att2/h14_param_2d_inner_zero.c": {
+      "class": "WRONG VALUE",
+      "source_file": "harness/c_audit_battery/audit7/att2/h14_param_2d_inner_zero.c"
+    },
+    "c-audit/audit7/att2/q01_explicit_uchar_cast_bound.c": {
+      "class": "WRONG VALUE",
+      "source_file": "harness/c_audit_battery/audit7/att2/q01_explicit_uchar_cast_bound.c"
+    },
+    "c-audit/audit7/att3/g10_generic_ctrl_unevaluated.c": {
+      "class": "OVER-REFUSAL REFUSE:unsequenced",
+      "source_file": "harness/c_audit_battery/audit7/att3/g10_generic_ctrl_unevaluated.c"
+    }
+  },
+  "source": "audit battery baseline restricted to fast sample"
+}
