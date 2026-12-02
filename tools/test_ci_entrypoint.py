@@ -13,6 +13,7 @@ import unittest
 
 
 ENTRYPOINT = Path(__file__).resolve().parents[1] / "check.sh"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class CiEntrypointTests(unittest.TestCase):
@@ -102,6 +103,16 @@ class CiEntrypointTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, exit_status)
                 self.assertEqual(observed["arguments"], [])
+
+    def test_lane_fast_selection_keeps_repository_guards(self):
+        result = subprocess.run(
+            ["bash", "tools/ci.sh", "--list", "--fast", "--lane", "sv"],
+            cwd=ROOT, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        phases = {line.split("\t", 1)[0] for line in result.stdout.splitlines()}
+        self.assertIn("conflict-markers", phases)
+        self.assertIn("private-names", phases)
 
 
 if __name__ == "__main__":

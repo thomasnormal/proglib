@@ -183,6 +183,13 @@ if [ -n "$SEL_CLASS" ] || [ "${#SEL_LANES[@]}" -gt 0 ] || [ "${#SEL_PHASES[@]}" 
         case " ${SEL_LANES[*]} " in *" ${PHASE_LANE[$p]} "*) ;; *) want=0 ;; esac
       fi
     fi
+    # These two guards protect the repository and therefore apply to every
+    # fast lane selection. A lane-specific fast invocation must not be able
+    # to omit conflict markers or private-name leakage checks.
+    if [ "$SEL_CLASS" = fast ] && [ "${#SEL_LANES[@]}" -gt 0 ] &&
+       { [ "$p" = conflict-markers ] || [ "$p" = private-names ]; }; then
+      want=1
+    fi
     case " ${SEL_PHASES[*]+${SEL_PHASES[*]}} " in *" $p "*) want=1 ;; esac
     [ "$want" = 1 ] && CI_FILTER+="$p "
   done
