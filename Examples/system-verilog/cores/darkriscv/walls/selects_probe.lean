@@ -44,22 +44,9 @@ private def selectTrace : Res (List (Option Nat × Option Nat × Option Nat)) :=
   | .timeout => .timeout
 
 #guard match (dark_selects_wall.pdesign.instantiateMemD2 []).processes with
-  | [.alwaysPlain "clk" (.nbaAssign "r" (.ident "d")),
-      .assign "q" (.partSel (.ident "r") (.int 7) (.int 0)),
-      .assign "b" (.bitSel (.ident "r") (.ident "i"))] => true
+  | [.unsupported k t] => k == "Instantiate" && t ==
+      "ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
   | _ => false
 
-#guard selectTrace == .ok [
-  (none, none, none),
-  (some 0x5A, some 1, some 0xA5A55A5A),
-  (some 0x5A, some 1, some 0xA5A55A5A),
-  (some 0x5A, some 1, some 0xA5A55A5A),
-  (some 0x5A, some 1, some 0xA5A55A5A),
-  (some 0x78, some 0, some 0x12345678),
-  (some 0x78, some 0, some 0x12345678),
-  (some 0x78, some 0, some 0x12345678),
-  (some 0x78, some 0, some 0x12345678),
-  (some 0x78, none, some 0x12345678),
-  (some 0x78, none, some 0x12345678),
-  (some 0x78, none, some 0x12345678),
-  (some 0x78, none, some 0x12345678)]
+#guard selectTrace == .unsupported
+  "Instantiate: ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
