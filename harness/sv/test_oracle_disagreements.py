@@ -175,6 +175,7 @@ class Phase2DisagreementTests(unittest.TestCase):
                     mock.patch.object(diff_test2, "run_lean", return_value=(ports, row["lean_trace"])), \
                     mock.patch.object(diff_test2, "run_iverilog", return_value=sim_trace), \
                     mock.patch.object(diff_test2, "run_xcelium", return_value=row["lean_trace"]), \
+                    mock.patch.object(diff_test2, "simulator_version", return_value="test simulator"), \
                     mock.patch.object(diff_test2, "run_cmd", side_effect=AssertionError(
                         "unit tests must not launch external commands")), \
                     mock.patch.object(sys, "argv", ["diff_test2.py", "--workdir", directory]), \
@@ -347,6 +348,7 @@ class XceliumDeclarationTests(unittest.TestCase):
                     mock.patch.object(diff_test2, "run_lean", return_value=(self.ports, self.lean_trace)), \
                     mock.patch.object(diff_test2, "run_iverilog", return_value=self.lean_trace), \
                     mock.patch.object(diff_test2, "run_xcelium", return_value=self.sim_trace), \
+                    mock.patch.object(diff_test2, "simulator_version", return_value="test simulator"), \
                     mock.patch.object(diff_test2, "run_cmd", side_effect=AssertionError(
                         "unit tests must not launch external commands")), \
                     mock.patch.object(sys, "argv", ["diff_test2.py", "--workdir", directory,
@@ -537,6 +539,7 @@ class UnavailableOracleTests(unittest.TestCase):
                     mock.patch.object(diff_test2, "run_lean", return_value=(ports, trace)), \
                     mock.patch.object(diff_test2, "run_iverilog", side_effect=failure, return_value=trace), \
                     mock.patch.object(diff_test2, "run_xcelium", return_value=trace), \
+                    mock.patch.object(diff_test2, "simulator_version", return_value="test simulator"), \
                     mock.patch.object(diff_test2, "run_cmd", side_effect=AssertionError(
                         "unit tests must not launch external commands")), \
                     mock.patch.object(sys, "argv", ["diff_test2.py", "--workdir", directory]), \
