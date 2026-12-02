@@ -112,10 +112,18 @@ def fixtureReceipt : IO Unit := do
     let .ok design := loadEnvelopeDesign
         (← IO.FS.readFile s!"Examples/system-verilog/always/{name}.sv.json")
       | throw (IO.userError s!"{name} failed to load")
-    if name == "independent" || name == "events" then
-      let wanted := if name == "independent" then delayedBody else eventBody
+    if name == "independent" then
       unless design.procs.any (fun process => match process with
-          | .alwaysBody body => body == wanted
+          | .alwaysBody body => body == delayedBody
+          | _ => false) do
+        throw (IO.userError s!"{name} certificate differs from compiled source")
+    if name == "events" then
+      let fallsBody : SStmt := .block #[.waitEvent "trigger" .neg, increment "falls"]
+      unless design.procs.any (fun process => match process with
+          | .alwaysEvent [(_, .any, none)] body => body == increment "changes"
+          | _ => false) &&
+        design.procs.any (fun process => match process with
+          | .alwaysBody body => body == fallsBody
           | _ => false) do
         throw (IO.userError s!"{name} certificate differs from compiled source")
     unless match runSelfCheck design 32768 with
