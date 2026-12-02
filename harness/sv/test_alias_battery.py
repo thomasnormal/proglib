@@ -36,7 +36,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CASES = os.path.join(REPO, "harness", "sv", "cases2.json")
-GOLDEN = os.path.join(REPO, "harness", "sv", "xcelium_golden.json")
+GOLDEN = os.path.join(REPO, "harness", "sv", "xcelium_golden_24_03_s004.json")
 SEM2 = os.path.join(REPO, "Examples", "system-verilog", "sem2")
 ORACLE_DOC = os.path.join(REPO, "docs", "sv-oracle-disagreements.md")
 

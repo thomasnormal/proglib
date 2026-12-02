@@ -493,6 +493,7 @@ def ensure_version(golden, args):
 def cmd_run(args):
     golden = G.load(args.golden) or G.empty_golden()
     short = ensure_version(golden, args)
+    print("SIMULATOR xrun: %s" % short, flush=True)
     t0 = time.time()
     done_marker = os.path.join(args.workdir, "prepare.done")
     n_run = 0
@@ -549,6 +550,7 @@ def cmd_verify(args):
     if args.case:
         sample = [n for n in args.case if n in ok_rows]
     raw, short = remote_version(args.host)
+    print("SIMULATOR xrun: %s" % short, flush=True)
     pinned = (golden.get("simulator") or {}).get("version")
     log("verify %d rows %s (Xcelium %s now, %s pinned)" % (len(sample), sample, short, pinned))
     items = [(n, os.path.join(REPO, prep[n]["dut"]), prep[n]["tb"]) for n in sample]

@@ -33,7 +33,13 @@ import json
 import os
 
 HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
-GOLDEN_JSON = os.path.join(HARNESS_DIR, "xcelium_golden.json")
+# Golden sets are keyed by the exact Xcelium build.  The unversioned name is
+# retained as the current gate pin for callers that do not pass --golden.
+GOLDEN_BY_VERSION = {
+    "xrun(64) 24.03-s004": os.path.join(HARNESS_DIR, "xcelium_golden_24_03_s004.json"),
+    "xrun(64) 26.09-s001": os.path.join(HARNESS_DIR, "xcelium_golden_26_09_s001.json"),
+}
+GOLDEN_JSON = GOLDEN_BY_VERSION["xrun(64) 26.09-s001"]
 FORMAT = 1
 
 # The simulator flags that decide the observed trace. They are part of the
@@ -81,9 +87,24 @@ def empty_golden():
             "rows": {}}
 
 
-def load(path=None):
-    """The golden file as a dict, or None when it does not exist."""
-    path = path or GOLDEN_JSON
+def path_for_version(version):
+    """Return the checked-in golden path for an exact simulator version."""
+    try:
+        return GOLDEN_BY_VERSION[version]
+    except KeyError:
+        known = ", ".join(sorted(GOLDEN_BY_VERSION))
+        raise ValueError("no golden set for Xcelium %r (known: %s)" % (version, known))
+
+
+def load(path=None, version=None):
+    """The golden file as a dict, or None when it does not exist.
+
+    An omitted path selects the current gate pin.  Version selection is exact,
+    so traces from two Xcelium builds can never be mixed silently.
+    """
+    if path is not None and version is not None:
+        raise ValueError("choose a golden path or a simulator version, not both")
+    path = path or (path_for_version(version) if version else GOLDEN_JSON)
     if not os.path.exists(path):
         return None
     with open(path) as handle:

@@ -220,6 +220,29 @@ class SiteConfigTests(unittest.TestCase):
         self.assertIn("\nGATE='/opt/my site/xgate'\n", B.driver_text())
 
 
+class VersionedGoldenTests(unittest.TestCase):
+    def test_exact_version_paths_and_metadata(self):
+        old = G.load(version="xrun(64) 24.03-s004")
+        current = G.load(version="xrun(64) 26.09-s001")
+        self.assertEqual(old["simulator"]["version"], "xrun(64) 24.03-s004")
+        self.assertEqual(current["simulator"]["version"], "xrun(64) 26.09-s001")
+        self.assertNotEqual(G.path_for_version("xrun(64) 24.03-s004"),
+                            G.path_for_version("xrun(64) 26.09-s001"))
+        self.assertEqual(G.load()["simulator"]["version"], "xrun(64) 26.09-s001")
+
+    def test_overlapping_successful_traces_have_recorded_difference_count(self):
+        old = G.load(version="xrun(64) 24.03-s004")["rows"]
+        current = G.load(version="xrun(64) 26.09-s001")["rows"]
+        overlap = set(old) & set(current)
+        usable = [name for name in overlap
+                  if old[name]["status"] == G.STATUS_OK
+                  and current[name]["status"] == G.STATUS_OK]
+        differences = [name for name in usable
+                       if old[name]["cycles"] != current[name]["cycles"]]
+        self.assertEqual(len(usable), 499)
+        self.assertEqual(differences, [])
+
+
 class CommittedGoldenTests(unittest.TestCase):
     """The checked-in pin is well formed and every entry belongs to a row of the
     corpus. A row the model has since REFUSED (round 6: the partly-out-of-range

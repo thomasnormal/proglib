@@ -11,8 +11,14 @@ everywhere, so:
   in the repo, keyed by a content hash of what was simulated, so anyone can
   compare the model against it without access.
 
-The pinned data is `harness/sv/xcelium_golden.json`. This page says what is in
-it, how to compare against it (no Xcelium needed), and how to refresh it.
+The pinned data is kept in exact-versioned files. The current gate pin is
+`harness/sv/xcelium_golden_26_09_s001.json`, with the compatibility alias
+`harness/sv/xcelium_golden.json`. The previous readiness pin is preserved in
+`harness/sv/xcelium_golden_24_03_s004.json`. `xcelium_golden.path_for_version`
+selects a set only for an exact version, so traces from two builds are never
+mixed silently. Every simulator-backed harness run prints its Xcelium or Icarus
+version before the row verdict. This page says what is in the pins, how to
+compare against them without Xcelium, and how to refresh them.
 
 ## 1. What is pinned
 
@@ -176,10 +182,19 @@ here takes about 2.3 s.
 
 ## 5. Pinned state
 
-Captured 2026-10-29 on the internal Xcelium host:
+The gate pin is Xcelium **26.09-s001** (`xrun -version` reports
+`TOOL: xrun(64) 26.09-s001`) in `xcelium_golden_26_09_s001.json`. It has 680
+current simulator rows, 679 successful traces, and one explicit
+`xrun-compile-error` for `logical_equivalence`, which Xcelium rejects at its
+source operator. The historical Xcelium **24.03-s004** set remains complete in
+`xcelium_golden_24_03_s004.json` with 608 rows. Of the 499 row names present
+and successful in both sets, **0 traces differ**. The sets are compared by row name and recorded cycle lines. The count was
+measured from the two committed JSON sets during this refresh and is recorded
+here with the exact simulator versions.
 
-* Xcelium **24.03-s004** (`<gate> -version` prints `TOOL: xrun(64) 24.03-s004`);
-  recorded in the file as `simulator.version` / `simulator.version_raw`.
+Captured 2026-10-29 on the internal Xcelium host, the historical 24.03-s004
+pin recorded `simulator.version` / `simulator.version_raw` as follows:
+
 * 428 rows pinned (every simulated row of the 626 in `cases2.json`; the other 198
   are loud-refusal rows), 3427 cycle lines. Status: 428 `ok`, 0 compile errors,
   0 runtime errors, 0 timeouts.
@@ -293,7 +308,9 @@ the model's refusals row by row, not a replacement of this one.
 
 | file | role |
 |---|---|
-| `harness/sv/xcelium_golden.json` | the pinned data |
+| `harness/sv/xcelium_golden_26_09_s001.json` | the current gate pin |
+| `harness/sv/xcelium_golden_24_03_s004.json` | the historical version-specific pin |
+| `harness/sv/xcelium_golden.json` | compatibility alias for the current gate pin |
 | `harness/sv/xcelium_golden.py` | stdlib-only: the golden format, `row_hash`, the `--golden` comparison; imported by `diff_test2.py` |
 | `harness/sv/xcelium_batch.py` | `prepare` / `run` / `verify` / `status`: the only code that talks to Xcelium |
 | `harness/sv/diff_test2.py` | `--golden [PATH]`, `--golden-strict` (additive, default off) |
