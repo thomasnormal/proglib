@@ -7643,7 +7643,9 @@
         {
           "a": "0101"
         }
-      ]
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-02: at parameter L = 1, run2 reaches the IEEE 1800-2023 §4.7 scheduler wall before the in-range write, so no simulator value is claimed."
     },
     {
       "name": "const_wrap",
