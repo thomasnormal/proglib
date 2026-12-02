@@ -117,6 +117,20 @@ split with `xrun_only` or `iverilog_only` when the two simulators report
 different values for the same source stimulus, so each declaration binds one
 simulator and one complete trace.
 
+## Fixed-unpacked-array declaration initializer
+
+The `fixed_array_initializer` row exercises a positional assignment pattern
+on a one-dimensional fixed unpacked array. IEEE 1800-2023 §§6.8 and 10.9
+require the declaration initializer to populate the array cells in index
+order. The model and Xcelium 26.09-s001 produce `first=0001` and
+`second=xxxx`.
+
+Icarus Verilog 13.0 compiles the source but leaves both cells at x, producing
+`first=xxxx` and `second=xxxx`. The complete Icarus trace and the model trace
+are bound in `harness/sv/cases2.json` as
+`iverilog-fixed-array-initializer-value`. This is a simulator value
+disagreement, not an unavailable-oracle declaration.
+
 ## Partial variable initialization
 
 Icarus 12.0 and 12.0-2build2 lower a partially continuously assigned four-state variable to
@@ -1519,13 +1533,12 @@ range direction"); nothing checks it while the row is refused.
 
 ## Unavailable oracles
 
-Icarus 12.0-2build2 cannot provide traces for twenty-three current fixtures:
+Icarus 12.0-2build2 cannot provide traces for twenty-two current fixtures:
 
 | Group | Cases | Observed failure |
 | --- | ---: | --- |
 | Indexed packed-member targets | 5 | compiler assertion in `elab_net.cc` |
 | Noncanonical packed-member targets | 11 | compiler rejection, or a runtime assertion in `vvp_net.cc` |
-| Whole fixed-array initializer | 1 | assignment to an entire array is unsupported |
 | Fixed-array streaming targets and packed streaming sources | 5 | streaming concatenation is unsupported |
 | Packed aggregate in an array | 1 | compiler assertion in `elab_expr.cc` |
 
@@ -1538,7 +1551,7 @@ probes, including sixteen repeats per noncanonical source, capture the
 observed diagnostic variants. Unknown errors remain hard failures. A failure
 that disagrees with a declaration also prints its complete observed stage,
 status, stdout and stderr for review. Homebrew Icarus 12.0 on macOS fails on
-the same twenty-three fixtures: the seven compiler rejections match their
+the same twenty-two fixtures: the six compiler rejections match their
 declarations byte for byte, and the sixteen crashes (the `elab_net.cc`,
 `elab_expr.cc` and `vvp_net.cc` assertions) match through the host-framing
 canonicalization described at the top of this page (measured on the full
