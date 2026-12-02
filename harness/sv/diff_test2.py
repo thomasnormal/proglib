@@ -608,7 +608,8 @@ def main():
         # the row so every simulator invocation uses the same AST-derived set.
         sigmas = case.get("accept_sigmas", ["src"])
         case_sims = [s for s in sims
-                     if not (case.get("xrun_only") and s == "iverilog")]
+                     if not (case.get("xrun_only") and s == "iverilog")
+                     and not (case.get("iverilog_only") and s == "xrun")]
         if case.get("verilator_only"):
             case_sims = [s for s in case_sims if s == "verilator"]
         if not case_sims and xref is None:

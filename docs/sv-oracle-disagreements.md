@@ -94,6 +94,29 @@ IEEE 1800-2023 §11.4.3, Table 11-6 and the arithmetic unknown rule on page
 and its source-bound eleven-check fixture are recorded in
 [Integral unary arithmetic](sv-unary-arithmetic.md#oracle).
 
+## Signed power with a negative exponent
+
+The `power/signed_exponent_power` rows cover the Table 11-4 sign and zero
+cases for both operands, plus x and z in either operand, at widths 8, 40 and
+64. The signed exponent rows include positive, zero and negative bases and
+zero and positive exponents so that the boundary cases are exercised across
+the 32- and 64-bit width boundaries. The expected values follow IEEE
+1800-2023 §11.4.3, Table 11-4.
+
+Xcelium 24.03-s004 reads a negative signed exponent as an unsigned value in
+the positive-base, zero-base and negative-base rows. It reports a nonzero
+power for positive and negative bases and zero for a zero base, while the
+Table 11-4 values are zero for a base greater than one or less than zero and
+x for a zero base. Icarus Verilog 13.0 has the same departure on the declared
+rows for negative bases and zero bases, and also differs on the one-base width
+rows. The model retains the Table 11-4 values.
+
+The exact rows and simulator declarations are in `harness/sv/cases2.json`.
+The pinned Xcelium traces are in `harness/sv/xcelium_golden.json`. Rows are
+split with `xrun_only` or `iverilog_only` when the two simulators report
+different values for the same source stimulus, so each declaration binds one
+simulator and one complete trace.
+
 ## Partial variable initialization
 
 Icarus 12.0 and 12.0-2build2 lower a partially continuously assigned four-state variable to

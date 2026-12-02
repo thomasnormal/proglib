@@ -76575,6 +76575,978 @@
       "params": {
         "P": 1
       }
+    },
+    {
+      "name": "pow_table_8_posneg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "1001"
+        }
+      ],
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-power",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires a positive base greater than 1 raised to a negative signed exponent to produce 0. Xcelium 24.03-s004 reports 0xD3 for 8-bit signed base 115 and signed exponent -7.",
+        "observed": "Xcelium 24.03-s004: result=11010011; the Lean model and Icarus Verilog 13.0: result=00000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE Table 11-4 value 00000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "a54f5c8080712bf71bece01095e00b2815bc7f0b14eba746b24946a6fdfe3c0f",
+        "testbench_sha256": "0d96df95e8154bb725d6ebb8650ed765d3d72a8d673b486c89aa68797b470160",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=11010011"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=00000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w8_base_pos_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "1001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w8-pos",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=11010011; the Lean model reads result=00000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 00000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "9f59e22c8a533db18e5ab4995e83ddcb91e2065e5347316ddc3aae103b0b5282",
+        "testbench_sha256": "9be59c008a9242c8f733ba66b42a43a2b19c12c9815ef8e6515f2cd920c75710",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=11010011"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=00000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w8_base_zero_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "00000000",
+          "exponent": "1001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w8-zero",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=00000000; the Lean model reads result=xxxxxxxx.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result xxxxxxxx for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "79ba36e22753368d555f8b929c86f6ac204260efafe9d818a7c886ff4a3a619f",
+        "testbench_sha256": "a6be795ea1e8f66951284633f790e196246f77c715c21223b3cb17b75583f33a",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=00000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=xxxxxxxx"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w8_base_one_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "00000001",
+          "exponent": "1001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_neg_exp_neg",
+      "xrun_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "11111111",
+          "exponent": "1001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w8-neg",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=11111111; the Lean model reads result=00000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 00000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "2add2dd34ef2653e3db2b6e16854d631436d35e67461b6e67d0c4680bc2b275e",
+        "testbench_sha256": "df9556fcff54f6567168136bc71c432a156a1dc263825ebb660b39226353895f",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=11111111"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=00000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w8_base_pos_exp_zero",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "0000"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_pos_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "0011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_x_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "xxxxxxxx",
+          "exponent": "0011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_z_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "zzzzzzzz",
+          "exponent": "0011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_pos_exp_x",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "xxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_pos_exp_z",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "01110011",
+          "exponent": "zzzz"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_pos_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000001110011",
+          "exponent": "1111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w40-pos",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=1100111001000111111111011000101000010011; the Lean model reads result=0000000000000000000000000000000000000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "91eb0010fdaa8adc77320b65746504d375f7b1cc10ad473384d3c36849f8c68a",
+        "testbench_sha256": "c9299f06e27f4b8417b1482b74ed9054df9f1d7216e856edda24635bd2a6f377",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=1100111001000111111111011000101000010011"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w40_base_zero_exp_neg",
+      "xrun_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000",
+          "exponent": "1111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w40-zero",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=0000000000000000000000000000000000000000; the Lean model reads result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "c4680a1c1e52d7c58f482adb207c84870306ead2fa8dfc1ced24ea53014c6293",
+        "testbench_sha256": "a121be0613e3a9f46cd1a322aac16eb6e1155ebe9be060ef9197419b65e1757e",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w40_base_one_exp_neg",
+      "iverilog_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000001",
+          "exponent": "1111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "iverilog-negative-signed-exponent-w40-one",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Icarus Verilog 13.0 departs from that result at this width.",
+        "observed": "Icarus Verilog 13.0: result=0000000000000000000000000000000000000000; the Lean model reads result=0000000000000000000000000000000000000001.",
+        "retirement_condition": "Retire when Icarus Verilog 13.0 reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000001 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "69599a87508f511b2285113a3d2f4df1d9452f8c33076a169f6fd26f8f3da61e",
+        "testbench_sha256": "3060601aa8b83f822ba5eb0dabe1da2b0f3bcc2f5f6c6fc178dde59a2f14bb5a",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000001"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w40_base_neg_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "1111111111111111111111111111111111111111",
+          "exponent": "1111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w40-neg",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=1111111111111111111111111111111111111111; the Lean model reads result=0000000000000000000000000000000000000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "552e26a39e588ba82bf6d0de52c9cfcef2f60ed353634df990d9ade599b5f925",
+        "testbench_sha256": "eff31afe77063fcf739ffd6e175b0ca268a6056bf2cee29221badc75ed1dc898",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=1111111111111111111111111111111111111111"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w40_base_pos_exp_zero",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000001110011",
+          "exponent": "0000000000000000000000000000000000000000"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_pos_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000001110011",
+          "exponent": "0000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_x_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "exponent": "0000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_z_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "exponent": "0000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_pos_exp_x",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000001110011",
+          "exponent": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w40_base_pos_exp_z",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000001110011",
+          "exponent": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_pos_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000001110011",
+          "exponent": "1111111111111111111111111111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w64-pos",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=0010100011010100011000101100111001000111111111011000101000010011; the Lean model reads result=0000000000000000000000000000000000000000000000000000000000000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000000000000000000000000000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "42a1580f48bea0d0a6fe9caae87d28108e68d9155c2b77133c622d75ade56866",
+        "testbench_sha256": "ac0816eeb2163ec586a989428da74e332ee337ddcbbfdb6d8360f50ee107eba8",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0010100011010100011000101100111001000111111111011000101000010011"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w64_base_zero_exp_neg",
+      "xrun_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000000000000",
+          "exponent": "1111111111111111111111111111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w64-zero",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=0000000000000000000000000000000000000000000000000000000000000000; the Lean model reads result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "f91109ca644b96071d59170f32212b1a80cd7c58ca4893d12358c0f37a68c763",
+        "testbench_sha256": "79e38cd26f45ea2e085c35b640471e525b56f43c54dddf6b56ab0b6b6b8ce9c7",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w64_base_one_exp_neg",
+      "iverilog_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000000000001",
+          "exponent": "1111111111111111111111111111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "iverilog-negative-signed-exponent-w64-one",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Icarus Verilog 13.0 departs from that result at this width.",
+        "observed": "Icarus Verilog 13.0: result=0000000000000000000000000000000000000000000000000000000000000000; the Lean model reads result=0000000000000000000000000000000000000000000000000000000000000001.",
+        "retirement_condition": "Retire when Icarus Verilog 13.0 reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000000000000000000000000000001 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "f9f2282cf60a6f44d5b229e21cfc9731f5c6c31e023417d7cc751ea706b0de00",
+        "testbench_sha256": "826f14529d39a5cd76754e4c7587a6cf23e7655fc7f6298bff6135e6d5dbcf3c",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000001"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w64_base_neg_exp_neg",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "1111111111111111111111111111111111111111111111111111111111111111",
+          "exponent": "1111111111111111111111111111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt.",
+      "oracle_disagreement": {
+        "id": "xcelium-negative-signed-exponent-w64-neg",
+        "sim": "xcelium",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Xcelium 24.03-s004 reads the negative signed exponent as unsigned on this row.",
+        "observed": "Xcelium 24.03-s004: result=1111111111111111111111111111111111111111111111111111111111111111; the Lean model reads result=0000000000000000000000000000000000000000000000000000000000000000.",
+        "retirement_condition": "Retire when Xcelium reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 0000000000000000000000000000000000000000000000000000000000000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "b28c057aaa5078da5ce54e4450fecdf4cc29d80f17ae610ce17f8430179c1148",
+        "testbench_sha256": "acdda2a947953466e2913b2bb96e1f0f7de14e11fae15b0f228d1aa644306eeb",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w64_base_pos_exp_zero",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000001110011",
+          "exponent": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_pos_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000001110011",
+          "exponent": "0000000000000000000000000000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_x_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "exponent": "0000000000000000000000000000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_z_exp_pos",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "exponent": "0000000000000000000000000000000000000000000000000000000000000011"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_pos_exp_x",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000001110011",
+          "exponent": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w64_base_pos_exp_z",
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000001110011",
+          "exponent": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-01: IEEE 1800-2023 \u00a711.4.3 Table 11-4 sign/zero and x/z power row; simulator result recorded by the differential receipt."
+    },
+    {
+      "name": "pow_table_w8_base_neg_exp_neg_iverilog",
+      "iverilog_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 8,
+        "E": 4
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "11111111",
+          "exponent": "1001"
+        }
+      ],
+      "measured": "2026-12-01: duplicate row reserved for the Icarus 13.0 Table 11-4 value disagreement, separate from the Xcelium declaration.",
+      "oracle_disagreement": {
+        "id": "iverilog-negative-signed-exponent-w8-neg",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Icarus Verilog 13.0 departs from that result at this width.",
+        "observed": "Icarus Verilog 13.0: result=11111111; the Lean model reads result=00000000.",
+        "retirement_condition": "Retire when Icarus Verilog 13.0 reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result 00000000 for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "3c377060cf424d87aabde99b0ade08ad30f5616638add3acbb3ece0cef8a4fb1",
+        "testbench_sha256": "6ecd3a791e0d5a3fe9b6c9ea4930700ea357c3f1bc7d50b32811c3e2a6011447",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=11111111"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=00000000"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w40_base_zero_exp_neg_iverilog",
+      "iverilog_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 40,
+        "E": 40
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000",
+          "exponent": "1111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: duplicate row reserved for the Icarus 13.0 Table 11-4 value disagreement, separate from the Xcelium declaration.",
+      "oracle_disagreement": {
+        "id": "iverilog-negative-signed-exponent-w40-zero",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Icarus Verilog 13.0 departs from that result at this width.",
+        "observed": "Icarus Verilog 13.0: result=0000000000000000000000000000000000000000; the Lean model reads result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+        "retirement_condition": "Retire when Icarus Verilog 13.0 reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "2a11bafe321039ffad61f6e456a52dc800aec3e0ad7a0397c8c4a4b02f0a28f3",
+        "testbench_sha256": "064a636d74325416295fd0fc636edc7f568df3eeb3efc39d74e7775087ce5a22",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    },
+    {
+      "name": "pow_table_w64_base_zero_exp_neg_iverilog",
+      "iverilog_only": true,
+      "example": "power",
+      "file": "signed_exponent_power",
+      "top": "signed_exponent_power",
+      "params": {
+        "W": 64,
+        "E": 64
+      },
+      "signals": [
+        "result"
+      ],
+      "stimulus": [
+        {
+          "base": "0000000000000000000000000000000000000000000000000000000000000000",
+          "exponent": "1111111111111111111111111111111111111111111111111111111111111001"
+        }
+      ],
+      "measured": "2026-12-01: duplicate row reserved for the Icarus 13.0 Table 11-4 value disagreement, separate from the Xcelium declaration.",
+      "oracle_disagreement": {
+        "id": "iverilog-negative-signed-exponent-w64-zero",
+        "sim": "iverilog",
+        "declared": "2026-12-01",
+        "reference": "IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires the signed exponent cases here to follow the base/sign/zero result table. Icarus Verilog 13.0 departs from that result at this width.",
+        "observed": "Icarus Verilog 13.0: result=0000000000000000000000000000000000000000000000000000000000000000; the Lean model reads result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+        "retirement_condition": "Retire when Icarus Verilog 13.0 reports the IEEE 1800-2023 \u00a711.4.3 Table 11-4 result xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx for this row.",
+        "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
+        "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
+        "case_sha256": "02800f1fb34e32ec5cc1d2da435ca4dd0db6fdf00f6d30d835e7f729cc7d4e09",
+        "testbench_sha256": "f7128e5e6b7f722ed441b466d8e7e9936372e7081dabec77740972d7ba070368",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "lean_trace": [
+          "CYCLE 0 result=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
     }
   ]
 }

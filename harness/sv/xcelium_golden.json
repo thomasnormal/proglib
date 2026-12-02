@@ -6104,6 +6104,76 @@
    "hash": "2cd5aa5cd5aab45cba26e3511224f7ef81240020e0dfc316e4c549c7814cc437",
    "status": "ok"
   },
+  "pow_table_8_posneg": {
+   "cycles": [
+    "CYCLE 0 result=11010011"
+   ],
+   "hash": "ce1a3c65361d7a38d8aaa83e754ead9280838a659dcd93ef58c0b7c563ad2384",
+   "status": "ok"
+  },
+  "pow_table_w40_base_neg_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=1111111111111111111111111111111111111111"
+   ],
+   "hash": "67685ed5bb4a4039c1e8516592f9c72280d3f7d81c607226fb0dcdeedf772ef7",
+   "status": "ok"
+  },
+  "pow_table_w40_base_pos_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=1100111001000111111111011000101000010011"
+   ],
+   "hash": "9d085af25a3bab2b5c63d97c818afe878a27c4cd5c08601e6e4aa1b096f0b469",
+   "status": "ok"
+  },
+  "pow_table_w40_base_zero_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=0000000000000000000000000000000000000000"
+   ],
+   "hash": "e74b378b0a94a9ca4c485418239454dd25c7efb0938b5f7052510a088a76bd06",
+   "status": "ok"
+  },
+  "pow_table_w64_base_neg_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=1111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "hash": "db0b1c7b4cd1adbc0c423f642b71b140dffd17c4ea40a019a28bc467cd499ad5",
+   "status": "ok"
+  },
+  "pow_table_w64_base_pos_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=0010100011010100011000101100111001000111111111011000101000010011"
+   ],
+   "hash": "aacc5753b3cdac11f145c59b33c23f50d3c1ffddb33ebd343e5150e0d9025a3c",
+   "status": "ok"
+  },
+  "pow_table_w64_base_zero_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=0000000000000000000000000000000000000000000000000000000000000000"
+   ],
+   "hash": "3476b0378190ea3ccace19210b0b201c27a12c430647b2806415c768757fe657",
+   "status": "ok"
+  },
+  "pow_table_w8_base_neg_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=11111111"
+   ],
+   "hash": "ea54d460a708a900a97d176c757f6fcc51bbb2ece9e3fc62145e350205f8c869",
+   "status": "ok"
+  },
+  "pow_table_w8_base_pos_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=11010011"
+   ],
+   "hash": "b24fdf5b4c2943f610a31251c2a7efb699d30476893f8d3ce8323e30baf19e67",
+   "status": "ok"
+  },
+  "pow_table_w8_base_zero_exp_neg": {
+   "cycles": [
+    "CYCLE 0 result=00000000"
+   ],
+   "hash": "487ceffee67a9862ba00b359f05092c6e32cfcc1ffcc3dbb94836ded2e8d99f9",
+   "status": "ok"
+  },
   "proc_compound": {
    "cycles": [
     "CYCLE 0 a=00000000 b=00000000 k=000 y=00000110 z=00000001 w=00000000 c=0000",
