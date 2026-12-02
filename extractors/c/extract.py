@@ -1740,6 +1740,15 @@ def extract(path, source_name=None, standard="c23", language="c"):
     for record in ex.type_layouts:
         if record.get("unsupported_vla"):
             die("parser-provided '*' VLA bound is not modeled")
+        if record.get("unsupported_static_vla"):
+            die("parser-provided static variably modified declaration is not modeled")
+        if record.get("unsupported_bound_kind"):
+            die("parser-provided VLA bound node is not modeled: " +
+                str(record["unsupported_bound_kind"]))
+        if record.get("unsupported_pure_bound_cast"):
+            die("parser-provided pure cast VLA bound is not modeled")
+        if record.get("unsupported_macro_bound"):
+            die("parser-provided macro-expanded VLA bound is not modeled")
         def bound_payload_has_write(value):
             if isinstance(value, dict):
                 if value.get("kind") == "CallExpr":

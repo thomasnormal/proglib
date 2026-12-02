@@ -260,6 +260,14 @@ public:
 
   bool VisitVarDecl(clang::VarDecl *decl) {
     if (decl->isImplicit() || llvm::isa<clang::ParmVarDecl>(decl)) return true;
+    if (decl->getStorageClass() == clang::SC_Static && findVariableArray(decl->getType())) {
+      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
+                              {"token_length", static_cast<int64_t>(1)},
+                              {"type", decl->getType().getAsString()}, {"size_bytes", 0},
+                              {"alignment_bytes", 1}, {"unsupported_static_vla", true}};
+      records.push_back(std::move(item));
+      return true;
+    }
     if (findVariableArray(decl->getType()) &&
         boundHasWrite(findVariableArray(decl->getType())->getSizeExpr())) {
       emitVlaDecl(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
@@ -299,7 +307,7 @@ public:
   }
 
   void emitVlaDecl(clang::QualType type, clang::SourceLocation beginLoc,
-                   clang::SourceLocation endLoc) {
+                   clang::SourceLocation endLoc, bool pureCast = false) {
     const auto *array = findVariableArray(type);
     if (!array) return;
     const auto &sources = context->getSourceManager();
@@ -324,8 +332,17 @@ public:
       if (sources.isWrittenInMainFile(boundLoc))
         item["bound_decl_offset"] = static_cast<int64_t>(sources.getFileOffset(boundLoc));
     }
-    if (auto payload = boundExprJson(bound, sources))
+    const auto expansion = sources.getExpansionLoc(bound->getBeginLoc());
+    const auto spelling = sources.getSpellingLoc(bound->getBeginLoc());
+    if (expansion != spelling) {
+      item["unsupported_macro_bound"] = true;
+    } else if (auto payload = boundExprJson(bound, sources)) {
       item["bound_expr"] = std::move(*payload);
+    } else {
+      item["unsupported_bound_kind"] = bound->getStmtClassName();
+    }
+    if (pureCast && !boundHasWrite(bound))
+      item["unsupported_pure_bound_cast"] = true;
     records.push_back(std::move(item));
   }
 
@@ -338,9 +355,8 @@ public:
   }
 
   bool VisitCStyleCastExpr(clang::CStyleCastExpr *expr) {
-    if (const auto *array = findVariableArray(expr->getType()); array &&
-        boundHasWrite(array->getSizeExpr()))
-      emitVlaDecl(expr->getType(), expr->getBeginLoc(), expr->getEndLoc());
+    if (findVariableArray(expr->getType()))
+      emitVlaDecl(expr->getType(), expr->getBeginLoc(), expr->getEndLoc(), true);
     return true;
   }
 
