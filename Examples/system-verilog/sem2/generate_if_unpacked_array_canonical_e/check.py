@@ -65,7 +65,7 @@ def main():
     print("extractor: generate-if declaration envelope regenerates byte-identically")
     run(["lake", "build", "Examples.«system-verilog».sem2.generate_if_unpacked_array_canonical_e.agree"])
     e = run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("E: generate-if unpacked storage reaches explicit continuous-memory-target refusal")
+    print("E: generate-if unpacked storage executes with source-shaped rows")
     source = str(HERE / "generate_if_unpacked_array_canonical_e.sv")
     for sim in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         all_rows = []
