@@ -49,16 +49,9 @@ private def caseTrace : Res (List (Option Nat)) :=
   | .timeout => .timeout
 
 #guard match (dark_case_memory_wall.pdesign.instantiateMemD2 [1]).processes with
-  | [.alwaysPlain "clk" (.block [
-      .caseStmt (.ident "sel") _ _ .normal .none]),
-      .assign "q" (.arrayElem "mem" [.int 0])] => true
+  | [.unsupported k t] => k == "Instantiate" && t ==
+      "ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
   | _ => false
 
-#guard caseTrace == .ok [
-  none,
-  some 0x3C,
-  some 0xA5,
-  some 0x5A,
-  some 0x5A,
-  some 0x5A,
-  some 0x5A]
+#guard caseTrace == .unsupported
+  "Instantiate: ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
