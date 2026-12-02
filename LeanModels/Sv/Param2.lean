@@ -2296,12 +2296,25 @@ def PStmt.itemsLoopsCert (env : IEnv) : List (List PExpr × PStmt) → Bool
 termination_by structural xs => xs
 end
 
+/-! The exact route is sound only when both operands of its comparison are
+    entirely in the 32-bit INT class.  A sized or otherwise typed operand is
+    evaluated at its own width by the legacy exact worker, while IEEE 1800
+    sizes the comparison at a common type; refuse that shape until the route
+    uses one common-type evaluator. -/
+def forLoopGuardIsInt (env : IEnv) : PExpr → Bool
+  | .binary _ left right => left.isInt env && right.isInt env
+  | _ => false
+
 /-! The executable scalar route opts into exact INT-class constant evaluation; without it the header
 runs through the gated unbounded evaluator (`forValues2Checked`).  The public `forValues2` name
 remains the retained legacy definition so the existing loop theorems keep their contract. -/
 def forValues2Route (env : IEnv) (iterator : String) (init condition step : PExpr) :
     Res (List Int) :=
-  if env.exactLoops then forValues2Exact env iterator init condition step
+  if env.exactLoops then
+    if forLoopGuardIsInt env condition then
+      forValues2Exact env iterator init condition step
+    else
+      .unsupported int32RangeRefusal
   else forValues2Checked env iterator init condition step
 
 /-- Outside the changed set (the two evaluators return the same list), the gate is `forValues2`. -/
@@ -2407,6 +2420,47 @@ private def inRangeEnv : IEnv := { int32 := true, nvals := [("N", (4, 32, true))
 -- the last iterate before the exit leaves the range: no certificate
 #guard !forLoopCert { int32 := true } "i" (.int 0)
     (.binary (.m0 .le) (.genvarRef "i") (.int 2147483647)) (.unary .inc (.genvarRef "i"))
+
+/-! Width containment for the canonical exact route.  These are the narrow
+    operand trees from the live loop-bound-width wrong-answer rows; the route
+    must refuse them rather than use each operand's own width.  A bare `int`
+    expression remains admitted and keeps the existing seven-trip result. -/
+private def exactNarrowEnv : IEnv :=
+  { int32 := true, exactLoops := true,
+    nvals := [("P", (200, 8, false)), ("L", (200, 8, false)), ("M", (255, 8, false))] }
+
+private def lit8 (n : Nat) : PExpr := .lit (LVec.ofNat 8 n)
+private def narrowCxCond : PExpr :=
+  .binary (.m0 .lt) (.genvarRef "i")
+    (.binary (.m0 .div) (lit8 100)
+      (.binary (.m0 .add) (lit8 200) (lit8 100)))
+private def narrowAddCond : PExpr :=
+  .binary (.m0 .lt) (.genvarRef "i") (.binary (.m0 .add) (lit8 250) (lit8 10))
+private def narrowParamCond : PExpr :=
+  .binary (.m0 .lt) (.genvarRef "i")
+    (.binary (.m0 .add) (.paramRef "P" none) (lit8 100))
+
+#guard !forLoopGuardIsInt exactNarrowEnv narrowCxCond
+#guard !forLoopGuardIsInt exactNarrowEnv narrowAddCond
+#guard !forLoopGuardIsInt exactNarrowEnv narrowParamCond
+#guard (match forValues2Route exactNarrowEnv "i" (.int 0) narrowCxCond
+    (.unary .inc (.genvarRef "i")) with
+  | .unsupported msg => msg == int32RangeRefusal
+  | _ => false)
+#guard (match forValues2Route exactNarrowEnv "i" (.int 0) narrowAddCond
+    (.unary .inc (.genvarRef "i")) with
+  | .unsupported msg => msg == int32RangeRefusal
+  | _ => false)
+#guard (match forValues2Route exactNarrowEnv "i" (.int 0) narrowParamCond
+    (.unary .inc (.genvarRef "i")) with
+  | .unsupported msg => msg == int32RangeRefusal
+  | _ => false)
+#guard forLoopGuardIsInt f3ParamEnv f3ParamBound
+#guard forValues2Route f3ParamEnv "i" (.int (-2147483641))
+    (.binary (.m0 .gt) (.genvarRef "i") f3ParamBound)
+    (.unary .dec (.genvarRef "i")) matches
+  .ok [-2147483641, -2147483642, -2147483643, -2147483644,
+    -2147483645, -2147483646, -2147483647]
 
 mutual
 /-- Lower a statement to `Stmt2`. -/
