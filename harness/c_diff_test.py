@@ -6,6 +6,11 @@ profile flags, extracts the same source with that compiler, and runs the
 resulting envelope through the C model. Missing or mismatched oracle inputs are
 ORACLE, never a green match.  A native assertion/UB result is a refusal or
 divergence according to the row, never an unavailable oracle.
+
+The ``--cases`` option also runs source-file manifests.  The C audit battery
+uses it with ``--audit-baseline``.  That mode requires every measured row to
+match its frozen class or to be one of the recorded reds, and rejects new
+reds, stale reds, and omitted rows.
 """
 
 from __future__ import print_function
@@ -173,16 +178,23 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
              floating_bits_plugin=None):
     expected_kind = selected(row, "expect", record_layout_plugin,
                              structured_type_plugin, floating_bits_plugin)
+    stem = row["id"].replace("/", "__")
     for name, contents in row.get("headers", {}).items():
         header = work / name
         header.parent.mkdir(parents=True, exist_ok=True)
         header.write_text(contents + "\n", encoding="utf-8")
-    source = work / (row["id"] + ".c")
-    if "source_base64" in row:
-        source.write_bytes(base64.b64decode(row["source_base64"], validate=True))
+    source_file = row.get("source_file")
+    if source_file is not None:
+        source = (ROOT / source_file).resolve()
+        if ROOT not in source.parents or not source.is_file():
+            return "EXTRACT", "source_file is outside the repository or missing: " + source_file
     else:
+        source = work / (stem + ".c")
+    if source_file is None and "source_base64" in row:
+        source.write_bytes(base64.b64decode(row["source_base64"], validate=True))
+    elif source_file is None:
         source.write_text(row["source"] + "\n", encoding="utf-8")
-    native = work / row["id"]
+    native = work / stem
     flags = list(COMPILE_FLAGS)
     if row.get("sanitize"):
         flags += ["-fsanitize=undefined", "-fno-sanitize-recover=all"]
@@ -194,26 +206,26 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
         sanitizer_ub = False
     else:
         native_run = run([str(native)], timeout=30)
-        optimized = work / (row["id"] + "-o2")
+        optimized = work / (stem + "-o2")
         optimized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
                                 ["-O2", "-I", str(work), str(source), "-o", str(optimized)])
         if optimized_compile.returncode:
             return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
         optimized_run = run([str(optimized)], timeout=30)
-        gcc_binary = work / (row["id"] + "-gcc")
+        gcc_binary = work / (stem + "-gcc")
         gcc_compile = run([gcc] + GCC_COMPILE_FLAGS + ["-I", str(work),
                             str(source), "-o", str(gcc_binary)])
         if gcc_compile.returncode:
             return "ORACLE", "GCC O0 compile failed: " + gcc_compile.stderr[-800:]
         gcc_run = run([str(gcc_binary)], timeout=30)
-        gcc_optimized = work / (row["id"] + "-gcc-o2")
+        gcc_optimized = work / (stem + "-gcc-o2")
         gcc_optimized_compile = run([gcc] + [x for x in GCC_COMPILE_FLAGS if x != "-O0"] +
                                     ["-O2", "-I", str(work), str(source),
                                      "-o", str(gcc_optimized)])
         if gcc_optimized_compile.returncode:
             return "ORACLE", "GCC O2 compile failed: " + gcc_optimized_compile.stderr[-800:]
         gcc_optimized_run = run([str(gcc_optimized)], timeout=30)
-        sanitized = work / (row["id"] + "-san")
+        sanitized = work / (stem + "-san")
         sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
                                 ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
                                  "-I", str(work), str(source), "-o", str(sanitized)])
@@ -223,7 +235,7 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
         sanitizer_ub = any(marker in sanitized_run.stderr for marker in
                             ("runtime error:", "AddressSanitizer", "UndefinedBehaviorSanitizer"))
 
-    envelope = work / (row["id"] + ".json")
+    envelope = work / (stem + ".json")
     extracted = run([sys.executable, "extractors/c/extract.py", str(source),
                      "-o", str(envelope)],
                      env=model_env(clang, record_layout_plugin, structured_type_plugin,
@@ -312,7 +324,7 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
 
 def _cleanup_row_binaries(row, work):
     """Delete every native binary as soon as this row has been classified."""
-    stem = row["id"]
+    stem = row["id"].replace("/", "__")
     for path in work.glob(stem + "*"):
         if path.is_file() and path.suffix not in (".json", ".c"):
             path.unlink(missing_ok=True)
@@ -331,8 +343,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-oracle", action="store_true",
                     help="report exploratory ORACLE rows without failing")
+    ap.add_argument("--cases", type=Path, default=CASES,
+                    help="JSON case file, default harness/c_cases.json")
     ap.add_argument("--id", action="append", dest="ids",
                     help="run only the named case (repeat for several cases)")
+    ap.add_argument("--audit-baseline", type=Path,
+                    help="allow only the named existing audit-battery reds")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--record-layout-plugin", default=os.environ.get(
         "LEAN_C_RECORD_LAYOUT_PLUGIN"),
@@ -344,7 +360,8 @@ def main():
         "LEAN_C_FLOATING_BITS_PLUGIN"),
         help="Clang plugin for parser-native rounded floating literal bits")
     args = ap.parse_args()
-    rows = json.loads(CASES.read_text(encoding="utf-8"))
+    cases_path = args.cases if args.cases.is_absolute() else ROOT / args.cases
+    rows = json.loads(cases_path.read_text(encoding="utf-8"))
     if args.ids:
         wanted = set(args.ids)
         rows = [row for row in rows if row["id"] in wanted]
@@ -384,6 +401,43 @@ def main():
     if args.json:
         args.json.write_text(json.dumps({"compiler": detail, "counts": counts,
                                          "rows": results}, indent=2, sort_keys=True) + "\n")
+    audit_baseline_clean = False
+    if args.audit_baseline:
+        baseline_path = (args.audit_baseline if args.audit_baseline.is_absolute()
+                         else ROOT / args.audit_baseline)
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        known_reds = baseline.get("known_reds", baseline)
+        by_id = {row["id"]: row for row in rows}
+
+        def satisfied(row, verdict):
+            expected = row.get("expect")
+            if expected == "match":
+                return verdict == "MATCH"
+            if expected in ("refuse", "extract"):
+                return verdict == "REFUSE"
+            return False
+
+        stale = [case_id for case_id in known_reds
+                 if case_id in results and satisfied(by_id[case_id], results[case_id]["verdict"])]
+        unlisted = [case_id for case_id, result in results.items()
+                    if not satisfied(by_id[case_id], result["verdict"])
+                    and case_id not in known_reds]
+        missing = sorted(set(known_reds) - set(results))
+        current_reds = sum(not satisfied(by_id[case_id], result["verdict"])
+                           for case_id, result in results.items())
+        print("audit battery: %d known reds, %d current reds, %d new reds, %d stale reds" %
+              (len(known_reds), current_reds, len(unlisted), len(stale)))
+        if unlisted:
+            print("NEW-RED " + " ".join(sorted(unlisted)))
+        if stale:
+            print("STALE-RED " + " ".join(sorted(stale)))
+        if missing:
+            print("NOT-MEASURED " + " ".join(missing))
+        if unlisted or stale or missing:
+            return 1
+        audit_baseline_clean = True
+    if audit_baseline_clean:
+        return 0 if args.allow_oracle or not counts.get("ORACLE") else 2
     if counts.get("DIVERGE") or counts.get("EXTRACT") or counts.get("TIMEOUT"):
         return 1
     if counts.get("ORACLE") and not args.allow_oracle:

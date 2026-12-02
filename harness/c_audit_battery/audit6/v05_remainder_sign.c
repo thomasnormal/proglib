@@ -1,0 +1,2 @@
+/* 6.5.5p6: -5 % 4 == -1, so n = 2. Defined: 2. */
+int main(void) { int m = -5, n = 0; int a[n = m % 4 + 3]; a[0] = 0; return n; }
