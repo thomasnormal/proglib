@@ -8750,6 +8750,33 @@
       "verified_by_run": true,
       "decided_by": "ls-sv",
       "since": "2026-12-02"
+    },
+    {
+      "id": "resize-signed-expression-width",
+      "tag": "Resize:signed-expression-width",
+      "group": "expressions",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "a $signed expression assigned to a four-state signed target whose packed width changes at a parameter override",
+      "why": "IEEE 1800-2023 §§6.11 and 11.8 require the expression's signed extension to survive the $signed conversion. The current width bridge loses that signedness when the widened target exceeds both its default width and the expression width, so the exact shape is refused instead of returning a wrong value.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a width-aware signed expression assignment bridge with a conservativity theorem and differential rows",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "signedCastWidthAssign"
+        },
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "signedWidthAssignAll"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/w4_signed_expr/agree.lean; Examples/system-verilog/sem2/w4_signed_expr/check.py",
+      "verified_by_run": true,
+      "decided_by": "ls-sv",
+      "since": "2026-12-02"
     }
 ,
     {

@@ -77995,5 +77995,190 @@
       ],
       "measured": "IEEE 1800-2023 \u00a712.5: a case subject and its items are compared at the widest operand width. Canonical E contains the memory-read subject narrower than the 8-bit items until the width-aware case bridge is landed. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows. At W=40 the memory element is wider than the comparison width."
     }
+,
+    {
+      "name": "w4_c13_ssys_expr__W4",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_expr",
+      "params": {
+        "W": 4
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows at the default W=4."
+    },
+    {
+      "name": "w4_c13_ssys_expr__W40",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_expr",
+      "params": {
+        "W": 40
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
+      "refusal": "Resize:signed-expression-width"
+    },
+    {
+      "name": "w4_c13_ssys_expr__W70",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_expr",
+      "params": {
+        "W": 70
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
+      "refusal": "Resize:signed-expression-width"
+    },
+    {
+      "name": "w4_c13_ssys_exprp__W4",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_exprp",
+      "params": {
+        "W": 4
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows at the default W=4."
+    },
+    {
+      "name": "w4_c13_ssys_exprp__W40",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_exprp",
+      "params": {
+        "W": 40
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
+      "refusal": "Resize:signed-expression-width"
+    },
+    {
+      "name": "w4_c13_ssys_exprp__W70",
+      "example": "sem2/w4_signed_expr",
+      "top": "c13_ssys_exprp",
+      "params": {
+        "W": 70
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101",
+          "b": "00000000"
+        },
+        {
+          "a": "01100101",
+          "b": "00000000"
+        },
+        {
+          "a": "xxxxxxxx",
+          "b": "00000000"
+        },
+        {
+          "a": "zzzzzzzz",
+          "b": "11111111"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
+      "refusal": "Resize:signed-expression-width"
+    }
   ]
 }

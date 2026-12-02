@@ -164,6 +164,20 @@ def findDeclByName (decls : List PDecl) (name : String) : Option PDecl :=
   | [] => none
   | d :: rest => if d.name == name then some d else findDeclByName rest name
 
+def PExpr.defaultWidth? (decls : List PDecl) : PExpr → Option Nat
+  | .ident name => (findDeclByName decls name).bind (fun d => PType.defaultWidth? d.type)
+  | .binary _ left right =>
+      match PExpr.defaultWidth? decls left, PExpr.defaultWidth? decls right with
+      | some l, some r => some (max l r)
+      | some l, none => some l
+      | none, some r => some r
+      | none, none => none
+  | .cast _ operand | .resize _ operand | .signedResize _ operand =>
+      PExpr.defaultWidth? decls operand
+  | .lit value => some value.width
+  | .int _ => some 32
+  | _ => none
+
 def twoStateSignedWidthAssign (env : IEnv) (decls : List PDecl)
     (target : String) (value : PExpr) : Option String :=
   match findDeclByName decls target, PExpr.signedSourceName? value with
@@ -212,12 +226,43 @@ def signedWidthAssignAny (env : IEnv) (decls : List PDecl)
   | some msg => some msg
   | none => signedWidthAssign env decls target value
 
+def signedCastWidthAssign (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match findDeclByName decls target, value with
+  | some dst, .resize _ (.cast true operand) =>
+      if dst.twoState || !dst.isSigned then none
+      else
+        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
+          PExpr.defaultWidth? decls operand with
+        | some targetDefault, some targetWidth, some sourceWidth =>
+            if targetWidth > targetDefault && targetWidth > sourceWidth then
+              some "Resize:signed-expression-width"
+            else none
+        | _, _, _ => none
+  | some dst, .signedResize _ (.cast true operand) =>
+      if dst.twoState || !dst.isSigned then none
+      else
+        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
+          PExpr.defaultWidth? decls operand with
+        | some targetDefault, some targetWidth, some sourceWidth =>
+            if targetWidth > targetDefault && targetWidth > sourceWidth then
+              some "Resize:signed-expression-width"
+            else none
+        | _, _, _ => none
+  | _, _ => none
+
+def signedWidthAssignAll (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match signedWidthAssignAny env decls target value with
+  | some msg => some msg
+  | none => signedCastWidthAssign env decls target value
+
 mutual
   def PStmt.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
       Nat → PStmt → Option String
     | 0, _ => none
     | fuel + 1, .blockingAssign target value | fuel + 1, .nbaAssign target value =>
-        signedWidthAssignAny env decls target value
+        signedWidthAssignAll env decls target value
     | fuel + 1, .ifStmt _ yes no =>
         match PStmt.twoStateSignedWidthViolFuel env decls fuel yes with
         | some msg => some msg
@@ -225,7 +270,7 @@ mutual
     | fuel + 1, .block body => PStmt.twoStateSignedWidthViolListFuel env decls fuel body
     | fuel + 1, .forLoop _ _ _ _ body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
     | fuel + 1, .blockingAssignL target value | fuel + 1, .nbaAssignL target value =>
-        signedWidthAssignAny env decls target.name value
+        signedWidthAssignAll env decls target.name value
     | fuel + 1, .caseStmt _ items default? _ _ =>
         match PStmt.twoStateSignedWidthViolItemsFuel env decls fuel items with
         | some msg => some msg
@@ -263,8 +308,8 @@ mutual
     | fuel + 1, .alwaysComb body | fuel + 1, .alwaysLatch body | fuel + 1, .alwaysImplicit body
     | fuel + 1, .initial body => PStmt.twoStateSignedWidthViolFuel env decls fuel body
     | fuel + 1, .alwaysEvent _ body | fuel + 1, .alwaysFFR _ _ body _ => PStmt.twoStateSignedWidthViolFuel env decls fuel body
-    | fuel + 1, .assign target value => signedWidthAssignAny env decls target value
-    | fuel + 1, .assignL target value => signedWidthAssignAny env decls target.name value
+    | fuel + 1, .assign target value => signedWidthAssignAll env decls target value
+    | fuel + 1, .assignL target value => signedWidthAssignAll env decls target.name value
     | fuel + 1, .unsupported .. => none
     termination_by fuel => fuel
     decreasing_by all_goals omega
