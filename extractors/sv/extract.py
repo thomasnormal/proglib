@@ -13442,7 +13442,39 @@ def _convert_shortrealtobits_literal(sm, expression):
     }
 
 
+def _process_member_refusal(sm, expression):
+    """Refuse every built-in ``std::process`` member call.
+
+    IEEE 1800-2023 §18.6 defines process handles and their lifecycle/status
+    operations.  The flat self-check state has no process identity or
+    scheduler, so folding a member read such as ``p.status`` into a literal
+    (or erasing ``p.kill()``) answers a program the model cannot represent.
+    Keep the parser-resolved call structured and name the built-in family at
+    ingestion.  This covers status and the other standard members together,
+    so a newly added process property cannot silently become a constant.
+    """
+    try:
+        if type(expression).__name__ != "CallExpression":
+            return None
+        receiver = getattr(expression, "thisClass", None)
+        canonical = getattr(getattr(receiver, "type", None), "canonicalType", None)
+        if (type(canonical).__name__ != "ClassType"
+                or getattr(canonical, "name", None) != "process"):
+            return None
+        name = getattr(expression, "subroutineName", "")
+        if not name:
+            return None
+        return unsupported(sm, expression, "ClassProperty:process::" + name,
+                           "std::process member requires process identity and scheduling")
+    except Exception:
+        return unsupported(sm, expression, "ClassProperty:process",
+                           "std::process member requires process identity and scheduling")
+
+
 def _convert_legacy_call(sm, expression):
+    process_refusal = _process_member_refusal(sm, expression)
+    if process_refusal is not None:
+        return process_refusal
     assoc_exists = _finite_assoc_exists_cell(sm, expression)
     if assoc_exists is not None:
         return _convert_assoc_exists(sm, expression, assoc_exists)
@@ -14219,6 +14251,9 @@ def _sym_fn_body(sm, subroutine, formal_bindings, name):
 
 
 def _convert_sym_call_expr(sm, e):
+    process_refusal = _process_member_refusal(sm, e)
+    if process_refusal is not None:
+        return process_refusal
     # A source-declared function whose complete body returns an integral
     # literal is pure value metadata.  The M0 path already materializes this
     # narrow shape; keep the symbolic path equally exact when every actual is
@@ -27042,6 +27077,9 @@ def _convert_syscall(sm, s, e):
         is_sys = bool(e.isSystemCall)
     except Exception:
         return unsupported(sm, s, "ExpressionStatement:CallExpression")
+    process_refusal = _process_member_refusal(sm, e)
+    if process_refusal is not None:
+        return process_refusal
     if is_sys and name == "$readmemh":
         # Elaboration-time ROM loading is admitted only for a literal file
         # name and a whole one-dimensional fixed unpacked integral array.
