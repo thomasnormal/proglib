@@ -3,7 +3,7 @@
 The current audit request is the external audit packet's
 `audits/cpp-audit9/REQUEST.txt`. It names held tip
 `1ad86f572c680d05824f87257eb8a2061c3b75ec`, public-master ref
-`53fd9b7447a5cca960c1786d0db927bcb70d6ef7`, and common C1 base
+`5343b5020160371d5792563509a12511fa89488b`, and common C1 base
 `e190d7464a72162da735d94517722905cc8a61c9`.
 
 The request includes the current ordinary 371-row result, frozen standing,
