@@ -1,0 +1,326 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "w5_function_return",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/w5_function_return/w5_function_return.sv",
+      "sha256": "458ae5912d2119873728f39be3e3275244f5f86c4824e0d6b7192f76127accf1"
+    }
+  ],
+  "packages": [
+    "w5_function_return_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 7,
+          "col": 1,
+          "end_line": 12,
+          "end_col": 10
+        },
+        "name": "w5_function_return",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 21,
+              "end_line": 8,
+              "end_col": 22
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 16,
+                      "end_line": 8,
+                      "end_col": 17
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 18,
+                      "end_line": 8,
+                      "end_col": 19
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 9,
+              "col": 23,
+              "end_line": 9,
+              "end_col": 24
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 17,
+                      "end_line": 9,
+                      "end_col": 19
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 20,
+                      "end_line": 9,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 14
+            },
+            "name": "w5_function_return_pkg::f",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "signed": true,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 3,
+                  "col": 46,
+                  "end_line": 3,
+                  "end_col": 47
+                },
+                "name": "p",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 41,
+                          "end_line": 3,
+                          "end_col": 42
+                        },
+                        "value": 7,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 43,
+                          "end_line": 3,
+                          "end_col": 44
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 8
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Squash2",
+              "span": {
+                "line": 4,
+                "col": 12,
+                "end_line": 4,
+                "end_col": 13
+              },
+              "width": 32,
+              "operand": {
+                "kind": "Resize",
+                "span": {
+                  "line": 4,
+                  "col": 12,
+                  "end_line": 4,
+                  "end_col": 13
+                },
+                "width": 32,
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 46,
+                    "end_line": 3,
+                    "end_col": 47
+                  },
+                  "width": 8,
+                  "name": "p"
+                }
+              }
+            },
+            "package": "w5_function_return_pkg",
+            "stmts": [
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 4,
+                  "col": 5,
+                  "end_line": 4,
+                  "end_col": 14
+                },
+                "value": {
+                  "kind": "Squash2",
+                  "span": {
+                    "line": 4,
+                    "col": 12,
+                    "end_line": 4,
+                    "end_col": 13
+                  },
+                  "width": 32,
+                  "operand": {
+                    "kind": "Resize",
+                    "span": {
+                      "line": 4,
+                      "col": 12,
+                      "end_line": 4,
+                      "end_col": 13
+                    },
+                    "width": 32,
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 3,
+                        "col": 46,
+                        "end_line": 3,
+                        "end_col": 47
+                      },
+                      "width": 8,
+                      "name": "p"
+                    }
+                  }
+                }
+              }
+            ],
+            "return_two_state": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 11,
+              "col": 10,
+              "end_line": 11,
+              "end_col": 42
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 11,
+                "col": 10,
+                "end_line": 11,
+                "end_col": 11
+              },
+              "width": 32,
+              "name": "y"
+            },
+            "value": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 11,
+                "col": 14,
+                "end_line": 11,
+                "end_col": 42
+              },
+              "name": "w5_function_return_pkg::f",
+              "args": [
+                {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 40,
+                    "end_line": 11,
+                    "end_col": 41
+                  },
+                  "width": 8,
+                  "name": "a"
+                }
+              ],
+              "width": 32
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

@@ -655,7 +655,15 @@ def main():
         # by canonical E (for example the negedge receipt).  Such a row opts
         # into the canonical backend explicitly and is then compared as a
         # normal simulator trace.
-        if "refusal" in case and not (args.backend == "ecanon" and case.get("canonical_e")):
+        # A canonical-E row can opt into a refusal as well as an admitted
+        # canonical-E execution.  The ordinary `canonical_e` marker keeps
+        # existing run2-refusal rows on their trace path, while the explicit
+        # `canonical_e_refusal` marker makes a containment check the selected
+        # runner's loud error.
+        is_refusal = "refusal" in case and not (
+            args.backend == "ecanon" and case.get("canonical_e")
+            and not case.get("canonical_e_refusal"))
+        if is_refusal:
             ok, detail = check_refusal(case, envelope, sigmas[0], xprobe, xout, runner)
             xnote = ""
             if xprobe is not None:

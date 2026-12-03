@@ -2100,6 +2100,9 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
     let _ ← match d.twoStateSignedWidthRefusal env2 with
       | some msg => Res.unsupported msg
       | none => .ok ()
+    let _ ← match d.narrowTargetExprWidthRefusal { env2 with functions := d.functions } with
+      | some msg => Res.unsupported msg
+      | none => .ok ()
     let env2 := { env2 with functions := d.functions }
     let (generatedDecls, _) ← coreMemGeneratedDeclsList env2 iterFuel {} d.generates
     let localDecls := d.processes.flatMap coreMemLocalDeclsProc
@@ -4276,6 +4279,22 @@ def CoreMemProc.firesIn (a b : SvState) : CoreMemProc → Bool
   | .event events _ => coreMemEventsFire a b events
   | _ => false
 
+/-! W7 containment.  The primitive evaluator historically mapped every
+unknown two-input primitive to an all-x value.  Until the clause-28 truth
+tables are implemented, admit only the operations whose existing evaluator
+is exact and refuse the rest loudly. -/
+def CoreMemPrimitive.checkOp (op : String) : Res Unit :=
+  match op with
+  | "and" | "or" | "xor" | "xnor" => .ok ()
+  | _ => .unsupported s!"28: primitive '{op}' truth table is not admitted"
+
+def CoreMemPrimitive.checkList : List CoreMemProc → Res Unit
+  | [] => .ok ()
+  | .primitive op _ _ :: rest => do
+      let _ ← CoreMemPrimitive.checkOp op
+      CoreMemPrimitive.checkList rest
+  | _ :: rest => CoreMemPrimitive.checkList rest
+
 /-! Verbatim pre-arrayBitSel definition retained for the conservativity audit. -/
 def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (view : SvState) (index : Nat) : List CoreMemProc →
@@ -5340,6 +5359,7 @@ theorem CoreMemDesign.settleAssignAt_eq_beforeArrayBitSel_of_unit
 def CoreMemDesign.settleAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
   do
+    let _ ← CoreMemPrimitive.checkList procs
     let st0 := E.resetResolvedNets st
     let (st', view') ← E.settleAssignAt env elems st0 (E.scalar.view st0.scalar) 0 procs
     .ok (E.compactScalar st' view')
@@ -5393,6 +5413,7 @@ def CoreMemDesign.settleAssignWithView (E : CoreMemDesign) (env : IEnv)
     (procs : List CoreMemProc) :
     Res (CoreMemState × SvState) :=
   do
+    let _ ← CoreMemPrimitive.checkList procs
     let st0 := E.resetResolvedNets st
     let view0 := E.scalar.view st0.scalar
     let (st', view') ← E.settleAssignAt env elems st0 view0 0 procs

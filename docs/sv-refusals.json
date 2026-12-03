@@ -261,6 +261,11 @@
       "id": "meta",
       "title": "Catch-alls and the M0 tier",
       "note": ""
+    },
+    {
+      "id": "scheduling",
+      "title": "Scheduling and event-region obligations",
+      "note": "Race shapes remain proof obligations or loud boundaries until the canonical scheduler models IEEE event regions."
     }
   ],
   "plan_items": [
@@ -7838,7 +7843,7 @@
     },
     {
       "id": "boundary-extractor-casegenerate-pattern",
-      "tag": "CaseGenerate:pattern",
+      "tag": "CaseGenerate:unsupported",
       "group": "generate",
       "layers": [
         "extractor"
@@ -7850,7 +7855,7 @@
       "prerequisite": "a parser-native semantic case with Icarus/Xcelium differential rows",
       "kinds": {
         "extractor": [
-          "CaseGenerate:pattern"
+          "CaseGenerate:unsupported"
         ]
       },
       "evidence": "current symbolic refusal census",

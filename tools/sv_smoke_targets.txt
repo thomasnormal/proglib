@@ -31,3 +31,4 @@ Examples/system-verilog/sem2/clocked_param_width_topo_e/agree.lean
 Examples/system-verilog/cores/darkriscv/walls/unary_initializer_probe.lean
 Examples/system-verilog/cores/picorv32/picorv32_regs_refines.lean
 Examples/system-verilog/sem2/fsm_logic_confluence_e/agree.lean
+Examples/system-verilog/sem2/w6_param_target/agree.lean

@@ -257,6 +257,31 @@ def signedWidthAssignAll (env : IEnv) (decls : List PDecl)
   | some msg => some msg
   | none => signedCastWidthAssign env decls target value
 
+/-! Temporary containment for a direct expression assigned to a target that
+shrinks at a parameter point.  IEEE 1800-2023 §§6.11 and 11.8 require the
+expression to be converted to the assignment target width before the outer
+context uses it.  The canonical-E assignment bridge currently keeps a rigid
+identifier or function result at its default width, so a target that is
+narrower only at an override produces a wrong value. -/
+
+def PExpr.directDefaultWidth? (env : IEnv) (decls : List PDecl) : PExpr → Option Nat
+  | .ident name => (findDeclByName decls name).bind (fun d => PType.defaultWidth? d.type)
+  | .functionCall name _ =>
+      env.functions.find? (fun f => f.name == name) |>.bind (fun f => PType.defaultWidth? f.returnType)
+  | _ => none
+
+def narrowTargetExprWidthAssign (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  match findDeclByName decls target, PExpr.directDefaultWidth? env decls value with
+  | some dst, some sourceDefault =>
+      match PType.defaultWidth? dst.type, declWidthFromDims? env target with
+      | some targetDefault, some targetWidth =>
+          if targetWidth < targetDefault && sourceDefault == targetDefault then
+            some "Resize:target-narrower-than-expression"
+          else none
+      | _, _ => none
+  | _, _ => none
+
 mutual
   def PStmt.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
       Nat → PStmt → Option String
@@ -350,6 +375,111 @@ mutual
     termination_by fuel => fuel
     decreasing_by all_goals omega
 end
+mutual
+  def PProcess.narrowTargetExprWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → PProcess → Option String
+    | 0, _ => none
+    | fuel + 1, .alwaysFF _ body | fuel + 1, .alwaysFFNegedge _ body
+    | fuel + 1, .alwaysPlain _ body | fuel + 1, .alwaysComb body
+    | fuel + 1, .alwaysLatch body | fuel + 1, .alwaysImplicit body
+    | fuel + 1, .initial body => PStmt.narrowTargetExprWidthViolFuel env decls fuel body
+    | fuel + 1, .alwaysEvent _ body | fuel + 1, .alwaysFFR _ _ body _ =>
+        PStmt.narrowTargetExprWidthViolFuel env decls fuel body
+    | fuel + 1, .assign target value => narrowTargetExprWidthAssign env decls target value
+    | fuel + 1, .assignL target value => narrowTargetExprWidthAssign env decls target.name value
+    | fuel + 1, .unsupported .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PStmt.narrowTargetExprWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → PStmt → Option String
+    | 0, _ => none
+    | fuel + 1, .blockingAssign target value | fuel + 1, .nbaAssign target value =>
+        narrowTargetExprWidthAssign env decls target value
+    | fuel + 1, .ifStmt _ yes no =>
+        match PStmt.narrowTargetExprWidthViolFuel env decls fuel yes with
+        | some msg => some msg
+        | none => no.bind (PStmt.narrowTargetExprWidthViolFuel env decls fuel)
+    | fuel + 1, .block body => PStmt.narrowTargetExprWidthViolListFuel env decls fuel body
+    | fuel + 1, .forLoop _ _ _ _ body =>
+        PStmt.narrowTargetExprWidthViolFuel env decls fuel body
+    | fuel + 1, .blockingAssignL target value | fuel + 1, .nbaAssignL target value =>
+        narrowTargetExprWidthAssign env decls target.name value
+    | fuel + 1, .caseStmt _ items default? _ _ =>
+        match PStmt.narrowTargetExprWidthViolItemsFuel env decls fuel items with
+        | some msg => some msg
+        | none => default?.bind (PStmt.narrowTargetExprWidthViolFuel env decls fuel)
+    | fuel + 1, .localDecl .. | fuel + 1, .automaticDecl .. | fuel + 1, .unsupported .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PStmt.narrowTargetExprWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List PStmt → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, stmt :: rest =>
+        match PStmt.narrowTargetExprWidthViolFuel env decls fuel stmt with
+        | some msg => some msg
+        | none => PStmt.narrowTargetExprWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PStmt.narrowTargetExprWidthViolItemsFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List (List PExpr × PStmt) → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, (_, body) :: rest =>
+        match PStmt.narrowTargetExprWidthViolFuel env decls fuel body with
+        | some msg => some msg
+        | none => PStmt.narrowTargetExprWidthViolItemsFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def PProcess.narrowTargetExprWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List PProcess → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, p :: rest =>
+        match PProcess.narrowTargetExprWidthViolFuel env decls fuel p with
+        | some msg => some msg
+        | none => PProcess.narrowTargetExprWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def GenItem.narrowTargetExprWidthViolFuel (env : IEnv) (decls : List PDecl) :
+      Nat → GenItem → Option String
+    | 0, _ => none
+    | fuel + 1, .process p => PProcess.narrowTargetExprWidthViolFuel env decls fuel p
+    | fuel + 1, .genIf _ yes no =>
+        match GenItem.narrowTargetExprWidthViolListFuel env decls fuel yes with
+        | some msg => some msg
+        | none => GenItem.narrowTargetExprWidthViolListFuel env decls fuel no
+    | fuel + 1, .genFor _ _ _ _ _ _ body =>
+        GenItem.narrowTargetExprWidthViolListFuel env decls fuel body
+    | fuel + 1, .decl .. | fuel + 1, .localParam .. | fuel + 1, .elabSystemTask ..
+    | fuel + 1, .unsupported .. | fuel + 1, .inst .. => none
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+
+  def GenItem.narrowTargetExprWidthViolListFuel (env : IEnv) (decls : List PDecl) :
+      Nat → List GenItem → Option String
+    | 0, _ => none
+    | fuel + 1, [] => none
+    | fuel + 1, item :: rest =>
+        match GenItem.narrowTargetExprWidthViolFuel env decls fuel item with
+        | some msg => some msg
+        | none => GenItem.narrowTargetExprWidthViolListFuel env decls fuel rest
+    termination_by fuel => fuel
+    decreasing_by all_goals omega
+end
+
+def PDesign.narrowTargetExprWidthRefusal (d : PDesign) (env : IEnv) : Option String :=
+  if d.params.isEmpty && d.localParams.isEmpty then none
+  else
+    match PProcess.narrowTargetExprWidthViolListFuel env d.decls 64 d.processes with
+    | some msg => some msg
+    | none => GenItem.narrowTargetExprWidthViolListFuel env d.decls 64 d.generates
+
 
 def PStmt.twoStateSignedWidthViol (env : IEnv) (decls : List PDecl) (s : PStmt) : Option String :=
   PStmt.twoStateSignedWidthViolFuel env decls 64 s
@@ -2790,6 +2920,9 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
     let _ ← match d.twoStateSignedWidthRefusal env2 with
+      | some msg => Res.unsupported msg
+      | none => .ok ()
+    let _ ← match d.narrowTargetExprWidthRefusal env2 with
       | some msg => Res.unsupported msg
       | none => .ok ()
     let decls ← buildDeclsCalls env2 d.decls
