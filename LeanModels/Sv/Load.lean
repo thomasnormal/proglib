@@ -199,10 +199,29 @@ partial def hasFinish : SStmt → Bool
   | .doWhileLoop _ body => hasFinish body
   | _ => false
 
+partial def hasFinishAfterWrite : SStmt → Bool
+  | .ifStmt _ thenBranch elseBranch =>
+      hasFinishAfterWrite thenBranch || (elseBranch.map hasFinishAfterWrite).getD false
+  | .block body =>
+      let rec adjacent : List SStmt → Bool
+        | first :: second :: rest =>
+            (SStmt.writeNames first != [] && hasFinish second) || adjacent (second :: rest)
+        | _ => false
+      adjacent body.toList || body.toList.any hasFinishAfterWrite
+  | .forLoop initializers _ steps body =>
+      initializers.toList.any hasFinishAfterWrite || steps.toList.any hasFinishAfterWrite ||
+        hasFinishAfterWrite body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      steps.toList.any hasFinishAfterWrite || hasFinishAfterWrite body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasFinishAfterWrite body
+  | _ => false
+
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
       match proc with
-      | .initial body => hasFinish body
+      | .initial body => hasFinishAfterWrite body
       | _ => false) &&
     d.procs.toList.any (fun proc =>
       match proc with
