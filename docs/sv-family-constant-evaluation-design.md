@@ -14,7 +14,7 @@ body as statements and does not inline a call into its caller.
 | 1 | unbased-unsized literal in a constant context | `Examples/system-verilog/sem2/unbased_literal_constant/` | admitted |
 | 2 | packed-array member chain in a constant context | `Examples/system-verilog/sem2/packed_chain_constant/` | admitted |
 | 3 | part-select base at `initial` | `Examples/system-verilog/sem2/initial_partselect/` | admitted |
-| 4 | typed declaration inside a constant function | `current_0241/constant_function_decl.sv` | queued |
+| 4 | typed declaration inside a constant function | `Examples/system-verilog/sem2/constant_function_decl/` | admitted |
 | 5 | package function with a local and bounded loop in a parameter default | `wall_function_constant_context.sv` | receipt admitted |
 
 The fifth fixture is the downstream wall from the 2026-12-03 handoff. Its
@@ -27,7 +27,9 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004.
 Every family row needs a parser-preserving envelope, an ordinary-route
 admission or named refusal, and simulator rows for the defined values. The
 package-function row is `Examples/system-verilog/sem2/wall_function_constant_context/`.
-The remaining row stays queued until its own evaluator case and
-four-state boundary rows are implemented. The unbased-unsized row is admitted
-through the existing function evaluator, with its four-bit context retained
-by the localparam declaration.
+All four previously queued rows now have ordinary-route receipts. The
+remaining work is to extend their boundary rows and generalize the evaluator
+where needed, with the package-function row providing the family baseline.
+Each row stays source-shaped and uses the parser's node directly. Their
+receipts cover defined simulator values, including unknown and high-impedance
+stimulus where the source exposes it.
