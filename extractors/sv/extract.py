@@ -14066,6 +14066,16 @@ def _sym_fn_expr(sm, e):
     """An expression of a function body; None when it does not convert."""
     if e is None:
         return None
+    if type(e).__name__ == "ElementSelectExpression":
+        value = getattr(e, "value", None)
+        symbol = getattr(value, "symbol", None)
+        if (symbol is not None
+                and type(getattr(value, "type", None).canonicalType).__name__
+                == "FixedSizeUnpackedArrayType"):
+            index = _sym_fn_expr(sm, getattr(e, "selector", None))
+            if index is not None and _sym_tree_supported(index):
+                return {"kind": "ArraySel", "span": node_span(sm, e),
+                        "name": _storage_name(symbol), "indices": [index]}
     node = convert_expr(sm, e)
     if (node is None or node.get("kind") == "Unsupported") and _SYM is not None and _SYM.symctx:
         # The symbolic-position converter refuses some conversions of a
@@ -14126,6 +14136,30 @@ def _sym_fn_local(sm, sym, bindings, where):
         sm, sym.type, _decl_type_syntax(sym), allow_signed=True,
         scope=getattr(sym, "parentScope", None) or _SYM.scope)
     if dtype is None:
+        try:
+            dims = []
+            current = sym.type.canonicalType
+            while type(current).__name__ == "FixedSizeUnpackedArrayType":
+                dims.append({"msb": {"kind": "Int", "span": None,
+                                      "value": int(current.range.left), "resolved_width": None},
+                             "lsb": {"kind": "Int", "span": None,
+                                      "value": int(current.range.right), "resolved_width": None}})
+                current = current.elementType.canonicalType
+            while type(current).__name__ == "PackedArrayType":
+                dims.append({"msb": {"kind": "Int", "span": None,
+                                      "value": int(current.range.left), "resolved_width": None},
+                             "lsb": {"kind": "Int", "span": None,
+                                      "value": int(current.range.right), "resolved_width": None}})
+                current = current.elementType.canonicalType
+            if dims and type(current).__name__ == "ScalarType":
+                total = 1
+                for dim in dims:
+                    total *= abs(int(dim["msb"]["value"]) - int(dim["lsb"]["value"])) + 1
+                dtype, reason = {"kind": "PackedType", "packed": dims,
+                                 "resolved": total}, None
+        except Exception:
+            pass
+    if dtype is None:
         return unsupported(sm, where, "VariableDeclStatement:" + (reason or "type"))
     init = getattr(sym, "initializer", None)
     init_node = None
@@ -14133,9 +14167,13 @@ def _sym_fn_local(sm, sym, bindings, where):
         init_node = _sym_fn_expr(sm, init)
         if init_node is None:
             return unsupported(sm, where, "VariableDeclStatement:initializer")
+    local_name = _storage_name(sym)
+    local_width = int(sym.type.bitWidth)
+    if dtype.get("resolved") is not None:
+        local_width = int(dtype["resolved"])
     bindings.append((sym, {"kind": "Ident", "span": sym_span(sm, sym),
-                           "width": int(sym.type.bitWidth), "name": sym.name}))
-    return {"kind": "FnDecl", "span": sym_span(sm, sym), "name": sym.name,
+                           "width": local_width, "name": local_name}))
+    return {"kind": "FnDecl", "span": sym_span(sm, sym), "name": local_name,
             "type": dtype, "signed": bool(sym.type.isSigned),
             "two_state": not bool(sym.type.isFourState), "init": init_node}
 

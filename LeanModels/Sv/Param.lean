@@ -2580,7 +2580,16 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
       .ok (.repl (← n.elabConst env exact stub call σ) (← a.elabConst env exact stub call σ))
   | .reduce o a => do .ok (.reduce o (← a.elabConst env exact stub call σ))
   | .cast s a => do .ok (.cast s (← a.elabConst env exact stub call σ))
-  | .arrayElem n is => do .ok (.arrayElem n (← PExpr.elabConstList env exact stub call σ is))
+  | .arrayElem n is => do
+      let is' ← PExpr.elabConstList env exact stub call σ is
+      match is' with
+      | [idx] =>
+          match localBase σ (.ident n) with
+          | some x => do
+              let i ← evalAt env (← ctype env idx) idx
+              localSelect x idx.isLiteralIndex i i
+          | none => .ok (.arrayElem n is')
+      | _ => .ok (.arrayElem n is')
   | .arrayPart n is mode a b => do
       .ok (.arrayPart n (← PExpr.elabConstList env exact stub call σ is) mode
         (← a.elabConst env exact stub call σ) (← b.elabConst env exact stub call σ))
@@ -2692,6 +2701,14 @@ def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
               let m ← c.int σ msb
               let l ← c.int σ lsb
               let (lo, w, _) ← selWindow x.v.width x.dims (msb.isLiteralIndex && lsb.isLiteralIndex) m l
+              let v ← c.assign σ w value
+              return .normal (localsSet σ n (x.v.insertAt lo v))
+      | .arrayElem n [idx] =>
+          match σ.lookup n with
+          | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
+          | some x => do
+              let i ← c.int σ idx
+              let (lo, w, _) ← selWindow x.v.width x.dims idx.isLiteralIndex i i
               let v ← c.assign σ w value
               return .normal (localsSet σ n (x.v.insertAt lo v))
       | _ => .error "assignment target outside the constant-function tier"
