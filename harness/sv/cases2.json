@@ -78537,5 +78537,22 @@
       "refusal": "PortConn:signed-width",
       "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
     }
-  ]
+,
+    {
+      "name": "h45_array_index_alias",
+      "example": "sem2/h45_array_index_alias",
+      "top": "h45_array_index_alias",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "signals": ["i", "j", "a", "b", "y0", "y1"],
+      "stimulus": [
+        {"i": "0", "j": "1", "a": "1", "b": "0"},
+        {"i": "1", "j": "0", "a": "1", "b": "0"},
+        {"i": "0", "j": "0", "a": "1", "b": "0"},
+        {"i": "1", "j": "1", "a": "1", "b": "0"},
+        {"i": "x", "j": "0", "a": "1", "b": "0"}
+      ],
+      "refusal": "AssignmentExpression:target",
+      "measured": "H45 containment 2026-12-03: canonical E refuses runtime unpacked-array assignment targets instead of returning x. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on distinct-index rows (0,1,1,0) -> (1,0), (1,0,1,0) -> (0,1), and (0,0,1,0) -> (1,1); the same-index row remains a declared simulator disagreement."
+    }  ]
 }

@@ -1890,6 +1890,43 @@ def coreMemReactiveReads : PProcess → List String
   | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body => coreMemStmtReadNames body
   | _ => []
 
+/-! A parser-native dynamic unpacked-array assignment target is retained as an
+`AssignmentExpression:target` statement when Slang cannot lower its target
+window. The canonical E process evaluator has no dynamic memory-target
+operation and previously treated this statement as an empty activation,
+returning x for every downstream read. Refuse the parser node at admission
+instead of allowing that silent approximation (IEEE 1800-2023 §§11.5.1 and
+10.3). -/
+mutual
+def coreMemDynamicArrayTargetStmt : PStmt → Bool
+  | .unsupported kind _ => kind == "AssignmentExpression:target"
+  | .ifStmt _ yes none => coreMemDynamicArrayTargetStmt yes
+  | .ifStmt _ yes (some no) =>
+      coreMemDynamicArrayTargetStmt yes || coreMemDynamicArrayTargetStmt no
+  | .block body => coreMemDynamicArrayTargetStmtList body
+  | .forLoop _ _ _ _ body => coreMemDynamicArrayTargetStmt body
+  | .caseStmt _ items none _ _ => coreMemDynamicArrayTargetCase items
+  | .caseStmt _ items (some defaultBody) _ _ =>
+      coreMemDynamicArrayTargetCase items || coreMemDynamicArrayTargetStmt defaultBody
+  | _ => false
+
+def coreMemDynamicArrayTargetStmtList : List PStmt → Bool
+  | [] => false
+  | stmt :: rest => coreMemDynamicArrayTargetStmt stmt || coreMemDynamicArrayTargetStmtList rest
+
+def coreMemDynamicArrayTargetCase : List (List PExpr × PStmt) → Bool
+  | [] => false
+  | item :: rest => coreMemDynamicArrayTargetStmt item.2 || coreMemDynamicArrayTargetCase rest
+end
+
+def coreMemDynamicArrayTargetViol : List PProcess → Bool
+  | [] => false
+  | .alwaysComb body :: rest =>
+      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
+  | .alwaysImplicit body :: rest =>
+      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
+  | _ :: rest => coreMemDynamicArrayTargetViol rest
+
 /-! A self-read in an `always_comb` body is outside canonical E's atomic
 activation profile. IEEE 1800-2023 §9.2.2.2.1 removes variables written by
 the body from its implicit sensitivity list, while startup still executes the
@@ -2138,7 +2175,9 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none =>
             let allProcesses := d.processes ++ generated
-            match coreMemCombSelfReadViol allProcesses with
+            if coreMemDynamicArrayTargetViol allProcesses then
+              .unsupported "AssignmentExpression:target: IEEE 1800-2023 §§11.5.1 and 10.3: dynamic unpacked-array assignment target is outside canonical E's memory-target evaluator"
+            else match coreMemCombSelfReadViol allProcesses with
             | some name =>
                 .unsupported s!"AlwaysComb:self-read: 9.2.2.2.1: always_comb reads '{name}' before writing it; canonical E refuses the simulator-dependent startup value"
             | none =>
