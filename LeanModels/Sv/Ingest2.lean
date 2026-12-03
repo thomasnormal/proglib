@@ -149,6 +149,8 @@ private def getOptStr (j : Json) (name : String) : Option String :=
   (getOptField j name).bind (·.getStr?.toOption)
 
 private def parsePEvent (j : Json) : Except String PEvent := do
+  if (getOptField j "iff").isSome then
+    throw "Event:iff — event-control iff guard requires retained event semantics"
   let signal ← getStrField j "signal"
   let edge ← match getOptStr j "edge" with
     | none | some "any" => pure .any
