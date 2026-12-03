@@ -270,6 +270,17 @@ def hasInitialRepeatedWriteAndMultiplePendingProcesses (d : SelfCheck.Design) : 
       | .initial _ => false
       | _ => true)) ≥ 2
 
+def hasIndexedEventControl (d : SelfCheck.Design) : Bool :=
+  d.procs.toList.any (fun proc =>
+    match proc with
+    | .alwaysEvent events _ => events.any (fun (name, _, _) => name.contains '[')
+    | .alwaysExprEvent events _ | .alwaysMixedEvent events _ =>
+        events.any (fun (event, _, _) =>
+          match event with
+          | .m0 (.ident name) => name.contains '['
+          | _ => false)
+    | _ => false)
+
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
       match proc with
@@ -564,6 +575,8 @@ def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld 
     throw "timed design refuses $finish with pending processes (IEEE 1800-2023 §4.7 order is not modelled)"
   if hasInitialRepeatedWriteAndMultiplePendingProcesses d then
     throw "timed design refuses repeated same-timestep startup writes with pending processes (IEEE 1800-2023 §§4.7/9.4.2 publication order is not modelled)"
+  if hasIndexedEventControl d then
+    throw "timed design refuses indexed aggregate event controls (IEEE 1800-2023 §9.4.2 aggregate sensitivity is not modelled)"
   let assignTargets := d.procs.toList.filterMap fun proc =>
     match proc with
     | .assign target _ => some target
