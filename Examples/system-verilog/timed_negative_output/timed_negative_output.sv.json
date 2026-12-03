@@ -6,7 +6,7 @@
     "family": "pyslang-11"
   },
   "source_file": "Examples/system-verilog/timed_negative_output/timed_negative_output.sv",
-  "source_sha256": "d5206a10998a4b76f7882c5454445da1a2af1913141b4dc84fad2b55db524ef8",
+  "source_sha256": "7ef4db439ed4ec04345afe4e934fe437059c7088c695a04bed1cdefc869556b6",
   "design": {
     "kind": "Design",
     "modules": [
@@ -15,7 +15,7 @@
         "span": {
           "line": 1,
           "col": 1,
-          "end_line": 7,
+          "end_line": 8,
           "end_col": 10
         },
         "name": "timed_negative_output",
@@ -25,35 +25,35 @@
           {
             "kind": "Initial",
             "span": {
-              "line": 2,
+              "line": 3,
               "col": 3,
-              "end_line": 6,
+              "end_line": 7,
               "end_col": 6
             },
             "body": {
               "kind": "Block",
               "span": {
-                "line": 2,
+                "line": 3,
                 "col": 11,
-                "end_line": 6,
+                "end_line": 7,
                 "end_col": 6
               },
               "stmts": [
                 {
                   "kind": "Delay",
                   "span": {
-                    "line": 3,
+                    "line": 4,
                     "col": 5,
-                    "end_line": 3,
+                    "end_line": 4,
                     "end_col": 8
                   },
                   "amount": 1,
                   "body": {
                     "kind": "Empty",
                     "span": {
-                      "line": 3,
+                      "line": 4,
                       "col": 7,
-                      "end_line": 3,
+                      "end_line": 4,
                       "end_col": 8
                     }
                   }
@@ -61,9 +61,9 @@
                 {
                   "kind": "SysCall",
                   "span": {
-                    "line": 4,
+                    "line": 5,
                     "col": 5,
-                    "end_line": 4,
+                    "end_line": 5,
                     "end_col": 39
                   },
                   "name": "$display",
@@ -74,9 +74,9 @@
                 {
                   "kind": "SysCall",
                   "span": {
-                    "line": 5,
+                    "line": 6,
                     "col": 5,
-                    "end_line": 5,
+                    "end_line": 6,
                     "end_col": 13
                   },
                   "name": "$finish",
