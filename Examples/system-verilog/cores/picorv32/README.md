@@ -6,7 +6,7 @@ ISA instruction must reach its first valid retirement within a uniform bound.
 An ADDI retirement must agree with the ISA on its source, destination, value,
 instruction, order and PCs. The post-edge comparison covers initialized
 physical register cells and the external byte memory. Canonical E currently
-refuses the top with `Schedule:preemptive` before reset. The whole-core ADDI obligation remains open. [Obligation](R2.lean) · [Loaded design](input_drive_core.lean)
+refuses the top at `Event:time-zero` before reset. The whole-core ADDI obligation remains open. [Obligation](R2.lean) · [Loaded design](input_drive_core.lean)
 
 The source-shaped unpacked `cpuregs` slice has a six-row canonical-E receipt
 covering two NBA writes, runtime reads, and an unknown read index. Icarus
@@ -42,8 +42,8 @@ python3 extractors/sv/extract.py --top picorv32 -D RISCV_FORMAL \
 
 The source SHA-256 is
 `0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622`.
-The checked-in RISCV_FORMAL envelope is 3,873,461 bytes with SHA-256
-`d17c8bf40a2eec169c70f0f2e69c38ccbff815ab9dbec02df127fbb76cc89d3b`.
+The checked-in RISCV_FORMAL envelope is 3,873,436 bytes with SHA-256
+`9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e`.
 It has one `picorv32` module and 26 named parameters.  The loaded design names every pinned parameter value explicitly. The canonical-E
 result and input-driven comparison are reported below.
 
@@ -2065,7 +2065,7 @@ binary testbench SHA-256
 The normalized binary cycle-row SHA-256 is
 `ebd3e54471927fc1387e502ba0ef7f33026de7eb890bd75cbff89627d09cf5ef`.
 
-## PicoRV32 input-driven differential
+## Historical 2026-11-19 PicoRV32 input-driven differential
 
 The checker reads the output inventory from the pinned `RISCV_FORMAL` envelope.
 Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004
@@ -2076,7 +2076,27 @@ and `rdinstreth`, exposing both halves of both RVFI read masks. The original
 program has four reset and 300 post-reset samples. The counter program has
 four reset and 23 post-reset samples and ends at the trapping retirement.
 Changing one read-mask bit in the transcript fails at cycle 7.
+
 [Checker](e_run_input_check.py) · [Simulator transcript](pico_simulator_transcript.txt)
+
+## 2026-12-03 current PicoRV32 input-driven wall
+
+The current checker reruns the same source-shaped RISCV_FORMAL envelope with
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
+The simulators agree on all 47 output ports for the four reset plus 300
+program samples and the four reset plus 23 counter samples, for 331 samples
+in total. Canonical E refuses at load with
+
+```text
+Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory always_comb time-zero activation; canonical E refuses the unresolved startup ordering
+```
+
+The first bad receipt commit is `ed327f439`, which refreshed the pinned
+RISCV_FORMAL envelope and exposed this startup wall. E-RUN is therefore 0/0
+and no whole-core E trace or ADDI invariant is claimed. The clean-room
+fixture in `walls/time_zero_input_comb_receipt.md` confirms that the guard is
+broader than an environment with no clock edge at time zero. The scheduler
+fix and its startup-order proof belong to the general lane.
 
 All 42 unmodified assembly files in the pinned upstream `isa/rv32ui`
 directory fit in the 16 KiB test RAM. With the stock `env/p` startup,
