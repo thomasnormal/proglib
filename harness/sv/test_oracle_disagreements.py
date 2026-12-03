@@ -439,7 +439,7 @@ class DeclareDisagreementTests(unittest.TestCase):
     """`declare_disagreement.build_declaration` is the recipe of the committed
     declarations: it reproduces them bit for bit from their own inputs."""
 
-    NAMES = ("bit_select_assign", "array_oob_inner", "hier_fill_ctx")
+    NAMES = ("bit_select_assign", "hier_fill_ctx")
 
     def inputs(self, name):
         root = Path(diff_test2.REPO)

@@ -266,8 +266,10 @@ written as a no-op by Xcelium (`array_oob`: `over = m[1][5:2]` is `xxxx`, the
 write `m[1][5:2] = ...` is dropped; the 1-D rows `partsel*`), while the model,
 Icarus and Yosys follow the LRM. Those rows are refusal rows too. A select WHOLLY
 outside (`m[1][5:4]`, `m[1][6]`) is x in every tool and stays admitted.
-The Xcelium confirmation of the declared bit-select row `array_oob_inner` is
-above; it covers that BIT-select row only. Yosys linearizes like Icarus, and
+The former Xcelium confirmation of the declared bit-select row `array_oob_inner`
+is historical. The current row is refused by both execution routes at the
+§4.7 scheduler wall before either simulator runs, so its declaration is retired
+with the other non-simulating rows below. Yosys linearizes like Icarus, and
 Verilator (2-state) masks the index to `ceil(log2(dimension))` bits and
 crashes in its DFG pass on a constant outer-OOB read without `-fno-dfg`;
 Icarus cannot take a run-time OUTER index on a multidimensional packed array
@@ -1525,6 +1527,7 @@ checks. The records:
 | `iverilog-comb-assign-alias-sensitivity` | `acg_alias_assign` | Icarus 12.0 propagates the update of `w` (`assign w = t`) synchronously inside the `always_comb` block's run, so the wake-up is lost and `y` lags `a` by one change (an LRM-permitted tool split, IEEE 1800-2023 §4.7/§4.8); the model, Xcelium, Verilator and Yosys settle | the row is refused (`AlwaysComb:alias-read`, `LeanModels/Sv/CombAlias2.lean`): the design-level alias guard exists, which was the declaration's own second retirement condition. The admitted counterparts (`acg_alias_wr`, `acg_alias_copy`, `acg_alias_far`, `acg_alias_bits_ok`) agree in every tool; see "Icarus propagates a copy inside the block's own run" |
 | `iverilog-comb-port-loop-sensitivity` | `acg_alias_port` | the same mechanism through a child's input and output ports tied to one parent variable (the loop exists only after flattening) | refused by the same guard, which runs on the flattened design; the admitted twin `acg_alias_port_wr` (write, then read) agrees in every tool |
 | `iverilog-wide-index-truncation` | `fold_pcase_wide` | Icarus (Verilator on a plain `v[a]` too) truncates a bit-select index wider than 32 bits to its low 32 bits where the model and Yosys read the whole value; "no licensed-simulator confirmation is claimed" | CONTRADICTED: Xcelium, the reference, truncates too (`BIGWBS`), so the model is alone with the LRM text against three simulators; refused (`Select:wide-index`), see "Select indices wider than 32 bits" |
+| `iverilog-packed-inner-index-linearized` | `array_oob_inner` | Icarus and Yosys linearized an inner packed-array index, while the model and Xcelium range-checked each dimension | the current row is refused by run2 and canonical E at `Schedule:preemptive` before simulation, so no live simulator trace checks the declaration |
 
 `iverilog-single-element-minus-select` (`array_param_labels_l7`) is the one declaration
 kept on a refused row, at the lead's decision: it records the Icarus lowering of `-:` over
