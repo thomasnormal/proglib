@@ -7,9 +7,14 @@ lane-owned parser plugins.
 
 | battery | MATCH | REFUSE | EXTRACT | DIVERGE | ORACLE | new reds | stale reds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| standing 342 rows | 192 | 42 | 63 | 36 | 9 | baseline-dependent | baseline-dependent |
+| standing comparison (342 rows) | 192 | 42 | 63 | 36 | 9 | baseline-dependent | baseline-dependent |
 | audit-7 171 rows | 74 | 26 | 45 | 18 | 8 | compared with master | compared with master |
 | audit-8 139 rows | 76 | 34 | 18 | 8 | 3 | 0 | 0 |
+
+The current ordinary CI manifest contains 371 rows. Its held-tip run is 250
+`MATCH`, 112 `REFUSE`, one `EXTRACT`, zero `DIVERGE`, and eight `ORACLE`.
+The 342-row line above remains the frozen master-versus-tip comparison used
+for the C1 audit delta.
 
 The audit-8 replay has 29 known/current reds, zero new reds, and zero stale
 reds. The audit-7 divergences are the same rows that diverge on public master.
