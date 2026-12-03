@@ -1744,11 +1744,55 @@ def coreMemDerivedClockBlockingRaceFrom
 def coreMemDerivedClockBlockingRace (allProcesses : List PProcess) : Bool :=
   coreMemDerivedClockBlockingRaceFrom allProcesses allProcesses
 
+/-! A clock derived from a blocking write is an event-queue boundary, even
+when the derived value is carried through a continuous assignment, a
+combinational process, a primitive, or an elaborated child-port connection.
+The one-slot executor cannot run the awakened process in the Active region
+before the same step's NBA region.  Compute the parser-tree driver closure
+from every blocking write and refuse every edge process whose clock lies in
+that closure.  This is deliberately a structural sufficient condition. -/
+def coreMemBlockingClockTargetsStep
+    (processes : List PProcess) (primitives : List PPrimitive)
+    (targets : List String) : List String :=
+  let processTargets := processes.flatMap fun p =>
+    match p with
+    | .assign target value =>
+        if (coreMemSignalNames value).any (targets.contains) then [target] else []
+    | .assignL target value =>
+        if (coreMemSignalNames value).any (targets.contains) then [coreMemLhsRoot target] else []
+    | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body =>
+        if (coreMemStmtReadNames body).any (targets.contains) then
+          (coreMemStmtWrites body).eraseDups
+        else []
+    | _ => []
+  let primitiveTargets := primitives.flatMap fun p =>
+    if (p.inputs.flatMap coreMemSignalNames).any (targets.contains) then
+      [coreMemLhsRoot p.target]
+    else []
+  (targets ++ processTargets ++ primitiveTargets).eraseDups
+
+def coreMemBlockingClockTargets
+    (processes : List PProcess) (primitives : List PPrimitive) :
+    Nat → List String → List String
+  | 0, targets => targets
+  | fuel + 1, targets =>
+      let expanded := coreMemBlockingClockTargetsStep processes primitives targets
+      if expanded == targets then targets
+      else coreMemBlockingClockTargets processes primitives fuel expanded
+
+def coreMemBlockingDerivedClockViol
+    (d : PDesign) (generated : List PProcess) : Bool :=
+  let processes := d.processes ++ generated
+  let blockingTargets := (processes.flatMap coreMemProcBlockingWrites).eraseDups
+  let clockTargets := coreMemBlockingClockTargets processes d.primitives 32 blockingTargets
+  processes.any fun p => (coreMemPProcessEdgeSources p).any (clockTargets.contains)
+
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
   if coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
-      coreMemDerivedClockBlockingRace allProcesses then
+      coreMemDerivedClockBlockingRace allProcesses ||
+      coreMemBlockingDerivedClockViol d generated then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none
