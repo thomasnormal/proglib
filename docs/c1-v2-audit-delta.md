@@ -42,6 +42,12 @@ The notebook phase was not part of the C-only run. Earlier combined CI had a
 separate kernel-start failure in the shared notebook environment due to
 missing `ipykernel_launcher`.
 
+The current cpp+infra fast selection passed `tool-self-tests`, `private-names`,
+`docs-check`, and all other selected phases. Its only failure is the existing
+`lean-comment-forms` scan reporting twelve orphan comments in the scratch Lean
+source tree. With the approved Clang and all four lane-owned plugins exported,
+the C self-tests pass.
+
 ## Remaining audit boundary
 
 The held tip has no right-to-wrong regression against public master in these
