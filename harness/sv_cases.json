@@ -20,6 +20,16 @@
       "measured": "The timed route refuses a finish with another process still pending because its cross-process finish ordering is not yet modelled."
     },
     {
+      "name": "always_comb_start_order",
+      "file": "Examples/system-verilog/always_comb_start_order/always_comb_start_order.sv",
+      "module": "always_comb_start_order",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "timed",
+      "ticks": 1,
+      "measured": "The timed route refuses an initial/always_comb time-zero access race rather than choosing one startup order."
+    },
+    {
       "name": "statement_call_adapter",
       "file": "Examples/system-verilog/statement_call_adapter/statement_call_adapter.sv",
       "module": "top",

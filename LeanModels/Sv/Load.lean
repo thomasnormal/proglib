@@ -159,6 +159,19 @@ partial def hasTimingControl : SStmt → Bool
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => hasTimingControl body
 
+partial def startupAccess : SProc → Option InitialAccess
+  | .initial body | .alwaysComb body =>
+      some (body.readNames, body.writeNames)
+  | _ => none
+
+def startupOrderReport (d : SelfCheck.Design) : Option String :=
+  let accesses := d.procs.toList.zipIdx.filterMap fun (proc, index) =>
+    (startupAccess proc).map (index, ·)
+  match firstInitialConflict accesses with
+  | none => none
+  | some (i, j) =>
+      some s!"time-zero initial/always_comb processes {i} and {j} overlap; IEEE 1800-2023 §§4.7/9.2.2.2 leave startup order open"
+
 partial def hasFinish : SStmt → Bool
   | .finish => true
   | .ifStmt _ thenBranch elseBranch =>
@@ -462,6 +475,8 @@ module's time-unit ticks; physical unit conversion is not inferred.
 def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld := do
   if d.requiresTimeZero then
     throw "timed design rejects time-zero-only $time lowering"
+  if let some message := startupOrderReport d then
+    throw message
   if hasInitialFinishAndPendingProcess d then
     throw "timed design refuses $finish with pending processes (IEEE 1800-2023 §4.7 order is not modelled)"
   let assignTargets := d.procs.toList.filterMap fun proc =>
