@@ -34,6 +34,53 @@ def schedulePrefix {α : Type} (schedule : Nat → α) : Nat → List α
     schedulePrefix schedule (n + 1) =
       schedulePrefix schedule n ++ [schedule n] := rfl
 
+/-- The chronological prefix of a constant schedule is the corresponding
+    repeated list. -/
+theorem schedulePrefix_const {α : Type} (a : α) : ∀ n : Nat,
+    schedulePrefix (fun _ => a) n = List.replicate n a := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [schedulePrefix_succ, ih]
+      symm
+      exact List.replicate_succ'
+
+/-- The former newest-first prefix shape, retained only for the
+    conservativity theorem below. -/
+def newestFirstSchedulePrefix {α : Type} (schedule : Nat → α) : Nat → List α
+  | 0 => []
+  | n + 1 => schedule n :: newestFirstSchedulePrefix schedule n
+
+theorem newestFirstSchedulePrefix_eq_reverse {α : Type}
+    (schedule : Nat → α) : ∀ n,
+    newestFirstSchedulePrefix schedule n =
+      (schedulePrefix schedule n).reverse := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [newestFirstSchedulePrefix, schedulePrefix_succ, List.reverse_append]
+      simp only [List.reverse_cons, List.reverse_nil, List.nil_append]
+      exact congrArg (List.cons (schedule n)) ih
+
+theorem newestFirstSchedulePrefix_eq_schedulePrefix_of_const {α : Type}
+    (schedule : Nat → α) (a : α) (n : Nat)
+    (h : ∀ i, i < n → schedule i = a) :
+    newestFirstSchedulePrefix schedule n = schedulePrefix schedule n := by
+  rw [newestFirstSchedulePrefix_eq_reverse]
+  -- The hypothesis makes the chronological prefix constant.  The reverse of
+  -- a repeated list is the same repeated list.
+  have hprefix : schedulePrefix schedule n = List.replicate n a := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+        rw [schedulePrefix_succ,
+          ih (fun i hi => h i (Nat.lt_succ_of_lt hi)),
+          h n (Nat.lt_succ_self n)]
+        exact (List.replicate_succ' (n := n) (a := a)).symm
+  rw [hprefix, List.reverse_replicate]
+
 /-! ## The explicit progress certificate -/
 
 /-- Every finite target prefix is emitted at some finite cycle boundary.  The

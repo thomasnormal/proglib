@@ -12,6 +12,13 @@ The source-shaped unpacked `cpuregs` slice has a six-row canonical-E receipt
 covering two NBA writes, runtime reads, and an unknown read index. Icarus
 Verilog 13.0 and Xcelium 24.03-s004 match those rows.
 
+The library's progress certificates are eventual properties from one initial
+state along one fixed input schedule. They provide a witness for each finite
+target prefix, but do not establish a bound from every reachable state. A
+bounded next-retirement theorem for the loaded core must quantify the bound
+over every reachable state and every environment trace admitted by its
+contract.
+
 The generated ALU writer and its `always @*` reader can interleave at a
 blocking assignment (§4.7). At cycle 12 of a five-instruction branch program,
 the operands change from 0 and 5 to 5 and 5. Icarus 13.0 and Xcelium

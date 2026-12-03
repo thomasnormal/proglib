@@ -110,31 +110,52 @@ theorem flush_inputs_phase_one (a : ArchState) (n : Nat) :
   induction n generalizing a with
   | zero => rfl
   | succ n ih =>
-      simp [schedulePrefix, flushSchedule, flushInputs, flushMachine]
+      have hs : schedulePrefix flushSchedule (n + 1) =
+          List.replicate (n + 1) addiInput := by
+        change schedulePrefix (fun _ => addiInput) (n + 1) =
+          List.replicate (n + 1) addiInput
+        exact schedulePrefix_const addiInput (n + 1)
+      rw [hs]
+      simp [flushInputs, flushMachine]
       change addiInput ::
         flushInputs flushMachine { arch := toyNext a, phase := 1 }
-          (schedulePrefix flushSchedule n) = _
-      rw [ih]
+          (List.replicate n addiInput) = _
+      have hsn : schedulePrefix flushSchedule n = List.replicate n addiInput := by
+        change schedulePrefix (fun _ => addiInput) n = List.replicate n addiInput
+        exact schedulePrefix_const addiInput n
+      have hphase := ih (toyNext a)
+      rw [hsn] at hphase
+      rw [hphase]
       rw [List.replicate_succ]
 
 theorem flush_inputs_prefix (n : Nat) :
     flushInputs flushMachine flushMachine.init
         (schedulePrefix flushSchedule (n + 1)) =
       List.replicate n addiInput := by
-  simp [schedulePrefix, flushSchedule, flushInputs, flushMachine]
-  exact flush_inputs_phase_one _ n
+  have hs : schedulePrefix flushSchedule (n + 1) =
+      List.replicate (n + 1) addiInput := by
+    change schedulePrefix (fun _ => addiInput) (n + 1) =
+      List.replicate (n + 1) addiInput
+    exact schedulePrefix_const addiInput (n + 1)
+  rw [hs]
+  change flushInputs flushMachine { arch := ArchState.init 0, phase := 1 }
+      (List.replicate n addiInput) = List.replicate n addiInput
+  have hsn : schedulePrefix flushSchedule n = List.replicate n addiInput := by
+    change schedulePrefix (fun _ => addiInput) n = List.replicate n addiInput
+    exact schedulePrefix_const addiInput n
+  have hphase := flush_inputs_phase_one (ArchState.init 0) n
+  rw [hsn] at hphase
+  exact hphase
 
 theorem flush_progress :
     FlushRetiresTarget flushMachine flushMachine.init flushSchedule flushSchedule := by
   intro k
   refine ⟨k + 1, ?_⟩
   rw [flush_inputs_prefix]
-  exact (by
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-        simp only [schedulePrefix, flushSchedule, List.replicate_succ]
-        rw [ih])
+  have hs : schedulePrefix flushSchedule k = List.replicate k addiInput := by
+    change schedulePrefix (fun _ => addiInput) k = List.replicate k addiInput
+    exact schedulePrefix_const addiInput k
+  rw [hs]
 
 theorem flush_progress_trace_prefix :
     ∀ k : Nat, ∃ n : Nat,

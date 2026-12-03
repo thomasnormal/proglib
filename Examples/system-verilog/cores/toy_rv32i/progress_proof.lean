@@ -19,22 +19,19 @@ def addiSchedule : Nat → Input := fun _ => addiInput
 
 theorem schedulePrefix_addi (n : Nat) :
     schedulePrefix addiSchedule n = List.replicate n addiInput := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-      simp only [schedulePrefix, addiSchedule, List.replicate_succ]
-      rw [ih]
+  change schedulePrefix (fun _ => addiInput) n = List.replicate n addiInput
+  exact schedulePrefix_const addiInput n
 
 theorem packet_inputs_prefix (s : PacketState) (n : Nat) :
     packetInputs packetMachine s
       (schedulePrefix addiSchedule n) = List.replicate n addiInput := by
+  rw [schedulePrefix_addi]
   induction n generalizing s with
   | zero => rfl
   | succ n ih =>
-      simp only [schedulePrefix, addiSchedule, packetInputs,
-        List.replicate_succ]
+      simp only [List.replicate_succ, packetInputs]
       change [addiInput] ++ packetInputs packetMachine
-        { arch := toyNext s.arch } (schedulePrefix addiSchedule n) =
+        { arch := toyNext s.arch } (List.replicate n addiInput) =
         addiInput :: List.replicate n addiInput
       rw [ih]
       rfl

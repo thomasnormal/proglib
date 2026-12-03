@@ -159,11 +159,8 @@ theorem replicate_append (a : Input) : ∀ n m : Nat,
 
 theorem rob_schedule_prefix (n : Nat) :
     schedulePrefix robSchedule n = List.replicate n addiInput := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-      simp only [schedulePrefix, robSchedule, List.replicate_succ]
-      rw [ih]
+  change schedulePrefix (fun _ => addiInput) n = List.replicate n addiInput
+  exact schedulePrefix_const addiInput n
 
 theorem rob_packet_schedule_prefix (n : Nat) :
     packetSchedulePrefix robTargetPackets n =
@@ -179,10 +176,11 @@ theorem rob_packet_schedule_prefix (n : Nat) :
 theorem rob_inputs_prefix (s : RobState) (n : Nat) :
     robInputs robMachine s (schedulePrefix robSchedule n) =
       List.replicate (2 * n) addiInput := by
+  rw [rob_schedule_prefix]
   induction n generalizing s with
   | zero => rfl
   | succ n ih =>
-      simp only [schedulePrefix, robSchedule, robInputs]
+      simp only [List.replicate_succ, robInputs]
       have hinputs :
           (robMachine.step s addiInput).2.map TaggedCommit.input =
             [addiInput, addiInput] := by
