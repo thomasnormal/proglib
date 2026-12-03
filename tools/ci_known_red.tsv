@@ -237,3 +237,4 @@ leanpy-survey	harness/scripts/machine_review_for_empty_unbound.py	python	2026-11
 leanpy-survey	harness/scripts/machine_review_global_param.py	python	2026-11-19	bbead067	wrong answer: CPython 3.9 SyntaxError: name 'x' is parameter and global; model prints 1 (row added by bbead067)
 leanpy-survey	harness/scripts/machine_review_global_untaken.py	python	2026-11-19	bbead067	wrong answer: CPython 3.9 prints 1; model prints 0 (row added by bbead067)
 leanpy-survey	harness/scripts/machine_unbound_local_read.py	python	2026-11-19	85a119e7	wrong answer: CPython 3.9 UnboundLocalError; model prints 10 (row added by 85a119e7)
+lake-build	Examples/system-verilog/sem2/package_const_repairs/agree.lean	sv-loader	2026-12-03	f2566dcf9	receipt expectation lost the simulator-backed package constant pcr::CD value 00001100; restore it before the cast wall is repaired

@@ -81,6 +81,7 @@ def genRows : GenItem → List Row
   | .localParam _ => []
   | .genFor _ _ a b c _ body => exprRows a ++ exprRows b ++ exprRows c ++ body.flatMap genRows
   | .genIf c t e => exprRows c ++ t.flatMap genRows ++ e.flatMap genRows
+  | .elabSystemTask _ _ => []
   | .unsupported k t => [{ construct := k, function := "GenItem.expand", message := t }]
   | .inst i => i.conns.flatMap fun c => match c with
       | .unsupported _ k t => [{ construct := k, function := "parsePConn", message := t }]
