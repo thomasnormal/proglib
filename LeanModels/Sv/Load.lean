@@ -160,18 +160,19 @@ partial def hasTimingControl : SStmt → Bool
   | .doWhileLoop _ body => hasTimingControl body
 
 partial def startupAccess : SProc → Option InitialAccess
-  | .initial body | .alwaysComb body =>
-      some (body.readNames, body.writeNames)
+  | .initial body | .alwaysComb body
   | .alwaysBody body | .alwaysImplicit body | .alwaysLatch body =>
-      some (body.readNames, body.writeNames)
+      if hasTimingControl body then none else some (body.readNames, body.writeNames)
   | .alwaysEvent events body =>
-      some (events.flatMap fun (name, _, guard) =>
-        [name] ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
-        body.writeNames)
+      if hasTimingControl body then none else
+        some (events.flatMap fun (name, _, guard) =>
+          [name] ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
+          body.writeNames)
   | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
-      some (events.flatMap fun (event, _, guard) =>
-        event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
-        body.writeNames)
+      if hasTimingControl body then none else
+        some (events.flatMap fun (event, _, guard) =>
+          event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
+          body.writeNames)
   | .assign target value => some (value.readNames, [target])
   | _ => none
 
