@@ -2943,6 +2943,43 @@ def CoreMemDesign.execRuntimeFnLoop (E : CoreMemDesign) (env : IEnv)
 
 end
 
+mutual
+
+partial def PExpr.hasFunctionNamed (name : String) : PExpr → Bool
+  | .functionCall callee args => callee == name || args.any (PExpr.hasFunctionNamed name)
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => PExpr.hasFunctionNamed name a
+  | .binary _ a b => PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
+  | .ternary c a b => PExpr.hasFunctionNamed name c ||
+      PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
+  | .concat xs => xs.any (PExpr.hasFunctionNamed name)
+  | .bitSel a b | .repl a b => PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
+  | .partSel a b c => PExpr.hasFunctionNamed name a ||
+      PExpr.hasFunctionNamed name b || PExpr.hasFunctionNamed name c
+  | .arrayElem _ xs => xs.any (PExpr.hasFunctionNamed name)
+  | .arrayPart _ xs _ a b => xs.any (PExpr.hasFunctionNamed name) ||
+      PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
+  | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
+  | .typeBits .. | .fill _ | .aggregateMember .. | .packageAggElem .. | .unsupported .. => false
+
+partial def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
+  | .decl _ _ _ _ init => init.map (PExpr.hasFunctionNamed name) |>.getD false
+  | .assign _ value => PExpr.hasFunctionNamed name value
+  | .incDec .. => false
+  | .ifStmt cond yes no => PExpr.hasFunctionNamed name cond ||
+      PFnStmt.hasFunctionNamed name yes || (no.map (PFnStmt.hasFunctionNamed name)).getD false
+  | .caseStmt subject items default? => PExpr.hasFunctionNamed name subject ||
+      items.any (fun (patterns, body) => patterns.any (PExpr.hasFunctionNamed name) ||
+        PFnStmt.hasFunctionNamed name body) || (default?.map (PFnStmt.hasFunctionNamed name)).getD false
+  | .forLoop init cond step body => init.any (PFnStmt.hasFunctionNamed name) ||
+      PExpr.hasFunctionNamed name cond || step.any (PFnStmt.hasFunctionNamed name) ||
+      PFnStmt.hasFunctionNamed name body
+  | .block body => body.any (PFnStmt.hasFunctionNamed name)
+  | .ret value => value.map (PExpr.hasFunctionNamed name) |>.getD false
+  | .unsupported .. => false
+
+end
+
 /-! A source-shaped function call keeps the parser's `PExpr.functionCall`
 node.  IEEE 1800-2023 §§13.4–13.5 define the automatic function's input
 formal binding, expression evaluation, and return conversion; the evaluator
@@ -2959,6 +2996,9 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
         .unsupported s!"SubroutineSymbol:static: function '{name}' is not automatic"
       else if f.formals.any (fun formal => !formal.isInput) then
         .unsupported s!"SubroutineSymbol:formal: function '{name}' formals must be input-only"
+      else if PExpr.hasFunctionNamed f.name f.body ||
+          (f.stmts.map (fun stmts => stmts.any (PFnStmt.hasFunctionNamed f.name))).getD false then
+        .unsupported s!"SubroutineSymbol:recursive: function '{name}' calls itself"
       else
         match f.returnType.width env with
         | .error msg => .unsupported s!"SubroutineSymbol:return-type: {msg}"

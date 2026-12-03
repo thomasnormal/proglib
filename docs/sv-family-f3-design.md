@@ -119,14 +119,18 @@ The `function_argument_mode_refuse` receipt records the remaining output and
 their frontends accept the construct, while Icarus's frontend refusal is
 reported explicitly for the output-formal source. The ordinary route names
 `SubroutineSymbol:formal` in both cases.
+The `function_recursive_refuse` receipt adds a legal self-calling function and
+the named `SubroutineSymbol:recursive` refusal. Icarus Verilog 13.0 completes
+three terminating known-input source rows. No Xcelium value is claimed for
+the recursive source because the ordinary route refuses it before execution.
 
 The next semantic slice will retain the parser's function declaration and call
 nodes, allocate an automatic activation frame, bind input actuals by value,
 execute the function body through the existing statement evaluator, and read
 the declared return object on completion. The direct edge call, initialized
 locals, plain `case`, bounded `for` body, and two calls in one expression now
-have rows. Remaining rows cover x/z arguments in other expression contexts and
-recursive cases. Output and `ref` copyback stays a named refusal until the
+have rows. Remaining rows cover x/z arguments in other expression contexts.
+Output, `ref` copyback, and recursion stay named refusals until the
 activation frame models aliasing and copyback.
 The conservativity obligation compares the new evaluator with the existing
 expression-only evaluator on its admitted single-expression, input-only
