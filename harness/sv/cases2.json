@@ -29812,7 +29812,9 @@
         {
           "b": "0z"
         }
-      ]
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-03: at parameter W = 5, run2 reaches the IEEE 1800-2023 §4.7 scheduler wall between processes 0 and 1, so no simulator value is claimed."
     },
     {
       "name": "label_kminus_q",
