@@ -50,6 +50,16 @@
       "measured": "The timed route refuses competing time-zero postponed output processes rather than choosing an order left open by the scheduler clauses."
     },
     {
+      "name": "selected_net_startup",
+      "file": "Examples/system-verilog/selected_net_startup/selected_net_startup.sv",
+      "module": "selected_net_startup",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "timed",
+      "ticks": 1,
+      "measured": "The timed route refuses a selected continuous-net startup read whose order with the initial process is not modelled."
+    },
+    {
       "name": "statement_call_adapter",
       "file": "Examples/system-verilog/statement_call_adapter/statement_call_adapter.sv",
       "module": "top",

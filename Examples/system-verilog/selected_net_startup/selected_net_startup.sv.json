@@ -1,0 +1,183 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/selected_net_startup/selected_net_startup.sv",
+  "source_sha256": "b4a2287e13cf14f0b4442ec8996aa78edd0c39d4c8c9f32aa5cb100f587ec7a1",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "selected_net_startup",
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 40,
+              "end_line": 1,
+              "end_col": 46
+            },
+            "name": "source",
+            "dir": "in",
+            "width": 1
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Net",
+            "span": {
+              "line": 2,
+              "col": 14,
+              "end_line": 2,
+              "end_col": 17
+            },
+            "name": "bus",
+            "width": 2,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 3,
+              "col": 10,
+              "end_line": 3,
+              "end_col": 25
+            },
+            "target": {
+              "kind": "SelectTarget",
+              "span": {
+                "line": 3,
+                "col": 10,
+                "end_line": 3,
+                "end_col": 16
+              },
+              "width": 1,
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 10,
+                  "end_line": 3,
+                  "end_col": 13
+                },
+                "width": 2,
+                "name": "bus"
+              },
+              "index": {
+                "kind": "Literal",
+                "span": {
+                  "line": 3,
+                  "col": 14,
+                  "end_line": 3,
+                  "end_col": 15
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000000000"
+              },
+              "index_signed": false,
+              "descending": false,
+              "two_state": false
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 19,
+                "end_line": 3,
+                "end_col": 25
+              },
+              "width": 1,
+              "name": "source"
+            }
+          },
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 6,
+                "col": 5,
+                "end_line": 6,
+                "end_col": 32
+              },
+              "stmts": [
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 6,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 32
+                  },
+                  "name": "$display",
+                  "format": "BIT %b",
+                  "args": [
+                    {
+                      "kind": "SelectRead",
+                      "span": {
+                        "line": 6,
+                        "col": 24,
+                        "end_line": 6,
+                        "end_col": 30
+                      },
+                      "width": 1,
+                      "value": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 24,
+                          "end_line": 6,
+                          "end_col": 27
+                        },
+                        "width": 2,
+                        "name": "bus"
+                      },
+                      "index": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 6,
+                          "col": 28,
+                          "end_line": 6,
+                          "end_col": 29
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      },
+                      "index_signed": true,
+                      "descending": false
+                    }
+                  ],
+                  "arg_signed": [
+                    false
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

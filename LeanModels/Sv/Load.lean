@@ -174,6 +174,8 @@ partial def startupAccess : SProc → Option InitialAccess
           event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
           body.writeNames)
   | .assign target value => some (value.readNames, [target])
+  | .assignSelected target _ _ _ _ index value =>
+      some (index.readNames ++ value.readNames, [target])
   | _ => none
 
 def startupOrderReport (d : SelfCheck.Design) : Option String :=
