@@ -11,7 +11,7 @@ body as statements and does not inline a call into its caller.
 
 | order | source shape | fixture | status |
 |---:|---|---|---|
-| 1 | unbased-unsized literal in a constant context | `current_0241/unbased_literal.sv` | queued |
+| 1 | unbased-unsized literal in a constant context | `Examples/system-verilog/sem2/unbased_literal_constant/` | admitted |
 | 2 | packed-array member chain in a constant context | `second_layer/packed_chain.sv` | queued |
 | 3 | part-select base at `initial` | `current_0241/initial_partselect.sv` | queued |
 | 4 | typed declaration inside a constant function | `current_0241/constant_function_decl.sv` | queued |
@@ -27,5 +27,7 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004.
 Every family row needs a parser-preserving envelope, an ordinary-route
 admission or named refusal, and simulator rows for the defined values. The
 package-function row is `Examples/system-verilog/sem2/wall_function_constant_context/`.
-The remaining four rows stay queued until their own evaluator cases and
-four-state boundary rows are implemented.
+The remaining three rows stay queued until their own evaluator cases and
+four-state boundary rows are implemented. The unbased-unsized row is admitted
+through the existing function evaluator, with its four-bit context retained
+by the localparam declaration.
