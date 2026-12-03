@@ -77,6 +77,12 @@ SCHEMA_VERSION = "sv-0.1"
 FRONTEND = {"name": "pyslang",
             "family": "pyslang-%s" % pyslang.__version__.split(".")[0]}
 
+# The lane cites IEEE 1800-2023 throughout.  Keep the parser choice explicit
+# at every compilation entry point instead of inheriting pyslang's older
+# default (2017).  This is a semantic input to Slang elaboration, not a
+# comment about the source file.
+SV_LANGUAGE_VERSION = pyslang.LanguageVersion.v1800_2023
+
 UNSUPPORTED_TEXT_LIMIT = 200
 
 # Operator maps: slang enum -> the surface symbol emitted in the envelope.
@@ -31637,6 +31643,7 @@ def _slang_analysis_errors(tree, top, overrides=None):
         from pyslang.analysis import AnalysisManager
         driver = _slang_driver()
         options = CompilationOptions()
+        options.languageVersion = SV_LANGUAGE_VERSION
         options.topModules = {top}
         if overrides:
             options.paramOverrides = list(overrides)
@@ -37738,6 +37745,7 @@ def _sym_convert_definition(tree, source_map, name, *, retain_loops,
     saved_loops, saved_rewrites = _RETAIN_LOOPS, _RETAIN_PROC_REWRITES
     try:
         options = CompilationOptions()
+        options.languageVersion = SV_LANGUAGE_VERSION
         options.topModules = {name}
         if overrides:
             options.paramOverrides = list(overrides)
@@ -38818,9 +38826,8 @@ def _sym_top_compilation(top=None):
     sources with a parameter of the same name must neither receive the
     point nor make the design's point look rejected (a testbench's
     `#(.N(v))` and `name.sem` override the DUT alone)."""
-    if not _SYM_PARAM_OVERRIDES and top is None:
-        return Compilation()
     options = CompilationOptions()
+    options.languageVersion = SV_LANGUAGE_VERSION
     if _SYM_PARAM_OVERRIDES:
         options.paramOverrides = list(_SYM_PARAM_OVERRIDES)
     if top is not None:
@@ -39066,6 +39073,7 @@ def rel_posix(path):
 
 def _compilation_with_choice(choice):
     options = CompilationOptions()
+    options.languageVersion = SV_LANGUAGE_VERSION
     options.minTypMax = {"min": MinTypMax.Min, "typ": MinTypMax.Typ, "max": MinTypMax.Max}[choice]
     return Compilation(pyslang.Bag([options]))
 

@@ -229,6 +229,22 @@ def case_point(case):
     return pt or None
 
 
+def extractor_include_args(sources):
+    """Make the source files' include roots explicit for the approved parser.
+
+    Conformance sources commonly include a sibling header.  Slang's
+    ``fromFiles`` does not inherit a testbench driver's search path, so the
+    differential extractor must pass those roots itself.  The source text is
+    still parsed by Slang, and no include is reconstructed here.
+    """
+    roots = []
+    for source in sources:
+        root = os.path.dirname(source) or "."
+        if root not in roots:
+            roots.append(root)
+    return [arg for root in roots for arg in ("-I", root)]
+
+
 def prepare_probes(cases, base, verbose):
     """Re-extract every envelope that a row with overrides uses, at all
     of its rows' points, into `base/xcheck/`. Returns `{envelope: (status,
@@ -266,7 +282,8 @@ def prepare_probes(cases, base, verbose):
             out = os.path.join(outdir, os.path.relpath(envelope, REPO).replace(os.sep, "__"))
             spec = ";".join(",".join("%s=%d" % kv for kv in pt) for pt in pts)
             p = run_cmd([extractor_python(), os.path.join("extractors", "sv", "extract.py"),
-                         "--allow-diagnostics", "--top", env["top"], *srcs, "-o", out, "--probe-points", spec],
+                         "--allow-diagnostics", "--top", env["top"],
+                         *extractor_include_args(srcs), *srcs, "-o", out, "--probe-points", spec],
                         cwd=REPO, timeout=900)
             if p.returncode != 0:
                 result[envelope] = ("error", "extractor failed (%d): %s"
@@ -309,7 +326,8 @@ def prepare_retained_loops(cases, base, verbose):
                        for s in env["source_files"]]
             out = os.path.join(outdir, name + ".sv.json")
             p = run_cmd([extractor_python(), os.path.join("extractors", "sv", "extract.py"),
-                         "--allow-diagnostics", "--top", env["top"], *sources, "-o", out,
+                         "--allow-diagnostics", "--top", env["top"],
+                         *extractor_include_args(sources), *sources, "-o", out,
                          "--retain-loops"], cwd=REPO, timeout=900)
             if p.returncode != 0:
                 raise HarnessError("retained-loop extraction failed for %s:\n%s\n%s"
