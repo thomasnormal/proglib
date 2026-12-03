@@ -1,0 +1,700 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "automatic_function_call_clocked_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/automatic_function_call_clocked_e/automatic_function_call_clocked_e.sv",
+      "sha256": "3640b4dd28339d566ae7bd83950aadba1ea817918e600bb15e4fc900dea46edd"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 16,
+          "end_col": 10
+        },
+        "name": "automatic_function_call_clocked_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 17,
+              "end_line": 2,
+              "end_col": 23
+            },
+            "name": "W",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 17,
+                      "end_line": 2,
+                      "end_col": 23
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 17,
+                      "end_line": 2,
+                      "end_col": 23
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 2,
+                "col": 21,
+                "end_line": 2,
+                "end_col": 23
+              },
+              "value": 32,
+              "resolved_width": 32
+            },
+            "resolved": 32,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 15,
+              "end_line": 4,
+              "end_col": 18
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 23,
+              "end_line": 5,
+              "end_col": 24
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 5,
+                      "col": 16,
+                      "end_line": 5,
+                      "end_col": 19
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 5,
+                        "col": 16,
+                        "end_line": 5,
+                        "end_col": 17
+                      },
+                      "name": "W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 5,
+                        "col": 18,
+                        "end_line": 5,
+                        "end_col": 19
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 20,
+                      "end_line": 5,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 6,
+              "col": 24,
+              "end_line": 6,
+              "end_col": 25
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 6,
+                      "col": 17,
+                      "end_line": 6,
+                      "end_col": 20
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 6,
+                        "col": 17,
+                        "end_line": 6,
+                        "end_col": 18
+                      },
+                      "name": "W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 19,
+                        "end_line": 6,
+                        "end_col": 20
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 21,
+                      "end_line": 6,
+                      "end_col": 22
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 8,
+              "col": 3,
+              "end_line": 13,
+              "end_col": 14
+            },
+            "name": "reverse32",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 29,
+                      "end_line": 8,
+                      "end_col": 31
+                    },
+                    "value": 31,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 32,
+                      "end_line": 8,
+                      "end_col": 33
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 8,
+                  "col": 64,
+                  "end_line": 8,
+                  "end_col": 69
+                },
+                "name": "value",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 8,
+                          "col": 58,
+                          "end_line": 8,
+                          "end_col": 60
+                        },
+                        "value": 31,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 8,
+                          "col": 61,
+                          "end_line": 8,
+                          "end_col": 62
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 32
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 8,
+                "col": 3,
+                "end_line": 13,
+                "end_col": 14
+              },
+              "sv_kind": "SubroutineSymbol:body",
+              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
+            },
+            "stmts": [
+              {
+                "kind": "FnBlock",
+                "span": {
+                  "line": 10,
+                  "col": 7,
+                  "end_line": 11,
+                  "end_col": 36
+                },
+                "stmts": [
+                  {
+                    "kind": "FnBlock",
+                    "span": {
+                      "line": 10,
+                      "col": 7,
+                      "end_line": 11,
+                      "end_col": 36
+                    },
+                    "stmts": [
+                      {
+                        "kind": "FnDecl",
+                        "span": {
+                          "line": 10,
+                          "col": 20,
+                          "end_line": 10,
+                          "end_col": 25
+                        },
+                        "name": "b",
+                        "type": {
+                          "kind": "PackedType",
+                          "packed": [
+                            {
+                              "msb": {
+                                "kind": "Int",
+                                "span": null,
+                                "value": 31,
+                                "resolved_width": null
+                              },
+                              "lsb": {
+                                "kind": "Int",
+                                "span": null,
+                                "value": 0,
+                                "resolved_width": null
+                              }
+                            }
+                          ],
+                          "resolved": 32
+                        },
+                        "signed": true,
+                        "two_state": false,
+                        "init": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 10,
+                            "col": 24,
+                            "end_line": 10,
+                            "end_col": 25
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      },
+                      {
+                        "kind": "FnFor",
+                        "span": {
+                          "line": 10,
+                          "col": 7,
+                          "end_line": 11,
+                          "end_col": 36
+                        },
+                        "init": [
+                          {
+                            "kind": "FnDecl",
+                            "span": {
+                              "line": 10,
+                              "col": 20,
+                              "end_line": 10,
+                              "end_col": 25
+                            },
+                            "name": "b",
+                            "type": {
+                              "kind": "PackedType",
+                              "packed": [
+                                {
+                                  "msb": {
+                                    "kind": "Int",
+                                    "span": null,
+                                    "value": 31,
+                                    "resolved_width": null
+                                  },
+                                  "lsb": {
+                                    "kind": "Int",
+                                    "span": null,
+                                    "value": 0,
+                                    "resolved_width": null
+                                  }
+                                }
+                              ],
+                              "resolved": 32
+                            },
+                            "signed": true,
+                            "two_state": false,
+                            "init": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 10,
+                                "col": 24,
+                                "end_line": 10,
+                                "end_col": 25
+                              },
+                              "value": 0,
+                              "resolved_width": 32
+                            }
+                          }
+                        ],
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 10,
+                            "col": 27,
+                            "end_line": 10,
+                            "end_col": 33
+                          },
+                          "width": 1,
+                          "op": "s<",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 10,
+                              "col": 20,
+                              "end_line": 10,
+                              "end_col": 25
+                            },
+                            "width": 32,
+                            "name": "b"
+                          },
+                          "right": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 10,
+                              "col": 31,
+                              "end_line": 10,
+                              "end_col": 33
+                            },
+                            "value": 32,
+                            "resolved_width": 32
+                          }
+                        },
+                        "step": [
+                          {
+                            "kind": "FnAssign",
+                            "span": {
+                              "line": 10,
+                              "col": 7,
+                              "end_line": 11,
+                              "end_col": 36
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 10,
+                                "col": 20,
+                                "end_line": 10,
+                                "end_col": 25
+                              },
+                              "width": 32,
+                              "name": "b"
+                            },
+                            "value": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 10,
+                                "col": 39,
+                                "end_line": 10,
+                                "end_col": 44
+                              },
+                              "width": 32,
+                              "op": "+",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 10,
+                                  "col": 20,
+                                  "end_line": 10,
+                                  "end_col": 25
+                                },
+                                "width": 32,
+                                "name": "b"
+                              },
+                              "right": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 10,
+                                  "col": 43,
+                                  "end_line": 10,
+                                  "end_col": 44
+                                },
+                                "value": 1,
+                                "resolved_width": 32
+                              }
+                            }
+                          }
+                        ],
+                        "body": {
+                          "kind": "FnAssign",
+                          "span": {
+                            "line": 11,
+                            "col": 9,
+                            "end_line": 11,
+                            "end_col": 36
+                          },
+                          "target": {
+                            "kind": "BitSel",
+                            "span": {
+                              "line": 11,
+                              "col": 9,
+                              "end_line": 11,
+                              "end_col": 21
+                            },
+                            "width": 1,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 8,
+                                "col": 3,
+                                "end_line": 13,
+                                "end_col": 14
+                              },
+                              "width": 32,
+                              "name": "reverse32"
+                            },
+                            "index": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 10,
+                                "col": 20,
+                                "end_line": 10,
+                                "end_col": 25
+                              },
+                              "width": 32,
+                              "name": "b"
+                            }
+                          },
+                          "value": {
+                            "kind": "BitSel",
+                            "span": {
+                              "line": 11,
+                              "col": 24,
+                              "end_line": 11,
+                              "end_col": 35
+                            },
+                            "width": 1,
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 8,
+                                "col": 64,
+                                "end_line": 8,
+                                "end_col": 69
+                              },
+                              "width": 32,
+                              "name": "value"
+                            },
+                            "index": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 11,
+                                "col": 30,
+                                "end_line": 11,
+                                "end_col": 34
+                              },
+                              "width": 32,
+                              "op": "-",
+                              "left": {
+                                "kind": "Int",
+                                "span": {
+                                  "line": 11,
+                                  "col": 30,
+                                  "end_line": 11,
+                                  "end_col": 32
+                                },
+                                "value": 31,
+                                "resolved_width": 32
+                              },
+                              "right": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 10,
+                                  "col": 20,
+                                  "end_line": 10,
+                                  "end_col": 25
+                                },
+                                "width": 32,
+                                "name": "b"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 14,
+              "col": 3,
+              "end_line": 15,
+              "end_col": 23
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 15,
+                "col": 5,
+                "end_line": 15,
+                "end_col": 23
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 15,
+                  "col": 5,
+                  "end_line": 15,
+                  "end_col": 6
+                },
+                "width": 32,
+                "name": "q"
+              },
+              "value": {
+                "kind": "FunctionCall",
+                "span": {
+                  "line": 15,
+                  "col": 10,
+                  "end_line": 15,
+                  "end_col": 22
+                },
+                "name": "reverse32",
+                "args": [
+                  {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 15,
+                      "col": 20,
+                      "end_line": 15,
+                      "end_col": 21
+                    },
+                    "width": 32,
+                    "name": "d"
+                  }
+                ],
+                "width": 32,
+                "symbolic_user_function_retained": true
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
+}

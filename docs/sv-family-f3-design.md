@@ -119,6 +119,10 @@ The `function_argument_mode_refuse` receipt records the remaining output and
 their frontends accept the construct, while Icarus's frontend refusal is
 reported explicitly for the output-formal source. The ordinary route names
 `SubroutineSymbol:formal` in both cases.
+The `automatic_function_call_clocked_e` receipt closes the procedural-call
+shape with a loop-bodied 32-bit reversal function on a clocked RHS. It covers
+32-bit and 8-bit destinations plus x-valued arguments, with four rows per
+width matching Icarus Verilog 13.0 and Xcelium 24.03-s004.
 The `function_recursive_refuse` receipt adds a legal self-calling function and
 the named `SubroutineSymbol:recursive` refusal. Icarus Verilog 13.0 completes
 three terminating known-input source rows. No Xcelium value is claimed for

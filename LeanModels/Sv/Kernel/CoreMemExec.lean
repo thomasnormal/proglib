@@ -2858,6 +2858,19 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
           | some old => do
               let v ← E.evalRuntimeFnExpr env elems st locals (some old.width) value
               .ok (.normal (SvState.set locals name (v.resizeU old.width)))
+      | .bitSel name index =>
+          match SvState.lookup locals name with
+          | none => .unsupported s!"AssignmentExpression:function-local: '{name}' is not declared"
+          | some old => do
+              let iv ← E.evalRuntimeFnExpr env elems st locals none index
+              let some position := iv.toNat?
+                | .unsupported "AssignmentExpression:function-local-target: unknown bit index"
+              let value ← E.evalRuntimeFnExpr env elems st locals (some 1) value
+              if position < old.width then
+                .ok (.normal (SvState.set locals name
+                  (old.insertAt position (value.resizeU 1))))
+              else
+                .ok (.normal locals)
       | _ => .unsupported "AssignmentExpression:function-local-target"
   | fuel + 1, locals, .incDec name inc =>
       match SvState.lookup locals name with
