@@ -1749,6 +1749,24 @@ def extract(path, source_name=None, standard="c23", language="c"):
             die("parser-provided pure cast VLA bound is not modeled")
         if record.get("unsupported_macro_bound"):
             die("parser-provided macro-expanded VLA bound is not modeled")
+        if record.get("unsupported_vla_cast"):
+            die("C23 §6.7.6.2p5 cast-to-VLA containment")
+        if record.get("unsupported_vla_compound_literal"):
+            die("C23 §6.7.6.2p5 compound-literal VLA containment")
+        if record.get("unsupported_typeof_vla"):
+            die("C23 §6.7.2.5 variably modified typeof containment")
+        if record.get("unsupported_nested_vla_bound"):
+            die("C23 §6.8p4 nested variably modified bound containment")
+        if record.get("unsupported_bound_division_by_zero"):
+            die("C23 §6.5.5p5 VLA bound division or remainder by zero")
+        if record.get("unsupported_indeterminate_bound"):
+            die("C23 §6.3.2.1p2 VLA bound reads an indeterminate object")
+        if record.get("unsupported_nonpositive_bound"):
+            die("C23 §6.7.6.2p5 VLA bound is non-positive")
+        if record.get("unsupported_static_parameter_minimum"):
+            die("C23 §6.7.6.3p7 static parameter minimum is not modeled")
+        if record.get("unsupported_pointer_vla_side_effect"):
+            die("C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled")
         def bound_payload_has_write(value):
             if isinstance(value, dict):
                 if value.get("kind") == "CallExpr":

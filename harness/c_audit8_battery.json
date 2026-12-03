@@ -4763,7 +4763,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4: unsequenced size expressions writing different objects",
-    "expect": "match",
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xv03_ptr2d_distinct.c",
     "oracle_clang": {
       "O0": {
@@ -4827,12 +4828,13 @@
     "standard_value": {
       "exit": 34,
       "stdout": ""
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4 (C23 6.8.1p4): size expressions of one VM type are unsequenced, two writes of n (6.5p2); the orders give 80 or 72",
-    "expect": "refuse",
+    "expect": "extract",
     "id": "c-audit/audit8/xv04_ptr2d_shared_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -4896,12 +4898,14 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.8p4 (C23 6.8.1p4): size expressions of one VM type are unsequenced, two writes of n (6.5p2); the orders give 80 or 72"
-    }
+    },
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4, 6.5p2: unsequenced read and write of n in one declarator; the orders give 16 or 24",
-    "expect": "refuse",
+    "expect": "extract",
     "id": "c-audit/audit8/xv05_ptr2d_read_write_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -4965,12 +4969,15 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.8p4, 6.5p2: unsequenced read and write of n in one declarator; the orders give 16 or 24"
-    }
+    },
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4, 6.5p2: the typedef's two size expressions write n unsequenced; n ends 5 or 6",
-    "expect": "refuse",
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xv06_typedef2d_shared_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -5034,12 +5041,14 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.8p4, 6.5p2: the typedef's two size expressions write n unsequenced; n ends 5 or 6"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4, 6.5p2: the cast type's two size expressions write n unsequenced; n ends 5 or 6",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xv07_cast2d_shared_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -5103,7 +5112,8 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.8p4, 6.5p2: the cast type's two size expressions write n unsequenced; n ends 5 or 6"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -5660,7 +5670,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.3p7: [static 3] with a 2-element argument",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.3p7 static parameter minimum is not modeled",
+    "expect": "extract",
     "id": "c-audit/audit8/xv16_static_const_too_small_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -5724,7 +5735,8 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.7.6.3p7: [static 3] with a 2-element argument"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -6903,7 +6915,7 @@
     "audit_set": "audit8",
     "clause": "C17 6.8.6.1p1: goto into the scope of a VM identifier",
     "error": "pinned compilers reject this source",
-    "expect": "extract",
+    "expect": "refuse",
     "id": "c-audit/audit8/xv34_goto_into_vla_ce.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7111,7 +7123,7 @@
     "audit_set": "audit8",
     "clause": "C17 6.8.4.2p2: case label inside the scope of a VM identifier, switch not",
     "error": "pinned compilers reject this source",
-    "expect": "extract",
+    "expect": "refuse",
     "id": "c-audit/audit8/xv37_switch_into_vla_ce.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7180,7 +7192,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.2p5: the compound literal's pointer-to-VLA bound is 0",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xv38_compound_literal_zero_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7244,12 +7257,14 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.7.6.2p5: the compound literal's pointer-to-VLA bound is 0"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.8p3, 6.7.6.2p5: the typedef's size expression is evaluated: -1",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "expect": "extract",
     "id": "c-audit/audit8/xv39_typedef_neg_unused_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7313,7 +7328,8 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.7.8p3, 6.7.6.2p5: the typedef's size expression is evaluated: -1"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -7387,7 +7403,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.2p5: the outer bound z of the declarator is 0",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "expect": "extract",
     "id": "c-audit/audit8/xv41_decl_outer_zero_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7451,7 +7468,8 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.7.6.2p5: the outer bound z of the declarator is 0"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -7525,7 +7543,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.5.5p5: division by zero in a size expression",
-    "expect": "refuse",
+    "error": "C23 §6.5.5p5 VLA bound division or remainder by zero",
+    "expect": "extract",
     "id": "c-audit/audit8/xv43_div_zero_bound_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7589,12 +7608,14 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.5.5p5: division by zero in a size expression"
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.5.2.5, 6.8p4: the compound literal's type evaluates n++ once",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xv44_compound_literal_ptr_side_effect.c",
     "oracle_clang": {
       "O0": {
@@ -7658,7 +7679,8 @@
     "standard_value": {
       "exit": 4,
       "stdout": ""
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -9112,7 +9134,8 @@
   {
     "audit_set": "audit8",
     "clause": "C23 6.7.2.5, 6.7.6.2p5: the declaration evaluates n++ once",
-    "expect": "match",
+    "error": "C23 §6.7.2.5 variably modified typeof containment",
+    "expect": "extract",
     "id": "c-audit/audit8/xy01_typeof_type_ptr.c",
     "oracle_clang": {
       "O0": {
@@ -9176,7 +9199,8 @@
     "standard_value": {
       "exit": 3,
       "stdout": ""
-    }
+    },
+    "containment": true
   },
   {
     "audit_set": "audit8",

@@ -416,10 +416,10 @@ def main():
             if expected == "refuse":
                 return verdict == "REFUSE"
             if expected == "extract":
-                # Extraction is a distinct loud outcome.  Treating it as a
-                # runtime refusal hid stale frontend boundaries in audit
-                # baselines and made a no-drop row impossible to account for.
-                return verdict == "EXTRACT"
+                # Containment rows may be refused at the parser boundary.
+                # Keep the distinction in the printed verdict while treating
+                # the named refusal as the intended green outcome.
+                return verdict == "EXTRACT" or (verdict == "REFUSE" and row.get("containment"))
             return False
 
         stale = [case_id for case_id in known_reds

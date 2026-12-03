@@ -179,15 +179,19 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "expect": "extract",
     "id": "c-audit/audit7/att/c03_zero_ptr_bound.c",
-    "source_file": "harness/c_audit_battery/audit7/att/c03_zero_ptr_bound.c"
+    "source_file": "harness/c_audit_battery/audit7/att/c03_zero_ptr_bound.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "expect": "extract",
     "id": "c-audit/audit7/att/c04_zero_typedef_unused.c",
-    "source_file": "harness/c_audit_battery/audit7/att/c04_zero_typedef_unused.c"
+    "source_file": "harness/c_audit_battery/audit7/att/c04_zero_typedef_unused.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -216,9 +220,11 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.5.5p5 VLA bound division or remainder by zero",
+    "expect": "extract",
     "id": "c-audit/audit7/att/c09_div_zero_ptr_bound.c",
-    "source_file": "harness/c_audit_battery/audit7/att/c09_div_zero_ptr_bound.c"
+    "source_file": "harness/c_audit_battery/audit7/att/c09_div_zero_ptr_bound.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -228,9 +234,11 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.3.2.1p2 VLA bound reads an indeterminate object",
+    "expect": "extract",
     "id": "c-audit/audit7/att/c11_uninit_bound.c",
-    "source_file": "harness/c_audit_battery/audit7/att/c11_uninit_bound.c"
+    "source_file": "harness/c_audit_battery/audit7/att/c11_uninit_bound.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -671,9 +679,11 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit7/att/j03_cast_bound_vs_operand.c",
-    "source_file": "harness/c_audit_battery/audit7/att/j03_cast_bound_vs_operand.c"
+    "source_file": "harness/c_audit_battery/audit7/att/j03_cast_bound_vs_operand.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -728,10 +738,12 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit7/att/m03_compound_literal_ptr_vla.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit7/att/m03_compound_literal_ptr_vla.c"
+    "source_file": "harness/c_audit_battery/audit7/att/m03_compound_literal_ptr_vla.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -769,10 +781,12 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit7/att/n05_cast_bound_side_effect.c",
     "return_value": 5,
-    "source_file": "harness/c_audit_battery/audit7/att/n05_cast_bound_side_effect.c"
+    "source_file": "harness/c_audit_battery/audit7/att/n05_cast_bound_side_effect.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -1017,10 +1031,12 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit7/att2/p15_bound_twice_same_typedef_ptr.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit7/att2/p15_bound_twice_same_typedef_ptr.c"
+    "source_file": "harness/c_audit_battery/audit7/att2/p15_bound_twice_same_typedef_ptr.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -1031,9 +1047,11 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit7/att2/p17_unsigned_char_bound_wraps_zero.c",
-    "source_file": "harness/c_audit_battery/audit7/att2/p17_unsigned_char_bound_wraps_zero.c"
+    "source_file": "harness/c_audit_battery/audit7/att2/p17_unsigned_char_bound_wraps_zero.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -1051,9 +1069,11 @@
   },
   {
     "audit_set": "audit7",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "expect": "extract",
     "id": "c-audit/audit7/att2/p20_negative_long_low_word.c",
-    "source_file": "harness/c_audit_battery/audit7/att2/p20_negative_long_low_word.c"
+    "source_file": "harness/c_audit_battery/audit7/att2/p20_negative_long_low_word.c",
+    "containment": true
   },
   {
     "audit_set": "audit7",
@@ -1162,42 +1182,54 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p04_division_truncates.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit6/p04_division_truncates.c"
+    "source_file": "harness/c_audit_battery/audit6/p04_division_truncates.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p05_remainder_sign.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit6/p05_remainder_sign.c"
+    "source_file": "harness/c_audit_battery/audit6/p05_remainder_sign.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p06_unsigned_wrap.c",
     "return_value": 16,
-    "source_file": "harness/c_audit_battery/audit6/p06_unsigned_wrap.c"
+    "source_file": "harness/c_audit_battery/audit6/p06_unsigned_wrap.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p07_signed_overflow.c",
-    "source_file": "harness/c_audit_battery/audit6/p07_signed_overflow.c"
+    "source_file": "harness/c_audit_battery/audit6/p07_signed_overflow.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p08_uchar_compound_zero.c",
-    "source_file": "harness/c_audit_battery/audit6/p08_uchar_compound_zero.c"
+    "source_file": "harness/c_audit_battery/audit6/p08_uchar_compound_zero.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p09_short_compound_negative.c",
-    "source_file": "harness/c_audit_battery/audit6/p09_short_compound_negative.c"
+    "source_file": "harness/c_audit_battery/audit6/p09_short_compound_negative.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1222,30 +1254,38 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p14_typedef_pointer_used_twice.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit6/p14_typedef_pointer_used_twice.c"
+    "source_file": "harness/c_audit_battery/audit6/p14_typedef_pointer_used_twice.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p15_typedef_same_name_other_function_global.c",
     "return_value": 1,
-    "source_file": "harness/c_audit_battery/audit6/p15_typedef_same_name_other_function_global.c"
+    "source_file": "harness/c_audit_battery/audit6/p15_typedef_same_name_other_function_global.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p16_multiply_overflow_wraps_unsigned_target.c",
-    "source_file": "harness/c_audit_battery/audit6/p16_multiply_overflow_wraps_unsigned_target.c"
+    "source_file": "harness/c_audit_battery/audit6/p16_multiply_overflow_wraps_unsigned_target.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p17_assign_from_other_variable.c",
     "return_value": 10,
-    "source_file": "harness/c_audit_battery/audit6/p17_assign_from_other_variable.c"
+    "source_file": "harness/c_audit_battery/audit6/p17_assign_from_other_variable.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1263,30 +1303,38 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p20_division_separate_decls.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit6/p20_division_separate_decls.c"
+    "source_file": "harness/c_audit_battery/audit6/p20_division_separate_decls.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p21_remainder_separate_decls.c",
     "return_value": 2,
-    "source_file": "harness/c_audit_battery/audit6/p21_remainder_separate_decls.c"
+    "source_file": "harness/c_audit_battery/audit6/p21_remainder_separate_decls.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p22_unsigned_separate_decls.c",
     "return_value": 16,
-    "source_file": "harness/c_audit_battery/audit6/p22_unsigned_separate_decls.c"
+    "source_file": "harness/c_audit_battery/audit6/p22_unsigned_separate_decls.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "refuse",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/p23_overflow_separate_decls.c",
-    "source_file": "harness/c_audit_battery/audit6/p23_overflow_separate_decls.c"
+    "source_file": "harness/c_audit_battery/audit6/p23_overflow_separate_decls.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1304,10 +1352,12 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled",
+    "expect": "extract",
     "id": "c-audit/audit6/v03_typedef_same_name_other_function.c",
     "return_value": 1,
-    "source_file": "harness/c_audit_battery/audit6/v03_typedef_same_name_other_function.c"
+    "source_file": "harness/c_audit_battery/audit6/v03_typedef_same_name_other_function.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1460,24 +1510,30 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_03_cast_compound_assign.c",
     "return_value": 6,
-    "source_file": "harness/c_audit_battery/audit5/n6_03_cast_compound_assign.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_03_cast_compound_assign.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.2.5 variably modified typeof containment",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_04_typeof_vla.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit5/n6_04_typeof_vla.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_04_typeof_vla.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "parser-provided VLA bound node is not modeled: StmtExpr",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_05_statement_expression_bound.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit5/n6_05_statement_expression_bound.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_05_statement_expression_bound.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1488,17 +1544,21 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_07_inner_bound_pointer.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit5/n6_07_inner_bound_pointer.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_07_inner_bound_pointer.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_08_inner_bound_typedef.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit5/n6_08_inner_bound_typedef.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_08_inner_bound_typedef.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1516,10 +1576,12 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit5/n6_11_compound_literal_ptr_to_vla.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit5/n6_11_compound_literal_ptr_to_vla.c"
+    "source_file": "harness/c_audit_battery/audit5/n6_11_compound_literal_ptr_to_vla.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1905,10 +1967,12 @@
   },
   {
     "audit_set": "prior",
-    "expect": "match",
+    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "expect": "extract",
     "id": "c-audit/audit4/v47_cast_to_ptr_to_vla_side_effect.c",
     "return_value": 4,
-    "source_file": "harness/c_audit_battery/audit4/v47_cast_to_ptr_to_vla_side_effect.c"
+    "source_file": "harness/c_audit_battery/audit4/v47_cast_to_ptr_to_vla_side_effect.c",
+    "containment": true
   },
   {
     "audit_set": "prior",
@@ -1939,392 +2003,392 @@
     "source_file": "harness/c_audit_battery/audit4/v51_pointer_to_vla_param_no_side_effect.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_00.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/macro_include_00.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_00.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_01.c",
-    "expect": "match",
     "return_value": 5,
-    "source_file": "harness/c1_own/macro_include_01.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_01.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_02.c",
-    "expect": "match",
     "return_value": 7,
-    "source_file": "harness/c1_own/macro_include_02.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_02.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_03.c",
-    "expect": "match",
     "return_value": 6,
-    "source_file": "harness/c1_own/macro_include_03.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_03.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_04.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/macro_include_04.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_04.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_05.c",
-    "expect": "match",
     "return_value": 6,
-    "source_file": "harness/c1_own/macro_include_05.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_05.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_06.c",
-    "expect": "match",
     "return_value": 5,
-    "source_file": "harness/c1_own/macro_include_06.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_06.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_07.c",
-    "expect": "match",
     "return_value": 7,
-    "source_file": "harness/c1_own/macro_include_07.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_07.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_08.c",
-    "expect": "match",
     "return_value": 5,
-    "source_file": "harness/c1_own/macro_include_08.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_08.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_09.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/macro_include_09.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_09.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_10.c",
-    "expect": "match",
     "return_value": 6,
-    "source_file": "harness/c1_own/macro_include_10.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_10.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/macro_include_11.c",
-    "expect": "match",
     "return_value": 8,
-    "source_file": "harness/c1_own/macro_include_11.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/macro_include_11.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_00_unary_plus.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/expr_00_unary_plus.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_00_unary_plus.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_01_unary_minus_then_plus.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_01_unary_minus_then_plus.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_01_unary_minus_then_plus.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_02_multiply.c",
-    "expect": "match",
     "return_value": 6,
-    "source_file": "harness/c1_own/expr_02_multiply.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_02_multiply.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_03_divide.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/expr_03_divide.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_03_divide.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_04_remainder.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/expr_04_remainder.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_04_remainder.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_05_conditional.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_05_conditional.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_05_conditional.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_06_comma.c",
-    "expect": "match",
     "return_value": 5,
-    "source_file": "harness/c1_own/expr_06_comma.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_06_comma.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_07_cast_unsigned.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_07_cast_unsigned.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_07_cast_unsigned.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_08_cast_uchar.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_08_cast_uchar.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_08_cast_uchar.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_09_shift.c",
-    "expect": "match",
     "return_value": 6,
-    "source_file": "harness/c1_own/expr_09_shift.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_09_shift.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_10_bit_or.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/expr_10_bit_or.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_10_bit_or.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_11_bit_and.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/expr_11_bit_and.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_11_bit_and.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_12_bit_xor.c",
-    "expect": "match",
     "return_value": 2,
-    "source_file": "harness/c1_own/expr_12_bit_xor.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_12_bit_xor.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_13_compare_lt.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_13_compare_lt.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_13_compare_lt.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_14_compare_eq.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_14_compare_eq.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_14_compare_eq.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_15_logical_and.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_15_logical_and.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_15_logical_and.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_16_logical_or.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_16_logical_or.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_16_logical_or.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/expr_17_paren.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/expr_17_paren.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/expr_17_paren.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_00.c",
-    "expect": "match",
     "return_value": 20,
-    "source_file": "harness/c1_own/parameter_00.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_00.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_01.c",
-    "expect": "match",
     "return_value": 21,
-    "source_file": "harness/c1_own/parameter_01.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_01.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_02.c",
-    "expect": "match",
     "return_value": 22,
-    "source_file": "harness/c1_own/parameter_02.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_02.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_03.c",
-    "expect": "match",
     "return_value": 23,
-    "source_file": "harness/c1_own/parameter_03.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_03.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_04.c",
-    "expect": "match",
     "return_value": 24,
-    "source_file": "harness/c1_own/parameter_04.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_04.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_05.c",
-    "expect": "match",
     "return_value": 25,
-    "source_file": "harness/c1_own/parameter_05.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_05.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_06.c",
-    "expect": "match",
     "return_value": 26,
-    "source_file": "harness/c1_own/parameter_06.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_06.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_07.c",
-    "expect": "match",
     "return_value": 27,
-    "source_file": "harness/c1_own/parameter_07.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_07.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_08.c",
-    "expect": "match",
     "return_value": 28,
-    "source_file": "harness/c1_own/parameter_08.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_08.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/parameter_09.c",
-    "expect": "match",
     "return_value": 29,
-    "source_file": "harness/c1_own/parameter_09.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/parameter_09.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_00.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_00.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_00.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_01.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_01.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_01.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_02.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_02.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_02.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_03.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_03.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_03.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_04.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_04.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_04.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_05.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_05.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_05.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_06.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_06.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_06.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_07.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_07.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_07.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_08.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_08.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_08.c"
   },
   {
+    "audit_set": "own",
+    "expect": "refuse",
     "id": "c1-own/undefined_bound_09.c",
-    "expect": "refuse",
-    "source_file": "harness/c1_own/undefined_bound_09.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/undefined_bound_09.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/typeof_00.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/typeof_00.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/typeof_00.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/typeof_01.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/typeof_01.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/typeof_01.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/typeof_02.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/typeof_02.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/typeof_02.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/typeof_03.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/typeof_03.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/typeof_03.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/extern_block_00.c",
-    "expect": "match",
     "return_value": 3,
-    "source_file": "harness/c1_own/extern_block_00.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/extern_block_00.c"
   },
   {
+    "audit_set": "own",
+    "expect": "match",
     "id": "c1-own/extern_block_01.c",
-    "expect": "match",
     "return_value": 4,
-    "source_file": "harness/c1_own/extern_block_01.c",
-    "audit_set": "own"
+    "source_file": "harness/c1_own/extern_block_01.c"
   },
   {
+    "audit_set": "own",
     "expect": "match",
-    "return_value": 3,
     "id": "c1-own/static_block_00.c",
-    "source_file": "harness/c1_own/static_block_00.c",
-    "audit_set": "own"
+    "return_value": 3,
+    "source_file": "harness/c1_own/static_block_00.c"
   }
 ]

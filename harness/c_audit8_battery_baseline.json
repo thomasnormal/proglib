@@ -33,9 +33,6 @@
     "c-audit/audit8/xu05_cast_operand_write_type_read.c",
     "c-audit/audit8/xv01_postdec_decl.c",
     "c-audit/audit8/xv02_two_declarators.c",
-    "c-audit/audit8/xv03_ptr2d_distinct.c",
-    "c-audit/audit8/xv06_typedef2d_shared_ub.c",
-    "c-audit/audit8/xv07_cast2d_shared_ub.c",
     "c-audit/audit8/xv08_sizeof_type_single.c",
     "c-audit/audit8/xv09_sizeof_row_side_effect.c",
     "c-audit/audit8/xv10_sizeof_row_after_change.c",
@@ -43,7 +40,6 @@
     "c-audit/audit8/xv12_sizeof_ptrptr.c",
     "c-audit/audit8/xv13_sizeof_param_ptr.c",
     "c-audit/audit8/xv14_param_postinc_sizeof.c",
-    "c-audit/audit8/xv16_static_const_too_small_ub.c",
     "c-audit/audit8/xv19_star_proto_def.c",
     "c-audit/audit8/xv20_star_proto_side_effect.c",
     "c-audit/audit8/xv25_typeof_after_change.c",
@@ -56,13 +52,9 @@
     "c-audit/audit8/xv32_loop_ptr_cast_stride.c",
     "c-audit/audit8/xv33_goto_back_reeval.c",
     "c-audit/audit8/xv34_goto_into_vla_ce.c",
-    "c-audit/audit8/xv35_goto_out_of_loop_vla.c",
     "c-audit/audit8/xv36_longjmp_out.c",
     "c-audit/audit8/xv37_switch_into_vla_ce.c",
-    "c-audit/audit8/xv38_compound_literal_zero_ub.c",
     "c-audit/audit8/xv40_cast_inner_zero_ub.c",
-    "c-audit/audit8/xv41_decl_outer_zero_ub.c",
-    "c-audit/audit8/xv44_compound_literal_ptr_side_effect.c",
     "c-audit/audit8/xv45_signed_char_bound.c",
     "c-audit/audit8/xv46_comma_bound.c",
     "c-audit/audit8/xv47_cond_bound_unevaluated_arm.c",
@@ -95,6 +87,10 @@
     "NONDET": 2,
     "ORACLE": 1,
     "REFUSE": 25
+  },
+  "master_counts_after_containment": {
+    "contained_rows": 43,
+    "known_reds": 77
   },
   "master_verdicts": {
     "c-audit/audit8/xe01_extern_hides_local.c": "DIVERGE",

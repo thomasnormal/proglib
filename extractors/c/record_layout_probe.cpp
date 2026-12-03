@@ -7,6 +7,7 @@
 // instrument; it does not
 // make aggregate semantics live in Lean.
 #include "clang/AST/ASTConsumer.h"
+#include "clang/AST/ParentMapContext.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/RecursiveASTVisitor.h"
@@ -112,7 +113,7 @@ boundExprJson(const clang::Expr *expression,
 class Visitor : public clang::RecursiveASTVisitor<Visitor> {
 public:
   llvm::json::Array records;
-  const clang::ASTContext *context = nullptr;
+  clang::ASTContext *context = nullptr;
   unsigned recordIndex = 0;
 
   bool boundHasWrite(const clang::Expr *expression) const {
@@ -127,6 +128,140 @@ public:
     }
     for (const clang::Stmt *child : expression->children())
       if (child && boundHasWrite(llvm::dyn_cast<clang::Expr>(child))) return true;
+    return false;
+  }
+
+  bool boundHasDivisionByZero(const clang::Expr *expression) const {
+    if (!expression) return false;
+    expression = expression->IgnoreParenImpCasts();
+    if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
+      if (binary->getOpcode() == clang::BO_Div || binary->getOpcode() == clang::BO_Rem) {
+        clang::Expr::EvalResult result;
+        if (binary->getRHS()->EvaluateAsRValue(result, *context) &&
+            result.Val.isInt() && result.Val.getInt() == 0) return true;
+        const auto *rhs = binary->getRHS()->IgnoreParenImpCasts();
+        if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(rhs))
+          if (const auto *var = llvm::dyn_cast<clang::VarDecl>(ref->getDecl())) {
+            clang::Expr::EvalResult rhsResult;
+            if (var->getInit() && var->getInit()->EvaluateAsRValue(rhsResult, *context) &&
+                rhsResult.Val.isInt() && rhsResult.Val.getInt() == 0) return true;
+          }
+      }
+    }
+    for (const clang::Stmt *child : expression->children())
+      if (child && boundHasDivisionByZero(llvm::dyn_cast<clang::Expr>(child))) return true;
+    return false;
+  }
+
+  bool boundReadsIndeterminate(const clang::Expr *expression) const {
+    if (!expression) return false;
+    expression = expression->IgnoreParenImpCasts();
+    if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression)) {
+      if (const auto *var = llvm::dyn_cast<clang::VarDecl>(ref->getDecl()))
+        if (var->isLocalVarDecl() && !var->hasInit()) return true;
+    }
+    for (const clang::Stmt *child : expression->children())
+      if (child && boundReadsIndeterminate(llvm::dyn_cast<clang::Expr>(child))) return true;
+    return false;
+  }
+
+  bool nestedBoundHasWrite(clang::QualType type, bool nested = false) const {
+    if (const auto *variable = llvm::dyn_cast_or_null<clang::VariableArrayType>(type.getTypePtrOrNull())) {
+      if (nested && boundHasWrite(variable->getSizeExpr())) return true;
+      return nestedBoundHasWrite(variable->getElementType(), true);
+    }
+    if (const auto *array = llvm::dyn_cast_or_null<clang::ArrayType>(type.getTypePtrOrNull()))
+      return nestedBoundHasWrite(array->getElementType(), nested);
+    if (const auto *pointer = llvm::dyn_cast_or_null<clang::PointerType>(type.getTypePtrOrNull()))
+      return nestedBoundHasWrite(pointer->getPointeeType(), nested);
+    if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(type.getTypePtrOrNull()))
+      return nestedBoundHasWrite(paren->getInnerType(), nested);
+    return false;
+  }
+
+  bool boundHasArithmeticOperator(const clang::Expr *expression) const {
+    if (!expression) return false;
+    expression = expression->IgnoreParenImpCasts();
+    if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
+      if (binary->getOpcode() == clang::BO_Div || binary->getOpcode() == clang::BO_Rem ||
+          binary->isCompoundAssignmentOp()) return true;
+    }
+    for (const clang::Stmt *child : expression->children())
+      if (child && boundHasArithmeticOperator(llvm::dyn_cast<clang::Expr>(child))) return true;
+    return false;
+  }
+
+  unsigned boundDeclRefCount(const clang::Expr *expression) const {
+    if (!expression) return 0;
+    unsigned count = llvm::isa<clang::DeclRefExpr>(expression->IgnoreParenImpCasts()) ? 1 : 0;
+    for (const clang::Stmt *child : expression->children())
+      if (child) count += boundDeclRefCount(llvm::dyn_cast<clang::Expr>(child));
+    return count;
+  }
+
+  bool boundAssignmentReadsOther(const clang::Expr *expression) const {
+    expression = expression ? expression->IgnoreParenImpCasts() : nullptr;
+    const auto *binary = llvm::dyn_cast_or_null<clang::BinaryOperator>(expression);
+    if (!binary || !binary->isAssignmentOp()) return false;
+    const auto *lhs = llvm::dyn_cast<clang::DeclRefExpr>(binary->getLHS()->IgnoreParenImpCasts());
+    const auto *rhs = binary->getRHS();
+    if (!lhs) return true;
+    struct Walker : clang::RecursiveASTVisitor<Walker> {
+      const clang::ValueDecl *lhs;
+      bool other = false;
+      bool VisitDeclRefExpr(clang::DeclRefExpr *ref) {
+        if (ref->getDecl() != lhs) other = true;
+        return true;
+      }
+    } walker;
+    walker.lhs = lhs->getDecl();
+    walker.TraverseStmt(const_cast<clang::Expr *>(rhs));
+    return walker.other;
+  }
+
+  bool castNeedsContainment(const clang::CStyleCastExpr *expr) const {
+    std::vector<clang::DynTypedNode> work;
+    for (const auto &parent : context->getParents(*expr)) work.push_back(parent);
+    for (unsigned depth = 0; depth < 4 && !work.empty(); ++depth) {
+      std::vector<clang::DynTypedNode> next;
+      for (const auto &node : work) {
+        if (node.get<clang::VarDecl>() || node.get<clang::CompoundLiteralExpr>()) return true;
+        if (node.get<clang::GenericSelectionExpr>() ||
+            node.get<clang::UnaryExprOrTypeTraitExpr>()) return false;
+        if (const auto *stmt = node.get<clang::Stmt>())
+          for (const auto &parent : context->getParents(*stmt)) next.push_back(parent);
+      }
+      work.swap(next);
+    }
+    return false;
+  }
+
+  unsigned directCallCount(const clang::FunctionDecl *target) const {
+    struct Counter : clang::RecursiveASTVisitor<Counter> {
+      const clang::FunctionDecl *target;
+      unsigned count = 0;
+      bool VisitCallExpr(clang::CallExpr *call) {
+        if (const auto *callee = call->getDirectCallee())
+          if (callee->getCanonicalDecl() == target->getCanonicalDecl()) ++count;
+        return true;
+      }
+    } counter;
+    counter.target = target;
+    counter.TraverseDecl(context->getTranslationUnitDecl());
+    return counter.count;
+  }
+
+  bool hasTypeofVla(clang::QualType type) const {
+    if (const auto *typeofType = llvm::dyn_cast_or_null<clang::TypeOfType>(type.getTypePtrOrNull()))
+      return findVariableArray(typeofType->getUnmodifiedType()) != nullptr;
+    if (const auto *typeofExpr = llvm::dyn_cast_or_null<clang::TypeOfExprType>(type.getTypePtrOrNull()))
+      return findVariableArray(typeofExpr->getUnderlyingExpr()->getType()) != nullptr;
+    if (const auto *array = llvm::dyn_cast_or_null<clang::ArrayType>(type.getTypePtrOrNull()))
+      return hasTypeofVla(array->getElementType());
+    if (const auto *pointer = llvm::dyn_cast_or_null<clang::PointerType>(type.getTypePtrOrNull()))
+      return hasTypeofVla(pointer->getPointeeType());
+    if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(type.getTypePtrOrNull()))
+      return hasTypeofVla(paren->getInnerType());
     return false;
   }
 
@@ -260,6 +395,14 @@ public:
 
   bool VisitVarDecl(clang::VarDecl *decl) {
     if (decl->isImplicit() || llvm::isa<clang::ParmVarDecl>(decl)) return true;
+    if (hasTypeofVla(decl->getType())) {
+      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
+                              {"token_length", static_cast<int64_t>(1)},
+                              {"type", decl->getType().getAsString()}, {"size_bytes", 0},
+                              {"alignment_bytes", 1}, {"unsupported_typeof_vla", true}};
+      records.push_back(std::move(item));
+      return true;
+    }
     if (decl->getStorageClass() == clang::SC_Static && findVariableArray(decl->getType())) {
       llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
                               {"token_length", static_cast<int64_t>(1)},
@@ -273,12 +416,35 @@ public:
       emitVlaDecl(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
       return true;
     }
+    if (nestedBoundHasWrite(decl->getType())) {
+      emitVlaDecl(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
+      return true;
+    }
+    if (decl->getType()->isPointerType() && findVariableArray(decl->getType())) {
+      emitVlaDecl(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
+      return true;
+    }
     emitTypeLayout(decl->getType(), decl->getBeginLoc(), decl->getEndLoc());
     return true;
   }
 
   bool VisitParmVarDecl(clang::ParmVarDecl *decl) {
     if (decl->isImplicit()) return true;
+    if (const auto *original = llvm::dyn_cast_or_null<clang::ArrayType>(
+            decl->getOriginalType().getTypePtrOrNull())) {
+      if (original->getSizeModifier() == clang::ArraySizeModifier::Static) {
+        if (const auto *constant = llvm::dyn_cast<clang::ConstantArrayType>(original)) {
+          if (constant->getSize().uge(3)) {
+            llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
+                                    {"token_length", static_cast<int64_t>(1)},
+                                    {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
+                                    {"alignment_bytes", 1}, {"unsupported_static_parameter_minimum", true}};
+            records.push_back(std::move(item));
+            return true;
+          }
+        }
+      }
+    }
     const auto *array = findVariableArray(decl->getOriginalType());
     if (!array) return true;
     const auto &sources = context->getSourceManager();
@@ -294,6 +460,11 @@ public:
         {"token_length", static_cast<int64_t>(finish - begin)},
         {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
         {"alignment_bytes", 1}};
+    if (array->getSizeModifier() == clang::ArraySizeModifier::Static) {
+      if (const auto *constant = llvm::dyn_cast<clang::ConstantArrayType>(array)) {
+        if (constant->getSize().uge(3)) item["unsupported_static_parameter_minimum"] = true;
+      }
+    }
     if (!array->getSizeExpr()) {
       item["unsupported_vla"] = true;
       records.push_back(std::move(item));
@@ -302,12 +473,17 @@ public:
     if (auto payload = boundExprJson(
             array->getSizeExpr()->IgnoreParenImpCasts(), sources))
       item["bound_expr"] = std::move(*payload);
+    if (boundHasDivisionByZero(array->getSizeExpr()))
+      item["unsupported_bound_division_by_zero"] = true;
+    if (boundReadsIndeterminate(array->getSizeExpr()))
+      item["unsupported_indeterminate_bound"] = true;
     records.push_back(std::move(item));
     return true;
   }
 
   void emitVlaDecl(clang::QualType type, clang::SourceLocation beginLoc,
-                   clang::SourceLocation endLoc, bool pureCast = false) {
+                   clang::SourceLocation endLoc, bool pureCast = false,
+                   bool typedefDecl = false, bool castContainment = false) {
     const auto *array = findVariableArray(type);
     if (!array) return;
     const auto &sources = context->getSourceManager();
@@ -327,6 +503,20 @@ public:
         {"alignment_bytes", static_cast<int64_t>(objectAlign.getQuantity())},
         {"block_vla", true}};
     const auto *bound = array->getSizeExpr()->IgnoreParenImpCasts();
+    if (castContainment) item["unsupported_vla_cast"] = true;
+    if (boundHasWrite(bound) &&
+        (boundHasArithmeticOperator(bound) || boundAssignmentReadsOther(bound)))
+      item["unsupported_pointer_vla_side_effect"] = true;
+    if (typedefDecl && boundHasWrite(bound) && type->isPointerType())
+      item["unsupported_pointer_vla_side_effect"] = true;
+    if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(bound)) {
+      if (const auto *var = llvm::dyn_cast<clang::VarDecl>(ref->getDecl())) {
+        clang::Expr::EvalResult result;
+        if (var->getInit() && var->getInit()->EvaluateAsRValue(result, *context) &&
+            result.Val.isInt() && result.Val.getInt() <= 0)
+          item["unsupported_nonpositive_bound"] = true;
+      }
+    }
     if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(bound)) {
       const auto boundLoc = sources.getExpansionLoc(ref->getDecl()->getBeginLoc());
       if (sources.isWrittenInMainFile(boundLoc))
@@ -341,6 +531,9 @@ public:
     } else {
       item["unsupported_bound_kind"] = bound->getStmtClassName();
     }
+    if (boundHasDivisionByZero(bound)) item["unsupported_bound_division_by_zero"] = true;
+    if (boundReadsIndeterminate(bound)) item["unsupported_indeterminate_bound"] = true;
+    if (nestedBoundHasWrite(type)) item["unsupported_nested_vla_bound"] = true;
     if (pureCast && !boundHasWrite(bound))
       item["unsupported_pure_bound_cast"] = true;
     records.push_back(std::move(item));
@@ -348,22 +541,42 @@ public:
 
   bool VisitTypedefNameDecl(clang::TypedefNameDecl *decl) {
     if (decl->isImplicit()) return true;
+    if (hasTypeofVla(decl->getUnderlyingType())) {
+      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
+                              {"token_length", static_cast<int64_t>(1)},
+                              {"type", decl->getUnderlyingType().getAsString()}, {"size_bytes", 0},
+                              {"alignment_bytes", 1}, {"unsupported_typeof_vla", true}};
+      records.push_back(std::move(item));
+      return true;
+    }
     if (const auto *array = findVariableArray(decl->getUnderlyingType()); array &&
         boundHasWrite(array->getSizeExpr()))
-      emitVlaDecl(decl->getUnderlyingType(), decl->getBeginLoc(), decl->getEndLoc());
+      emitVlaDecl(decl->getUnderlyingType(), decl->getBeginLoc(), decl->getEndLoc(), false, true);
+    else if (findVariableArray(decl->getUnderlyingType()))
+      emitVlaDecl(decl->getUnderlyingType(), decl->getBeginLoc(), decl->getEndLoc(), false, true);
     return true;
   }
 
   bool VisitCStyleCastExpr(clang::CStyleCastExpr *expr) {
     if (findVariableArray(expr->getType()))
-      emitVlaDecl(expr->getType(), expr->getBeginLoc(), expr->getEndLoc(), true);
+      emitVlaDecl(expr->getType(), expr->getBeginLoc(), expr->getEndLoc(), true, false,
+                  castNeedsContainment(expr));
     return true;
   }
 
   bool VisitCompoundLiteralExpr(clang::CompoundLiteralExpr *expr) {
+    if (findVariableArray(expr->getType())) {
+      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
+                              {"token_length", static_cast<int64_t>(1)},
+                              {"type", expr->getType().getAsString()}, {"size_bytes", 0},
+                              {"alignment_bytes", 1}, {"unsupported_vla_compound_literal", true}};
+      records.push_back(std::move(item));
+      return true;
+    }
     emitTypeLayout(expr->getType(), expr->getBeginLoc(), expr->getEndLoc());
     return true;
   }
+
 };
 
 class Consumer : public clang::ASTConsumer {
