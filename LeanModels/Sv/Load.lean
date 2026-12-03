@@ -159,6 +159,31 @@ partial def hasTimingControl : SStmt → Bool
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => hasTimingControl body
 
+partial def hasFinish : SStmt → Bool
+  | .finish => true
+  | .ifStmt _ thenBranch elseBranch =>
+      hasFinish thenBranch || (elseBranch.map hasFinish).getD false
+  | .block body => body.toList.any hasFinish
+  | .forLoop initializers _ steps body =>
+      initializers.toList.any hasFinish || steps.toList.any hasFinish ||
+        hasFinish body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      steps.toList.any hasFinish || hasFinish body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasFinish body
+  | _ => false
+
+def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
+  d.procs.toList.any (fun proc =>
+      match proc with
+      | .initial body => hasFinish body
+      | _ => false) &&
+    d.procs.toList.any (fun proc =>
+      match proc with
+      | .initial _ => false
+      | _ => true)
+
 /-- An internally written edge source requires the kernel's per-publication
 wake rule; external stimulus is currently the only integrated edge source. -/
 def requiresInternalEdges (d : SelfCheck.Design) : Bool :=
@@ -437,6 +462,8 @@ module's time-unit ticks; physical unit conversion is not inferred.
 def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld := do
   if d.requiresTimeZero then
     throw "timed design rejects time-zero-only $time lowering"
+  if hasInitialFinishAndPendingProcess d then
+    throw "timed design refuses $finish with pending processes (IEEE 1800-2023 §4.7 order is not modelled)"
   let assignTargets := d.procs.toList.filterMap fun proc =>
     match proc with
     | .assign target _ => some target
