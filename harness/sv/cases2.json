@@ -293,6 +293,7 @@
       "name": "function_case_eval",
       "example": "seq_function_case",
       "top": "function_case_eval",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -311,7 +312,7 @@
           "a": "xxxx"
         }
       ],
-      "measured": "A straight-line automatic function with a local temporary and a plain case is inlined as source-shaped case-equality ternaries; effects, loops, recursion, static storage, and tasks remain loud."
+      "measured": "2026-12-03: the source-shaped automatic function with a local temporary and plain case is refused by run2 and canonical E as `CallExpression:user-function`; no simulator value is claimed."
     },
     {
       "name": "function_unique_case_eval",
