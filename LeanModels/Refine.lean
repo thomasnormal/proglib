@@ -49,6 +49,7 @@ import LeanModels.Refine.Packet
 import LeanModels.Refine.Progress
 import LeanModels.Refine.Rob
 import LeanModels.Refine.Rvfi
+import LeanModels.Refine.RvfiPlatform
 import LeanModels.Refine.RvfiRob
 import LeanModels.Refine.RvfiPacket
 

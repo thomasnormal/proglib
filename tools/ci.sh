@@ -1200,6 +1200,11 @@ else
   echo "=== [rv-harness] SKIP (sail_riscv_sim not present at $RV_SAIL)"; skip+=("rv-harness")
 fi
 
+# The PicoRV32 receipt is evaluated entirely by Lean.  The Python wrapper only
+# decompresses the pinned transcript and starts the kernel evaluator.
+maybe "rvfi-conformance" harness/rv/picorv32_rvfi_conformance.py \
+  python3 harness/rv/picorv32_rvfi_conformance.py
+
 # The simulator sections below run only when one of their phases is selected.
 # Their guards are NOT indented: harness/sv/test_ci_oracle_admission.py reads
 # the admission block verbatim, from its first line to its own `fi`.

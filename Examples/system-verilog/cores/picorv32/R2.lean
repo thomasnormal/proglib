@@ -1,19 +1,17 @@
-import Examples.«system-verilog».cores.picorv32.input_drive_core
-import Examples.«system-verilog».cores.picorv32.rvfi_core_adapter
-import LeanModels.Refine.Rv32i
+import LeanModels.Refine.RvfiPlatform
+import LeanModels.Refine.RvfiPorts
 
-/-! # PicoRV32 ADDI refinement at registered retirement
+/-! # PicoRV32 ISA-side image replay
 
-The obligation starts with successful loading and initialization of the actual
-core. At the pinned parameters, the loader currently refuses with
-`Schedule:preemptive` before reset. The executable reference and the protected
-byte preservation theorem below can be checked independently of core admission.
--/
+The loaded PicoRV32 theorem is intentionally absent until canonical E admits
+the pinned design.  This module retains only the ISA-side reference frame and
+its shared RVFI boundary replay, so the receipt cannot be mistaken for an RTL
+refinement theorem. -/
 
 namespace Examples.«system-verilog».cores.picorv32.AddiRefinement
 
-open LeanModels.Sv LeanModels.Sv.Kernel LeanModels.Sv.Observe
 open LeanModels.Rv LeanModels.Refine LeanModels.Refine.RvfiPorts
+open LeanModels.Sv.Observe
 
 set_option autoImplicit false
 
@@ -168,113 +166,12 @@ def retirementAgrees (image : Memory) (before after : ReferenceState)
         row.memRmask == 0 && row.memWmask == 0
   | _, _ => return false
 
-/-- Free input pins on each clock. While the memory bus is idle the environment
-may put any word on the read-data pins. Reset is active low for four clocks. -/
-structure Inputs where
-  pcpiWr : BitVec 1
-  pcpiRd : Word
-  pcpiWait : BitVec 1
-  idleRdata : Word
 
-structure CycleState where
-  core : CoreMemState
-  ram : Memory
-  clocks : Nat
-
-private def sample (d : CoreMemDesign) (s : CoreMemState) : PortSample :=
-  let view := s.view d
-  ⟨d.scalar.toDesign2.outputNames.toList.filterMap fun name =>
-    (SvState.lookup view name).map fun value => (name, value)⟩
-
-private def busAddress (ports : PortSample) : Option (Option Word) := do
-  if (← readBits 1 ports "mem_valid") == 0 then return none
-  let addr ← readBits 32 ports "mem_addr"
-  -- The native memory port issues aligned addresses and four byte strobes.
-  guard (addr.toNat % 4 == 0)
-  return some addr
-
-/-- Apply exactly the acknowledged byte lanes. Disabled lanes can contain x/z. -/
-private def storeLanes (ports : PortSample) (mem : Memory) (addr : Word) : Option Memory := do
-  let mask ← readBits 4 ports "mem_wstrb"
-  if mask == 0 then return mem
-  let data ← ports.read "mem_wdata"
-  guard (data.width == 32)
-  (List.range 4).foldlM (init := mem) fun m lane => do
-    if !mask.getLsbD lane then return m
-    let byte ← (data.extract (8 * lane) 8).known?
-    return storeVal m .byte (addr + BitVec.ofNat 32 lane) (BitVec.ofNat 32 byte.toNat)
-
-/-- The registered request supplies the response at the next rising edge.
-Check the request again after the low-phase input drive. Take strobes/data
-from that settled pre-edge state and sample RVFI only after the high edge. -/
-private def cycle (d : CoreMemDesign) (inputs : Nat → Inputs) (s : CycleState) :
-    Option CycleState := do
-  let pins := inputs s.clocks
-  let active := decide (4 ≤ s.clocks)
-  let request ← if active then busAddress (sample d s.core) else some none
-  let rdata := request.elim pins.idleRdata (loadVal s.ram .word false)
-  let low ← (d.step s.core [("clk", .ofNat 1 0), ("resetn", .ofBitVec (.ofBool active)),
-    ("mem_ready", .ofNat 1 1), ("mem_rdata", .ofBitVec rdata), ("irq", .ofNat 32 0),
-    ("pcpi_ready", .ofNat 1 0), ("pcpi_wr", .ofBitVec pins.pcpiWr),
-    ("pcpi_rd", .ofBitVec pins.pcpiRd), ("pcpi_wait", .ofBitVec pins.pcpiWait)]).toOption
-  let pre := sample d low
-  if active then guard ((← busAddress pre) == request)
-  let ram ← request.elim (some s.ram) (storeLanes pre s.ram)
-  let high ← (d.step low [("clk", .ofNat 1 1)]).toOption
-  return ⟨high, ram, s.clocks + 1⟩
-
-private def afterReset (d : CoreMemDesign) (pins : Nat → Inputs)
-    (initial : CoreMemState) (image : Memory) : Option CycleState :=
-  (List.range 4).foldlM (init := ⟨initial, image, 0⟩) fun s _ => do
-    let next ← cycle d pins s
-    guard ((← readBits 1 (sample d next.core) "rvfi_valid") == 0)
-    return next
-
-/-- Stop at the first valid row, counting elapsed clocks even for bubbles.
-Unknown valid, a failed step, or exhaustion of the bound refuses the run. -/
-private def nextRetirement (d : CoreMemDesign) (pins : Nat → Inputs) :
-    Nat → CycleState → Option CycleState
-  | 0, _ => none
-  | n+1, s => do
-    let next ← cycle d pins s
-    if (← readBits 1 (sample d next.core) "rvfi_valid") == 1 then return next
-    nextRetirement d pins n next
-
-private def boundaryAt (d : CoreMemDesign) (pins : Nat → Inputs) (bound : Nat)
-    (resetState : CycleState) : Nat → Option CycleState
-  | 0 => some resetState
-  | n+1 => (boundaryAt d pins bound resetState n).bind (nextRetirement d pins bound)
-
-/-- Only initialized nonzero cells have a physical register-file obligation.
-The RTL reads x0 through a mux that bypasses cpuregs[0]. -/
-private def registersAgree (s : CoreMemState) (ref : ReferenceState) : Prop :=
-  ∀ r ∈ ref.initialized, r ≠ 0 →
-    s.memory.read "cpuregs" r.val = some (.ofBitVec (ref.arch.readReg r))
-
-/-- One ISA-specified retirement in a mixed base-integer prefix. Read order,
-PC and word even on preceding non-ADDI instructions. Use the full decoder on
-ADDI, and check its architectural post-state against the real cpuregs and
-external byte memory. -/
-private def boundaryAgrees (d : CoreMemDesign)
-    (image : Memory) (order : Nat) (before after : ReferenceState) (actual : CycleState) : Prop :=
-  retirementAgrees image before after order (rvfi_core_adapter.rvfiPortSample d actual.core) = true ∧
-  (isAddi (loadVal image .word false before.arch.pc) = true →
-    registersAgree actual.core after ∧ actual.ram = after.ram)
-
-/-- R1 obligation for the default RISCV_FORMAL build. Loading and initialization
-are conclusions. Every admissible ISA prefix demands a bounded real retirement,
-including the first instruction after reset. Instruction selection, code-region
-protection and initialization of source operands consult only the hand-written
-LeanModels/Rv ISA (its independent Sail validation is R0). -/
-def PicoRV32AddiRefines : Prop :=
-  ∃ d initial bound, picorv32_core_mem = .ok d ∧ d.initialState = .ok initial ∧ 0 < bound ∧
-  ∀ (profile : PlatformProfile) (image : Memory) (code : Word → Bool)
-      (pins : Nat → Inputs) (initialRegs : Reg → Word),
-    ∃ resetState, afterReset d pins initial image = some resetState ∧
-    ∀ n before after,
-      referenceAt profile code (ReferenceState.reset image initialRegs) n = some before →
-      referenceStep profile code before = some after →
-      ∃ actual, boundaryAt d pins bound resetState (n + 1) = some actual ∧
-        boundaryAgrees d image n before after actual
+/-- The cross-row replay obligation consumed by the RV32UI receipt.  It is
+parameterized by the image discovered from the instruction bus and uses the
+sole profile-aware boundary, including the ISA step and platform contract. -/
+def imageReplayObligation (rows : List PayloadData) (image : ImageWords) : Prop :=
+  RvfiBoundary.acceptsTrace picorv32RvfiProfile
+    { imageWords := image } 0 rows = true
 
 end Examples.«system-verilog».cores.picorv32.AddiRefinement

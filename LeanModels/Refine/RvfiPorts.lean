@@ -85,6 +85,66 @@ structure Payload where
   memWdata : Word
   deriving DecidableEq, Repr
 
+/-! Data-bearing ports may contain x/z in bytes that the RVFI row leaves
+unconstrained.  The ordinary `Payload` remains the fully-known compatibility
+view used by the existing proof examples.  `PayloadData` is the same shared
+boundary with explicit knownness for the five data fields. -/
+
+def knownByteMask (value : LVec) : ByteMask :=
+  BitVec.ofNat 4 <|
+    (List.range 4).foldl (fun acc byte =>
+      if (List.range 8).all fun bit =>
+          (value.bits[(byte * 8 + bit)]?.getD .lx).isKnown
+      then acc ||| (1 <<< byte) else acc) 0
+
+def readWordData (sample : PortSample) (name : String) :
+    Option (Word × Bool × ByteMask) := do
+  let value ← sample.read name
+  if h : value.width = 32 then
+    some (BitVec.ofNat 32 value.toTwoState.toNat,
+      value.allKnown, knownByteMask value)
+  else none
+
+structure PayloadData where
+  payload : Payload
+  rs1Known : Bool
+  rs2Known : Bool
+  rdKnown : Bool
+  memRKnown : ByteMask
+  memWKnown : ByteMask
+  deriving DecidableEq, Repr
+
+def readPayloadData (portPrefix : String) (sample : PortSample) : Option PayloadData := do
+  let order ← readBits 64 sample (portPrefix ++ "order")
+  let insn ← readBits 32 sample (portPrefix ++ "insn")
+  let trap ← readBits 1 sample (portPrefix ++ "trap")
+  let halt ← readBits 1 sample (portPrefix ++ "halt")
+  let intr ← readBits 1 sample (portPrefix ++ "intr")
+  let mode ← readBits 2 sample (portPrefix ++ "mode")
+  let ixl ← readBits 2 sample (portPrefix ++ "ixl")
+  let rs1Addr ← readBits 5 sample (portPrefix ++ "rs1_addr")
+  let rs2Addr ← readBits 5 sample (portPrefix ++ "rs2_addr")
+  let (rs1Rdata, rs1Known, _) ← readWordData sample (portPrefix ++ "rs1_rdata")
+  let (rs2Rdata, rs2Known, _) ← readWordData sample (portPrefix ++ "rs2_rdata")
+  let rdAddr ← readBits 5 sample (portPrefix ++ "rd_addr")
+  let (rdWdata, rdKnown, _) ← readWordData sample (portPrefix ++ "rd_wdata")
+  let pcRdata ← readBits 32 sample (portPrefix ++ "pc_rdata")
+  let pcWdata ← readBits 32 sample (portPrefix ++ "pc_wdata")
+  let memAddr ← readBits 32 sample (portPrefix ++ "mem_addr")
+  let memRmask ← readBits 4 sample (portPrefix ++ "mem_rmask")
+  let memWmask ← readBits 4 sample (portPrefix ++ "mem_wmask")
+  let (memRdata, _, memRKnown) ← readWordData sample (portPrefix ++ "mem_rdata")
+  let (memWdata, _, memWKnown) ← readWordData sample (portPrefix ++ "mem_wdata")
+  return {
+    payload := ⟨order, insn, trap, halt, intr, mode, ixl, rs1Addr, rs2Addr,
+      rs1Rdata, rs2Rdata, rdAddr, rdWdata, pcRdata, pcWdata, memAddr,
+      memRmask, memWmask, memRdata, memWdata⟩
+    rs1Known := rs1Known
+    rs2Known := rs2Known
+    rdKnown := rdKnown
+    memRKnown := memRKnown
+    memWKnown := memWKnown }
+
 /-! A state relation can carry the fixed-width port reads separately from the
     decoder.  This keeps the loaded-core proof responsible for the relation
     between its state and these reads, while the theorem below handles the
@@ -157,9 +217,10 @@ theorem readPayload_memAddr_of_some {portPrefix : String} {sample : PortSample}
   simp [Option.bind_eq_some_iff, hm] at hp
   grind
 
-private def Payload.row (p : Payload) : RvfiObservation :=
+def Payload.toObservation (p : Payload) : RvfiObservation :=
   { valid := true, order := p.order.toNat, insn := p.insn,
     pcRdata := p.pcRdata, pcWdata := p.pcWdata,
+    trap := p.trap == 1, halt := p.halt == 1, intr := p.intr == 1,
     mode := p.mode, ixl := p.ixl,
     rs1Addr := p.rs1Addr.toFin, rs2Addr := p.rs2Addr.toFin,
     rs1Rdata := p.rs1Rdata, rs2Rdata := p.rs2Rdata,
@@ -170,11 +231,36 @@ private def Payload.row (p : Payload) : RvfiObservation :=
 
 /-- Standard RVFI has no separate write-enable: `rd_addr = 0` denotes no
 architectural register write. Flags outside this no-trap slice refuse before
-the existing observation guard is applied. -/
-def Payload.toObservation? (p : Payload) : Option RvfiObservation :=
-  if p.trap = 0 ∧ p.halt = 0 ∧ p.intr = 0 ∧ p.row.wellFormedB = true then
-    some p.row
+the profile-aware observation guard is applied. -/
+def Payload.toObservationFor?
+    (profile : RvfiPlatformProfile) (p : Payload) : Option RvfiObservation :=
+  if p.toObservation.wellFormedBFor profile = true then
+    some p.toObservation
   else none
+
+/-- The retained decoder uses the effective-address, non-terminal profile.
+This is definitionally the old decoder and is the conservativity anchor for
+existing RVFI proof consumers. -/
+def Payload.toObservation? (p : Payload) : Option RvfiObservation :=
+  if p.trap = 0 ∧ p.halt = 0 ∧ p.intr = 0 ∧
+      p.toObservation.wellFormedB = true then
+    some p.toObservation
+  else none
+
+/-- On rows whose control flags are clear, the profile-aware decoder has
+    exactly the retained effective-profile result. -/
+theorem Payload.toObservationFor?_effective_of_clear (p : Payload)
+    (htrap : p.trap = 0) (hhalt : p.halt = 0) (hintr : p.intr = 0) :
+    p.toObservationFor? rvfiEffectiveProfile = p.toObservation? := by
+  have htrap' : p.toObservation.trap = false := by
+    simp [Payload.toObservation, htrap]
+  have hhalt' : p.toObservation.halt = false := by
+    simp [Payload.toObservation, hhalt]
+  have hintr' : p.toObservation.intr = false := by
+    simp [Payload.toObservation, hintr]
+  unfold Payload.toObservationFor? Payload.toObservation?
+  rw [RvfiObservation.wellFormedBFor_effective p.toObservation hhalt' htrap' rfl]
+  simp [htrap, hhalt, hintr]
 
 theorem Payload.toObservation?_sound (p : Payload) (row : RvfiObservation)
     (h : p.toObservation? = some row) :
@@ -186,15 +272,28 @@ theorem Payload.toObservation?_sound (p : Payload) (row : RvfiObservation)
   split at h
   · rename_i hflags
     cases h
-    exact ⟨hflags.1, hflags.2.1, hflags.2.2.1, rfl, hflags.2.2.2,
-      rfl, rfl, rfl, rfl, rfl⟩
+    have hwell : p.toObservation.wellFormed := by
+      exact hflags.2.2.2
+    have htrap : (p.trap == 1) = false := by simp [hflags.1]
+    have hintr : (p.intr == 1) = false := by simp [hflags.2.2.1]
+    refine ⟨hflags.1, hflags.2.1, hflags.2.2.1, rfl, hwell,
+      rfl, rfl, ?_, ?_, rfl⟩
+    · simpa [Payload.toObservation] using htrap
+    · simpa [Payload.toObservation] using hintr
   · cases h
+
+/-! The data-bearing decoder exposes the same profile-aware observation as
+    the ordinary payload decoder.  Knownness is additional information for
+    the data checks, never a second wire interpretation. -/
+def PayloadData.toObservationFor?
+    (profile : RvfiPlatformProfile) (d : PayloadData) : Option RvfiObservation :=
+  d.payload.toObservationFor? profile
 
 theorem Payload.toObservation?_memAddr (p : Payload) (row : RvfiObservation)
     (h : p.toObservation? = some row) : row.memAddr = p.memAddr := by
   unfold toObservation? at h
   split at h
-  · have hs : Payload.row p = row := Option.some.inj h
+  · have hs : Payload.toObservation p = row := Option.some.inj h
     rw [← hs]
     rfl
   · simp at h
@@ -209,6 +308,12 @@ def decode (portPrefix : String) (sample : PortSample) : Option RvfiObservation 
   let valid ← readBits 1 sample (portPrefix ++ "valid")
   if valid = 0 then return bubble
   else (← readPayload portPrefix sample).toObservation?
+
+def decodeFor (profile : RvfiPlatformProfile) (portPrefix : String)
+    (sample : PortSample) : Option RvfiObservation := do
+  let valid ← readBits 1 sample (portPrefix ++ "valid")
+  if valid = 0 then return bubble
+  else (← readPayload portPrefix sample).toObservationFor? profile
 
 theorem decode_of_projection {portPrefix : String} {sample : PortSample}
     {payload : Payload} {row : RvfiObservation}

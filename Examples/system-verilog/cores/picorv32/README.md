@@ -1,12 +1,10 @@
 # PicoRV32 R2 integration status
 
-The ADDI refinement obligation quantifies over programs and free input pins
-at the twenty-six pinned parameters. After four reset clocks, every admitted
-ISA instruction must reach its first valid retirement within a uniform bound.
-An ADDI retirement must agree with the ISA on its source, destination, value,
-instruction, order and PCs. The post-edge comparison covers initialized
-physical register cells and the external byte memory. Canonical E currently
-refuses the top at `Event:time-zero` before reset. The whole-core ADDI obligation remains open. [Obligation](R2.lean) · [Loaded design](input_drive_core.lean)
+The pinned design has no loaded-core R2 theorem yet. Canonical E currently
+refuses the top at `Event:time-zero` before reset. The ISA-side image replay in
+`harness/rv/picorv32_addi_replay.lean` checks every RVFI instruction class
+through the shared profile boundary while the whole-core obligation remains
+open. [Replay helpers](R2.lean) · [Loaded design](input_drive_core.lean)
 
 The source-shaped unpacked `cpuregs` slice has a six-row canonical-E receipt
 covering two NBA writes, runtime reads, and an unknown read index. Icarus
@@ -37,8 +35,8 @@ read-only; no RTL adaptation was made.
 
 ## RISCV_FORMAL R2 envelope
 
-The R2 statement loads the same upstream source with `RISCV_FORMAL` defined,
-so the RVFI ports are present.  The vendored source
+The eventual R2 statement will load the same upstream source with
+`RISCV_FORMAL` defined, so the RVFI ports are present. The vendored source
 `picorv32_r2.v` is byte-for-byte the pinned upstream `picorv32.v`:
 
 ```text
@@ -2150,6 +2148,44 @@ on these boundary cases and requires rejection. [ISA replay](../../../../harness
 python3 Examples/system-verilog/cores/picorv32/e_run_input_check.py
 python3 Examples/system-verilog/cores/picorv32/rv32ui_check.py
 python3 Examples/system-verilog/cores/picorv32/rv32ui_check.py "$RISCV_TESTS"
+```
+
+## 2026-12-03 Lean RVFI conformance v2
+
+The pinned receipt is evaluated by
+`harness/rv/picorv32_rvfi_conformance.lean`. Its Python companion only
+decompresses the receipt and starts Lean. Every active row goes through
+`RvfiPorts.readPayloadData`, `picorv32PlatformTable`, `picorv32TrapTable`,
+`Fetched.decode`, and the `isaStepWith` semantics in
+`LeanModels/Refine/RvfiPlatform.lean`. The runner also carries the instruction
+image discovered on the instruction bus, the register values written by prior
+retirements, the previous PC, and the strictly increasing RVFI order.
+
+The cross-row register check leaves a register universally quantified until a
+known write establishes its value. An x-valued write does not invent a value.
+The instruction image check rejects a retired word that differs from the word
+previously returned at its PC. The receipt contains 13,668 active rows in 43
+images, and Lean accepts **13,668/13,668**. Lean-computed classes are traps
+43, counter reads 0, memory operations 1,586, and other instructions 12,039.
+This is simulator differential evidence for the shared boundary. It is not a
+proof about the unloaded RTL.
+
+The PicoRV32 platform table admits RV32I decode rows, `FENCE` with `funct3 =
+000`, and CSRRS counter reads at exactly `C00`, `C01`, `C02`, `C80`, `C81`, and
+`C82` when `rs1 = x0`. Counter writeback is unconstrained. Every other system
+encoding, undecodable word, disabled extension, machine CSR, `MRET`, `EBREAK`,
+`ECALL`, `FENCE.I`, misaligned data access, and misaligned jump target is a
+halting trap with `trap = 1`, `halt = 1`, and `pc_wdata = pc_rdata`. Aligned
+memory reads report all four read-mask lanes. Stores report the width lanes at
+the effective address and replicate the source bytes across the reported word,
+as the pinned RVFI rows do. Knownness is required only in lanes selected by a
+mask.
+
+The receipt pins Icarus Verilog 13.0 and Xcelium 24.03-s004. Run it from the
+repository root with:
+
+```sh
+python3 harness/rv/picorv32_rvfi_conformance.py
 ```
 
 DarkRISCV's pinned 1000-row battery has a checked-in simulator transcript at

@@ -55,6 +55,65 @@ def validMaskB (mask : ByteMask) : Bool :=
   mask == 0 || mask == maskOfWidth .byte ||
     mask == maskOfWidth .half || mask == maskOfWidth .word
 
+/-! ## Core-facing RVFI wire profiles
+
+The public RVFI document leaves the memory address convention and the
+meaning of a terminal trap to the platform that instantiates the interface.
+Those choices are data in this boundary.  The default profile is the original
+effective-address, non-terminal slice used by the generic RVFI examples.
+PicoRV32 selects the aligned-address and halting-trap choices below. -/
+
+inductive RvfiMemoryConvention where
+  | effective
+  | aligned
+  deriving DecidableEq, Repr
+
+structure RvfiPlatformProfile where
+  memory : RvfiMemoryConvention
+  trapHalt : Bool
+  counterReadsUnconstrained : Bool
+  deriving DecidableEq, Repr
+
+def rvfiEffectiveProfile : RvfiPlatformProfile :=
+  { memory := .effective, trapHalt := false, counterReadsUnconstrained := false }
+
+def picorv32RvfiProfile : RvfiPlatformProfile :=
+  { memory := .aligned, trapHalt := true, counterReadsUnconstrained := true }
+
+def RvfiPlatformProfile.reportedAddress
+    (profile : RvfiPlatformProfile) (effective : Word) : Word :=
+  match profile.memory with
+  | .effective => effective
+  | .aligned => effective &&& 0xFFFFFFFC#32
+
+def RvfiPlatformProfile.maskFor
+    (profile : RvfiPlatformProfile) (width : MemW) (effective : Word) : ByteMask :=
+  match profile.memory, width with
+  | .effective, .byte => 0b0001
+  | .effective, .half => 0b0011
+  | .effective, .word => 0b1111
+  | .aligned, .byte => 0b1111
+  | .aligned, .half => if effective.extractLsb' 1 1 = 0 then 0b0011 else 0b1100
+  | .aligned, .word => 0b1111
+
+def profileMaskB (profile : RvfiPlatformProfile) (mask : ByteMask) : Bool :=
+  match profile.memory with
+  | .effective => validMaskB mask
+  | .aligned => mask == 0 || mask == 1 || mask == 2 || mask == 4 || mask == 8 ||
+      mask == 3 || mask == 6 || mask == 12 || mask == 15
+
+theorem effectiveProfile_reportedAddress (address : Word) :
+    rvfiEffectiveProfile.reportedAddress address = address := by
+  simp [RvfiPlatformProfile.reportedAddress, rvfiEffectiveProfile]
+
+theorem effectiveProfile_maskFor (width : MemW) (address : Word) :
+    rvfiEffectiveProfile.maskFor width address = maskOfWidth width := by
+  cases width <;> simp [RvfiPlatformProfile.maskFor, rvfiEffectiveProfile, maskOfWidth]
+
+theorem effectiveProfile_mask_conservative (mask : ByteMask) :
+    profileMaskB rvfiEffectiveProfile mask = validMaskB mask := by
+  simp [profileMaskB, rvfiEffectiveProfile]
+
 /-! ## The packed observation -/
 
 /-- The RV32 machine-mode subset of an RVFI retirement record.
@@ -88,6 +147,7 @@ structure RvfiObservation where
   memRdata : Word := 0
   memWdata : Word := 0
   cause : Option Cause := none
+  halt : Bool := false
   deriving DecidableEq, Repr
 
 def causeWellFormedB (o : RvfiObservation) : Bool :=
@@ -103,6 +163,38 @@ def RvfiObservation.wellFormedB (o : RvfiObservation) : Bool :=
 
 def RvfiObservation.wellFormed (o : RvfiObservation) : Prop :=
   o.wellFormedB = true
+
+/-! The profile-aware wire guard is the shared control boundary used by core
+profiles.  Data knownness is tracked by the port adapter, while this guard
+checks control fields, masks, and the platform's terminal-trap convention. -/
+def RvfiObservation.wellFormedBFor
+    (profile : RvfiPlatformProfile) (o : RvfiObservation) : Bool :=
+  (o.mode == 3) && (o.ixl == 1) && (o.intr == false) &&
+  profileMaskB profile o.memRmask && profileMaskB profile o.memWmask &&
+  (o.memRmask == 0 || o.memWmask == 0) &&
+  (if o.trap then
+      profile.trapHalt && o.halt && o.pcWdata == o.pcRdata
+    else !o.halt)
+
+theorem RvfiObservation.wellFormedBFor_effective
+    (o : RvfiObservation) (hhalt : o.halt = false)
+    (htrap : o.trap = false) (hcause : o.cause = none) :
+    o.wellFormedBFor rvfiEffectiveProfile = o.wellFormedB := by
+  simp [RvfiObservation.wellFormedBFor, RvfiObservation.wellFormedB,
+    rvfiEffectiveProfile, hhalt, htrap, hcause, profileMaskB,
+    causeWellFormedB, Bool.and_assoc, Bool.and_left_comm, Bool.and_comm]
+
+/-! The RVFI document requires a zero write-data value for x0.  Keeping the
+predicate Boolean makes it executable and preserves decidability for existing
+`decide`-based boundary examples. -/
+def RvfiObservation.rdWdataMatches
+    (o : RvfiObservation) (rd : Reg) (value : Word) : Bool :=
+  if rd = 0 then value == 0 else o.rdWdata == value
+
+theorem RvfiObservation.rdWdataMatches_of_ne_zero
+    (o : RvfiObservation) {rd : Reg} (hrd : rd ≠ 0) (value : Word) :
+    o.rdWdataMatches rd value = (o.rdWdata == value) := by
+  simp [RvfiObservation.rdWdataMatches, hrd]
 
 def RvfiObservation.memoryEffect? (o : RvfiObservation) : Option MemoryEffect :=
   match widthOfMask o.memRmask, widthOfMask o.memWmask with

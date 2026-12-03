@@ -70,6 +70,7 @@ backlog-headings	fast	infra
 backlog-index-fresh	fast	infra
 notebooks	long	infra
 rv-harness	long	rv
+rvfi-conformance	long	rv
 xcelium-probe	long	sv
 xcelium-oracle	long	sv
 sv-harness	long	sv
