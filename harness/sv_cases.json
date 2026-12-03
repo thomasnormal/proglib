@@ -2,6 +2,14 @@
   "oracle": "sv-tests-2 self-check declarations",
   "cases": [
     {
+      "name": "time_zero_output_order",
+      "file": "Examples/system-verilog/time_zero_output_order/time_zero_output_order.sv",
+      "module": "time_zero_output_order",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "measured": "Two time-zero initial blocks emit to the shared output stream; IEEE 1800-2023 section 4.7 leaves their order open, so the self-check route refuses the design."
+    },
+    {
       "name": "statement_call_adapter",
       "file": "Examples/system-verilog/statement_call_adapter/statement_call_adapter.sv",
       "module": "top",

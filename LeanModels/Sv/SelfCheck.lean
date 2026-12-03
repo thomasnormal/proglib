@@ -488,6 +488,23 @@ partial def SStmt.writeNames : SStmt → List String
   | .triggerEvent _
   | .breakLoop | .continueLoop => []
 
+private def outputStreamName : String := "$output"
+
+partial def SStmt.outputNames : SStmt → List String
+  | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ => [outputStreamName]
+  | .ifStmt _ thenBranch elseBranch =>
+      SStmt.outputNames thenBranch ++ (elseBranch.map SStmt.outputNames |>.getD [])
+  | .block body => body.toList.flatMap SStmt.outputNames
+  | .forLoop initializers _ steps body =>
+      initializers.toList.flatMap SStmt.outputNames ++
+        steps.toList.flatMap SStmt.outputNames ++ SStmt.outputNames body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      steps.toList.flatMap SStmt.outputNames ++ SStmt.outputNames body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => SStmt.outputNames body
+  | _ => []
+
 def SStmt.mkAssign (nonblocking : Bool) (target : String) : SExpr → SStmt
   | .m0 e => .m0 (if nonblocking then .nbaAssign target e else .blockingAssign target e)
   | v => .assign nonblocking target v
@@ -1281,7 +1298,7 @@ deriving Repr, Inhabited
 abbrev InitialAccess := List String × List String
 
 def SProc.initialAccess : SProc → Option InitialAccess
-  | .initial body => some (body.readNames, body.writeNames)
+  | .initial body => some (body.readNames, body.writeNames ++ body.outputNames)
   | _ => none
 
 def InitialAccess.conflicts (a b : InitialAccess) : Bool :=
@@ -2331,6 +2348,16 @@ private def initDep : Design :=
 #guard initIndep.initialOrderReport == none
 #guard initDep.initialOrderReport.isSome
 #guard (runSelfCheck initDep 1000).toOption == none
+
+-- Output is shared state too: two time-zero emitters have no fixed order.
+private def initOutputA : SStmt := .sysCall false (some "A") #[]
+private def initOutputB : SStmt := .sysCall false (some "B") #[]
+private def initOutputRace : Design :=
+  { name := "output_race"
+    decls := #[]
+    procs := #[.initial initOutputA, .initial initOutputB] }
+#guard initOutputRace.initialOrderReport.isSome
+#guard (runSelfCheck initOutputRace 1000).toOption == none
 
 end Tests
 
