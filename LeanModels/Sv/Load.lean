@@ -162,6 +162,17 @@ partial def hasTimingControl : SStmt → Bool
 partial def startupAccess : SProc → Option InitialAccess
   | .initial body | .alwaysComb body =>
       some (body.readNames, body.writeNames)
+  | .alwaysBody body | .alwaysImplicit body | .alwaysLatch body =>
+      some (body.readNames, body.writeNames)
+  | .alwaysEvent events body =>
+      some (events.flatMap fun (name, _, guard) =>
+        [name] ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
+        body.writeNames)
+  | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
+      some (events.flatMap fun (event, _, guard) =>
+        event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
+        body.writeNames)
+  | .assign target value => some (value.readNames, [target])
   | _ => none
 
 def startupOrderReport (d : SelfCheck.Design) : Option String :=
@@ -170,7 +181,7 @@ def startupOrderReport (d : SelfCheck.Design) : Option String :=
   match firstInitialConflict accesses with
   | none => none
   | some (i, j) =>
-      some s!"time-zero initial/always_comb processes {i} and {j} overlap; IEEE 1800-2023 §§4.7/9.2.2.2 leave startup order open"
+      some s!"time-zero processes {i} and {j} overlap; IEEE 1800-2023 §§4.7/9.2 leave startup order open"
 
 partial def hasFinish : SStmt → Bool
   | .finish => true
