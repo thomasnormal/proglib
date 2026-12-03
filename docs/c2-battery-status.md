@@ -7,8 +7,8 @@ and GCC O0/O2 observations, sanitizer observation, and either a defined
 standard value or a must-refuse reason.
 
 The public-master baseline is 159 `MATCH`, 2 `REFUSE`, 21 `DIVERGE`, 1
-`EXTRACT`, and 1 `TIMEOUT`. `python3 harness/c2_battery.py
---source-root /var/tmp/thomas-ahle/c-testsuite/tests --check-manifest` passes.
+`EXTRACT`, and 1 `TIMEOUT`. Running `python3 harness/c2_battery.py
+--source-root <pinned-c-testsuite>/tests --check-manifest` passes.
 
 CI wiring is a separate request to ls-python because `tools/ci.sh` is owned by
 that lane. The battery is ready for a CI phase that runs its replay and reports
