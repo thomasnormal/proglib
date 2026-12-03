@@ -594,7 +594,8 @@ theorem _root_.LeanModels.Sv.PExpr.mentionsAny_nil (e : PExpr) : e.mentionsAny [
 
 /-- A generate condition that mentions no stale constant (`IEnv.stale`) is not refused by `evalGenGuard`'s stale check:
 its value is the typed evaluation (`ctype`, `evalAt`) with the 32-bit fallback. -/
-theorem evalGenGuard_of_not_mentions {E : IEnv} {c : PExpr} (h : c.mentionsAny E.stale = false) :
+theorem evalGenGuard_of_not_mentions {E : IEnv} {c : PExpr}
+    (hc : c.hasCall = false) (h : c.mentionsAny E.stale = false) :
     evalGenGuard E c = (match ctype E c with
       | .ok ty =>
           match evalAt E ty c with
@@ -603,7 +604,33 @@ theorem evalGenGuard_of_not_mentions {E : IEnv} {c : PExpr} (h : c.mentionsAny E
       | .error _ => evalGenGuard32 E c) := by
   unfold evalGenGuard
   rw [if_neg (by simp [h])]
-  rfl
+  cases c with
+  | functionCall name args =>
+      have : False := by simpa [PExpr.hasCall, PExpr.constDeps, PExpr.constDepsList,
+        ConstDep.isCall] using hc
+      exact this.elim
+  | _ => rfl
+
+private theorem opdAffs_noCall {e : PExpr} {a : Aff} {as : List Aff}
+    (h : opdAffs? e = some (a, as)) :
+    ∀ x ∈ e.constDeps, ConstDep.isCall x = false := by
+  induction e using opdAffs?.induct generalizing a as <;>
+    simp_all [opdAffs?, PExpr.constDeps, PExpr.constDepsList, ConstDep.isCall] <;>
+    grind
+
+private theorem guardOf_noCall {c : PExpr} {g : Guard}
+    (h : guardOf? c = some g) : c.hasCall = false := by
+  cases c with
+  | binary op l r =>
+      simp only [guardOf?] at h
+      split at h <;> try contradiction
+      simp_all [PExpr.hasCall, PExpr.constDeps]
+      constructor
+      · apply opdAffs_noCall
+        assumption
+      · apply opdAffs_noCall
+        assumption
+  | _ => simp [guardOf?] at h
 
 /-- **The instantiation's value of a generate condition** (`evalGenGuard`): `1` where the guard holds, `0` where it
 does not, when the genvars its operands read are bound in `vals`, the parameters agree, every subterm of the
@@ -616,6 +643,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
     evalGenGuard E c = .ok (if g.holds σ then 1 else 0) := by
   cases c with
   | binary op l r =>
+      have hcall := guardOf_noCall hg
       simp only [guardOf?] at hg
       rcases hc : gcmpOf? op with _ | cmp
       · simp [hc] at hg
@@ -635,7 +663,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
       | slt =>
           simp only [gcmpOf?, Option.some.injEq] at hc
           subst hc
-          rw [evalGenGuard_of_not_mentions hst]
+          rw [evalGenGuard_of_not_mentions hcall hst]
           simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
           unfold_param_private
           simp only [hel, her, Gen2.except_ok_bind]
@@ -643,7 +671,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
       | sle =>
           simp only [gcmpOf?, Option.some.injEq] at hc
           subst hc
-          rw [evalGenGuard_of_not_mentions hst]
+          rw [evalGenGuard_of_not_mentions hcall hst]
           simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
           unfold_param_private
           simp only [hel, her, Gen2.except_ok_bind]
@@ -651,7 +679,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
       | sgt =>
           simp only [gcmpOf?, Option.some.injEq] at hc
           subst hc
-          rw [evalGenGuard_of_not_mentions hst]
+          rw [evalGenGuard_of_not_mentions hcall hst]
           simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
           unfold_param_private
           simp only [hel, her, Gen2.except_ok_bind]
@@ -659,7 +687,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
       | sge =>
           simp only [gcmpOf?, Option.some.injEq] at hc
           subst hc
-          rw [evalGenGuard_of_not_mentions hst]
+          rw [evalGenGuard_of_not_mentions hcall hst]
           simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
           unfold_param_private
           simp only [hel, her, Gen2.except_ok_bind]
@@ -669,7 +697,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
           | eq =>
               simp only [gcmpOf?, Option.some.injEq] at hc
               subst hc
-              rw [evalGenGuard_of_not_mentions hst]
+              rw [evalGenGuard_of_not_mentions hcall hst]
               simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
               unfold_param_private
               simp only [hel, her, Gen2.except_ok_bind]
@@ -677,7 +705,7 @@ theorem guard_eval {E : IEnv} {σ : String → Int} {c : PExpr} {g : Guard} (hg 
           | ne =>
               simp only [gcmpOf?, Option.some.injEq] at hc
               subst hc
-              rw [evalGenGuard_of_not_mentions hst]
+              rw [evalGenGuard_of_not_mentions hcall hst]
               simp only [ctype, evalAt, SymBinOp.constClass, hcl, hcr]
               unfold_param_private
               simp only [hel, her, Gen2.except_ok_bind]
