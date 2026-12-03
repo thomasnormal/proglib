@@ -17,16 +17,9 @@
 #
 # phase	item	owner	since	first_bad	note
 # --- long job: lake-build (S2, P4) ---
-lake-build	Examples/system-verilog/always/proof.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b): events certificate differs from compiled source; first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/assignment_patterns/proof.lean	sv-loader	2026-11-27	46461979f	asserts a refusal the loader no longer makes (S2 cluster c); first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/elaborated_generate/proof.lean	sv-loader	2026-11-27	46461979f	asserts a refusal the loader no longer makes (S2 cluster c); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/comb_mem/comb_errors.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/cores/darkriscv/walls/case_memory_probe.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/cores/darkriscv/walls/selects_probe.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/cores/darkriscv/walls/unsized_xz_memory_probe.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/packed_assignment_targets/proof.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/seq_mem/more_proof.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
-lake-build	Examples/system-verilog/seq_plain/proof.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/sem2/hierarchical_value_wall/agree.lean	sv-loader	2026-11-27	46461979f	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/sem2/always_comb_memory_canonical_e/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected
 lake-build	Examples/system-verilog/sem2/mixed_core_step10/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected
@@ -38,7 +31,6 @@ lake-build	Examples/system-verilog/loop_edges/schema.lean	sv-semantics	2026-11-2
 lake-build	Examples/system-verilog/sem2/nd_sync2/relation.lean	sv-semantics	2026-11-27	51e9ddb31	agreement proof: rfl fails (S2 cluster e); first red CI run; last green afe77b807
 lake-build	Examples/system-verilog/sem2/two_blocking_disjoint_e/agree.lean	sv-semantics	2026-11-27	51e9ddb31	agreement proof: decide fails to reduce (S2 cluster e); first red CI run; last green afe77b807
 lake-build	Examples/system-verilog/sem2/two_ff_confluence_e/agree.lean	sv-semantics	2026-11-29	efd919d33	agreement proof: subst fails (S2 cluster e); first red CI run; culprit not bisected
-lake-build	Examples/system-verilog/sem2/sva_countbits/proof.lean	sv-semantics	2026-11-28	908b768cf	its envelope is sv-0.1 and load_design_sv2 wants sv-0.2 (S2 cluster f); red since it was added
 lake-build	Examples/python/str_lab/spec.lean	python	2026-11-27	b736d38ba	5 #py_check lines (277, 278, 297, 298, 309) pass a LIST through the call boundary into %-formatting; the checks are CPython 3.9's answers and the model refuses (P4; likely the heap-thawed list boundary b736d38ba/fcc93eef7)
 # --- long job: C differential ---
 # --- long job: SV harness (S4); the rows before the crash at memory_edge_loop_e (S4a); the rows behind it are not measured ---
