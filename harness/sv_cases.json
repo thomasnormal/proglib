@@ -5982,6 +5982,17 @@
       "expect": "match",
       "mode": "timed",
       "ticks": 3
+    },
+    {
+      "name": "timed_negative_output",
+      "file": "Examples/system-verilog/timed_negative_output/timed_negative_output.sv",
+      "module": "timed_negative_output",
+      "oracle": [
+        "PASS"
+      ],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 2
     }
   ]
 }
