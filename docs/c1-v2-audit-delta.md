@@ -34,8 +34,8 @@ header-registry divergence was removed by
 `3a2b06df7` and `29b356800`, and both header-registry focused rows now MATCH.
 
 The notebook phase was not part of the C-only run. Earlier combined CI had a
-separate kernel-start failure in the shared Mox environment due to missing
-`ipykernel_launcher`.
+separate kernel-start failure in the shared notebook environment due to
+missing `ipykernel_launcher`.
 
 ## Remaining audit boundary
 
