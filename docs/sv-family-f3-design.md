@@ -114,14 +114,20 @@ The `function_two_calls_runtime_e` receipt adds five rows for two automatic
 calls nested in one binary expression. Function-containing expression nodes
 stay on the source-shaped evaluator recursively, so the calls are not lowered
 into `Expr2`.
+The `function_argument_mode_refuse` receipt records the remaining output and
+`ref` formal boundary. Both pinned simulators provide two source rows where
+their frontends accept the construct, while Icarus's frontend refusal is
+reported explicitly for the output-formal source. The ordinary route names
+`SubroutineSymbol:formal` in both cases.
 
 The next semantic slice will retain the parser's function declaration and call
 nodes, allocate an automatic activation frame, bind input actuals by value,
 execute the function body through the existing statement evaluator, and read
 the declared return object on completion. The direct edge call, initialized
 locals, plain `case`, bounded `for` body, and two calls in one expression now
-have rows. Remaining rows cover x/z arguments in other expression contexts,
-and unsupported output/ref/inout or recursive cases.
+have rows. Remaining rows cover x/z arguments in other expression contexts and
+recursive cases. Output and `ref` copyback stays a named refusal until the
+activation frame models aliasing and copyback.
 The conservativity obligation compares the new evaluator with the existing
 expression-only evaluator on its admitted single-expression, input-only
 subset. No source call will be lowered into the caller.
