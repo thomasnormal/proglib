@@ -30,6 +30,16 @@
       "measured": "The timed route refuses an initial/always_comb time-zero access race rather than choosing one startup order."
     },
     {
+      "name": "net_const_startup",
+      "file": "Examples/system-verilog/net_const_startup/net_const_startup.sv",
+      "module": "net_const_startup",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "timed",
+      "ticks": 1,
+      "measured": "The timed route refuses a continuous-net startup read whose order with the initial process is not modelled."
+    },
+    {
       "name": "statement_call_adapter",
       "file": "Examples/system-verilog/statement_call_adapter/statement_call_adapter.sv",
       "module": "top",

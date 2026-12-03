@@ -1,0 +1,136 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/net_const_startup/net_const_startup.sv",
+  "source_sha256": "a5bf3a675d409f27324987b5660e542a1e5f7e09ebbbaadffbe25bd9f9090759",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "net_const_startup",
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 37,
+              "end_line": 1,
+              "end_col": 43
+            },
+            "name": "source",
+            "dir": "in",
+            "width": 1
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Net",
+            "span": {
+              "line": 2,
+              "col": 8,
+              "end_line": 2,
+              "end_col": 14
+            },
+            "name": "signal",
+            "width": 1,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 3,
+              "col": 10,
+              "end_line": 3,
+              "end_col": 25
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 10,
+                "end_line": 3,
+                "end_col": 16
+              },
+              "width": 1,
+              "name": "signal"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 19,
+                "end_line": 3,
+                "end_col": 25
+              },
+              "width": 1,
+              "name": "source"
+            }
+          },
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 6,
+                "col": 5,
+                "end_line": 6,
+                "end_col": 35
+              },
+              "stmts": [
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 6,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 35
+                  },
+                  "name": "$display",
+                  "format": "SIGNAL %b",
+                  "args": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 6,
+                        "col": 27,
+                        "end_line": 6,
+                        "end_col": 33
+                      },
+                      "width": 1,
+                      "name": "signal"
+                    }
+                  ],
+                  "arg_signed": [
+                    false
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
