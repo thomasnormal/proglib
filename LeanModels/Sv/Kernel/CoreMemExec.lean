@@ -132,9 +132,37 @@ not a scalar `Design2` coercion: memory declarations remain source-shaped
 `MemShape`s, and the process check is deliberately only an admission check.
 Equation tactics must add their own memory-aware obligations before claiming a
 settled result. -/
+/-- IEEE 1800-2023 §20.10 severity tasks report diagnostics outside the
+canonical design state.  Their source-shaped nodes are retained as loud
+metadata, and the memory executor carries them as state-preserving no-ops.
+`$fatal` is deliberately excluded because it terminates simulation. -/
+def isSimulationSeverityTask (kind : String) : Bool :=
+  kind == "SysCall:$error" || kind == "SysCall:$warning" || kind == "SysCall:$info"
+
+/-- Status emitted by the ordinary route when a design retains simulation-only
+severity nodes. The diagnostic stream is outside `CoreMemState`. -/
+private partial def severityStmt : PStmt → Bool
+  | .unsupported kind _ => isSimulationSeverityTask kind
+  | .ifStmt _ yes no => severityStmt yes || (no.map severityStmt |>.getD false)
+  | .block body => body.any severityStmt
+  | .forLoop _ _ _ _ body => severityStmt body
+  | .caseStmt _ items d _ _ => items.any (fun (_, body) => severityStmt body) || (d.map severityStmt |>.getD false)
+  | _ => false
+def severityProc : CoreMemProc → Bool
+  | .edge p => severityStmt p.body
+  | .comb body | .implicit body | .latch body | .initial body => severityStmt body
+  | .event _ body => severityStmt body
+  | _ => false
+
+def CoreMemDesign.simulationSeverityStatus (d : CoreMemDesign) : Option String :=
+  if d.processes.toList.any severityProc then
+    some "STATUS simulation-only severity checks present (IEEE 1800-2023 §20.10)"
+  else none
+
 def coreMemSupportedB : List CoreMemProc → Bool
   | [] => true
-  | .unsupported _ _ :: _ => false
+  | .unsupported kind _ :: rest =>
+      if isSimulationSeverityTask kind then coreMemSupportedB rest else false
   | _ :: rest => coreMemSupportedB rest
 
 def coreMemNamesUniqueB : List String → Bool
@@ -3500,7 +3528,9 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in a time-zero initializer"
   | fuel + 1, .caseStmt .. => .unsupported "12.5: case in a time-zero initializer is outside this slice"
-  | fuel + 1, .unsupported kind text => .unsupported s!"{kind}: {text}"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then .ok st
+      else .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execInitialStmts (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → List PStmt → Res CoreMemState
@@ -3639,7 +3669,9 @@ def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
             .unsupported s!"12.5.3: {caseCheckName qualifier}"
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in implicit memory body"
-  | fuel + 1, .unsupported kind text => .unsupported s!"{kind}: {text}"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then .ok st
+      else .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execImplicitStmtsFuel (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → List PStmt → Res CoreMemState
@@ -3821,7 +3853,9 @@ def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
       | none => .ok (st, view, locals)
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in always_comb body"
-  | fuel + 1, .unsupported kind text => .unsupported s!"{kind}: {text}"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then .ok (st, view, locals)
+      else .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execCombStmtsFuel (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState) :
@@ -4201,7 +4235,11 @@ def CoreMemDesign.execStmtFuel (E : CoreMemDesign) (env : IEnv) (elems : List (S
             | some body => E.execStmtFuel env elems st locals fuel body
           else
             .unsupported s!"12.5.3: {caseCheckName qualifier}"
-  | fuel + 1, .unsupported kind text => .unsupported s!"{kind}: {text}"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then
+        .ok { state := st, scalarQ := [], memoryQ := [], locals }
+      else
+        .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execStmtsFuel (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec

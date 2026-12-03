@@ -67,7 +67,9 @@ partial def stmtRows : PStmt → List Row
   | .caseStmt s items d _ _ =>
       exprRows s ++ items.flatMap (fun (ps, b) => ps.flatMap exprRows ++ stmtRows b) ++
         d.toList.flatMap stmtRows
-  | .unsupported k t => [{ construct := k, function := "parsePStmt", message := t }]
+  | .unsupported k t =>
+      if LeanModels.Sv.Kernel.isSimulationSeverityTask k then []
+      else [{ construct := k, function := "parsePStmt", message := t }]
 
 def processRows : PProcess → List Row
   | .alwaysFF _ b | .alwaysFFNegedge _ b | .alwaysPlain _ b | .alwaysComb b | .alwaysLatch b | .alwaysImplicit b
@@ -109,7 +111,8 @@ def canonicalERows (d : CoreMemDesign) : List Row :=
   d.processes.toList.flatMap fun p =>
     match p with
     | .unsupported k t =>
-        [{ construct := k, function := "PDesign.instantiateE2", message := t }]
+        if LeanModels.Sv.Kernel.isSimulationSeverityTask k then []
+        else [{ construct := k, function := "PDesign.instantiateE2", message := t }]
     | _ => []
 
 def eRows (envl : Envelope2) : List Row :=
