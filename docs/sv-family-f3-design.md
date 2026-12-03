@@ -80,3 +80,34 @@ unsupported bodies, timing controls, and unresolved argument modes remain
 loud until their own semantic cases are implemented. The proof does not
 rewrite a source call into a different AST and does not assert a result for a
 call whose argument evaluation or scheduling is unresolved.
+
+## Current wall measurement
+
+The public OpenTitan census currently reports 10 modules with a
+`CallExpression` wall and 3 with a module-member `SubroutineSymbol` wall.
+The clean-room inventory contains 14 source-shaped fixtures with automatic
+functions. Three existing fixtures already load and run through canonical E
+with paired simulator agreement, while the remaining fixtures exercise
+function bodies, local storage, argument modes, or retained call shapes that
+remain outside the admitted subset.
+
+The 2026-12-03 measurement used four additional neighbours. The direct call
+in an `always_ff` body and a function with an initialized automatic local both
+run on canonical E. The two-call expression reaches the named
+`CallExpression:user-function` refusal. The reverse-bit function with a
+combination of `always_comb` and `always_ff` reaches the existing time-zero or
+pre-emptive scheduling refusal before function execution. Run2, E-core-0,
+E-core-1, and the memory route retain their named profile boundaries. Icarus
+Verilog 13.0 and Xcelium 24.03-s004 agree on the direct, initialized-local,
+and two-call source rows. They disagree on the reverse-bit neighbour's
+uninitialized output, so that row has no claimed match.
+
+The next semantic slice will retain the parser's function declaration and call
+nodes, allocate an automatic activation frame, bind input actuals by value,
+execute the function body through the existing statement evaluator, and read
+the declared return object on completion. It will add rows for the direct
+edge call, initialized locals, two calls in one expression, `for` and `case`
+bodies, x/z arguments, and unsupported output/ref/inout or recursive cases.
+The conservativity obligation compares the new evaluator with the existing
+expression-only evaluator on its admitted single-expression, input-only
+subset. No source call will be lowered into the caller.
