@@ -3198,6 +3198,54 @@ def CoreMemDesign.evalRuntimeExpr (E : CoreMemDesign) (env : IEnv)
       .ok (LVec.ternary cv tv fv)
   | _ => E.evalExprLocals env elems st ctx [] e
 
+/-! Function calls can occur below an ordinary expression operator.  Keep the
+source expression tree and recursively evaluate those children with the same
+call operation, instead of sending the whole tree through `instExpr2`, whose
+function-call refusal is still the correct boundary for the clocked scalar
+profiles. -/
+mutual
+
+def CoreMemDesign.evalFunctionExprList (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
+    (call : String → List PExpr → Res LVec) : List PExpr → Res (List LVec)
+  | [] => .ok []
+  | e :: rest => do
+      let value ← E.evalFunctionExpr env elems st ctx call e
+      let values ← E.evalFunctionExprList env elems st ctx call rest
+      .ok (value :: values)
+
+def CoreMemDesign.evalFunctionExpr (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
+    (call : String → List PExpr → Res LVec) : PExpr → Res LVec
+  | .functionCall name args => call name args
+  | .unary op arg => do
+      let value ← E.evalFunctionExpr env elems st ctx call arg
+      evalMemUnary op value
+  | .binary op left right => do
+      let l ← E.evalFunctionExpr env elems st ctx call left
+      let r ← E.evalFunctionExpr env elems st ctx call right
+      evalMemBin op l r
+  | .ternary cond thenE elseE => do
+      let c ← E.evalFunctionExpr env elems st none call cond
+      let t ← E.evalFunctionExpr env elems st ctx call thenE
+      let f ← E.evalFunctionExpr env elems st ctx call elseE
+      .ok (LVec.ternary c t f)
+  | .concat parts => do
+      let values ← E.evalFunctionExprList env elems st ctx call parts
+      .ok (LVec.concatMany values.toArray)
+  | .resize width arg => do
+      let value ← E.evalFunctionExpr env elems st ctx call arg
+      .ok (value.resizeU width)
+  | .signedResize width arg => do
+      let value ← E.evalFunctionExpr env elems st ctx call arg
+      .ok (value.resizeSigned width)
+  | .squash2 _ arg => do
+      let value ← E.evalFunctionExpr env elems st ctx call arg
+      .ok value.toTwoState
+  | e => E.evalExprLocals env elems st ctx [] e
+
+end
+
 
 /-! A continuous scalar assignment has no local bindings.  Once the source
 expression has no native-memory read, its `Expr2` lowering is independent of
@@ -3210,7 +3258,7 @@ def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
   if LeanModels.Sv.PExpr.hasFunctionCall value then
     -- User functions retain their parser node and need the source-shaped
     -- evaluator's formal binding and return conversion (§§13.4–13.5).
-    E.evalExpr env elems st ctx value
+    E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
   else if LeanModels.Sv.PExpr.hasTestPlusargs value then
     -- Calls, including `$test$plusargs`, depend on the explicit runtime
     -- environment carried by `CoreMemDesign`.  Keep the parser-shaped

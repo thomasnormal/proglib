@@ -110,14 +110,18 @@ and two-call source rows. They disagree on the reverse-bit neighbour's
 uninitialized output, so that row has no claimed match. The new
 `function_loop_runtime_e` receipt adds six rows for a bounded function loop,
 including x/z input values, with agreement from both pinned simulators.
+The `function_two_calls_runtime_e` receipt adds five rows for two automatic
+calls nested in one binary expression. Function-containing expression nodes
+stay on the source-shaped evaluator recursively, so the calls are not lowered
+into `Expr2`.
 
 The next semantic slice will retain the parser's function declaration and call
 nodes, allocate an automatic activation frame, bind input actuals by value,
 execute the function body through the existing statement evaluator, and read
 the declared return object on completion. The direct edge call, initialized
-locals, plain `case`, and bounded `for` body now have rows. Remaining rows
-cover two calls in one expression, x/z arguments, and unsupported
-output/ref/inout or recursive cases.
+locals, plain `case`, bounded `for` body, and two calls in one expression now
+have rows. Remaining rows cover x/z arguments in other expression contexts,
+and unsupported output/ref/inout or recursive cases.
 The conservativity obligation compares the new evaluator with the existing
 expression-only evaluator on its admitted single-expression, input-only
 subset. No source call will be lowered into the caller.
