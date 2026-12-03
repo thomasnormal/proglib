@@ -36079,24 +36079,13 @@ def convert_members_sym(sm, scope, path=(), task_path=()):
                 continue
             if k == "GenerateBlock":
                 case_arm = _case_generate_item(sm, getattr(m, "syntax", None))
-                if case_arm is not None and _SYM.genvars:
-                    item, _owner = case_arm
-                    body = convert_members_sym(sm, m, path)
-                    arms = list(getattr(item, "expressions", []))
-                    if len(arms) == 1:
-                        pattern = _syntax_expr(sm, arms[0])
-                        cond = {
-                            "kind": "Binary", "span": _syntax_span(sm, item),
-                            "width": 1, "op": "===",
-                            "left": {"kind": "GenvarRef", "span": None,
-                                     "name": _SYM.genvars[-1]},
-                            "right": pattern,
-                        }
-                        out.append({"kind": "GenerateIf", "span": _syntax_span(sm, item),
-                                    "label": None, "else_label": None,
-                                    "cond": cond, "then": body, "else": []})
-                    else:
-                        out.append(unsupported(sm, m, "CaseGenerate:pattern"))
+                if case_arm is not None:
+                    # IEEE 1800-2023 §27.5 selects exactly one case-generate
+                    # item.  Until the parser-native selector and arm list
+                    # have a direct semantic case, refuse every arm instead
+                    # of flattening uninstantiated arms or matching labels
+                    # against the innermost genvar.
+                    out.append(unsupported(sm, m, "CaseGenerate:unsupported"))
                     i += 1
                     continue
                 run = []
@@ -38471,6 +38460,10 @@ def convert_module_sym(sm, inst):
                 elif retained is not None:
                     others.append(retained)
             elif k == "GenerateBlock":
+                if _case_generate_item(sm, getattr(m, "syntax", None)) is not None:
+                    others.append(unsupported(sm, m, "CaseGenerate:unsupported"))
+                    i += 1
+                    continue
                 run = []
                 j = i
                 while j < len(members) and \

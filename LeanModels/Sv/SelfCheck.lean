@@ -746,15 +746,7 @@ private def evalAggregateMember (fuel : Nat) (st : SvState) (base : String)
       | [] =>
           match SvState.lookup st base with
           | some value => .ok value
-          | none =>
-              let pieces := base.splitOn "."
-              match pieces.reverse with
-              | _field :: parentRev =>
-                  let parent := String.intercalate "." parentRev.reverse
-                  match SvState.lookup st parent with
-                  | some value => .ok value
-                  | none => .unsupported s!"unknown aggregate root '{base}'"
-              | [] => .unsupported s!"unknown aggregate root '{base}'"
+          | none => .unsupported s!"unknown aggregate member '{base}'"
       | (some field, none) :: rest =>
           evalAggregateMember fuel st (base ++ "." ++ field) rest
       | (none, some index) :: rest => do

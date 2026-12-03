@@ -1,0 +1,235 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "f5_26_gencase",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/generate_case_refuse/generate_case_refuse.sv",
+      "sha256": "fb722f21001ccac6c5d418dea2fd3bdd9267294453b887cf69d1f745a2627cdd"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 20,
+          "end_col": 10
+        },
+        "name": "f5_26_gencase",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 38,
+              "end_line": 1,
+              "end_col": 43
+            },
+            "name": "N",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 38,
+                      "end_line": 1,
+                      "end_col": 43
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 38,
+                      "end_line": 1,
+                      "end_col": 43
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 42,
+                "end_line": 1,
+                "end_col": 43
+              },
+              "value": 1,
+              "resolved_width": 32
+            },
+            "resolved": 1,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 64,
+              "end_line": 1,
+              "end_col": 65
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 59,
+                      "end_line": 1,
+                      "end_col": 60
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 61,
+                      "end_line": 1,
+                      "end_col": 62
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 86,
+              "end_line": 1,
+              "end_col": 87
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 81,
+                      "end_line": 1,
+                      "end_col": 82
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 83,
+                      "end_line": 1,
+                      "end_col": 84
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 17,
+              "col": 14,
+              "end_line": 17,
+              "end_col": 19
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 17,
+                "col": 14,
+                "end_line": 17,
+                "end_col": 15
+              },
+              "width": 8,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 17,
+                "col": 18,
+                "end_line": 17,
+                "end_col": 19
+              },
+              "width": 8,
+              "name": "a"
+            }
+          }
+        ],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 10,
+              "col": 8,
+              "end_line": 12,
+              "end_col": 8
+            },
+            "sv_kind": "CaseGenerate:unsupported",
+            "text": "begin : c5\n      assign y = a ^ 8'h55;\n    end"
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 13,
+              "col": 8,
+              "end_line": 15,
+              "end_col": 8
+            },
+            "sv_kind": "CaseGenerate:unsupported",
+            "text": "begin : c7\n      assign y = a ^ 8'h77;\n    end"
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
+}
