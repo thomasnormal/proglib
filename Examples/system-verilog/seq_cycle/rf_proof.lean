@@ -194,6 +194,21 @@ theorem rf_cycle (N : Nat) (h1 : 2 ≤ N) (h2 : N < 2 ^ 30) {E : CoreMemDesign} 
   -- the post read is the read of the post memory (one decision, `we`)
   split <;> simp_all [memRd_memWrite]
 
+/-! The published cycle equation also exposes the edge receipt and committed
+memory without reopening `slotV` at this client. -/
+theorem rf_cycle_memory_trace (N : Nat) (h1 : 2 ≤ N) (h2 : N < 2 ^ 30) {E : CoreMemDesign}
+    (hE : rf.e N = .ok E) (σ : SvState × MemV) (dt : SvState)
+    (hσ : RfInv σ) (hd : E.DataTyped "clk" dt) :
+    ∃ pre post p r,
+      E.cycleMV "clk" σ dt = .ok (pre, post) ∧
+      E.edgesV pre.1 p p pre.2 E.processes.toList = .ok r ∧
+      post.2 = commitMemV pre.2 r.2.2 := by
+  have hrf := rf_cycle N h1 h2 hE σ dt hσ hd
+  have hcycle : E.cycleMV "clk" σ dt = .ok (rfF N σ dt) := hrf.1
+  obtain ⟨p, r, hr, hm⟩ := E.cycleMV_memory_commit hcycle
+  exact ⟨(rfF N σ dt).1, (rfF N σ dt).2, p, r, hcycle, hr, hm⟩
+
+
 /-! ## 3. The claim, over every run -/
 
 /-- **The register file's claim** about the samples of a run (pre and post of each cycle, each a view and a memory

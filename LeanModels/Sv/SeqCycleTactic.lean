@@ -521,7 +521,10 @@ theorem seqE_resolveLhs2_index (fuel : Nat) (st : SvState) (n : String) (idx : E
 /-! ## Memories: the write equation and the read equation through the evaluation pass
 
 A memory's next contents come out of the evaluation pass as ONE write equation (`memWrite`) under the decisions that
-issue it (pushed through `commitMemV`), its reads as ONE read equation (`memRd`) of the memory view the slot holds. -/
+issue it (pushed through `commitMemV`), its reads as ONE read equation (`memRd`) of the memory view the slot holds.
+The route-level frame/trace bridge is `CoreMemDesign.cycleMV_memory_commit` (and its
+`cycleMV_memory_write` specialization); clients that need only the memory post-state can use those lemmas without
+opening the cycle evaluator. -/
 
 theorem seqE_commitMemV_ite (p : Prop) [Decidable p] (mv : MemV) (q₁ q₂ : MemQV) :
     commitMemV mv (if p then q₁ else q₂) = if p then commitMemV mv q₁ else commitMemV mv q₂ := by split <;> rfl
@@ -1316,7 +1319,8 @@ unfolded. -/
 macro "sv_seq_eval_pass_at " d:num " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : conv =>
   `(conv| simp (config := {maxSteps := 4000000, decide := true, maxDischargeDepth := $d})
       [-LeanModels.Sv.Res.bind_eq_ok,
-      LeanModels.Sv.Kernel.CoreMemDesign.cycleV, LeanModels.Sv.Kernel.CoreMemDesign.slotV,
+      LeanModels.Sv.Kernel.CoreMemDesign.cycleV, LeanModels.Sv.Kernel.CoreMemDesign.cycleMV_slots,
+      LeanModels.Sv.Kernel.CoreMemDesign.slotV,
       LeanModels.Sv.Kernel.CoreMemDesign.settleV, LeanModels.Sv.Kernel.CoreMemDesign.settleRaw,
       LeanModels.Sv.Kernel.CoreMemDesign.matV, LeanModels.Sv.Kernel.CoreMemDesign.edgesV,
       LeanModels.Sv.Kernel.coreMemEventEdge?, LeanModels.Sv.Kernel.CoreMemEvent.clockEdge?,

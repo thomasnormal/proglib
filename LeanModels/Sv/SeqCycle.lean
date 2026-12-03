@@ -3447,6 +3447,56 @@ theorem CoreMemDesign.cycleMV_slots (E : CoreMemDesign) (clk : String) (σ : SvS
       let post ← E.slotV pre.1 pre.2 (highEntry clk)
       .ok (pre, post)) := rfl
 
+/-! ### Named memory post-state equations
+
+These lemmas expose the memory part of a slot and a cycle without unfolding the
+edge scheduler at each client.  The edge result is still the ordinary
+`ExecV`/`MemQV` result, so a client only supplies the source-shaped fact about
+which memory records the edge issued.
+-/
+
+theorem CoreMemDesign.slotV_memory_commit {E : CoreMemDesign} {v : SvState} {mv : MemV}
+    {entry : SvState} {v' : SvState} {mv' : MemV}
+    (h : E.slotV v mv entry = .ok (v', mv')) :
+    ∃ p r, E.edgesV v p p mv E.processes.toList = .ok r ∧
+      mv' = commitMemV mv r.2.2 := by
+  simp only [CoreMemDesign.slotV, Res.bind_eq_ok, Res.ok.injEq, Prod.mk.injEq] at h
+  rcases h with ⟨p0, hp0, p, hp, r, hr, s1, hs1, s2, hs2, hv, hm⟩
+  exact ⟨p, r, hr, hm.symm⟩
+
+theorem CoreMemDesign.slotV_memory_write {E : CoreMemDesign} {v : SvState} {mv : MemV}
+    {entry : SvState} {v' : SvState} {mv' : MemV} {name : String} {key : Option Int} {x : LVec}
+    (h : E.slotV v mv entry = .ok (v', mv'))
+    (hwrite : ∀ p r, E.edgesV v p p mv E.processes.toList = .ok r →
+        r.2.2 = memIss name key x) :
+    mv' = memWrite mv name key x := by
+  obtain ⟨p, r, hr, hm⟩ := E.slotV_memory_commit h
+  rw [hm, hwrite p r hr]
+  simpa using commitMemV_memIss mv name key x []
+
+theorem CoreMemDesign.cycleMV_memory_commit {E : CoreMemDesign} {clk : String}
+    {σ : SvState × MemV} {data : SvState}
+    {pre post : SvState × MemV}
+    (h : E.cycleMV clk σ data = .ok (pre, post)) :
+    ∃ p r, E.edgesV pre.1 p p pre.2 E.processes.toList = .ok r ∧
+      post.2 = commitMemV pre.2 r.2.2 := by
+  rw [CoreMemDesign.cycleMV_slots] at h
+  simp only [Res.bind_eq_ok, Res.ok.injEq, Prod.mk.injEq] at h
+  rcases h with ⟨pre', hpre, post', hpost, rfl, rfl⟩
+  obtain ⟨p, r, hr, hm⟩ := E.slotV_memory_commit hpost
+  exact ⟨p, r, hr, hm⟩
+
+theorem CoreMemDesign.cycleMV_memory_write {E : CoreMemDesign} {clk : String}
+    {σ : SvState × MemV} {data : SvState}
+    {pre post : SvState × MemV} {name : String} {key : Option Int} {x : LVec}
+    (h : E.cycleMV clk σ data = .ok (pre, post))
+    (hwrite : ∀ p r, E.edgesV pre.1 p p pre.2 E.processes.toList = .ok r →
+      r.2.2 = memIss name key x) :
+    post.2 = memWrite pre.2 name key x := by
+  obtain ⟨p, r, hr, hm⟩ := E.cycleMV_memory_commit h
+  rw [hm, hwrite p r hr]
+  simpa using commitMemV_memIss pre.2 name key x []
+
 /-- **One clock cycle of a design without memories**: the scalar part of `cycleMV` (the memory view is never read). -/
 def CoreMemDesign.cycleV (E : CoreMemDesign) (clk : String) (v data : SvState) : Res (SvState × SvState) := do
   let r ← E.cycleMV clk (v, memNone) data
