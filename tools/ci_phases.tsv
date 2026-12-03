@@ -51,6 +51,7 @@ extractor-tests	fast	python
 cpp-extractor-tests	long	cpp
 cpp-comparison-tests	fast	cpp
 c-differential-tests	long	c
+c-audit8-differential-tests	long	c
 leanpy-cache-tests	long	python
 spice-extractor-tests	fast	spice
 sv-extractor-tests	fast	sv
