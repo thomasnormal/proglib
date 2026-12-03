@@ -318,6 +318,7 @@
       "name": "function_unique_case_eval",
       "example": "seq_function_unique",
       "top": "function_unique_case_eval",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -336,7 +337,7 @@
           "a": "xxxx"
         }
       ],
-      "measured": "A straight-line automatic function with a statically safe unique case (distinct literal labels and a default) is inlined with ordinary first-match value semantics; overlapping, dynamic, or incomplete qualified cases remain loud."
+      "measured": "2026-12-03: the source-shaped automatic function with a statically safe unique case is refused by run2 and canonical E as `CallExpression:user-function`; no simulator value is claimed."
     },
     {
       "name": "function_generate_case",
