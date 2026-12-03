@@ -417,6 +417,7 @@ end
 
 private structure HChild where
   child : PDesign
+  decls : List Decl
   instances : List (PInst × IEnv)
   inst : PInst
   pfx : String
@@ -445,19 +446,40 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
               -- 1800-2023 §§27.4, 23.3.3).
               let cenv ← child'.paramEnvH { int32 := true, functions := child'.functions } cargs
               let child'' := hParamDesign (hParamVals cenv) child'
+              let childDecls ← buildDeclsCalls cenv child''.decls
               let generated ← generatedParentList cenv
                 (PDesign.surfaceFuel cargs) [] child''.generates
               let (generatedDecls, _) ← coreMemGeneratedDeclsList cenv
                 (PDesign.surfaceFuel cargs) {} child''.generates
+              let signedConnViolation : Option String := i.conns.findSome? (fun conn =>
+                match conn with
+                | .input port (some actual) _ =>
+                    match childDecls.find? (·.name == port), selfWidth2 env [] actual with
+                    | some dc, some aw =>
+                        if dc.isSigned && aw != dc.width then
+                          some (signedPortWidthMsg port dc.width aw)
+                        else none
+                    | _, _ => none
+                | .output port (some target) =>
+                    match childDecls.find? (·.name == port), instLhs2 env [] target with
+                    | some dc, .ok (_, tw) =>
+                        if dc.isSigned && tw != dc.width then
+                          some (signedPortWidthMsg port dc.width tw)
+                        else none
+                    | _, _ => none
+                | _ => none)
               match coreMemFirstUnsupportedOther child'' generated child''.others with
               | some (kind, text) =>
                   .unsupported s!"E memory route does not yet admit module member '{kind}' ({text})"
               | none =>
+                  match signedConnViolation with
+                  | some msg => .unsupported s!"PortConn:signed-width: {msg}"
+                  | none =>
                   -- Bind nested actuals in the original child scope. Hoisted
                   -- literals no longer carry their declaration or range.
                   let instances ← generatedInstances cenv (PDesign.surfaceFuel cargs) child'.generates
                   let inst := { i with conns := i.conns.map (hParamConn (hParamVals env)) }
-                  .ok { child := child'', instances, inst,
+                  .ok { child := child'', decls := childDecls, instances, inst,
                         pfx := parentPfx ++ pfx, parentPfx, generated, generatedDecls }
           | .error e => .unsupported e
 
@@ -476,19 +498,43 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
     | .unsupported e => .unsupported e
   let (generatedDecls, _) ← coreMemGeneratedDeclsList env
     (PDesign.surfaceFuel args) {} top.generates
+  let topDecls ← buildDeclsCalls env top.decls
+  let topEnv := { env with widths := topDecls.map fun dc => (dc.name, dc.width) }
   let generatedPs ← generatedParentList env
     (PDesign.surfaceFuel args) [] top.generates
   let insts ← generatedInstances env (PDesign.surfaceFuel args) top.generates
-  let direct ← insts.mapM fun (i, ie) => childFor ie lib i
+  let direct ← insts.mapM fun (i, ie) => childFor topEnv lib i
   let rec nested (fuel : Nat) (parent : HChild) : Res (List HChild) := do
     match fuel with
     | 0 => .unsupported "23.3: hierarchy expansion fuel exhausted"
     | fuel + 1 =>
-    let here ← parent.instances.mapM fun (i, ie) => childFor ie lib i parent.pfx
+    let here ← parent.instances.mapM fun (i, ie) => childFor topEnv lib i parent.pfx
     let tails ← here.mapM (nested fuel)
     .ok (here ++ tails.flatten)
   let tails ← direct.mapM (nested (PDesign.surfaceFuel args))
   let children := direct ++ tails.flatten
+  let signedPortViolation : Option String := children.findSome? (fun c =>
+    c.inst.conns.findSome? (fun conn =>
+      match conn with
+      | .input port (some actual) _ =>
+          match c.decls.find? (·.name == port), selfWidth2 topEnv [] actual with
+          | some dc, some aw =>
+              if dc.isSigned && aw != dc.width then
+                some (signedPortWidthMsg port dc.width aw)
+              else none
+          | _, _ => none
+      | .output port (some target) =>
+          match c.decls.find? (·.name == port), instLhs2 topEnv [] target with
+          | some dc, .ok (_, tw) =>
+              if dc.isSigned && tw != dc.width then
+                some (signedPortWidthMsg port dc.width tw)
+              else none
+          | _, _ => none
+      | _ => none))
+  let signedPortGuard : Res Unit := match signedPortViolation with
+    | some msg => .unsupported s!"PortConn:signed-width: {msg}"
+    | none => .ok ()
+  let _ ← signedPortGuard
   let childDecls := children.flatMap fun c => (c.child.decls ++ c.generatedDecls).map fun pd => { pd with
       name := c.pfx ++ pd.name
       isInput := false

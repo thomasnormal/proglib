@@ -450,6 +450,16 @@ variable and 2-state formals, and equal or wider actuals are unchanged. -/
 def netWidthMsg (port : String) (wp : Nat) : String :=
   s!"input port '{port}' ({wp} bits) is a net bound to a bare, narrower net actual: IEEE 1800-2023 §23.3.3/§10.7 zero-extend it (Icarus, Verilator, Yosys and slang agree), Xcelium 24.03 leaves the formal's high bits undriven (z, CUVMPW); refused rather than one reading chosen"
 
+def signedPortWidthMsg (port : String) (wp wt : Nat) : String :=
+  s!"signed port '{port}' changes width {wp} -> {wt} across a module connection; IEEE 1800-2023 §§23.3.3 and 10.7 require the port assignment to preserve signed extension, which canonical E does not yet model"
+
+def signedPortInputWidthViol (env : IEnv) (elems : List (String × Nat))
+    (dc : Decl) (actual : PExpr) : Option String :=
+  if !dc.isSigned then none
+  else match selfWidth2 env elems actual with
+    | some wt => if wt == dc.width then none else some (signedPortWidthMsg dc.name dc.width wt)
+    | none => none
+
 /-- The continuous assignments realizing one child port `dc`'s connection
 (`[]` for an unconnected output or variable input). -/
 def connProcs (env : IEnv) (elems : List (String × Nat)) (pfx : String)
@@ -464,25 +474,28 @@ def connProcs (env : IEnv) (elems : List (String × Nat)) (pfx : String)
       else
         match actual with
         | some e =>
+            match signedPortInputWidthViol env elems dc e with
+            | some msg => [.unsupported "PortConn:signed-width" msg]
+            | none =>
             -- Round 6 (H1, 2026-10-29): a CONNECTED input with `net` set is a
             -- net formal bound to a bare reference to a NET (the extractor's
             -- `_sym_net_bound_actual`); when that actual is narrower than the
             -- port here, the tools split (`netWidthMsg`).
-            match net with
-            | true =>
-                if netNarrower (selfWidth2 env elems e) dc.width then
-                  [.unsupported "PortConn:net-width" (netWidthMsg dc.name dc.width)]
-                else if portInOk env elems dc.width e then
-                  [.assign (.ident n) (fitExpr2 env elems (some dc.width) e)]
-                else
-                  [.unsupported "PortConn:context-width"
-                    s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
-            | false =>
-                if portInOk env elems dc.width e then
-                  [.assign (.ident n) (fitExpr2 env elems (some dc.width) e)]
-                else
-                  [.unsupported "PortConn:context-width"
-                    s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
+              match net with
+              | true =>
+                  if netNarrower (selfWidth2 env elems e) dc.width then
+                    [.unsupported "PortConn:net-width" (netWidthMsg dc.name dc.width)]
+                  else if portInOk env elems dc.width e then
+                    [.assign (.ident n) (fitExpr2 env elems (some dc.width) e)]
+                  else
+                    [.unsupported "PortConn:context-width"
+                      s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
+              | false =>
+                  if portInOk env elems dc.width e then
+                    [.assign (.ident n) (fitExpr2 env elems (some dc.width) e)]
+                  else
+                    [.unsupported "PortConn:context-width"
+                      s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
         | none =>
             if net then [.assign (.ident n) (.lit (LVec.replicate dc.width .lz))] else []
   | some (.output _ target) =>
@@ -493,7 +506,10 @@ def connProcs (env : IEnv) (elems : List (String × Nat)) (pfx : String)
         | none => []
         | some t =>
             match instLhs2 env elems t with
-            | .ok (l2, wt) => [.assign l2 (portOut n dc.width wt)]
+            | .ok (l2, wt) =>
+                if dc.isSigned && wt != dc.width then
+                  [.unsupported "PortConn:signed-width" (signedPortWidthMsg dc.name dc.width wt)]
+                else [.assign l2 (portOut n dc.width wt)]
             | .error e => [.unsupported "PortConn:target" e]
   | some (.inout port _) =>
       [.unsupported "PortConn:InOut"

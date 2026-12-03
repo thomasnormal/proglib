@@ -596,6 +596,23 @@
       "since": "2026-12-03"
     },
     {
+      "id": "port-connection-signed-width-w9",
+      "tag": "PortConn:signed-width",
+      "group": "hierarchy",
+      "layers": ["lean-model"],
+      "trigger": "a signed child port is connected across a packed width change",
+      "why": "IEEE 1800-2023 §§23.3.3 and 10.7 apply assignment conversion at a port connection and preserve signed extension. Canonical E does not yet carry signedness through a width-changing child connection, so the shape refuses loudly until that assignment semantics is implemented.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a signed port-connection assignment bridge with a conservativity theorem and differential rows",
+      "kinds": {"lean": ["PortConn:signed-width"]},
+      "where": [{"file": "LeanModels/Sv/Hier2.lean", "fn": "connProcs"}],
+      "evidence": "Examples/system-verilog/sem2/w9_signed_port/agree.lean; harness/sv/cases2.json (w9_p05_signed_output_port, w9_p09_signed_input_port_w4); issue12fix r6 audit designs p05 and p09",
+      "verified_by_run": true,
+      "decided_by": "lead W9 2026-12-03",
+      "since": "2026-12-03"
+    },
+    {
       "id": "primitive-gate-truth-table-w7",
       "tag": "28: primitive truth table",
       "group": "expressions",

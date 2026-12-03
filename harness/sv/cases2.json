@@ -78511,6 +78511,31 @@
       ],
       "refusal": "28: primitive 'nand' truth table is not admitted",
       "measured": "Containment W7: the retained nand/nor source nodes refuse before evaluation. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the IEEE 1800-2023 clause 28 truth tables for all seven two-input rows, so this row records a loud model refusal pending the table-based repair."
+    },
+    {
+      "name": "w9_p05_signed_output_port",
+      "example": "sem2/w9_signed_port",
+      "file": "p05_output_port",
+      "top": "p05_output_port",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "signals": ["s", "y"],
+      "stimulus": [{"s": "10000000"}, {"s": "01111111"}, {"s": "1x0z0101"}],
+      "refusal": "PortConn:signed-width",
+      "measured": "W9 containment: p05 connects a signed 8-bit child output to a signed parent net at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
+    },
+    {
+      "name": "w9_p09_signed_input_port_w4",
+      "example": "sem2/w9_signed_port",
+      "file": "p09_wire_port_sc",
+      "top": "p09_wire_port_sc",
+      "params": {"W": 4},
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "signals": ["a", "b", "y"],
+      "stimulus": [{"a": "11111111", "b": "00000001"}, {"a": "1x0z0101", "b": "00000000"}],
+      "refusal": "PortConn:signed-width",
+      "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
     }
   ]
 }
