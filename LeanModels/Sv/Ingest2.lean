@@ -732,7 +732,14 @@ partial def parsePStmt (j : Json) : Except String PStmt := do
         let fatal := match getOptField j "fatal_task" with
           | some (Json.bool true) => true
           | _ => false
-        return .unsupported ("SysCall:" ++ if fatal then "$fatal" else name)
+        let hasArgs := match getOptField j "args" with
+          | some args => match args.getArr? with
+              | .ok xs => !xs.isEmpty
+              | .error _ => true
+          | none => false
+        let kind := "SysCall:" ++ if fatal then "$fatal" else name
+        let kind := if hasArgs then kind ++ ":arguments" else kind
+        return .unsupported kind
           "system task is outside the frozen procedural statement tier"
     | "LocalDecl" =>
         let name ← getStrField j "name"

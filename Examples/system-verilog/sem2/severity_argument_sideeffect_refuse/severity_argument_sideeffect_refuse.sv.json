@@ -1,0 +1,306 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "severity_argument_sideeffect_refuse",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/severity_argument_sideeffect_refuse/severity_argument_sideeffect_refuse.sv",
+      "sha256": "109a07712f782970fa8dcbd0ea5e0aa91cebe5794980bb6fb7c09ffc0876fe4f"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 12,
+          "end_col": 10
+        },
+        "name": "severity_argument_sideeffect_refuse",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 18
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 32,
+              "end_line": 2,
+              "end_col": 36
+            },
+            "name": "fire",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 51,
+              "end_line": 2,
+              "end_col": 52
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 67,
+              "end_line": 2,
+              "end_col": 68
+            },
+            "name": "r",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 14
+            },
+            "name": "emit",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "signed": false,
+            "formals": [],
+            "body": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 4,
+                "col": 3,
+                "end_line": 7,
+                "end_col": 14
+              },
+              "sv_kind": "SubroutineSymbol:body",
+              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 5,
+                  "col": 5,
+                  "end_line": 5,
+                  "end_col": 14
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 5,
+                    "end_line": 5,
+                    "end_col": 6
+                  },
+                  "width": 1,
+                  "name": "r"
+                },
+                "value": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 5,
+                    "col": 9,
+                    "end_line": 5,
+                    "end_col": 13
+                  },
+                  "width": 1,
+                  "bits": "1"
+                }
+              },
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 6,
+                  "col": 5,
+                  "end_line": 6,
+                  "end_col": 17
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 3,
+                    "end_line": 7,
+                    "end_col": 14
+                  },
+                  "width": 1,
+                  "name": "emit"
+                },
+                "value": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 6,
+                    "col": 12,
+                    "end_line": 6,
+                    "end_col": 16
+                  },
+                  "width": 1,
+                  "bits": "0"
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 8,
+              "col": 3,
+              "end_line": 11,
+              "end_col": 6
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 8,
+                "col": 28,
+                "end_line": 11,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 9,
+                    "col": 5,
+                    "end_line": 9,
+                    "end_col": 15
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 9,
+                      "col": 5,
+                      "end_line": 9,
+                      "end_col": 6
+                    },
+                    "width": 1,
+                    "name": "q"
+                  },
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 9,
+                      "col": 10,
+                      "end_line": 9,
+                      "end_col": 14
+                    },
+                    "width": 1,
+                    "bits": "0"
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 10,
+                    "col": 5,
+                    "end_line": 10,
+                    "end_col": 36
+                  },
+                  "cond": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 10,
+                      "col": 9,
+                      "end_line": 10,
+                      "end_col": 13
+                    },
+                    "width": 1,
+                    "name": "fire"
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 10,
+                      "col": 15,
+                      "end_line": 10,
+                      "end_col": 36
+                    },
+                    "name": "$error",
+                    "format": "%b",
+                    "args": [
+                      {
+                        "kind": "FunctionCall",
+                        "span": {
+                          "line": 10,
+                          "col": 28,
+                          "end_line": 10,
+                          "end_col": 34
+                        },
+                        "name": "emit",
+                        "args": [],
+                        "width": 1
+                      }
+                    ],
+                    "arg_signed": [
+                      false
+                    ]
+                  },
+                  "else": null
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
