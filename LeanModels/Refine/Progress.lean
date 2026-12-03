@@ -25,14 +25,14 @@ namespace LeanModels.Refine
 /-- The first `n` values of a natural-number schedule. -/
 def schedulePrefix {α : Type} (schedule : Nat → α) : Nat → List α
   | 0 => []
-  | n + 1 => schedule n :: schedulePrefix schedule n
+  | n + 1 => schedulePrefix schedule n ++ [schedule n]
 
 @[simp] theorem schedulePrefix_zero {α : Type} (schedule : Nat → α) :
     schedulePrefix schedule 0 = [] := rfl
 
 @[simp] theorem schedulePrefix_succ {α : Type} (schedule : Nat → α) (n : Nat) :
     schedulePrefix schedule (n + 1) =
-      schedule n :: schedulePrefix schedule n := rfl
+      schedulePrefix schedule n ++ [schedule n] := rfl
 
 /-! ## The explicit progress certificate -/
 
