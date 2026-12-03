@@ -3220,6 +3220,15 @@ theorem IEnv.exactIntVal?_of_intVal {E : IEnv} {n : String} {v : Int}
         subst x
         simp [IEnv.exactIntVal?, hv, hn]
 
+/-- Exact lookup of a typed value when the legacy `vals` table does not shadow it.
+This is the bridge used by typed-constant proof views: unlike `intVal?`, it preserves
+the binding's declared width and signedness (IEEE 1800-2023 §6.20.2, §6. datatype conversion). -/
+theorem IEnv.exactIntVal?_of_nval {E : IEnv} {n : String} {v : Int} {w : Nat} {s : Bool}
+    (hv : E.vals.lookup n = none) (hs : n ∉ E.stale)
+    (hn : E.nvals.lookup n = some (v, w, s)) :
+    E.exactIntVal? n = some (canonInt w s v) := by
+  simp [IEnv.exactIntVal?, hv, hs, hn]
+
 def evalIntExactRec (env : IEnv) : PExpr → Except String Int
   | .int v => .ok (canonInt 32 true v)
   | .paramRef n none =>
