@@ -2879,6 +2879,12 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
       match ← E.execRuntimeFnStmts env elems st fuel locals init with
       | .returned value => .ok (.returned value)
       | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
+  | fuel + 1, locals, .caseStmt subject items default? => do
+      let value ← E.evalRuntimeFnExpr env elems st locals none subject
+      let patterns := items.flatMap (fun (patterns, _) => patterns)
+      let patternValues ← patterns.mapM (E.evalRuntimeFnExpr env elems st locals none)
+      let width := (value :: patternValues).foldl (fun current v => max current v.width) 0
+      E.execRuntimeFnCase env elems st fuel locals (value.resizeU width) width items default?
   | fuel + 1, locals, .block body => E.execRuntimeFnStmts env elems st fuel locals body
   | fuel + 1, locals, .ret (some value) => do
       let v ← E.evalRuntimeFnExpr env elems st locals none value
@@ -2887,8 +2893,31 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
       match SvState.lookup locals "" with
       | some value => .ok (.returned value)
       | none => .unsupported "ReturnStatement:value: bare return has no result binding"
-  | _, _, .caseStmt .. => .unsupported "CaseStatement:function-body"
   | _, _, .unsupported kind text => .unsupported s!"{kind}: {text}"
+
+def CoreMemDesign.execRuntimeFnCasePatterns (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → LVec → Nat →
+    List PExpr → Res Bool
+  | 0, _, _, _, _ => .timeout
+  | _ + 1, _, _, _, [] => .ok false
+  | fuel + 1, locals, subject, width, pattern :: rest => do
+      let value ← E.evalRuntimeFnExpr env elems st locals (some width) pattern
+      let matched ← evalMemBin .ceq subject value
+      if matched.condTrue then .ok true
+      else E.execRuntimeFnCasePatterns env elems st fuel locals subject width rest
+
+def CoreMemDesign.execRuntimeFnCase (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → LVec → Nat →
+    List (List PExpr × PFnStmt) → Option PFnStmt → Res RuntimeFnFlow
+  | 0, _, _, _, _, _ => .timeout
+  | fuel + 1, locals, _, _, [], default? =>
+      match default? with
+      | some body => E.execRuntimeFnStmt env elems st fuel locals body
+      | none => .ok (.normal locals)
+  | fuel + 1, locals, subject, width, (patterns, body) :: rest, default? => do
+      let matched ← E.execRuntimeFnCasePatterns env elems st fuel locals subject width patterns
+      if matched then E.execRuntimeFnStmt env elems st fuel locals body
+      else E.execRuntimeFnCase env elems st fuel locals subject width rest default?
 
 def CoreMemDesign.execRuntimeFnStmts (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (fuel : Nat) (locals : SvState) :

@@ -67,6 +67,13 @@ The differential suite should include both Icarus Verilog 13.0 and Xcelium
 * Constant functions in parameter defaults, generate conditions, and type
   widths, including a body that is legal only for elaboration.
 
+The plain `case` body is now admitted on canonical E. The clean-room
+`Examples/system-verilog/sem2/function_case_runtime_e/` receipt exercises
+exact matches, the default arm, and x/z arguments across six rows against
+Icarus Verilog 13.0 and Xcelium 24.03-s004. `unique case` remains a named
+refusal until its diagnostic side effects are represented in the source-shaped
+function statement node.
+
 Each row records the simulator version and distinguishes a value match from a
 named refusal. No row is claimed without an oracle result.
 
@@ -105,9 +112,10 @@ uninitialized output, so that row has no claimed match.
 The next semantic slice will retain the parser's function declaration and call
 nodes, allocate an automatic activation frame, bind input actuals by value,
 execute the function body through the existing statement evaluator, and read
-the declared return object on completion. It will add rows for the direct
-edge call, initialized locals, two calls in one expression, `for` and `case`
-bodies, x/z arguments, and unsupported output/ref/inout or recursive cases.
+the declared return object on completion. The direct edge call, initialized
+locals, and plain `case` body now have rows. Remaining rows cover two calls in
+one expression, `for` bodies, x/z arguments, and unsupported output/ref/inout
+or recursive cases.
 The conservativity obligation compares the new evaluator with the existing
 expression-only evaluator on its admitted single-expression, input-only
 subset. No source call will be lowered into the caller.
