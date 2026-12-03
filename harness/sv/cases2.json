@@ -386,6 +386,7 @@
       "name": "function_case_return_name",
       "example": "seq_function_case_return_name",
       "top": "function_case_return_name",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -398,7 +399,7 @@
           "a": "0001"
         }
       ],
-      "measured": "A qualified function case may assign the function name in one arm while an explicit return publishes a local temporary; the unassigned temporary is preserved as x rather than replaced by the function-name value."
+      "measured": "2026-12-03: the source-shaped qualified function case is refused by run2 and canonical E as `CallExpression:user-function`; no simulator value is claimed."
     },
     {
       "name": "sva_scoped",
