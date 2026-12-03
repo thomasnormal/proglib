@@ -27,3 +27,15 @@ loud failure when the pinned artifacts are unavailable.
 **CPP-CI READY** — implementation belongs to the CI-owning lane, with this
 proposal providing the exact package, environment, plugin, cache, and gate
 requirements for review.
+
+## Ordinary C differential phase request
+
+REQUEST ls-python: once the pinned C environment is exported, run the ordinary
+C phase with
+`python3 harness/c_diff_test.py --allow-oracle`.
+The current 371-row manifest has 250 `MATCH`, 112 `REFUSE`, one `EXTRACT`, and
+eight explicit `ORACLE` rows whose GCC 11.5.0 cross-check cannot compile the
+source. Those rows must remain visible as `ORACLE` with no oracle result
+claimed. The phase should pass when there are no `DIVERGE` rows and should
+continue to fail on new mismatches. The audit-8 phase already uses this
+reporting mode.
