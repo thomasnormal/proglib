@@ -173,6 +173,21 @@ partial def startupAccess : SProc → Option InitialAccess
         some (events.flatMap fun (event, _, guard) =>
           event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
           body.writeNames)
+  | .alwaysPosedge clock body | .alwaysNegedge clock body
+  | .alwaysFF clock body | .alwaysFFNegedge clock body =>
+      if hasTimingControl body then none else some ([clock] ++ body.readNames, body.writeNames)
+  | .alwaysFFGuarded clock _ guard body =>
+      if hasTimingControl body then none else
+        some ([clock] ++ guard.readNames ++ body.readNames, body.writeNames)
+  | .alwaysFFReset clock reset body | .alwaysFFResetHigh clock reset body =>
+      if hasTimingControl body then none else
+        some ([clock, reset] ++ body.readNames, body.writeNames)
+  | .alwaysFFResetGuarded clock reset guard body
+  | .alwaysFFResetGuardedReset clock reset guard body
+  | .alwaysFFResetHighGuarded clock reset guard body
+  | .alwaysFFResetHighGuardedReset clock reset guard body =>
+      if hasTimingControl body then none else
+        some ([clock, reset] ++ guard.readNames ++ body.readNames, body.writeNames)
   | .assign target value => some (value.readNames, [target])
   | .assignSelected target _ _ _ _ index value =>
       some (index.readNames ++ value.readNames, [target])

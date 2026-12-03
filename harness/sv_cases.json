@@ -60,6 +60,16 @@
       "measured": "The timed route refuses a selected continuous-net startup read whose order with the initial process is not modelled."
     },
     {
+      "name": "event_startup_order",
+      "file": "Examples/system-verilog/event_startup_order/event_startup_order.sv",
+      "module": "event_startup_order",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "timed",
+      "ticks": 1,
+      "measured": "The timed route refuses an initial write racing an event-process time-zero registration/publication."
+    },
+    {
       "name": "statement_call_adapter",
       "file": "Examples/system-verilog/statement_call_adapter/statement_call_adapter.sv",
       "module": "top",
