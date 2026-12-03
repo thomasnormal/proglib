@@ -568,6 +568,38 @@
   },
   "entries": [
     {
+      "id": "event-edge-blocking-race-derived-clock-w8",
+      "tag": "Event:edge-blocking-race",
+      "group": "scheduling",
+      "layers": ["lean-model"],
+      "trigger": "an edge process is clocked by a signal written with a blocking assignment while a sibling edge process on the source writes data by NBA",
+      "why": "IEEE 1800-2023 §§4.4, 4.5 and 10.4.1 run the derived-clock process in Active before the sibling NBA update. Canonical E previously read the new value and gave a wrong answer, so the source-shaped race is refused until the scheduler models the region ordering.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "scheduler semantics that orders derived-clock Active events before NBA commits",
+      "where": [{"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "fn": "coreMemDerivedClockBlockingRace"}],
+      "evidence": "Examples/system-verilog/sem2/derived_clock_w8/agree.lean; harness/sv/cases2.json (derived_clock_w8_containment)",
+      "verified_by_run": true,
+      "decided_by": "lead W8 2026-12-03",
+      "since": "2026-12-03"
+    },
+    {
+      "id": "primitive-gate-truth-table-w7",
+      "tag": "28: primitive truth table",
+      "group": "expressions",
+      "layers": ["lean-model"],
+      "trigger": "a two-input nand or nor gate primitive reaches the canonical E settle evaluator",
+      "why": "The existing primitive evaluator handled and/or/xor/xnor and silently returned all-x for other two-input primitive names. IEEE 1800-2023 §§28.4–28.6 define nand and nor tables, so the shape is refused until those tables are implemented.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "clause-28 truth-table evaluator with differential rows for every built-in gate primitive",
+      "where": [{"file": "LeanModels/Sv/Kernel/CoreMemExec.lean", "fn": "CoreMemPrimitive.checkOp"}],
+      "evidence": "Examples/system-verilog/sem2/primitive_gate_w7/agree.lean; harness/sv/cases2.json (primitive_gate_w7_containment)",
+      "verified_by_run": true,
+      "decided_by": "lead W7 2026-12-03",
+      "since": "2026-12-03"
+    },
+    {
       "id": "resize-bit-signed-width",
       "tag": "Resize:bit-signed-width",
       "group": "expressions",
@@ -7791,20 +7823,20 @@
       "decided_by": "ls-sv"
     },
     {
-      "id": "boundary-extractor-casegenerate-unsupported",
-      "tag": "CaseGenerate:unsupported",
+      "id": "boundary-extractor-casegenerate-pattern",
+      "tag": "CaseGenerate:pattern",
       "group": "generate",
       "layers": [
         "extractor"
       ],
       "trigger": "a source-shaped design reaching this retained refusal boundary",
-      "why": "Parser-marked case-generate arms are retained as a named refusal until their exact IEEE 1800 semantics are implemented; flattening an uninstantiated arm would answer a different design.",
-      "category": "refused-now",
+      "why": "The parser-native extractor retains this construct as a named refusal until its exact IEEE 1800 semantics and differential rows are implemented.",
+      "category": "later",
       "proposed": false,
       "prerequisite": "a parser-native semantic case with Icarus/Xcelium differential rows",
       "kinds": {
         "extractor": [
-          "CaseGenerate:unsupported"
+          "CaseGenerate:pattern"
         ]
       },
       "evidence": "current symbolic refusal census",
@@ -8801,6 +8833,57 @@
       "verified_by_run": true,
       "decided_by": "ls-sv",
       "since": "2026-12-02"
+    }
+,
+    {
+      "id": "function-return-signed-operand-width",
+      "tag": "FunctionReturn:signed-operand-width",
+      "group": "expressions",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "an automatic signed int function with one four-state unsigned 8-bit input formal returned directly",
+      "why": "IEEE 1800-2023 §11.8.1 requires the return expression to be extended according to the operand type before assignment to the function result. Canonical E currently extends this exact unsigned operand using the signed function return type, producing a wrong value, so the shape is refused loudly.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a function-return conversion frame that preserves the operand type, with a conservativity theorem and differential rows",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "coreMemFunctionReturnWidthRefusal"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/w5_function_return/agree.lean; Examples/system-verilog/sem2/w5_function_return/check.py",
+      "verified_by_run": true,
+      "decided_by": "ls-sv",
+      "since": "2026-12-02"
+    },
+    {
+      "id": "resize-target-narrower-than-expression",
+      "tag": "Resize:target-narrower-than-expression",
+      "group": "expressions",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "a direct identifier or function result assigned to a target whose packed width is narrower at a parameter point than at the default point",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the right-hand expression to be converted to the assignment target width before the surrounding context uses it. Canonical E currently retains a rigid identifier or function result at its default width when the target shrinks only at an override, producing a wrong value, so this exact shape is refused loudly.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "a width-aware target conversion frame with a conservativity theorem and differential rows",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "narrowTargetExprWidthAssign"
+        },
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "PDesign.narrowTargetExprWidthRefusal"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/w6_param_target/agree.lean; Examples/system-verilog/sem2/w6_param_target/check.py",
+      "verified_by_run": true,
+      "decided_by": "ls-sv",
+      "since": "2026-12-03"
     }
   ],
   "svgolf": {

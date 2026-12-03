@@ -1715,10 +1715,40 @@ def coreMemEdgeBlockingReadRaceThroughAssign
   | [] | [_] => false
   | _ => coreMemEdgeBlockingReadRaceThroughAssignFrom processes processes
 
+/-! A blocking write can create the event that wakes a second edge process in
+the same time slot. That process runs in the Active region while a sibling
+edge process on the original source may still have its nonblocking update in
+the NBA region. If the derived-clock process reads that sibling's value, the
+visibility depends on the legal Active-region order. -/
+def coreMemDerivedClockBlockingRaceAt
+    (allProcesses : List PProcess) (p : PProcess) : List PProcess → Bool
+  | [] => false
+  | q :: rest =>
+      let sharedSource := coreMemHasCommonEventSource p q
+      let dataWrites := coreMemProcWrites q
+      let derived := allProcesses.any fun r =>
+        (coreMemEventSourcesThroughAssign allProcesses 32
+          (coreMemPProcessEdgeEvents r)).any fun event =>
+            (coreMemProcBlockingWrites p).contains event.1 &&
+            !(coreMemPProcessEdgeSources q).contains event.1 &&
+            dataWrites.any fun name => (coreMemPProcessReadNames r).contains name
+      (sharedSource && derived) || coreMemDerivedClockBlockingRaceAt allProcesses p rest
+
+def coreMemDerivedClockBlockingRaceFrom
+    (allProcesses : List PProcess) : List PProcess → Bool
+  | [] | [_] => false
+  | p :: rest =>
+      coreMemDerivedClockBlockingRaceAt allProcesses p rest ||
+        coreMemDerivedClockBlockingRaceFrom allProcesses rest
+
+def coreMemDerivedClockBlockingRace (allProcesses : List PProcess) : Bool :=
+  coreMemDerivedClockBlockingRaceFrom allProcesses allProcesses
+
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
-  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses then
+  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
+      coreMemDerivedClockBlockingRace allProcesses then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none

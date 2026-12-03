@@ -25,6 +25,7 @@ Examples/system-verilog/adder/proof.lean
 # sem2 agreement examples (canonical E)
 Examples/system-verilog/sem2/packed_element_assign_e/agree.lean
 Examples/system-verilog/sem2/clocked_param_loop_e/agree.lean
+Examples/system-verilog/sem2/derived_clock_w8/agree.lean
 Examples/system-verilog/sem2/clocked_param_width_topo_e/agree.lean
 # a core wall probe (darkriscv)
 Examples/system-verilog/cores/darkriscv/walls/unary_initializer_probe.lean
