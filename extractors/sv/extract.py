@@ -28788,7 +28788,9 @@ def convert_procedural_block(sm, m, module_level=False):
             and body.timing.edge in (EdgeKind.PosEdge, EdgeKind.NegEdge,
                                      EdgeKind.BothEdges)):
         event_process = _single_event_process(sm, m, body, body.timing)
-        if event_process is not None and "expr" in event_process["events"][0]:
+        if (event_process is not None
+                and event_process.get("kind") == "AlwaysEvent"
+                and "expr" in event_process["events"][0]):
             return event_process
 
     if pk == ProceduralBlockKind.AlwaysLatch:
@@ -29180,7 +29182,7 @@ def _event_list_process(sm, m, body, timing, style):
     return result
 
 
-def _single_event_process(sm, m, body, timing):
+def _single_event_process_impl(sm, m, body, timing):
     """Admit a plain single-signal event, with an optional scalar `iff`."""
     named = getattr(timing, "expr", None)
     if (type(named).__name__ == "NamedValueExpression"
@@ -29225,6 +29227,25 @@ def _single_event_process(sm, m, body, timing):
         "events": [event],
         "body": convert_stmt(sm, statement),
     }
+
+
+def _single_event_process(sm, m, body, timing):
+    """Convert one parser-native event control without leaking extractor errors.
+
+    IEEE 1800-2023 section 9.4.2 permits a hierarchical event expression,
+    but this envelope tier has no retained interface-member clock node.
+    Slang's hierarchical expression can therefore be a loud boundary.
+    In particular, do not let an absent events field from an intermediate
+    refusal escape as an extractor-internal error.
+    """
+    try:
+        return _single_event_process_impl(sm, m, body, timing)
+    except Exception:
+        return unsupported(
+            sm, m, "SignalEventControl:clock",
+            "event control expression is not represented in the retained "
+            "event vocabulary (IEEE 1800-2023 section 9.4.2)",
+        )
 
 
 def _symbolic_concat_target(sm, lhs):

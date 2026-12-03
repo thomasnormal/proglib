@@ -23,6 +23,16 @@ class PlainAlways(unittest.TestCase):
         process, = design["modules"][0]["processes"]
         self.assertEqual((process["kind"], process["clock"], process["style"]), ("AlwaysPosedge", "clk", "always"))
 
+    def test_interface_member_edge_is_a_named_refusal(self):
+        design = lower(
+            "interface bus_if(input logic clk); logic v; endinterface "
+            "module top; logic clk; bus_if b(clk); "
+            "always @(posedge b.clk) clk = 1'b1; endmodule")
+        refusals = [p for p in design["modules"][0]["processes"]
+                    if p.get("kind") == "Unsupported"]
+        self.assertEqual(len(refusals), 1)
+        self.assertEqual(refusals[0]["sv_kind"], "SignalEventControl:clock")
+
     def test_always_ff_negative_edge_is_retained(self):
         design = lower("module top; logic clk; logic q; always_ff @(negedge clk) q <= 1'b1; endmodule")
         process, = design["modules"][0]["processes"]
