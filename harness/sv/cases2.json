@@ -50285,6 +50285,7 @@
       "name": "symbolic_inline_function",
       "example": "sem2/symbolic_inline_function",
       "top": "symbolic_inline_function",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y",
@@ -50303,7 +50304,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "measured": "2026-12-03: the source-shaped automatic input-only function is refused by run2 and canonical E as `CallExpression:user-function`; no simulator value is claimed."
     },
     {
       "name": "symbolic_statement_function",
