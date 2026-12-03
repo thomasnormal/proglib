@@ -281,6 +281,17 @@ def hasIndexedEventControl (d : SelfCheck.Design) : Bool :=
           | _ => false)
     | _ => false)
 
+def hasDuplicateContinuousTarget (d : SelfCheck.Design) : Bool :=
+  let targets := d.procs.toList.filterMap (fun proc =>
+    match proc with
+    | .assign target _ => some target
+    | .assignSelected target _ _ _ _ _ _ => some target
+    | _ => none)
+  let rec duplicate : List String → Bool
+    | [] => false
+    | target :: rest => rest.contains target || duplicate rest
+  duplicate targets
+
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
       match proc with
@@ -569,6 +580,8 @@ module's time-unit ticks; physical unit conversion is not inferred.
 def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld := do
   if d.requiresTimeZero then
     throw "timed design rejects time-zero-only $time lowering"
+  if hasDuplicateContinuousTarget d then
+    throw "timed design refuses multiple continuous drivers (IEEE 1800-2023 §6.5 net resolution is not modelled)"
   if let some message := startupOrderReport d then
     throw message
   if hasInitialFinishAndPendingProcess d then

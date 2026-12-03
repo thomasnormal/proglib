@@ -4987,26 +4987,21 @@
       "name": "assign_net_resolution",
       "file": "Examples/system-verilog/assign_net_resolution/assign_net_resolution.sv",
       "module": "top",
-      "oracle": [
-        "NET RESOLUTION PASS"
-      ],
-      "expect": "match",
+      "oracle": "refuse",
+      "expect": "refuse",
       "mode": "timed",
-      "ticks": 3
+      "ticks": 3,
+      "measured": "The timed route refuses multiple continuous drivers until IEEE 1800-2023 §6.5 net resolution is modelled."
     },
     {
       "name": "assign_dynamic_resolution",
       "file": "Examples/system-verilog/assign_dynamic_resolution/assign_dynamic_resolution.sv",
       "module": "top",
-      "oracle": [
-        "DYNAMIC RESOLUTION ZERO PASS",
-        "DYNAMIC RESOLUTION CONFLICT PASS",
-        "DYNAMIC RESOLUTION ONE PASS",
-        "DYNAMIC RESOLUTION RETURN PASS"
-      ],
-      "expect": "match",
+      "oracle": "refuse",
+      "expect": "refuse",
       "mode": "timed",
-      "ticks": 6
+      "ticks": 6,
+      "measured": "The timed route refuses multiple continuous drivers until IEEE 1800-2023 §6.5 net resolution is modelled."
     },
     {
       "name": "assign_selected_target_refuse",
