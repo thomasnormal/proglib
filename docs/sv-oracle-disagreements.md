@@ -528,6 +528,17 @@ in the high half still reads a defined bit) and `wide_index_const`
 (`v[40'h1_0000_0002]`: Xcelium reads `v[2]`, Icarus and the model x): the
 extractor's refusals.
 
+The constant-index disagreement was rechecked on 2026-12-03 with Xcelium
+26.09-s001 and Icarus Verilog 13.0 using the `wide_index_const` fixture. The
+three `harness/sv/cases2.json` rows, in stimulus order, are `v = 10110101`,
+`v = 01001010`, and `v = 1x0z1x0z`. Xcelium prints `*W,BIGWBS` during
+compilation and elaboration and returns `o = 1`, `o = 0`, and `o = x` because
+it truncates the 40-bit constant to `2`. Icarus 13.0 returns `o = x` on all
+three rows. The model's `x` result follows IEEE 1800-2023 §11.5.1, which
+specifies an x read for an index outside the declared range. This confirms the
+oracle disagreement with the current Xcelium release; the refusal remains
+`ElementSelectExpression:wide-index`.
+
 ## Refused where the oracles split (2026-10-28)
 
 *(2026-10-31: the register rows that cite this section were re-audited against Thomas's rulings of that day, in five
