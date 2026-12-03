@@ -641,6 +641,19 @@ theorem bindσ_ne {g n : String} (h : n ≠ g) (i : Int) (σ : String → Int) :
 def Agrees (σ : String → Int) (E : IEnv) (ns : List String) : Prop :=
   ∀ n ∈ ns, E.intVal? n = some (σ n)
 
+/-- Exact agreement for fixed-width typed bindings.  Unlike `Agrees`, this
+relation preserves the binding's declared width and signedness and therefore
+does not reinterpret an `IEnv.nvals` entry as a signed-32 affine constant. -/
+def NValAgrees (σ : String → Int) (E : IEnv) : Prop :=
+  ∀ n v w s, E.nvals.lookup n = some (v, w, s) →
+    E.exactIntVal? n = some (canonInt w s (σ n))
+
+theorem NValAgrees.of_lookup {σ : String → Int} {E : IEnv} (h : NValAgrees σ E)
+    {n : String} {v : Int} {w : Nat} {s : Bool}
+    (hn : E.nvals.lookup n = some (v, w, s)) :
+    E.exactIntVal? n = some (canonInt w s (σ n)) :=
+  h n v w s hn
+
 /-- Every named constant used by the affine view is representable by the
 exact signed-32 `int` instantiation.  This is the refinement premise that
 lets the view's affine arithmetic agree with `evalIntExact`; it is kept
