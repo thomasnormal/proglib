@@ -918,6 +918,7 @@
       "name": "function_generated_large_case_e",
       "example": "sem2/function_generated_large_case",
       "top": "function_generated_large_case",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -933,7 +934,7 @@
           "a": "11111111111111111111111111111111111111111111111111111111111111111"
         }
       ],
-      "measured": "2026-11-12: source-shaped automatic lookup5 with a 32-arm case and 13 generated part-select calls executes in E; Icarus rows agree, with Xcelium reported by its readiness gate."
+      "measured": "2026-12-03: the source-shaped generated family with an explicit function body is refused by run2 and canonical E as `CallExpression:user-function`; no simulator value is claimed."
     },
     {
       "name": "hierarchy_instance_e",
