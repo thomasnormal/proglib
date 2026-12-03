@@ -1,7 +1,7 @@
 # C1 v2 audit request receipt
 
-The current audit request is
-`/var/tmp/thomas-ahle/fleet2/audits/cpp-audit9/REQUEST.txt`. It names held tip
+The current audit request is the external audit packet's
+`audits/cpp-audit9/REQUEST.txt`. It names held tip
 `1ad86f572c680d05824f87257eb8a2061c3b75ec`, public-master ref
 `b5a6106266781966405b561ccdbf25acbf50f59a`, and common C1 base
 `e190d7464a72162da735d94517722905cc8a61c9`.
