@@ -552,7 +552,19 @@
             ]
           }
         ],
-        "others": []
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 8,
+              "col": 42,
+              "end_line": 8,
+              "end_col": 42
+            },
+            "sv_kind": "SlangError:Redefinition",
+            "text": "duplicate_generate_group_e.sv:8: redefinition of 'g'"
+          }
+        ]
       }
     ],
     "others": []

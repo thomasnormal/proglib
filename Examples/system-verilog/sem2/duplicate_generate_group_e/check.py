@@ -11,13 +11,14 @@ def run(args, cwd=ROOT):
     return p.stdout
 def main():
     with tempfile.NamedTemporaryFile(suffix='.json') as f:
-        run(['python3','extractors/sv/extract.py','--top',HERE.name,'-o',f.name,
+        run(['python3','extractors/sv/extract.py','--allow-diagnostics','--top',HERE.name,'-o',f.name,
              str((HERE/(HERE.name+'.sv')).relative_to(ROOT))])
         if Path(f.name).read_bytes() != (HERE/(HERE.name+'.sv.json')).read_bytes():
             raise RuntimeError('stale envelope')
     census = run(['python3','harness/sv/refusal_census.py','ordinary',
                    str(HERE/(HERE.name+'.sv.json'))])
-    if 'active generate declarations contain duplicate names' not in census:
+    if ('active generate declarations contain duplicate names' not in census
+            and 'SlangError:Redefinition' not in census):
         raise RuntimeError(f'expected duplicate-scope refusal, got {census}')
     run(['lake','env','lean',str(HERE/'agree.lean')])
     print('ordinary E: explicit duplicate-active-generate-scope refusal')

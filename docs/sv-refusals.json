@@ -7791,20 +7791,20 @@
       "decided_by": "ls-sv"
     },
     {
-      "id": "boundary-extractor-casegenerate-pattern",
-      "tag": "CaseGenerate:pattern",
+      "id": "boundary-extractor-casegenerate-unsupported",
+      "tag": "CaseGenerate:unsupported",
       "group": "generate",
       "layers": [
         "extractor"
       ],
       "trigger": "a source-shaped design reaching this retained refusal boundary",
-      "why": "The parser-native extractor retains this construct as a named refusal until its exact IEEE 1800 semantics and differential rows are implemented.",
-      "category": "later",
+      "why": "Parser-marked case-generate arms are retained as a named refusal until their exact IEEE 1800 semantics are implemented; flattening an uninstantiated arm would answer a different design.",
+      "category": "refused-now",
       "proposed": false,
       "prerequisite": "a parser-native semantic case with Icarus/Xcelium differential rows",
       "kinds": {
         "extractor": [
-          "CaseGenerate:pattern"
+          "CaseGenerate:unsupported"
         ]
       },
       "evidence": "current symbolic refusal census",
