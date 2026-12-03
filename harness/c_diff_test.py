@@ -413,8 +413,13 @@ def main():
             expected = row.get("expect")
             if expected == "match":
                 return verdict == "MATCH"
-            if expected in ("refuse", "extract"):
+            if expected == "refuse":
                 return verdict == "REFUSE"
+            if expected == "extract":
+                # Extraction is a distinct loud outcome.  Treating it as a
+                # runtime refusal hid stale frontend boundaries in audit
+                # baselines and made a no-drop row impossible to account for.
+                return verdict == "EXTRACT"
             return False
 
         stale = [case_id for case_id in known_reds
