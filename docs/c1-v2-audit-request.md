@@ -12,5 +12,9 @@ the R1–R13 path check, and explicit checks for parser identity, no-drop
 conversion, undefined and unspecified behavior, conservativity, static
 lifetime, layouts, extern links, and declaration-site VLA evaluation.
 
+After fetching public master, `git diff --name-only
+e190d7464..origin/master` contains no C source, extractor, C harness, or C
+documentation paths. The rebase hold therefore remains valid.
+
 C1 v2 remains held while this review is pending. No C2 or C++ semantic work
 is included in the request.
