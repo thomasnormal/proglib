@@ -2296,18 +2296,20 @@ section Tests
 #guard (((Out.emit {} "T23[").emit "a").emit "b]\n").flush == ["T23[ab]"]
 #guard (Out.emit {} "x\ny").flush == ["x", "y"]
 
--- end-to-end: two initials, $finish stops the second
+-- end-to-end: two initials, $finish stops the second when the source order
+-- is fixed; the order guard now refuses this shared-output pair because the
+-- standard leaves the initial-process order open.
 private def displayPass : SStmt :=
   .sysCall false (some "PASS %0d") #[(.m0 (.lit (.ofNat 8 42)), false)]
 
 #guard runSelfCheck
   { name := "t", decls := #[], procs := #[.initial displayPass] } 1000
   == .ok ["PASS 42"]
-#guard runSelfCheck
+#guard (runSelfCheck
   { name := "t", decls := #[]
     procs := #[.initial (.block #[displayPass, .finish]),
                .initial (.sysCall false (some "NOT REACHED") #[])] } 1000
-  == .ok ["PASS 42"]
+  ).toOption == none
 -- non-initial process: loud
 #guard (runSelfCheck
   { name := "t", decls := #[], procs := #[.other "ProceduralBlockSymbol:Final" ""] }
