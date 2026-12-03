@@ -31595,6 +31595,15 @@ def _module_has_compilation_error(sm, comp, inst):
 
 _SLANG_DRIVER = None
 
+_FATAL_FRONTEND_CODES = {
+    "DiagCode(Redefinition)",
+    "DiagCode(RedefinitionDifferentType)",
+}
+
+
+def _is_frontend_error(diagnostic):
+    return diagnostic.isError() or str(diagnostic.code) in _FATAL_FRONTEND_CODES
+
 
 def _slang_driver():
     """One `slang` driver, processed on the stdin placeholder `-` (nothing is
@@ -31678,7 +31687,7 @@ def _slang_error_nodes(comp, sm):
         engine = _slang_driver().diagEngine
         found = set()
         for d in comp.getAllDiagnostics():
-            if d.isError():
+            if _is_frontend_error(d):
                 line, col = sm.getLineNumber(d.location), sm.getColumnNumber(d.location)
                 where = "%s:%s" % (os.path.basename(str(sm.getFileName(d.location))), line)
                 found.add((line, col, _slang_diag_name(d), where + ": " + " ".join(engine.formatMessage(d).split())))
@@ -31699,7 +31708,7 @@ def _slang_error_nodes(comp, sm):
 def _check_compilation_diagnostics(comp, sm, allow_errors):
     """Report frontend errors with Slang's source locations and notes."""
     diagnostics = comp.getAllDiagnostics()
-    errors = sum(diagnostic.isError() for diagnostic in diagnostics)
+    errors = sum(_is_frontend_error(diagnostic) for diagnostic in diagnostics)
     if errors and not allow_errors:
         raise ExtractError(pyslang.DiagnosticEngine.reportAll(sm, diagnostics).rstrip())
     return errors
@@ -38692,6 +38701,13 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
                 for code, message, line, col in analysis:
                     print("warning: slang analysis error %s at line %s: %s"
                           % (code, line, message), file=sys.stderr)
+                if analysis and not allow_errors:
+                    source = os.path.basename(str(sources[0]))
+                    detail = "\n".join(
+                        "%s:%s:%s: error: %s" %
+                        (source, line or 0, col or 0, message)
+                        for _code, message, line, col in analysis)
+                    raise ExtractError(detail)
                 if analysis and not _top_is_parametric(module):
                     module["others"].extend(_slang_analysis_nodes(analysis))
                 # The same split for slang's parse / elaboration errors (`probed`: `--probe-points` was given, so a top
@@ -38699,6 +38715,8 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
                 # that has none, so it carries the errors).
                 if nerr and (not _top_is_parametric(module) or not probed):
                     module["others"].extend(_slang_error_nodes(comp, sm))
+        except ExtractError:
+            raise
         except Exception as exc:
             module = internal_error(exc)
         # F3: the definitions the top instantiates (none: unchanged envelope).

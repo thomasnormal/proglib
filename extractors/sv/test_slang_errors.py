@@ -236,6 +236,23 @@ class SlangErrors(unittest.TestCase):
         self.assertEqual(extract.main(["--top", "t", str(src), "-o", str(out)]), 1)
         self.assertFalse(out.exists())
 
+    def test_cli_stops_with_analysis_diagnostic_by_default(self):
+        source = ("module t(input logic a, b, output logic y);\n"
+                  "  always_comb y = a;\n  always_comb y = b;\nendmodule\n")
+        src = self.write(source, "analysis-strict.sv")
+        out = Path(str(src) + ".json")
+        self.assertEqual(extract.main(["--top", "t", str(src), "-o", str(out)]), 1)
+        self.assertFalse(out.exists())
+
+    def test_cli_stops_with_redefinition_diagnostic_by_default(self):
+        source = ("module t(input logic a, output logic y);\n"
+                  "  logic [7:0] t;\n  logic [3:0] t;\n"
+                  "  assign y = a;\nendmodule\n")
+        src = self.write(source, "redefinition-strict.sv")
+        out = Path(str(src) + ".json")
+        self.assertEqual(extract.main(["--top", "t", str(src), "-o", str(out)]), 1)
+        self.assertFalse(out.exists())
+
     def test_flat_cli_stops_with_the_frontend_diagnostic_by_default(self):
         src = self.write(legal("import nopkg::*;"), "flat-strict.sv")
         self.assertEqual(extract.main([str(src)]), 1)
