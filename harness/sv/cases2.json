@@ -31275,7 +31275,8 @@
           "w_i": "1010xx01111100000000111x01010101"
         }
       ],
-      "measured": "WP-E1 2026-10-30: constant element/range selects through a packed struct/union member whose type is a multi-dimensional packed array were lowered in BIT units (`p.bytes[2]` = PartSel[4:4] width 1, `u.h[1]` = [1:1], a write to `out_v.b[0]` a 1-bit write at [0:0]); every select is now the flat window of the selected ELEMENTS. Packed union `word_u { logic [31:0] w; logic [1:0][15:0] h; logic [3:0][7:0] b; }`: reads in_v.h[1] = [31:16], in_v.b[3] = [31:24], in_v.w[5] = [5] (the one-dimensional member keeps its bit window), and the byte-swap writes out_v.b[i] = in_v.b[3-i] are 8-bit write windows (pre-fix: bit [i])."
+      "measured": "WP-E1 2026-10-30: constant element/range selects through a packed struct/union member whose type is a multi-dimensional packed array were lowered in BIT units (`p.bytes[2]` = PartSel[4:4] width 1, `u.h[1]` = [1:1], a write to `out_v.b[0]` a 1-bit write at [0:0]); every select is now the flat window of the selected ELEMENTS. Packed union `word_u { logic [31:0] w; logic [1:0][15:0] h; logic [3:0][7:0] b; }`: reads in_v.h[1] = [31:16], in_v.b[3] = [31:24], in_v.w[5] = [5] (the one-dimensional member keeps its bit window), and the byte-swap writes out_v.b[i] = in_v.b[3-i] are 8-bit write windows (pre-fix: bit [i]). Current run2 reaches the IEEE 1800-2023 §4.7 scheduler wall between processes 0 and 1, so no simulator value is claimed.",
+      "refusal": "Schedule:preemptive"
     },
     {
       "name": "member_elem_nested",
