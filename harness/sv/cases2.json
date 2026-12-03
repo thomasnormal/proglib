@@ -72412,9 +72412,7 @@
           "index": "xx",
           "source": "0011"
         }
-      ],
-      "refusal": "AssignmentExpression:target",
-      "measured": "2026-12-02: the loader refuses the dynamic unpacked assignment target `out[index] = source` at `AssignmentExpression:target`; no simulator or model value is claimed."
+      ]
     },
     {
       "name": "unpacked_dynamic_read",
@@ -73144,7 +73142,7 @@
       "file": "memory_edge_loop_e",
       "refusal": "Schedule:preemptive",
       "canonical_e": true,
-      "measured": "2026-12-02: run2 retains the Schedule:preemptive refusal, while canonical E executes the source-shaped edge loop and checks its five-row trace against the pinned simulators under IEEE 1800-2023 §4.7.",
+      "measured": "2026-12-02: run2 retains the Schedule:preemptive refusal, while canonical E executes the source-shaped edge loop and checks its five-row trace against the pinned simulators under IEEE 1800-2023 §4.7. Historical E measurement 2026-11-11: the canonical parameter-bound for loops in an E memory edge body retain PStmt.forLoop, issue one unpacked-cell NBA per trip, and match the five-row source trace in Icarus and Xcelium.",
       "params": {
         "W": 8,
         "N": 4
@@ -73177,8 +73175,7 @@
           "rstn": "1",
           "d": "00100010"
         }
-      ],
-      "measured": "2026-11-11: canonical parameter-bound for loops in an E memory edge body retain PStmt.forLoop, issue one unpacked-cell NBA per trip, and match the five-row source trace in Icarus and Xcelium."
+      ]
     },
     {
       "name": "unpacked_generate_array_memory",
