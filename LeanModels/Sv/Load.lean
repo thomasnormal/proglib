@@ -235,6 +235,41 @@ partial def hasFinishAfterWrite : SStmt → Bool
   | .doWhileLoop _ body => hasFinishAfterWrite body
   | _ => false
 
+def hasDuplicateName : List String → Bool
+  | [] => false
+  | name :: rest => rest.contains name || hasDuplicateName rest
+
+partial def hasRepeatedWrite : SStmt → Bool
+  | .m0 stmt => hasDuplicateName (SStmt.writeNames (.m0 stmt))
+  | .ifStmt _ thenBranch elseBranch =>
+      hasRepeatedWrite thenBranch || (elseBranch.map hasRepeatedWrite).getD false
+  | .block body =>
+      let rec scan : List SStmt → List String → Bool
+        | [], _ => false
+        | stmt :: rest, seen =>
+            let writes := SStmt.writeNames stmt
+            let duplicate := writes.any (seen.contains ·)
+            if hasTimingControl stmt then
+              duplicate || hasRepeatedWrite stmt || scan rest []
+            else
+              duplicate || hasRepeatedWrite stmt || scan rest (seen ++ writes)
+      scan body.toList []
+  | .forLoop _ _ _ body | .forAfterInit _ _ body | .forHeader _ _ body
+  | .forAfterBody _ _ body | .forAfterStep _ _ body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasRepeatedWrite body
+  | _ => false
+
+def hasInitialRepeatedWriteAndMultiplePendingProcesses (d : SelfCheck.Design) : Bool :=
+  d.procs.toList.any (fun proc =>
+      match proc with
+      | .initial body => hasRepeatedWrite body
+      | _ => false) &&
+    (d.procs.toList.countP (fun proc =>
+      match proc with
+      | .initial _ => false
+      | _ => true)) ≥ 2
+
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
       match proc with
@@ -527,6 +562,8 @@ def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld 
     throw message
   if hasInitialFinishAndPendingProcess d then
     throw "timed design refuses $finish with pending processes (IEEE 1800-2023 §4.7 order is not modelled)"
+  if hasInitialRepeatedWriteAndMultiplePendingProcesses d then
+    throw "timed design refuses repeated same-timestep startup writes with pending processes (IEEE 1800-2023 §§4.7/9.4.2 publication order is not modelled)"
   let assignTargets := d.procs.toList.filterMap fun proc =>
     match proc with
     | .assign target _ => some target
