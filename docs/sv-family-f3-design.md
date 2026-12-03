@@ -107,15 +107,17 @@ pre-emptive scheduling refusal before function execution. Run2, E-core-0,
 E-core-1, and the memory route retain their named profile boundaries. Icarus
 Verilog 13.0 and Xcelium 24.03-s004 agree on the direct, initialized-local,
 and two-call source rows. They disagree on the reverse-bit neighbour's
-uninitialized output, so that row has no claimed match.
+uninitialized output, so that row has no claimed match. The new
+`function_loop_runtime_e` receipt adds six rows for a bounded function loop,
+including x/z input values, with agreement from both pinned simulators.
 
 The next semantic slice will retain the parser's function declaration and call
 nodes, allocate an automatic activation frame, bind input actuals by value,
 execute the function body through the existing statement evaluator, and read
 the declared return object on completion. The direct edge call, initialized
-locals, and plain `case` body now have rows. Remaining rows cover two calls in
-one expression, `for` bodies, x/z arguments, and unsupported output/ref/inout
-or recursive cases.
+locals, plain `case`, and bounded `for` body now have rows. Remaining rows
+cover two calls in one expression, x/z arguments, and unsupported
+output/ref/inout or recursive cases.
 The conservativity obligation compares the new evaluator with the existing
 expression-only evaluator on its admitted single-expression, input-only
 subset. No source call will be lowered into the caller.
