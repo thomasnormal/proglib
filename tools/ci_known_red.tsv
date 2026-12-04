@@ -17,7 +17,6 @@
 #
 # phase	item	owner	since	first_bad	note
 # --- long job: lake-build (S2, P4) ---
-lake-build	Examples/system-verilog/sem2/hierarchical_value_wall/agree.lean	sv-loader	2026-12-04	eb47051b0	loader proof remains red in the current-master revalidation build; repair the recorded agreement without weakening its row; revalidated 2026-12-04 at 086b4be37: still red
 lake-build	Examples/system-verilog/sem2/always_comb_memory_canonical_e/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected; revalidated 2026-12-04 at 086b4be37: still red
 lake-build	Examples/system-verilog/sem2/mixed_core_step10/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected; revalidated 2026-12-04 at 086b4be37: still red
 # --- long job: C differential ---
