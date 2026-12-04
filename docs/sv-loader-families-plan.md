@@ -33,3 +33,21 @@ The measurement's parser identity is pyslang 11.x (`pyslang-11`). The
 language version is IEEE 1800-2023. Include roots are derived from the
 parser source-file list and passed as `-I` arguments to the approved
 extractor.
+
+## Language-version measurement
+
+On 2026-12-04, the committed corpus was re-extracted with pyslang 11.0.0
+under both `v1800_2017` and `v1800_2023`. All 2,343 tracked `.sv` sources
+extracted successfully in both modes. 2,339 envelopes were byte-identical.
+The four differences are the signed loop-boundary fixtures below.
+
+| source | observed 2017 shape | observed 2023 shape |
+|---|---|---|
+| `Examples/system-verilog/loopfuel_audit6/a6_inf_ge_min.sv` | 32-bit signed comparison and 32-bit wrapped minimum literal | 33-bit signed comparison after explicit signed resize |
+| `Examples/system-verilog/loopfuel_audit6/a6_near_min.sv` | 32-bit signed comparison and 32-bit wrapped minimum literal | 33-bit signed comparison after explicit signed resize |
+| `Examples/system-verilog/loopfuel_audit6/a6_near_min_ff.sv` | 32-bit signed comparison and 32-bit wrapped minimum literal | 33-bit signed comparison after explicit signed resize |
+| `Examples/system-verilog/loopfuel_literal_fix/p1_near_min_ok.sv` | 32-bit signed comparison and 32-bit wrapped minimum literal | 33-bit signed comparison after explicit signed resize |
+
+The 2023 setting is retained because the lane cites IEEE 1800-2023. The
+differences are recorded rather than hidden by regenerating envelopes under
+the older default.
