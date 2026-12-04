@@ -24061,6 +24061,8 @@ def _convert_stmt(sm, s):
             stmts = [convert_stmt(sm, x) for x in body.list]
         else:
             stmts = [convert_stmt(sm, body)]
+        if any(_contains_immediate_assertion(item) for item in stmts):
+            stmts = [_contain_assertion_control(item) for item in stmts]
         result = {"kind": "Block", "span": node_span(sm, s), "stmts": stmts}
         # Only storage-bearing scopes need this additive metadata. Other
         # blocks retain their existing envelope bytes. Slang's printed paths
@@ -25407,6 +25409,30 @@ def contains_local_decl(node):
     if isinstance(node, list):
         return any(contains_local_decl(value) for value in node)
     return False
+
+
+def _contains_immediate_assertion(node):
+    if isinstance(node, dict):
+        return bool(node.get("immediate_assertion")) or any(
+            _contains_immediate_assertion(value) for value in node.values())
+    if isinstance(node, list):
+        return any(_contains_immediate_assertion(value) for value in node)
+    return False
+
+
+def _contain_assertion_control(node):
+    if isinstance(node, list):
+        return [_contain_assertion_control(value) for value in node]
+    if not isinstance(node, dict):
+        return node
+    if node.get("kind") == "Empty" and node.get("pure_diagnostic") in SYSCALL_ASSERT_CTRL:
+        return {
+            "kind": "Unsupported",
+            "span": node.get("span"),
+            "sv_kind": "AssertionControl:with-immediate-assertion",
+            "text": "assertion control state is not modelled",
+        }
+    return {key: _contain_assertion_control(value) for key, value in node.items()}
 
 
 def _scan_call(expression):

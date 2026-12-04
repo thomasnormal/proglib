@@ -1,0 +1,209 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/assertoff_immediate_refuse/assertoff_immediate_refuse.sv",
+  "source_sha256": "155189a9a133ad7fc477f1b7d73fa1daf8d82ac5647e2efeec1e2189e3a2a8fd",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 8,
+          "col": 1,
+          "end_line": 16,
+          "end_col": 10
+        },
+        "name": "assertoff_immediate_refuse",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 9,
+              "col": 11,
+              "end_line": 9,
+              "end_col": 20
+            },
+            "name": "count",
+            "width": 32,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 9,
+                "col": 19,
+                "end_line": 9,
+                "end_col": 20
+              },
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "signed": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 10,
+              "col": 3,
+              "end_line": 15,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 10,
+                "col": 11,
+                "end_line": 15,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "line": 11,
+                    "col": 5,
+                    "end_line": 11,
+                    "end_col": 16
+                  },
+                  "sv_kind": "AssertionControl:with-immediate-assertion",
+                  "text": "assertion control state is not modelled"
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 12,
+                    "col": 5,
+                    "end_line": 12,
+                    "end_col": 39
+                  },
+                  "cond": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 12,
+                      "col": 13,
+                      "end_line": 12,
+                      "end_col": 14
+                    },
+                    "width": 32,
+                    "bits": "00000000000000000000000000000000"
+                  },
+                  "then": {
+                    "kind": "Empty",
+                    "span": null
+                  },
+                  "else": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 12,
+                      "col": 21,
+                      "end_line": 12,
+                      "end_col": 39
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 12,
+                        "col": 21,
+                        "end_line": 12,
+                        "end_col": 26
+                      },
+                      "width": 32,
+                      "name": "count",
+                      "signed": true
+                    },
+                    "value": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 12,
+                        "col": 29,
+                        "end_line": 12,
+                        "end_col": 38
+                      },
+                      "width": 32,
+                      "op": "+",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 12,
+                          "col": 29,
+                          "end_line": 12,
+                          "end_col": 34
+                        },
+                        "width": 32,
+                        "name": "count",
+                        "signed": true
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 12,
+                          "col": 37,
+                          "end_line": 12,
+                          "end_col": 38
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000001"
+                      }
+                    }
+                  },
+                  "immediate_assertion": "assert",
+                  "assertion_lowered": true
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 13,
+                    "col": 5,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "name": "$display",
+                  "format": "COUNT=%0d",
+                  "args": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 13,
+                        "col": 27,
+                        "end_line": 13,
+                        "end_col": 32
+                      },
+                      "width": 32,
+                      "name": "count",
+                      "signed": true
+                    }
+                  ],
+                  "arg_signed": [
+                    true
+                  ]
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 14,
+                    "col": 5,
+                    "end_line": 14,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

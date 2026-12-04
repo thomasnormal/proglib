@@ -286,6 +286,14 @@
       "mode": "time-zero"
     },
     {
+      "name": "assertoff_immediate_refuse",
+      "file": "Examples/system-verilog/assertoff_immediate_refuse/assertoff_immediate_refuse.sv",
+      "module": "assertoff_immediate_refuse",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "time-zero"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",
