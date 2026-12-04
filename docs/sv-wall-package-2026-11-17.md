@@ -502,6 +502,17 @@ result is claimed for that divergent point, and the source remains outside the
 receipt manifest. No loop lowering, E-row admission, or real-design count
 transition is claimed.
 
+## Typed nested aggregate current-head remeasurement — 2026-12-05
+
+The unchanged `typed_nested_repro.sv` fixture still reaches the named ordinary
+E2 refusal `decl 'source': unrecoverable packed dimensions` at public master
+`8a8db46fd`. Its parser envelope retains the packed inner `word_t` and the
+unpacked `bundle_t` member path. Icarus Verilog 13.0 rejects the faithful
+unpacked-struct source. Xcelium 26.09-s001 accepts a typed-aggregate testbench
+and reports `zero=0`, `one=1`, `x=x`, and `z=z` for the selected member. No
+Xcelium 24.03 result is claimed on this host and no REAL-BLOCKS transition is
+claimed.
+
 ## Typed named-unpacked current-head remeasurement — 2026-12-04
 
 At public master `ec7ebef56`, the unchanged clean-room source still extracts
