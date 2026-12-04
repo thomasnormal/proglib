@@ -38,6 +38,7 @@ def main():
     run(["lake", "env", "lean",
          str(HERE / "agree.lean")])
     iverilog = shutil.which("iverilog") or "iverilog"
+    xrun = shutil.which("xrun")
     for stem, top in (("p20_src", "w8v3legal_20_src"),
                       ("p20_rev", "w8v3legal_20_rev")):
         source = HERE / (stem + ".sv")
@@ -48,10 +49,28 @@ def main():
             exe = work / "sim"
             run([iverilog, "-g2012", "-s", "tb", "-o", str(exe),
                  str(source), str(tb)], work)
-            if rows(run(["vvp", str(exe)], work)) != EXPECTED:
+            icarus_version = run([iverilog, "-V"], work).splitlines()[0]
+            if "Icarus Verilog version 13.0" not in icarus_version:
+                raise RuntimeError(f"unexpected Icarus version: {icarus_version}")
+            icarus_rows = rows(run(["vvp", str(exe)], work))
+            if icarus_rows != EXPECTED:
                 raise RuntimeError(f"{stem}: unexpected simulator rows")
-        print(f"Icarus 13.0: {stem} startup rows MATCH")
-    print("canonical E: Event:primitive-startup-edge refusal")
+            print(f"{icarus_version}: {stem} startup rows MATCH")
+            if xrun:
+                xcelium_version = run([xrun, "-version"], work).splitlines()[0]
+                if "24.03-s004" not in xcelium_version:
+                    raise RuntimeError(f"unexpected Xcelium version: {xcelium_version}")
+                run([xrun, "-sv", "-q", "-timescale", "1ns/1ps", "-top", "tb",
+                     str(source), str(tb)], work)
+                xcelium_rows = rows(run([xrun, "-R", "-q"], work))
+                if xcelium_rows != EXPECTED:
+                    raise RuntimeError(f"{stem}: unexpected Xcelium rows")
+                if xcelium_rows != icarus_rows:
+                    raise RuntimeError(f"{stem}: simulator rows disagree")
+                print(f"{xcelium_version}: {stem} startup rows MATCH")
+            else:
+                print("Xcelium 24.03-s004 unavailable: no Xcelium oracle result claimed")
+    print("canonical E: Event:edge-blocking-race refusal (primitive startup is subsumed by the earlier guard)")
 
 
 if __name__ == "__main__":

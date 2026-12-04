@@ -15,10 +15,10 @@ load_design_sv2 p20s from "Examples/system-verilog/sem2/w8_primitive_startup_ref
 load_design_sv2 p20r from "Examples/system-verilog/sem2/w8_primitive_startup_refuse/p20_rev.sv.json"
 
 #guard match p20s.e with
-  | .unsupported msg => msg.startsWith "Event:primitive-startup-edge"
+  | .unsupported msg => msg.startsWith "Event:edge-blocking-race"
   | _ => false
 #guard match p20r.e with
-  | .unsupported msg => msg.startsWith "Event:primitive-startup-edge"
+  | .unsupported msg => msg.startsWith "Event:edge-blocking-race"
   | _ => false
 
 end Examples.«system-verilog».sem2.w8_primitive_startup_refuse.agree
