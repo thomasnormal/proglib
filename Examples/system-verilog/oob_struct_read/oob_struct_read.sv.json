@@ -140,10 +140,20 @@
             "name": "value.a",
             "width": 32,
             "init": {
-              "kind": "Literal",
+              "kind": "Squash2",
               "span": null,
               "width": 32,
-              "bits": "00000000000000000000000000000000"
+              "operand": {
+                "kind": "Literal",
+                "span": {
+                  "line": 9,
+                  "col": 13,
+                  "end_line": 9,
+                  "end_col": 15
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000101010"
+              }
             },
             "signed": true
           },
