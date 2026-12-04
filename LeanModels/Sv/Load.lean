@@ -196,7 +196,27 @@ partial def startupAccess : SProc → Option InitialAccess
 def startupOrderReport (d : SelfCheck.Design) : Option String :=
   let accesses := d.procs.toList.zipIdx.filterMap fun (proc, index) =>
     (startupAccess proc).map (index, ·)
-  match firstInitialConflict accesses with
+  let reactive : SProc → Bool
+    | .alwaysComb _ | .alwaysLatch _ | .assign _ _ | .assignSelected _ _ _ _ _ _ _ => true
+    | _ => false
+  let safePair : (Nat × InitialAccess) → (Nat × InitialAccess) → Bool
+    | (i, ai), (j, aj) =>
+        match d.procs[i]?, d.procs[j]? with
+        | some pi, some pj =>
+            if reactive pi && reactive pj then
+              let writeWrite := ai.2.any (aj.2.contains ·)
+              let backward := aj.2.any (ai.1.contains ·)
+              !(writeWrite || backward)
+            else
+              false
+        | _, _ => false
+  let rec firstUnsafe : List (Nat × InitialAccess) → Option (Nat × Nat)
+    | [] => none
+    | (i, a) :: rest =>
+        match rest.find? (fun pair => a.conflicts pair.2 && !safePair (i, a) pair) with
+        | some (j, _) => some (i, j)
+        | none => firstUnsafe rest
+  match firstUnsafe accesses with
   | none => none
   | some (i, j) =>
       some s!"time-zero processes {i} and {j} overlap; IEEE 1800-2023 §§4.7/9.2 leave startup order open"
