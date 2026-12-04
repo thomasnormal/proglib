@@ -21,7 +21,6 @@ lake-build	Examples/system-verilog/packed_assignment_targets/proof.lean	sv-loade
 lake-build	Examples/system-verilog/sem2/hierarchical_value_wall/agree.lean	sv-loader	2026-12-04	eb47051b0	loader proof remains red in the current-master revalidation build; repair the recorded agreement without weakening its row
 lake-build	Examples/system-verilog/sem2/always_comb_memory_canonical_e/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected
 lake-build	Examples/system-verilog/sem2/mixed_core_step10/agree.lean	sv-loader	2026-11-28	c0d7410a3	#guard/#eval expectation about the loaded design no longer holds (S2 cluster b); first red CI run; culprit not bisected
-lake-build	LeanModels/Sv/CombHier.lean	sv-semantics	2026-12-04	da366d267	CombHier theorem #guard_msgs now exposes a sorryAx dependency during the known-red build; repair the theorem without weakening its statement
 lake-build	Examples/system-verilog/sem2/default_point_array_e/agree.lean	sv-semantics	2026-11-27	46461979f	uses an API that changed: Res.processes is gone (S2 cluster d); first red at 637bcc907; 46461979f regenerated 785 envelopes
 lake-build	Examples/system-verilog/loop_edges/schema.lean	sv-semantics	2026-11-28	3e859253a	unsolved goals and a sorry (S2 cluster d); first red CI run; last green c0d7410a3
 # --- long job: C differential ---

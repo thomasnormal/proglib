@@ -999,7 +999,7 @@ theorem conn_in_eq (CP : Ctx σ EP elP DWP DGP EWP nsP) (CF : Ctx σ EF elF DWF 
     unfold connProcs
     simp only [hfind, hin, Bool.not_true, Bool.false_eq_true, if_false]
     cases net <;>
-      simp [netNarrower, portInOk, hsw, hfit, rhsOf, Acc.lhs, Acc.win, hdn]
+      simp [signedPortInputWidthViol, netNarrower, portInOk, hsw, hfit, rhsOf, Acc.lhs, Acc.win, hdn]
   · simp at hp
 
 /-- **An output port connection** (`connProcs`): the assignment of the target from the port is the twin's
