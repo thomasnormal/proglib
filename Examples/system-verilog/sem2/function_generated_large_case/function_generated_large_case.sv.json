@@ -1958,7 +1958,7 @@
                       "end_line": 7,
                       "end_col": 20
                     },
-                    "name": "t",
+                    "name": "lookup5.t",
                     "type": {
                       "kind": "PackedType",
                       "packed": [
@@ -2021,7 +2021,7 @@
                         "end_col": 20
                       },
                       "width": 5,
-                      "name": "t"
+                      "name": "lookup5.t"
                     }
                   }
                 ]

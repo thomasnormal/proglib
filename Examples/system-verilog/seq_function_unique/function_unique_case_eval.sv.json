@@ -329,7 +329,7 @@
                   "end_line": 5,
                   "end_col": 18
                 },
-                "name": "t",
+                "name": "step.t",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -401,7 +401,7 @@
                         "end_col": 18
                       },
                       "width": 4,
-                      "name": "t"
+                      "name": "step.t"
                     }
                   }
                 ]

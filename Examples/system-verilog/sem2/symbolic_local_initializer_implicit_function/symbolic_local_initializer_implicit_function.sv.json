@@ -243,7 +243,7 @@
                   "end_line": 8,
                   "end_col": 29
                 },
-                "name": "t",
+                "name": "bump.t",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -338,7 +338,7 @@
                     "end_col": 29
                   },
                   "width": 4,
-                  "name": "t"
+                  "name": "bump.t"
                 }
               }
             ],

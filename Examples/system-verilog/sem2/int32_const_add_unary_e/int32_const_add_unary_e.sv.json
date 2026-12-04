@@ -245,7 +245,7 @@
                 "end_line": 7,
                 "end_col": 35
               },
-              "width": 32,
+              "width": 33,
               "op": "-",
               "operand": {
                 "kind": "Int",
@@ -255,8 +255,8 @@
                   "end_line": 7,
                   "end_col": 35
                 },
-                "value": -2147483648,
-                "resolved_width": 32
+                "value": 2147483648,
+                "resolved_width": 33
               }
             },
             "resolved": -2147483648,

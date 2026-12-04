@@ -5401,7 +5401,7 @@
                   "end_line": 11,
                   "end_col": 19
                 },
-                "name": "t",
+                "name": "twice.t",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -5443,7 +5443,7 @@
                     "end_col": 19
                   },
                   "width": 32,
-                  "name": "t"
+                  "name": "twice.t"
                 },
                 "value": {
                   "kind": "Ident",
@@ -5474,7 +5474,7 @@
                     "end_col": 19
                   },
                   "width": 32,
-                  "name": "t"
+                  "name": "twice.t"
                 },
                 "value": {
                   "kind": "Binary",
@@ -5495,7 +5495,7 @@
                       "end_col": 19
                     },
                     "width": 32,
-                    "name": "t"
+                    "name": "twice.t"
                   },
                   "right": {
                     "kind": "Ident",
@@ -5527,7 +5527,7 @@
                     "end_col": 19
                   },
                   "width": 32,
-                  "name": "t"
+                  "name": "twice.t"
                 }
               }
             ],

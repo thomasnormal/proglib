@@ -275,7 +275,7 @@
                   "end_line": 6,
                   "end_col": 18
                 },
-                "name": "t",
+                "name": "map5.t",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -338,7 +338,7 @@
                     "end_col": 18
                   },
                   "width": 5,
-                  "name": "t"
+                  "name": "map5.t"
                 }
               }
             ],

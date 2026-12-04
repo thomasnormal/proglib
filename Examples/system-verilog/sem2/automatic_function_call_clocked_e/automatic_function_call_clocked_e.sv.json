@@ -351,7 +351,7 @@
                           "end_line": 10,
                           "end_col": 25
                         },
-                        "name": "b",
+                        "name": "reverse32.b",
                         "type": {
                           "kind": "PackedType",
                           "packed": [
@@ -403,7 +403,7 @@
                               "end_line": 10,
                               "end_col": 25
                             },
-                            "name": "b",
+                            "name": "reverse32.b",
                             "type": {
                               "kind": "PackedType",
                               "packed": [
@@ -458,7 +458,7 @@
                               "end_col": 25
                             },
                             "width": 32,
-                            "name": "b"
+                            "name": "reverse32.b"
                           },
                           "right": {
                             "kind": "Int",
@@ -490,7 +490,7 @@
                                 "end_col": 25
                               },
                               "width": 32,
-                              "name": "b"
+                              "name": "reverse32.b"
                             },
                             "value": {
                               "kind": "Binary",
@@ -511,7 +511,7 @@
                                   "end_col": 25
                                 },
                                 "width": 32,
-                                "name": "b"
+                                "name": "reverse32.b"
                               },
                               "right": {
                                 "kind": "Int",
@@ -564,7 +564,7 @@
                                 "end_col": 25
                               },
                               "width": 32,
-                              "name": "b"
+                              "name": "reverse32.b"
                             }
                           },
                           "value": {
@@ -617,7 +617,7 @@
                                   "end_col": 25
                                 },
                                 "width": 32,
-                                "name": "b"
+                                "name": "reverse32.b"
                               }
                             }
                           }

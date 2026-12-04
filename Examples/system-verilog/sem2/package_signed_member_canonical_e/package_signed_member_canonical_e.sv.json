@@ -419,7 +419,7 @@
                   "end_line": 11,
                   "end_col": 10
                 },
-                "name": "s",
+                "name": "f.s",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -461,7 +461,7 @@
                     "end_col": 10
                   },
                   "width": 32,
-                  "name": "s"
+                  "name": "f.s"
                 },
                 "value": {
                   "kind": "Int",
@@ -492,7 +492,7 @@
                       "end_line": 13,
                       "end_col": 19
                     },
-                    "name": "k",
+                    "name": "f.k",
                     "type": {
                       "kind": "PackedType",
                       "packed": [
@@ -543,7 +543,7 @@
                           "end_line": 13,
                           "end_col": 19
                         },
-                        "name": "k",
+                        "name": "f.k",
                         "type": {
                           "kind": "PackedType",
                           "packed": [
@@ -597,7 +597,7 @@
                           "end_col": 19
                         },
                         "width": 32,
-                        "name": "k"
+                        "name": "f.k"
                       },
                       "right": {
                         "kind": "Binary",
@@ -641,7 +641,7 @@
                           "end_line": 13,
                           "end_col": 69
                         },
-                        "name": "k",
+                        "name": "f.k",
                         "op": "++"
                       }
                     ],
@@ -662,7 +662,7 @@
                           "end_col": 10
                         },
                         "width": 32,
-                        "name": "s"
+                        "name": "f.s"
                       },
                       "value": {
                         "kind": "Squash2",
@@ -692,7 +692,7 @@
                               "end_col": 10
                             },
                             "width": 32,
-                            "name": "s"
+                            "name": "f.s"
                           },
                           "right": {
                             "kind": "Unsupported",
@@ -728,7 +728,7 @@
                     "end_col": 10
                   },
                   "width": 32,
-                  "name": "s"
+                  "name": "f.s"
                 }
               }
             ],

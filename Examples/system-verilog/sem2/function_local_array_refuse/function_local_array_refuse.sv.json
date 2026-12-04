@@ -214,15 +214,51 @@
             },
             "stmts": [
               {
-                "kind": "Unsupported",
+                "kind": "FnDecl",
                 "span": {
                   "line": 6,
                   "col": 17,
                   "end_line": 6,
-                  "end_col": 20
+                  "end_col": 26
                 },
-                "sv_kind": "VariableDeclStatement:type",
-                "text": "key"
+                "name": "decode.key",
+                "type": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 0,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 7,
+                        "resolved_width": null
+                      }
+                    },
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 7,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 64
+                },
+                "signed": false,
+                "two_state": false,
+                "init": null
               },
               {
                 "kind": "FnBlock",
@@ -242,15 +278,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 8,
                         "col": 7,
                         "end_line": 8,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[0]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 8,
+                            "col": 11,
+                            "end_line": 8,
+                            "end_col": 12
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -273,15 +321,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 9,
                         "col": 7,
                         "end_line": 9,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[1]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 9,
+                            "col": 11,
+                            "end_line": 9,
+                            "end_col": 12
+                          },
+                          "value": 1,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -304,15 +364,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 10,
                         "col": 7,
                         "end_line": 10,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[2]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 10,
+                            "col": 11,
+                            "end_line": 10,
+                            "end_col": 12
+                          },
+                          "value": 2,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -335,15 +407,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 11,
                         "col": 7,
                         "end_line": 11,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[3]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 11,
+                            "col": 11,
+                            "end_line": 11,
+                            "end_col": 12
+                          },
+                          "value": 3,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -366,15 +450,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 12,
                         "col": 7,
                         "end_line": 12,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[4]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 12,
+                            "col": 11,
+                            "end_line": 12,
+                            "end_col": 12
+                          },
+                          "value": 4,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -397,15 +493,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 13,
                         "col": 7,
                         "end_line": 13,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[5]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 13,
+                            "col": 11,
+                            "end_line": 13,
+                            "end_col": 12
+                          },
+                          "value": 5,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -428,15 +536,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 14,
                         "col": 7,
                         "end_line": 14,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[6]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 14,
+                            "col": 11,
+                            "end_line": 14,
+                            "end_col": 12
+                          },
+                          "value": 6,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",
@@ -459,15 +579,27 @@
                       "end_col": 22
                     },
                     "target": {
-                      "kind": "Ident",
+                      "kind": "ArraySel",
                       "span": {
                         "line": 15,
                         "col": 7,
                         "end_line": 15,
                         "end_col": 13
                       },
-                      "width": 8,
-                      "name": "decode.key[7]"
+                      "name": "decode.key",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 15,
+                            "col": 11,
+                            "end_line": 15,
+                            "end_col": 12
+                          },
+                          "value": 7,
+                          "resolved_width": 32
+                        }
+                      ]
                     },
                     "value": {
                       "kind": "Literal",

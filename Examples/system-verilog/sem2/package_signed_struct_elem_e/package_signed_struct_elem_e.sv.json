@@ -252,7 +252,7 @@
                   "end_line": 7,
                   "end_col": 10
                 },
-                "name": "s",
+                "name": "f.s",
                 "type": {
                   "kind": "PackedType",
                   "packed": [
@@ -294,7 +294,7 @@
                     "end_col": 10
                   },
                   "width": 32,
-                  "name": "s"
+                  "name": "f.s"
                 },
                 "value": {
                   "kind": "Int",
@@ -325,7 +325,7 @@
                       "end_line": 9,
                       "end_col": 19
                     },
-                    "name": "k",
+                    "name": "f.k",
                     "type": {
                       "kind": "PackedType",
                       "packed": [
@@ -377,7 +377,7 @@
                           "end_line": 9,
                           "end_col": 19
                         },
-                        "name": "k",
+                        "name": "f.k",
                         "type": {
                           "kind": "PackedType",
                           "packed": [
@@ -432,7 +432,7 @@
                           "end_col": 19
                         },
                         "width": 32,
-                        "name": "k"
+                        "name": "f.k"
                       },
                       "right": {
                         "kind": "Int",
@@ -455,7 +455,7 @@
                           "end_line": 9,
                           "end_col": 82
                         },
-                        "name": "k",
+                        "name": "f.k",
                         "op": "++"
                       }
                     ],
@@ -476,7 +476,7 @@
                           "end_col": 10
                         },
                         "width": 32,
-                        "name": "s"
+                        "name": "f.s"
                       },
                       "value": {
                         "kind": "Squash2",
@@ -516,7 +516,7 @@
                                 "end_col": 10
                               },
                               "width": 32,
-                              "name": "s"
+                              "name": "f.s"
                             },
                             "right": {
                               "kind": "Int",
@@ -559,7 +559,7 @@
                                   "end_col": 19
                                 },
                                 "width": 32,
-                                "name": "k"
+                                "name": "f.k"
                               }
                             },
                             "explicit": true
@@ -587,7 +587,7 @@
                     "end_col": 10
                   },
                   "width": 32,
-                  "name": "s"
+                  "name": "f.s"
                 }
               }
             ],

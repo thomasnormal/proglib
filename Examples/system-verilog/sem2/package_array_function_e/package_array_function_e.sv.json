@@ -418,27 +418,27 @@
                   "end_col": 24
                 },
                 "value": {
-                  "kind": "PackageAggElem",
+                  "kind": "ArraySel",
                   "span": {
                     "line": 6,
                     "col": 12,
                     "end_line": 6,
                     "end_col": 23
                   },
-                  "width": 32,
-                  "package": "tab",
                   "name": "ROM",
-                  "index": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 5,
-                      "col": 59,
-                      "end_line": 5,
-                      "end_col": 60
-                    },
-                    "width": 32,
-                    "name": "n"
-                  }
+                  "indices": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 5,
+                        "col": 59,
+                        "end_line": 5,
+                        "end_col": 60
+                      },
+                      "width": 32,
+                      "name": "n"
+                    }
+                  ]
                 }
               }
             ],
