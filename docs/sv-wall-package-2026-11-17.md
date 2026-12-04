@@ -1418,3 +1418,15 @@ Ordinary E retained `TimingInFuncNotAllowed`. Icarus Verilog 13.0 and
 Xcelium 24.03-s004 both rejected the faithful delay inside `always_latch`
 with explicit timing-control diagnostics; no source value or E value was
 claimed.
+
+## Static-local initializer current-head remeasurement
+
+On 2026-12-04 at public head `41c5948dd`, the unchanged clean-room
+`proc_local_static_init_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only proc_local_static_init_e`.
+Ordinary E and Icarus Verilog 13.0 matched all eight rows
+`xxxxxxxx,01011010,01011010,00011000,00011000,00011000,00011000,10010010`.
+Pinned Xcelium 24.03-s004 refused elaboration with its local-static
+initializer warning and `always_ff` multiple-driver diagnostics. This is an
+oracle divergence, so no two-simulator match or REAL-BLOCKS transition is
+claimed.
