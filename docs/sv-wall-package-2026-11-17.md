@@ -1471,3 +1471,12 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `x,0,0,1,1,1,1,1`. This remeasures the already-admitted scalar event
 control and adds no new scheduler semantics or REAL-BLOCKS transition.
+
+## Internal clock source current-head remeasurement
+
+On 2026-12-05 at public head `9ffc42b13`, the unchanged clean-room
+`internal_clock_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only internal_clock_repro`.
+Ordinary E retained the named `Event:time-zero` refusal for a clock source
+activated at time zero. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched
+eight source rows, all `x`; no E value or REAL-BLOCKS transition is claimed.
