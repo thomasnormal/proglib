@@ -1361,3 +1361,6 @@ The `nonliteral_initializer_refuse.sv` receipt was rerun at public head
 the named `Initializer:signal-dependent` refusal for `logic [1:0] t = a`.
 Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all four source rows
 (`q=0x`, `q=0x`, `q=0x`, `q=0x`). No REAL-BLOCKS transition is claimed.
+## Parameter-default assignment-pattern current-head remeasurement — 2026-12-05
+
+At public head `8a8fe9fe6`, `python3 Examples/system-verilog/sem2/assignment_pattern_param_e/check.py` passed. Canonical E and Xcelium 24.03-s004 matched `0000`, `1010`, and `xxxx`; Icarus Verilog 13.0 retained its faithful syntax refusal. No REAL-BLOCKS transition is claimed.
