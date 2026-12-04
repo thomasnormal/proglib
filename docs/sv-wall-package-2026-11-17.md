@@ -546,6 +546,11 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all six source rows,
 including reset, known, x, and z data. No nested-memory E execution or
 real-design count transition is claimed.
 
+On 2026-12-05 at public head `7993fd8e3`, the batch receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only nested_unpacked_target`.
+Ordinary E retained `UnpackedDecl:rank`; all eight source cycles matched on
+Icarus Verilog 13.0 and Xcelium 24.03-s004.
+
 ## Parameterized packed-enum literal wall
 
 The parameterized `packed_enum_dimension_repro.sv` clean-room source keeps the
