@@ -1646,7 +1646,7 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
         if n < 0 then .error "negative replication count"
         else if n == 0 then .error "empty replication in a constant context"
         else .ok (n.toNat * wa, false)
-  | .reduce _ _ => .error "reduction in a constant context (width-dependent)"
+  | .reduce _ _ => .ok (1, false)
   | .unsupported k _ => .error s!"unsupported node '{k}' in a constant context"
 
 /-- **Value at a propagated type** `ty = (w, s)` (IEEE 1800-2023 §11.8.2):
@@ -1781,6 +1781,16 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
   | .ternary c t e => do
       let cv ← evalAt env (← ctype env c) c
       if cv != 0 then evalAt env ty t else evalAt env ty e
+  | .reduce op a => do
+      -- A reduction is self-determined by its operand width (§11.4.7).
+      -- The operand must be evaluated at that width before the one-bit
+      -- result is converted to the surrounding constant context.
+      let aty ← ctype env a
+      let av ← evalAt env aty a
+      match evalRedOp op (LVec.ofInt aty.1 av) with
+      | .l0 => .ok (convertConst 1 ty.1 ty.2 0)
+      | .l1 => .ok (convertConst 1 ty.1 ty.2 1)
+      | .lx | .lz => .error "x/z result in a constant context"
   | .resize _ a => do
       -- An UNSIGNED conversion to the CONTEXT `ty` (the envelope's width
       -- is the default point's — round 3 folds, `vp_lp2`): a
@@ -1890,7 +1900,6 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
         if n < 0 then .error "negative replication count"
         else if n == 0 then .error "empty replication in a constant context"
         else .ok (convertConst (n.toNat * wa) ty.1 ty.2 (repeatConst n.toNat wa v))
-  | .reduce _ _ => .error "reduction in a constant context (width-dependent)"
   | .unsupported k _ => .error s!"unsupported node '{k}' in a constant context"
 
 end
@@ -3170,7 +3179,7 @@ def evalInt (env : IEnv) : PExpr → Except String Int
         else .ok (Int.ofNat ((v.toNat >>> l.toNat) % 2 ^ (m - l + 1).toNat))
       else evalSized env (.partSel base msb lsb)
   | .repl _ _ => .error "replication in a constant context"
-  | .reduce _ _ => .error "reduction in a constant context (width-dependent)"
+  | .reduce op a => evalSized env (.reduce op a)
   | .cast s a => if s && a.isInt env then evalInt env a else evalSized env (.cast s a)
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"

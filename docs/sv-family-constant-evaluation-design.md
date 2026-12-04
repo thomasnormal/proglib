@@ -17,6 +17,7 @@ body as statements and does not inline a call into its caller.
 | 4 | typed declaration inside a constant function | `Examples/system-verilog/sem2/constant_function_decl/` | admitted |
 | 5 | package function with a local and bounded loop in a parameter default | `wall_function_constant_context.sv` | receipt admitted |
 | 6 | scalar package parameter with a parameter-dependent packed width | `Examples/system-verilog/sem2/package_param_dependent_width_e/` | admitted |
+| 7 | fixed-width reduction in a localparam constant expression | `Examples/system-verilog/sem2/constant_reduction/` | admitted |
 
 The fifth fixture is the downstream wall from the 2026-12-03 handoff. Its
 function call evaluates to seven, giving a seven-bit `q`. The receipt covers
@@ -28,6 +29,12 @@ source-shaped form. `KEY` keeps `[WIDTH-1:0]` in the envelope, and the ordinary
 binder resolves `WIDTH` before evaluating the qualified value under §6.20.2.
 Its explicit three-row receipt and eight batch rows agree with Icarus Verilog
 13.0 and Xcelium 24.03-s004.
+
+The seventh fixture covers a reduction whose operand has a fixed four-bit
+declared width. The evaluator computes the reduction on that parser-shaped
+operand and converts the one-bit result at the localparam's context width,
+following IEEE 1800-2023 §§11.4.7 and 6.20. Icarus Verilog 13.0 and Xcelium
+24.03-s004 both report `y=1`.
 
 ## Test inventory
 
