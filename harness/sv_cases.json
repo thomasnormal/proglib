@@ -278,6 +278,14 @@
       "expect": "refuse"
     },
     {
+      "name": "fopen_binary_mode_refuse",
+      "file": "Examples/system-verilog/fopen_binary_mode_refuse/fopen_binary_mode_refuse.sv",
+      "module": "fopen_binary_mode_refuse",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "time-zero"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

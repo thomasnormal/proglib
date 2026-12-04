@@ -1957,9 +1957,13 @@ def _fopen_invalid_mode_call(expression):
                 or type(mode).__name__ != "StringLiteral"
                 or getattr(path, "bad", False) or getattr(mode, "bad", False)):
             return False
-        # IEEE 21.3.1 permits r/w/a with optional +; every other literal mode
-        # is rejected before any file operation is attempted.
-        return mode.value not in ("r", "w", "a", "r+", "w+", "a+")
+        # IEEE 21.3.1 permits text and binary modes.  The self-check tier
+        # models neither file descriptors nor binary I/O, so valid binary
+        # modes must remain loud instead of being mistaken for invalid modes.
+        return mode.value not in (
+            "r", "w", "a", "r+", "w+", "a+",
+            "rb", "wb", "ab", "rb+", "wb+", "ab+",
+        )
     except Exception:
         return False
 
