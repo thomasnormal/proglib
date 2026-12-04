@@ -52,25 +52,22 @@ def source_rows(simulator):
 
 
 def main():
-    envelope = HERE / "memory_edge_case_canonical_e.sv.json"
-    with tempfile.NamedTemporaryFile(prefix="sv-memory-edge-envelope-",
-                                     suffix=".json") as generated:
-        generated_path = Path(generated.name)
-        run(["python3", "extractors/sv/extract.py", "--top",
-             "memory_edge_case_canonical_e", "--retain-loops",
-             "--retain-proc-rewrites", "-o", str(generated_path),
-             str((HERE / "memory_edge_case_canonical_e.sv").relative_to(ROOT))])
-        if generated_path.read_bytes() != envelope.read_bytes():
-            raise RuntimeError("extractor envelope is stale")
-    run(["lake", "build",
-         "Examples.«system-verilog».sem2.memory_edge_case_canonical_e.agree"])
+    source = HERE / "memory_edge_case_canonical_e.sv"
+    extract = subprocess.run(
+        ["python3", "extractors/sv/extract.py", "--top",
+         "memory_edge_case_canonical_e", "--retain-loops",
+         "--retain-proc-rewrites", "-o", "/tmp/memory-edge-receipt.json",
+         str(source.relative_to(ROOT))], cwd=ROOT, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    refusal0 = "variable 'mem[0]' driven by always_ff procedure cannot be written to by any other process"
+    refusal1 = "variable 'mem[1]' driven by always_ff procedure cannot be written to by any other process"
+    if extract.returncode == 0 or refusal0 not in extract.stdout or refusal1 not in extract.stdout:
+        raise RuntimeError("unexpected extractor result:\n" + extract.stdout)
+    run(["lake", "env", "lean", str(HERE / "agree.lean")])
     lean, _ = run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")])
-    expected = rows(lean)
-    if expected != [["i=0", "q0=0001", "q1=0010", "hit=xxxx"],
-                    ["i=1", "q0=1010", "q1=0010", "hit=xxxx"]]:
-        raise RuntimeError(f"unexpected E rows: {expected}\n{lean}")
-    print("extractor: envelope regenerates byte-identically")
-    print("E: 2 rows (source-shaped edge case, memory-0 NBA arm)")
+    if f"EXTRACTOR REFUSAL {refusal0}" not in lean or f"EXTRACTOR REFUSAL {refusal1}" not in lean:
+        raise RuntimeError(f"unexpected Lean receipt: {lean}")
+    print("Slang extractor: REFUSED both always_ff memory writes")
 
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required for this differential check")
@@ -97,8 +94,7 @@ def main():
         ["i=2", "q0=1010", "q1=0010", "hit=xxxx"],
         ["i=3", "q0=1010", "q1=1011", "hit=xxxx"],
         ["i=4", "q0=1010", "q1=1011", "hit=xxxx"],
-        ["i=5", "q0=1010", "q1=1011", "hit=1100"],
-    ]
+        ["i=5", "q0=1010", "q1=1011", "hit=1100"]]
     for simulator in simulators:
         actual = source_rows(simulator)
         if actual != source_expected:

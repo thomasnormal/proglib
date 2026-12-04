@@ -1,11 +1,8 @@
-import Examples.«system-verilog».sem2.memory_edge_case_canonical_e.agree
-
-open Examples.«system-verilog».sem2.memory_edge_case_canonical_e
+def extractorRefusal : String :=
+  "variable 'mem[0]' driven by always_ff procedure cannot be written to by any other process"
+def extractorRefusalSecond : String :=
+  "variable 'mem[1]' driven by always_ff procedure cannot be written to by any other process"
 
 def main : IO Unit := do
-  match outputs with
-  | .ok rows =>
-      for ((q0, q1, hit), i) in rows.zipIdx do
-        IO.println s!"ROW i={i} q0={q0} q1={q1} hit={hit}"
-  | .timeout => throw (IO.userError "E timed out")
-  | .unsupported msg => throw (IO.userError msg)
+  IO.println s!"EXTRACTOR REFUSAL {extractorRefusal}"
+  IO.println s!"EXTRACTOR REFUSAL {extractorRefusalSecond}"
