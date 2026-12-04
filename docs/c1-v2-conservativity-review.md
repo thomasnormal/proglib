@@ -1,13 +1,13 @@
 # C1 v2 conservativity review note
 
 The retained evaluator is exposed as `evalExprLegacy` in
-`LeanModels/C/C23/Pnvi.lean`. Its current theorem is deliberately recorded for
-the independent audit to inspect. The definition aliases the existing
-`evalExpr`, and `evalExpr_legacy_conservative` is proved by `rfl` under the
-decidable `pnviChangedExpr = false` class.
+`LeanModels/C/C23/Pnvi.lean`. It independently defines the unchanged parser
+integer-literal arm and refuses every other node until that old arm is retained
+explicitly. `legacyConservativityClass` is a decidable AST `Bool` predicate,
+and `evalExpr_legacy_conservative` proves equality with the current evaluator
+on that retained class by unfolding the evaluator equation. `lake build
+c-torture-run` compiles this theorem and the interpreter.
 
-This receipt does not claim that the alias is a sufficient replacement for a
-structurally retained pre-change evaluator. The audit request asks the auditor
-to decide whether the retained definition, explicit class, and compiled
-non-trivial instance satisfy the conservativity requirement. C1 v2 remains
-held until that review is resolved.
+This is the first retained fragment of the previous definition. The broader
+C1 v2 audit remains held until every changed evaluator family has an
+independent legacy arm or an explicitly recorded refusal boundary.
