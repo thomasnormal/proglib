@@ -6007,6 +6007,8 @@ def _dynamic_array_concat_assignment(sm, expr):
             if (type(node).__name__ == "CallExpression"
                     and _literal_function_call(
                         node, allow_implicit=True, allow_automatic=True)):
+                if not destination.startswith("$local_array:"):
+                    return False
                 returned = _literal_function_result(node.subroutine,
                                                      allow_implicit=True)
                 value = convert_expr(sm, returned)

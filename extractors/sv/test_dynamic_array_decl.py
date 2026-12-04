@@ -214,6 +214,20 @@ class DynamicArrayDeclarations(unittest.TestCase):
         self.assertIn("AssignmentExpression:target",
                       [node.get("sv_kind") for node in nodes(design)])
 
+    def test_module_dynamic_concat_keeps_literal_function_operand_loud(self):
+        design = lower(
+            """module top;
+               int values[];
+               function automatic int get_value();
+                 get_value = 20;
+               endfunction
+               initial begin
+                 values = {10, get_value(), 30};
+               end
+               endmodule""")
+        self.assertIn("AssignmentExpression:target",
+                      [node.get("sv_kind") for node in nodes(design)])
+
     def test_dynamic_to_fixed_size_mismatch_is_runtime_halt(self):
         design = lower(
             """module top;

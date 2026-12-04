@@ -95,126 +95,15 @@
               },
               "stmts": [
                 {
-                  "kind": "Block",
+                  "kind": "Unsupported",
                   "span": {
                     "line": 14,
                     "col": 5,
                     "end_line": 14,
-                    "end_col": 35
+                    "end_col": 36
                   },
-                  "stmts": [
-                    {
-                      "kind": "BlockingAssign",
-                      "span": {
-                        "line": 14,
-                        "col": 5,
-                        "end_line": 14,
-                        "end_col": 35
-                      },
-                      "target": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 14,
-                          "col": 5,
-                          "end_line": 14,
-                          "end_col": 11
-                        },
-                        "width": 32,
-                        "name": "values[0]"
-                      },
-                      "value": {
-                        "kind": "Squash2",
-                        "span": null,
-                        "width": 32,
-                        "operand": {
-                          "kind": "Literal",
-                          "span": {
-                            "line": 14,
-                            "col": 15,
-                            "end_line": 14,
-                            "end_col": 17
-                          },
-                          "width": 32,
-                          "bits": "00000000000000000000000000001010"
-                        }
-                      }
-                    },
-                    {
-                      "kind": "BlockingAssign",
-                      "span": {
-                        "line": 14,
-                        "col": 5,
-                        "end_line": 14,
-                        "end_col": 35
-                      },
-                      "target": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 14,
-                          "col": 5,
-                          "end_line": 14,
-                          "end_col": 11
-                        },
-                        "width": 32,
-                        "name": "values[1]"
-                      },
-                      "value": {
-                        "kind": "Squash2",
-                        "span": null,
-                        "width": 32,
-                        "operand": {
-                          "kind": "Literal",
-                          "span": {
-                            "line": 14,
-                            "col": 19,
-                            "end_line": 14,
-                            "end_col": 30
-                          },
-                          "width": 32,
-                          "bits": "00000000000000000000000000010100",
-                          "signed": true,
-                          "literal_function_return": true
-                        }
-                      }
-                    },
-                    {
-                      "kind": "BlockingAssign",
-                      "span": {
-                        "line": 14,
-                        "col": 5,
-                        "end_line": 14,
-                        "end_col": 35
-                      },
-                      "target": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 14,
-                          "col": 5,
-                          "end_line": 14,
-                          "end_col": 11
-                        },
-                        "width": 32,
-                        "name": "values[2]"
-                      },
-                      "value": {
-                        "kind": "Squash2",
-                        "span": null,
-                        "width": 32,
-                        "operand": {
-                          "kind": "Literal",
-                          "span": {
-                            "line": 14,
-                            "col": 32,
-                            "end_line": 14,
-                            "end_col": 34
-                          },
-                          "width": 32,
-                          "bits": "00000000000000000000000000011110"
-                        }
-                      }
-                    }
-                  ],
-                  "dynamic_array_concat_lowered": true
+                  "sv_kind": "AssignmentExpression:target",
+                  "text": "values = {10, get_value(), 30};"
                 },
                 {
                   "kind": "SysCall",
