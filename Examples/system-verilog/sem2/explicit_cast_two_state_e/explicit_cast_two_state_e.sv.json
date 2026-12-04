@@ -211,25 +211,15 @@
               "name": "y"
             },
             "value": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 3,
                 "col": 14,
                 "end_line": 3,
                 "end_col": 19
               },
-              "width": 8,
-              "operand": {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 17,
-                  "end_line": 3,
-                  "end_col": 18
-                },
-                "width": 4,
-                "name": "x"
-              }
+              "sv_kind": "ConversionExpression:parameter-dependent-width",
+              "text": "W'(x)"
             }
           }
         ],

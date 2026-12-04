@@ -180,25 +180,15 @@
                     "width": 8,
                     "signed": true,
                     "operand": {
-                      "kind": "Resize",
+                      "kind": "Ident",
                       "span": {
                         "line": 8,
-                        "col": 9,
+                        "col": 17,
                         "end_line": 8,
-                        "end_col": 19
+                        "end_col": 18
                       },
                       "width": 8,
-                      "operand": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 8,
-                          "col": 17,
-                          "end_line": 8,
-                          "end_col": 18
-                        },
-                        "width": 8,
-                        "name": "a"
-                      }
+                      "name": "a"
                     }
                   }
                 },
@@ -242,25 +232,15 @@
                       "width": 8,
                       "signed": true,
                       "operand": {
-                        "kind": "Resize",
+                        "kind": "Ident",
                         "span": {
                           "line": 9,
-                          "col": 10,
+                          "col": 18,
                           "end_line": 9,
-                          "end_col": 20
+                          "end_col": 19
                         },
                         "width": 8,
-                        "operand": {
-                          "kind": "Ident",
-                          "span": {
-                            "line": 9,
-                            "col": 18,
-                            "end_line": 9,
-                            "end_col": 19
-                          },
-                          "width": 8,
-                          "name": "a"
-                        }
+                        "name": "a"
                       }
                     },
                     "right": {

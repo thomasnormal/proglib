@@ -377,34 +377,19 @@
                 },
                 "width": 2,
                 "operand": {
-                  "kind": "Resize",
-                  "span": {
-                    "line": 13,
-                    "col": 18,
-                    "end_line": 13,
-                    "end_col": 27
-                  },
+                  "kind": "Squash2",
+                  "span": null,
                   "width": 2,
                   "operand": {
-                    "kind": "Squash2",
+                    "kind": "Ident",
                     "span": {
                       "line": 13,
-                      "col": 18,
+                      "col": 21,
                       "end_line": 13,
-                      "end_col": 27
+                      "end_col": 26
                     },
                     "width": 2,
-                    "operand": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 13,
-                        "col": 21,
-                        "end_line": 13,
-                        "end_col": 26
-                      },
-                      "width": 2,
-                      "name": "value"
-                    }
+                    "name": "value"
                   }
                 },
                 "explicit": true

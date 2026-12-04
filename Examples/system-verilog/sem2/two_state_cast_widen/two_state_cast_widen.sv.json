@@ -143,23 +143,18 @@
                 "name": "y"
               },
               "value": {
-                "kind": "Resize",
-                "span": {
-                  "line": 7,
-                  "col": 19,
-                  "end_line": 7,
-                  "end_col": 27
-                },
+                "kind": "Squash2",
+                "span": null,
                 "width": 8,
                 "operand": {
-                  "kind": "Squash2",
+                  "kind": "Resize",
                   "span": {
                     "line": 7,
                     "col": 19,
                     "end_line": 7,
                     "end_col": 27
                   },
-                  "width": 4,
+                  "width": 8,
                   "operand": {
                     "kind": "Ident",
                     "span": {
@@ -170,9 +165,9 @@
                     },
                     "width": 4,
                     "name": "a"
-                  }
-                },
-                "explicit": true
+                  },
+                  "explicit": true
+                }
               }
             }
           }

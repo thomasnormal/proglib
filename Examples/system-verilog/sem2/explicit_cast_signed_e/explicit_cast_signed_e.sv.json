@@ -346,25 +346,15 @@
               "name": "yb"
             },
             "value": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 3,
                 "col": 15,
                 "end_line": 3,
                 "end_col": 20
               },
-              "width": 8,
-              "operand": {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 18,
-                  "end_line": 3,
-                  "end_col": 19
-                },
-                "width": 4,
-                "name": "b"
-              }
+              "sv_kind": "ConversionExpression:parameter-dependent-width",
+              "text": "W'(b)"
             }
           }
         ],
