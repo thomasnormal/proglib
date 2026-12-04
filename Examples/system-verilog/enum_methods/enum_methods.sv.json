@@ -14588,7 +14588,7 @@
                     "name": "proof_value"
                   },
                   "value": {
-                    "kind": "Resize",
+                    "kind": "SignedResize",
                     "span": {
                       "line": 39,
                       "col": 14,
@@ -14606,8 +14606,7 @@
                       },
                       "width": 32,
                       "bits": "00000000000000000000000000000101"
-                    },
-                    "explicit": true
+                    }
                   }
                 },
                 {

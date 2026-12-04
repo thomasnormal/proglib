@@ -885,7 +885,7 @@
                       "end_line": 4,
                       "end_col": 43
                     },
-                    "sv_kind": "ConversionExpression:Explicit",
+                    "sv_kind": "ConversionExpression:parameter-dependent-width",
                     "text": "WIDTH'(0)"
                   },
                   {

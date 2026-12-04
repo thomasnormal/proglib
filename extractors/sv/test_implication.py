@@ -142,13 +142,12 @@ class LogicalImplication(unittest.TestCase):
             "always_comb begin "
             "for (int i=0; i<N; i++) result[i] = N'(unsigned'(i)); "
             "end endmodule")
-        casts = [n for n in nodes(design)
-                 if n.get("kind") == "Resize" and n.get("width") == 4]
-        self.assertTrue(casts)
+        # The cast width depends on N and the current symbolic envelope does
+        # not retain that width expression. It must refuse loudly rather than
+        # freeze the default-point width (§6.24.1).
         self.assertTrue(any(
-            n.get("kind") == "GenvarRef" for n in nodes(casts[0])))
-        self.assertFalse(any(n.get("sv_kind") == "ConversionExpression:Explicit"
-                             for n in nodes(design)))
+            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
+            for n in nodes(design)))
 
     def test_frontend_error_barrier_in_both_modes(self):
         body = "logic a, b, result; int unrelated = missing; initial result = a -> b; endmodule"

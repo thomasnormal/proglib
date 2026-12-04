@@ -322,7 +322,7 @@
                 "end_line": 2,
                 "end_col": 20
               },
-              "sv_kind": "ConversionExpression:Explicit",
+              "sv_kind": "ConversionExpression:parameter-dependent-width",
               "text": "W'(x)"
             }
           },

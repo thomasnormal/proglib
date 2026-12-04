@@ -353,7 +353,7 @@
                     "name": "color"
                   },
                   "value": {
-                    "kind": "Resize",
+                    "kind": "SignedResize",
                     "span": {
                       "line": 14,
                       "col": 13,
@@ -371,8 +371,7 @@
                       },
                       "width": 32,
                       "bits": "00000000000000000000000000000011"
-                    },
-                    "explicit": true
+                    }
                   }
                 },
                 {
