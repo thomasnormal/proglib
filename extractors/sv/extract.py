@@ -10705,7 +10705,8 @@ def _typename_source_value(expression):
         typ = getattr(argument, "type", None)
         if typ is None:
             return None
-        value = str(typ)
+        value = (str(typ.canonicalType)
+                 if type(typ).__name__ == "TypeAliasType" else str(typ))
         if (not value or any(ord(char) == 0 or ord(char) > 127
                              for char in value)):
             return None

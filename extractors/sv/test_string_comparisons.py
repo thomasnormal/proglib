@@ -80,6 +80,17 @@ class StringComparisons(unittest.TestCase):
         self.assertFalse(any(node.get("sv_kind") == "CallExpression"
                              for node in nodes(design)))
 
+    def test_typename_of_typedef_variable_uses_canonical_type_spelling(self):
+        design = lower(
+            'module top; typedef logic [3:0] nibble_t; nibble_t value; '
+            'initial begin if ($typename(value) == "logic[3:0]") '
+            '$display("PASS"); end endmodule')
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+        self.assertTrue(any(node.get("string_compare")
+                            and node.get("bits") == "1"
+                            for node in nodes(design)))
+
     def test_source_pure_string_compare_queries_replay_history(self):
         design = lower(
             'module top; initial begin '

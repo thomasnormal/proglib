@@ -1,0 +1,106 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/typename_typedef/typename_typedef.sv",
+  "source_sha256": "b027fa48f93b5280cfefdfaaf0ecd4235cdd6dba1c146a6fd2efa037dbde160a",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 9,
+          "col": 1,
+          "end_line": 16,
+          "end_col": 10
+        },
+        "name": "typename_typedef",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 11,
+              "col": 12,
+              "end_line": 11,
+              "end_col": 17
+            },
+            "name": "value",
+            "width": 4,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 12,
+              "col": 3,
+              "end_line": 15,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 12,
+                "col": 11,
+                "end_line": 15,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 13,
+                    "col": 5,
+                    "end_line": 13,
+                    "end_col": 42
+                  },
+                  "name": "$display",
+                  "format": "T=<%s>",
+                  "args": [
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 13,
+                        "col": 24,
+                        "end_line": 13,
+                        "end_col": 40
+                      },
+                      "width": 80,
+                      "bits": "01101100011011110110011101101001011000110101101100110011001110100011000001011101",
+                      "typename_lowered": true
+                    }
+                  ],
+                  "arg_signed": [
+                    false
+                  ]
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 14,
+                    "col": 5,
+                    "end_line": 14,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
