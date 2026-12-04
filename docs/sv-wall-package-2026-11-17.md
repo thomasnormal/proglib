@@ -777,6 +777,14 @@ through a child instance. Ordinary census emits the exact
 matches Icarus Verilog 13.0 and Xcelium 24.03-s004. No hierarchical-name
 resolution or source lowering is added.
 
+On 2026-12-05 at public head `8683b411b`, the unchanged
+`member_nested_repro.sv` source still reaches ordinary E's
+`VariableSymbol:type (state)` refusal after retaining the parser-native member
+path. Icarus Verilog 13.0 rejects the unpacked-struct source. Xcelium
+26.09-s001 accepts a clean typed-aggregate testbench and reports `x` for the
+unassigned selected member. No Xcelium 24.03 result is claimed on this host
+and no REAL-BLOCKS transition is claimed.
+
 On 2026-12-05 at public head `e9b0cf99f`, the same source was re-extracted
 with pyslang 11.0.0 and remained parser-shaped. Ordinary census still reports
 `HierarchicalValueExpression` at `parsePExpr` for `u.internal_value`. Icarus
