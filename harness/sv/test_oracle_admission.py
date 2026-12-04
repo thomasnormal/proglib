@@ -16,6 +16,22 @@ import diff_test2
 
 
 class SimulatorSelectionTests(unittest.TestCase):
+    def test_extractor_include_args_deduplicates_source_roots(self):
+        sources = [
+            "Examples/system-verilog/fixture/main.sv",
+            "Examples/system-verilog/fixture/include/defs.sv",
+            "Examples/system-verilog/fixture/main.sv",
+            "top.sv",
+        ]
+        self.assertEqual(
+            diff_test2.extractor_include_args(sources),
+            [
+                "-I", "Examples/system-verilog/fixture",
+                "-I", "Examples/system-verilog/fixture/include",
+                "-I", ".",
+            ],
+        )
+
     def select(self, requested, available):
         with mock.patch.object(diff_test2.shutil, "which",
                                side_effect=available.get):
