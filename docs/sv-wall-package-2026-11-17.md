@@ -502,6 +502,17 @@ result is claimed for that divergent point, and the source remains outside the
 receipt manifest. No loop lowering, E-row admission, or real-design count
 transition is claimed.
 
+## Typed named-unpacked current-head remeasurement — 2026-12-04
+
+At public master `ec7ebef56`, the unchanged clean-room source still extracts
+with the parser-native `NamedValueExpression:type` and ordinary E reports the
+same `state`: unrecoverable packed dimensions refusal during instantiation.
+Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects both unpacked-struct
+declarations before simulation. Xcelium 26.09-s001 through the reference gate
+accepts the source and prints `x` for `zero`, `f`, `x`, and `z`, because the
+uninitialized aggregate is never assigned. No Xcelium 24.03 result is claimed
+on this host and no REAL-BLOCKS transition is claimed.
+
 ## Nested unpacked-target wall
 
 The parameterized `nested_unpacked_target.sv` clean-room source keeps a
