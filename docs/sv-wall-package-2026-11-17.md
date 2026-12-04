@@ -777,6 +777,13 @@ through a child instance. Ordinary census emits the exact
 matches Icarus Verilog 13.0 and Xcelium 24.03-s004. No hierarchical-name
 resolution or source lowering is added.
 
+On 2026-12-05 at public head `e9b0cf99f`, the same source was re-extracted
+with pyslang 11.0.0 and remained parser-shaped. Ordinary census still reports
+`HierarchicalValueExpression` at `parsePExpr` for `u.internal_value`. Icarus
+Verilog 13.0 and Xcelium 26.09-s001 both print `ROW one=1` and `ROW two=1`.
+No Xcelium 24.03 result is claimed on this host and no REAL-BLOCKS transition
+is claimed.
+
 ## Urgent initial-process wall remeasurement
 
 The urgent `initial_storage_repro.sv` fixture is admitted by the current
