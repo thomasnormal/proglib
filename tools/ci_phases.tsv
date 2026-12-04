@@ -36,6 +36,7 @@ py-refusal-census-tests	fast	python
 python-check-tests	fast	python
 lean-smoke-build	long	build
 sv-seqcycle-build	long	sv
+sv-library-build	long	sv
 lake-build	long	build
 py-float-boundary-tests	long	python
 notebook-dependency-tests	long	infra

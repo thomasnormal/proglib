@@ -10,6 +10,14 @@ CI_SCRIPT = Path(__file__).resolve().with_name("ci.sh")
 
 
 class SvCiWiringTests(unittest.TestCase):
+    def test_library_build_phase_covers_all_sv_modules(self):
+        source = CI_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            'maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean',
+            source,
+        )
+        self.assertIn("tools/sv_library_build_modules.txt", source)
+
     def test_canonical_e_backend_is_run_by_the_sv2_suite(self):
         source = CI_SCRIPT.read_text(encoding="utf-8")
         match = re.search(

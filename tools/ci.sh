@@ -1099,6 +1099,20 @@ step  "python-check-tests" python3 tools/test_python_check.py
 lake_smoke_step
 maybe_lean "sv-seqcycle-build" LeanModels/Sv/SeqCycle.lean \
   lake build LeanModels.Sv.SeqCycle
+sv_library_build() {
+  local modules=()
+  while IFS= read -r module; do
+    modules+=("$module")
+  done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' tools/sv_library_build_modules.txt)
+  [ "${#modules[@]}" -gt 0 ] || {
+    echo "sv-library-build: no orphan modules listed" >&2
+    return 2
+  }
+  echo "sv-library-build: building ${#modules[@]} orphan LeanModels.Sv modules"
+  lake -q --log-level=error build "${modules[@]}"
+}
+maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
+  sv_library_build
 lake_build_step
 step  "py-float-boundary-tests" python3 harness/test_float_boundary.py
 step  "notebook-dependency-tests" python3 tools/test_notebook_dependencies.py

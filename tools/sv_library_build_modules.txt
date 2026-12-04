@@ -1,0 +1,6 @@
+# SV source modules not reached by any existing CI build root at e389212a2.
+# Keep this census synchronized when a new root or module lands.
+LeanModels.Sv.Kernel.Inout
+LeanModels.Sv.Kernel.RunE1
+LeanModels.Sv.Kernel.SvaResolve
+LeanModels.Sv.MemPreemptGuard
