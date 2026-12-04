@@ -580,7 +580,7 @@
         "lean-model"
       ],
       "trigger": "an edge process is clocked by a signal in the parser-tree driver closure of a blocking write while a same-step NBA can be observed by that process",
-      "why": "IEEE 1800-2023 §§4.4, 4.5 and 10.4.1 run a blocking-derived edge process in Active before the sibling NBA update. Canonical E previously read the new value and gave a wrong answer. The containment follows continuous assignments, always_comb/always @* drivers, gate primitives, and elaborated child-port connections, and refuses the structural family until the scheduler models the region ordering.",
+      "why": "IEEE 1800-2023 \u00a7\u00a74.4, 4.5 and 10.4.1 run a blocking-derived edge process in Active before the sibling NBA update. Canonical E previously read the new value and gave a wrong answer. The containment follows continuous assignments, always_comb/always @* drivers, gate primitives, and elaborated child-port connections, and refuses the structural family until the scheduler models the region ordering.",
       "category": "later",
       "proposed": false,
       "prerequisite": "scheduler semantics that orders derived-clock Active events before NBA commits",
@@ -603,7 +603,7 @@
         "lean-model"
       ],
       "trigger": "a signed child port is connected across a packed width change",
-      "why": "IEEE 1800-2023 §§23.3.3 and 10.7 apply assignment conversion at a port connection and preserve signed extension. Canonical E does not yet carry signedness through a width-changing child connection, so the shape refuses loudly until that assignment semantics is implemented.",
+      "why": "IEEE 1800-2023 \u00a7\u00a723.3.3 and 10.7 apply assignment conversion at a port connection and preserve signed extension. Canonical E does not yet carry signedness through a width-changing child connection, so the shape refuses loudly until that assignment semantics is implemented.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a signed port-connection assignment bridge with a conservativity theorem and differential rows",
@@ -631,7 +631,7 @@
         "lean-model"
       ],
       "trigger": "a two-input nand or nor gate primitive reaches the canonical E settle evaluator",
-      "why": "The existing primitive evaluator handled and/or/xor/xnor and silently returned all-x for other two-input primitive names. IEEE 1800-2023 §§28.4–28.6 define nand and nor tables, so the shape is refused until those tables are implemented.",
+      "why": "The existing primitive evaluator handled and/or/xor/xnor and silently returned all-x for other two-input primitive names. IEEE 1800-2023 \u00a7\u00a728.4\u201328.6 define nand and nor tables, so the shape is refused until those tables are implemented.",
       "category": "later",
       "proposed": false,
       "prerequisite": "clause-28 truth-table evaluator with differential rows for every built-in gate primitive",
@@ -654,7 +654,7 @@
         "lean-model"
       ],
       "trigger": "a signed source assigned to a two-state signed target whose packed width changes at a parameter override",
-      "why": "IEEE 1800-2023 §§6.11 and 11.8 require the signed source extension to survive conversion. The current width bridge loses that signedness at widened two-state targets, so the exact shape is refused instead of returning a wrong value.",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed source extension to survive conversion. The current width bridge loses that signedness at widened two-state targets, so the exact shape is refused instead of returning a wrong value.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a width-aware signed assignment bridge with a conservativity theorem and differential rows",
@@ -2577,14 +2577,15 @@
         "extractor"
       ],
       "trigger": "H: parameter N = 8; assign y = N'(a); / byte'(a) / int'(a) / a width-changing signed or type cast",
-      "why": "A literal unsigned sized cast, fixed-width four-state signed/type casts, and fixed-width casts to a 2-state predefined type such as `byte'(a)` are admitted through the existing `Resize`/`SignedResize`/signed metadata/`Squash2` paths. Parameter-named widths, aggregate casts, and other unsupported shapes remain loud because their per-point correspondence is not represented.",
+      "why": "A literal unsigned sized cast, fixed-width four-state signed/type casts, and fixed-width casts to a 2-state predefined type such as `byte'(a)` are admitted through the existing `Resize`/`SignedResize`/signed metadata/`Squash2` paths. Parameter-named widths, aggregate casts, and other unsupported shapes remain loud because their per-point correspondence is not represented. Parameter-dependent explicit width casts involving a genvar are now contained under the named extractor tag `ConversionExpression:parameter-dependent-width` until the width expression is retained per point.",
       "category": "later",
       "proposed": false,
       "prerequisite": "per-point width and signedness rules for parameter-named and aggregate casts",
       "plan": "FOLDS",
       "kinds": {
         "extractor": [
-          "ConversionExpression:Explicit"
+          "ConversionExpression:Explicit",
+          "ConversionExpression:parameter-dependent-width"
         ],
         "lean": [
           "ConversionExpression:Explicit"
@@ -2596,12 +2597,12 @@
           "fn": "_convert_integral_cast"
         }
       ],
-      "evidence": "Examples/system-verilog/sem2/cast_fixed; Examples/system-verilog/sem2/signed_cast_fixed; Examples/system-verilog/sem2/signed_cast_widen; Examples/system-verilog/sem2/two_state_cast_fixed; Examples/system-verilog/sem2/two_state_cast_widen; extractors/sv/test_implication.py",
+      "evidence": "Examples/system-verilog/sem2/cast_fixed; Examples/system-verilog/sem2/signed_cast_fixed; Examples/system-verilog/sem2/signed_cast_widen; Examples/system-verilog/sem2/two_state_cast_fixed; Examples/system-verilog/sem2/two_state_cast_widen; extractors/sv/test_implication.py; Examples/system-verilog/sem2/param_cast_genvar_refuse (Icarus 13.0 and Xcelium 24.03-s004, D=1,2,4,5)",
       "verified_by_run": true,
       "value_rank": 9,
       "value_note": "size casts such as `8'(a + b)` are common in golf code",
       "decided_by": "Thomas 2026-11-03: literal unsigned sized cast measured and admitted; fixed-width four-state signed/type casts measured 2026-11-03; fixed-width 2-state casts measured 2026-11-03",
-      "notes": "Fixed-width casts are source-shaped: signed sources use `SignedResize`, unsigned sources use `Resize`, and 2-state targets apply `Squash2`."
+      "notes": "Fixed-width casts are source-shaped: signed sources use `SignedResize`, unsigned sources use `Resize`, and 2-state targets apply `Squash2`. The containment row names parameter-dependent widths rather than reusing the generic explicit-cast tag."
     },
     {
       "id": "cv-streaming",
@@ -2861,7 +2862,7 @@
       "layers": [
         "extractor"
       ],
-      "trigger": "H: assign y = \"é\";  (a character beyond latin-1: slang gives its UTF-8 bytes, the extractor reads latin-1 and the literal width disagrees)",
+      "trigger": "H: assign y = \"\u00e9\";  (a character beyond latin-1: slang gives its UTF-8 bytes, the extractor reads latin-1 and the literal width disagrees)",
       "why": "A non-ASCII string literal: slang types it by its UTF-8 bytes, the extractor reads the text as latin-1 and refuses a literal whose width is not eight bits per latin-1 character (`:width`) or that has a character beyond latin-1 (`:encoding`). Measured in the audit (lit_str_nonlatin2, a 16-bit target): Icarus, Verilator and Yosys agree, Xcelium alone differs, which since the 2026-11-01 ruling is no longer a reason to refuse by itself; the model has no encoding decision for such text yet. (The named control escapes `\\a \\v \\f` left this row on 2026-11-01: they are admitted, Xcelium is a declared departure; the hex escape `\\xdd` is the separate row lit-string-hex.)",
       "category": "later",
       "proposed": true,
@@ -4026,7 +4027,7 @@
         "extractor"
       ],
       "trigger": "a parser-resolved std::process handle member such as status, kill, await, suspend, or resume",
-      "why": "IEEE 1800-2023 §18.6 defines process handles and lifecycle operations. The flat E state has no process identity or scheduler, so these members are retained as parser-shaped refusals instead of being folded to a value or erased as a no-op.",
+      "why": "IEEE 1800-2023 \u00a718.6 defines process handles and lifecycle operations. The flat E state has no process identity or scheduler, so these members are retained as parser-shaped refusals instead of being folded to a value or erased as a no-op.",
       "category": "refused-now",
       "proposed": false,
       "kinds": {
@@ -7346,7 +7347,7 @@
         "lean-proof-tooling"
       ],
       "trigger": "a module instance (WP-I step I0: the refusal reads `this design instantiates modules`; the loader, the scorer and the post-synthesis check accept such a design), declaration initializer, localparams, enums, out-of-tier members, non-affine indexes or bounds, unary minus, a replication of anything but a sized literal or one bit or part select with an affine count (read since WP-B2 gate 4c, in an `assign` right-hand side, not in an `always_comb` leaf or a self-determined position), a product `*` neither of whose factors is a signal access, `<<<`, `>>>`, a signed `>>`, a shift whose left operand is an operation or whose amount is an expression (a bare genvar is read since WP-B2 gate 4b) or a parameter, an implicit width conversion around a concatenation or around another conversion, `+` or `-`, a comparison, a shift or a width conversion in a self-determined position (the operand of `!`, a reduction, a comparison, `&&`, `||` or a `?:` condition, an `if` condition or a `case` subject), `'0` inside an operator, a concatenation in a self-determined position (the operand of `!`, a reduction, `&&`, `||`, a condition) or as the left operand of a shift, concat targets, an indexed part select `x[i +: w]` or a part select with a non-affine bound or of a base that is not a zero-based one-dimensional declaration, a whole-row select of a declaration that is not a zero-based two-dimensional one, a declaration of three or more packed dimensions, always_ff / always_latch / always @ processes, an always_comb body outside the first fragment (a window written in two separate groups of statements, a `case` outside the S3a fragment (no `default`, `inside`/`unique`, an arm that is not a single assignment, a non-literal item), a latch (an `if` without `else`), temporaries or a read of the window the body wrote earlier (SSA), a second unconditional assignment, an `else` after the first statement, nonblocking assignment), nested generate loops deeper than two, conditional generate, instances",
-      "why": "The v1 recognizer covers the gate-level assign fragment of the adder and array multiplier with affine geometry, and (WP-G, `PDesign.summaryP`) an `always_comb` body that is an if/else tree writing ONE window, whose leaves are right-hand sides of that fragment and whose conditions are one-bit expressions of it; WP-G S2 adds to the gate trees of `& | ^` the operators `~` and `!`, the six reductions, `&&` and `||`, `==` and `!=` of equal-width operands and the conditional `c ? a : b` (a one-bit condition, arms as wide as the target), every operand exactly as wide as its context; WP-G S3a adds the plain `case` with a `default`, sized literal items as wide as the subject and single-assignment arms (stated as one `XF.caseSel` fold); WP-G S3b adds bodies of several statements writing ONE window: a first tree, then overrides `if (c) tree;` without `else`, the last write winning (default-then-override); WP-G S1b adds ONE `always_comb` body that writes SEVERAL windows (`c[i+1] = …; s[i] = …;`: one site with further windows; `sv_structure` since gate c, `sv_equations` since gate d, which states one equation and one knownness fact per window, the stable aliases counting the windows that write a signal), each window a tree of the first fragment; WP-B2 (gates 1, 2a, 2b, 3a and 3b) adds unsigned `+` and `-`, the six comparisons `== != < <= > >=` (one bit, operands at the wider of their widths), unsized integer constants (32 bits, materialized at the context) and the run-time shifts `<<` and `>>` (the left operand context-determined and extended before the shift, by zeros, or by its sign for a signed `<<` such as `1 << s`; the amount a signal access, a sized literal or an unsized constant, self-determined and never widening the result: `XF.shlBits`/`XF.shrBits`/`XF.sext`) at the context-determined positions of a right-hand side (an `assign`, or a leaf of an `always_comb` tree), concatenations of literals and accesses as operands there (the same `Sk.cat` node as a whole-right-hand-side concatenation, bare or under a `Resize` marker), a width conversion around an operation (a truncation, or the zero extension of a result that does not follow the context) and the implicit zero extension slang puts around an operand narrower than its context (a `Resize` marker around one signal access or one sized literal), stated as `XF.addBits`/`XF.subBits`/`XF.zext` over the bit functions of the operands at the CONTEXT width; WP-B2 gate 4a adds the two LEGACY select encodings of the extractor: `r[i + 1]` over a zero-based two-dimensional declaration is a whole ROW (`Acc.row`, the access the `ArraySel` encoding of the same row already had; read and written, in `assign` and in `always_comb` leaves, over literal, localparam and parameter dimensions) and `x[hi:lo]` over a zero-based one-dimensional declaration is a window (`Acc.part1`; the bounds literals or affine in the genvars and parameters; read, as a part of a concatenation, as a shift operand or under a marker, and written as a target); a GENVAR as the amount of a shift (`pp[i] = aw << i` in a generate loop, WP-B2 gate 4b: a constant of the instance, the 32-bit literal of its value, `Sk.cref`; the genvar must be an enclosing loop variable, checked with the indices of the site); a REPLICATION `{N{x}}` of a sized literal or of one bit or part select that is not a whole signal, with a count affine in the parameters and genvars (WP-B2 gate 4c: zero padding `{ {K{1'b0}}, x }`, the AND mask `a & {N{b[i]}}`; a part of a concatenation or a whole right-hand side, `Sk.rep`; the count is a constant of the instance whose scope is checked like a genvar amount and whose non-negativity is a guarded conjunct of the in-range obligation); the PRODUCT `*` at the context-determined positions, like `+` (the factors extended to the context first, the product modulo `2^` the context width, `XF.mulBits`, `Sk.mul`), when one factor is a signal access, bare or under the `Resize` marker (`sigOpd`: `instExpr2` folds a product that `evalInt` can evaluate, and `evalInt` fails on a signal access at every type, `evalInt_mul_sig`); and a `$clog2` localparam (`CE.clog2`, an opaque atom of the obligations, `localparam integer` only: under a 2-state `int` the elaborated design squashes it and `paramEnv2` does not evaluate that at a symbolic parameter); anything else cannot be summarized soundly. Reported as `sv_structure: outside the supported fragment`, with the site and the reason (e.g. site `g_bit#1`: always_comb statement `case … inside`).",
+      "why": "The v1 recognizer covers the gate-level assign fragment of the adder and array multiplier with affine geometry, and (WP-G, `PDesign.summaryP`) an `always_comb` body that is an if/else tree writing ONE window, whose leaves are right-hand sides of that fragment and whose conditions are one-bit expressions of it; WP-G S2 adds to the gate trees of `& | ^` the operators `~` and `!`, the six reductions, `&&` and `||`, `==` and `!=` of equal-width operands and the conditional `c ? a : b` (a one-bit condition, arms as wide as the target), every operand exactly as wide as its context; WP-G S3a adds the plain `case` with a `default`, sized literal items as wide as the subject and single-assignment arms (stated as one `XF.caseSel` fold); WP-G S3b adds bodies of several statements writing ONE window: a first tree, then overrides `if (c) tree;` without `else`, the last write winning (default-then-override); WP-G S1b adds ONE `always_comb` body that writes SEVERAL windows (`c[i+1] = \u2026; s[i] = \u2026;`: one site with further windows; `sv_structure` since gate c, `sv_equations` since gate d, which states one equation and one knownness fact per window, the stable aliases counting the windows that write a signal), each window a tree of the first fragment; WP-B2 (gates 1, 2a, 2b, 3a and 3b) adds unsigned `+` and `-`, the six comparisons `== != < <= > >=` (one bit, operands at the wider of their widths), unsized integer constants (32 bits, materialized at the context) and the run-time shifts `<<` and `>>` (the left operand context-determined and extended before the shift, by zeros, or by its sign for a signed `<<` such as `1 << s`; the amount a signal access, a sized literal or an unsized constant, self-determined and never widening the result: `XF.shlBits`/`XF.shrBits`/`XF.sext`) at the context-determined positions of a right-hand side (an `assign`, or a leaf of an `always_comb` tree), concatenations of literals and accesses as operands there (the same `Sk.cat` node as a whole-right-hand-side concatenation, bare or under a `Resize` marker), a width conversion around an operation (a truncation, or the zero extension of a result that does not follow the context) and the implicit zero extension slang puts around an operand narrower than its context (a `Resize` marker around one signal access or one sized literal), stated as `XF.addBits`/`XF.subBits`/`XF.zext` over the bit functions of the operands at the CONTEXT width; WP-B2 gate 4a adds the two LEGACY select encodings of the extractor: `r[i + 1]` over a zero-based two-dimensional declaration is a whole ROW (`Acc.row`, the access the `ArraySel` encoding of the same row already had; read and written, in `assign` and in `always_comb` leaves, over literal, localparam and parameter dimensions) and `x[hi:lo]` over a zero-based one-dimensional declaration is a window (`Acc.part1`; the bounds literals or affine in the genvars and parameters; read, as a part of a concatenation, as a shift operand or under a marker, and written as a target); a GENVAR as the amount of a shift (`pp[i] = aw << i` in a generate loop, WP-B2 gate 4b: a constant of the instance, the 32-bit literal of its value, `Sk.cref`; the genvar must be an enclosing loop variable, checked with the indices of the site); a REPLICATION `{N{x}}` of a sized literal or of one bit or part select that is not a whole signal, with a count affine in the parameters and genvars (WP-B2 gate 4c: zero padding `{ {K{1'b0}}, x }`, the AND mask `a & {N{b[i]}}`; a part of a concatenation or a whole right-hand side, `Sk.rep`; the count is a constant of the instance whose scope is checked like a genvar amount and whose non-negativity is a guarded conjunct of the in-range obligation); the PRODUCT `*` at the context-determined positions, like `+` (the factors extended to the context first, the product modulo `2^` the context width, `XF.mulBits`, `Sk.mul`), when one factor is a signal access, bare or under the `Resize` marker (`sigOpd`: `instExpr2` folds a product that `evalInt` can evaluate, and `evalInt` fails on a signal access at every type, `evalInt_mul_sig`); and a `$clog2` localparam (`CE.clog2`, an opaque atom of the obligations, `localparam integer` only: under a 2-state `int` the elaborated design squashes it and `paramEnv2` does not evaluate that at a symbolic parameter); anything else cannot be summarized soundly. Reported as `sv_structure: outside the supported fragment`, with the site and the reason (e.g. site `g_bit#1`: always_comb statement `case \u2026 inside`).",
       "category": "later",
       "proposed": false,
       "prerequisite": "stage-2 lanes: localparams via the parameter stage, deeper arrays, concat targets, indexed part selects, nested loops, instances; arithmetic is a separate lane (sv_equations); always_comb bodies beyond the first fragment: the equations of multi-window bodies (S1b gate d), S3b temporaries and SSA reads of an earlier write, and `case` arms that are trees; word-level operators beyond `+ - * < <= > >= << >>` at the context-determined positions of a right-hand side (expression and parameter shift amounts (a bare genvar is read since gate 4b), a replication of a concatenation or of several parts (a sized literal or one access is read since gate 4c), `<<<`, `>>>`, signed forms, `+ -` in self-determined positions: WP-B2 gates 4b to 4d and later); `'0` and concatenations inside `?:` arms (svgolf/design/always-comb/README.md)",
@@ -7705,7 +7706,7 @@
         "lean-loader"
       ],
       "trigger": "reachable elaboration system task in an active generate branch",
-      "why": "IEEE 1800-2023 §20.11 makes reachable $error and $fatal elaboration failures. Canonical E refuses the instantiated point with its severity and generate path.",
+      "why": "IEEE 1800-2023 \u00a720.11 makes reachable $error and $fatal elaboration failures. Canonical E refuses the instantiated point with its severity and generate path.",
       "category": "later",
       "proposed": false,
       "principle": "P-SAME-PROGRAM",
@@ -8839,7 +8840,7 @@
         "lean-model"
       ],
       "trigger": "a signed source assigned to a four-state signed target whose packed width changes at a parameter override",
-      "why": "IEEE 1800-2023 §§6.11 and 11.8 require the signed source extension to survive conversion. The current width bridge loses that signedness at widened four-state targets, so the exact shape is refused instead of returning a wrong value.",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed source extension to survive conversion. The current width bridge loses that signedness at widened four-state targets, so the exact shape is refused instead of returning a wrong value.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a width-aware signed assignment bridge with a conservativity theorem and differential rows",
@@ -8866,7 +8867,7 @@
         "lean-model"
       ],
       "trigger": "a $signed expression assigned to a four-state signed target whose packed width changes at a parameter override",
-      "why": "IEEE 1800-2023 §§6.11 and 11.8 require the expression's signed extension to survive the $signed conversion. The current width bridge loses that signedness when the widened target exceeds both its default width and the expression width, so the exact shape is refused instead of returning a wrong value.",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the expression's signed extension to survive the $signed conversion. The current width bridge loses that signedness when the widened target exceeds both its default width and the expression width, so the exact shape is refused instead of returning a wrong value.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a width-aware signed expression assignment bridge with a conservativity theorem and differential rows",
@@ -8893,7 +8894,7 @@
         "lean-model"
       ],
       "trigger": "a case subject that reads a memory element narrower than its comparison items",
-      "why": "IEEE 1800-2023 §12.5 compares the subject and items at the widest operand width. Canonical E does not yet carry that context through a memory read, so this exact shape is refused instead of returning a wrong arm.",
+      "why": "IEEE 1800-2023 \u00a712.5 compares the subject and items at the widest operand width. Canonical E does not yet carry that context through a memory read, so this exact shape is refused instead of returning a wrong arm.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a width-aware canonical-E case bridge with a conservativity theorem and differential rows",
@@ -8916,7 +8917,7 @@
         "lean-model"
       ],
       "trigger": "a direct identifier or function result assigned to a target whose packed width is narrower at a parameter point than at the default point",
-      "why": "IEEE 1800-2023 §§6.11 and 11.8 require the right-hand expression to be converted to the assignment target width before the surrounding context uses it. Canonical E currently retains a rigid identifier or function result at its default width when the target shrinks only at an override, producing a wrong value, so this exact shape is refused loudly.",
+      "why": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the right-hand expression to be converted to the assignment target width before the surrounding context uses it. Canonical E currently retains a rigid identifier or function result at its default width when the target shrinks only at an override, producing a wrong value, so this exact shape is refused loudly.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a width-aware target conversion frame with a conservativity theorem and differential rows",
@@ -9419,7 +9420,7 @@
         "layers": [
           "svgolf-gate"
         ],
-        "trigger": "string s = \"héllo\"; a form feed; a stray 0xFF byte",
+        "trigger": "string s = \"h\u00e9llo\"; a form feed; a stray 0xFF byte",
         "why": "Identifier and string lexing of non-ASCII text is each tool's business; the gate refuses rather than assume the tools agree (non-ASCII INSIDE a comment passes).",
         "category": "refused-now",
         "proposed": false,
@@ -11245,7 +11246,7 @@
       },
       {
         "id": "sg-ps-failclosed",
-        "tag": "fail-closed postsynth conditions: x/z in an ls-sv output, an unknown-valued constant in the netlist, a netlist Verilator will not lint / build / run, σ_src ≠ σ_rev, port sets that differ, a netlist that does not re-read, an inout port, a non-plain identifier",
+        "tag": "fail-closed postsynth conditions: x/z in an ls-sv output, an unknown-valued constant in the netlist, a netlist Verilator will not lint / build / run, \u03c3_src \u2260 \u03c3_rev, port sets that differ, a netlist that does not re-read, an inout port, a non-plain identifier",
         "group": "g-score",
         "layers": [
           "svgolf-checker"
@@ -11312,7 +11313,7 @@
         ],
         "unverified": true,
         "verified_by_run": false,
-        "notes": "σ_src ≠ σ_rev (two ls-sv schedules disagree) is P-DETERMINISM (never, proposed)."
+        "notes": "\u03c3_src \u2260 \u03c3_rev (two ls-sv schedules disagree) is P-DETERMINISM (never, proposed)."
       },
       {
         "id": "sg-task-ban-op",

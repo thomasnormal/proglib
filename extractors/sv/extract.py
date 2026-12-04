@@ -8930,7 +8930,8 @@ def _cast_size_is_fixed(expr):
             return True
         if kind in ("Signing", "SigningType"):
             return True
-        if not expr.type.isSigned and expr.operand.type.isSigned:
+        if (not expr.type.isSigned and expr.operand.type.isSigned
+                and kind not in ("ScopedName", "IdentifierName", "NamedType")):
             return True
         if kind.endswith("Type") and kind != "NamedType":
             return True
@@ -8938,6 +8939,18 @@ def _cast_size_is_fixed(expr):
             if _SYM is None:
                 return False
             scope = getattr(expr, "parentScope", None) or _SYM.scope
+            # The syntax helper cannot infer point dependence from a bare
+            # identifier when the cast is nested in a generate assignment.
+            # Resolve through Slang's symbol and inspect its declared type and
+            # initializer instead of freezing a localparam's default value.
+            if kind == "IdentifierName":
+                name = str(left).strip()
+                try:
+                    symbol = scope.lookupName(name)
+                except Exception:
+                    symbol = None
+                if symbol is not None:
+                    return not _sym_symbol_point_dependent(symbol, 0)
             return not _sym_syntax_point_dependent(left, scope)
         return False
     except Exception:
@@ -9076,8 +9089,14 @@ def _convert_integral_cast_node(sm, expr):
         # instantiated point.
         operand_width_ok = (width_of(operand) == source_width or
                             operand.get("kind") == "GenvarRef")
-        if not _cast_size_is_fixed(expr) and operand.get("kind") != "GenvarRef":
-            return unsupported(sm, expr, "ConversionExpression:Explicit")
+        if not _cast_size_is_fixed(expr):
+            # A parameter-dependent explicit size cast is point-dependent at
+            # the generate family boundary.  The envelope currently carries
+            # only the default-point width, so retaining it around a Genvar
+            # would silently answer with that width at other points (§6.24.1).
+            # Refuse until the width expression itself is retained and lowered
+            # at each parameter point.
+            return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
         if not operand_width_ok or not _case_expression_ok(operand):
             return unsupported(sm, expr, "ConversionExpression:Explicit")
         if source_width == target_width:
