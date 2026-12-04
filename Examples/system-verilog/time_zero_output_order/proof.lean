@@ -1,4 +1,4 @@
-import LeanModels.Sv.SelfCheck
+import LeanModels.Sv.Load
 
 namespace Examples.systemVerilog.timeZeroOutputOrder.proof
 
@@ -14,6 +14,8 @@ def fixtureReceipt : IO Unit := do
     | throw (IO.userError "time-zero output-order fixture failed to load")
   unless design.initialOrderReport.isSome do
     throw (IO.userError "time-zero output-order fixture was not refused")
+  unless startupOrderReport design |>.isSome do
+    throw (IO.userError "timed output-order fixture was not refused")
   unless (runSelfCheck design 4096).toOption == none do
     throw (IO.userError "time-zero output-order fixture unexpectedly ran")
 

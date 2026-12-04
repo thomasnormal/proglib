@@ -162,32 +162,36 @@ partial def hasTimingControl : SStmt → Bool
 partial def startupAccess : SProc → Option InitialAccess
   | .initial body | .alwaysComb body
   | .alwaysBody body | .alwaysImplicit body | .alwaysLatch body =>
-      if hasTimingControl body then none else some (body.readNames, body.writeNames)
+      if hasTimingControl body then none else
+        some (body.readNames, body.writeNames ++ body.outputNames)
   | .alwaysEvent events body =>
       if hasTimingControl body then none else
         some (events.flatMap fun (name, _, guard) =>
           [name] ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
-          body.writeNames)
+          body.writeNames ++ body.outputNames)
   | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
       if hasTimingControl body then none else
         some (events.flatMap fun (event, _, guard) =>
           event.readNames ++ (guard.map SExpr.readNames |>.getD []) ++ body.readNames,
-          body.writeNames)
+          body.writeNames ++ body.outputNames)
   | .alwaysPosedge clock body | .alwaysNegedge clock body
   | .alwaysFF clock body | .alwaysFFNegedge clock body =>
-      if hasTimingControl body then none else some ([clock] ++ body.readNames, body.writeNames)
+      if hasTimingControl body then none else
+        some ([clock] ++ body.readNames, body.writeNames ++ body.outputNames)
   | .alwaysFFGuarded clock _ guard body =>
       if hasTimingControl body then none else
-        some ([clock] ++ guard.readNames ++ body.readNames, body.writeNames)
+        some ([clock] ++ guard.readNames ++ body.readNames,
+          body.writeNames ++ body.outputNames)
   | .alwaysFFReset clock reset body | .alwaysFFResetHigh clock reset body =>
       if hasTimingControl body then none else
-        some ([clock, reset] ++ body.readNames, body.writeNames)
+        some ([clock, reset] ++ body.readNames, body.writeNames ++ body.outputNames)
   | .alwaysFFResetGuarded clock reset guard body
   | .alwaysFFResetGuardedReset clock reset guard body
   | .alwaysFFResetHighGuarded clock reset guard body
   | .alwaysFFResetHighGuardedReset clock reset guard body =>
       if hasTimingControl body then none else
-        some ([clock, reset] ++ guard.readNames ++ body.readNames, body.writeNames)
+        some ([clock, reset] ++ guard.readNames ++ body.readNames,
+          body.writeNames ++ body.outputNames)
   | .assign target value => some (value.readNames, [target])
   | .assignSelected target _ _ _ _ index value =>
       some (index.readNames ++ value.readNames, [target])
