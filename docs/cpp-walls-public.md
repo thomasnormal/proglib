@@ -1,0 +1,26 @@
+# Public C++ target wall table
+
+This table records the clean-room first-target census from the pinned Clang
+21.1.8 C++23 profile. The target is one translation unit containing 14 source
+bodies. The current C++ front door extracts an envelope, but `tools/leanc
+--lang c++` has no execution runner, so zero of one translation units load to a
+runtime verdict.
+
+| translation unit | loaded / total | first refusal family | bodies |
+| --- | ---: | --- | ---: |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | non-integral parameter type | 3 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | instance method / implicit object semantics | 5 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | attributed declaration | 2 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | non-automatic local static storage | 1 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | non-integral result type | 1 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | non-integral pointer parameter type | 1 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | missing implicit-object reference semantics in `main` | 1 |
+| clean-room fixed-capacity ring-buffer target | 0 / 1 | implicit constructor body admission (generated bodies) | 3 |
+
+The source-body denominator is 14. The three implicit constructor rows are
+generated Clang bodies and are shown separately from that denominator.
+
+The table therefore reports `CPP-WALLS 0/1`. It records refusal families by
+Clang-derived body shape and does not claim a native or Lean execution result.
+The next shared-architecture families are object/member semantics, pointer and
+array access, explicit casts, calls, attributes, and a C++ runner.
