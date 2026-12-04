@@ -41,7 +41,9 @@ def main():
         tb_path = work / "tb.sv"
         tb_path.write_text(tb)
         exe = work / "sim"
-        iverilog = "/scratch/thomas-ahle/tools/icarus13/bin/iverilog"
+        iverilog = shutil.which("iverilog")
+        if not iverilog:
+            raise RuntimeError("Icarus Verilog 13.0 is required on PATH")
         run([iverilog, "-g2012", "-s", "tb", "-o", str(exe),
              str(SOURCE), str(tb_path)], work)
         print("Icarus Verilog 13.0: source compiles")
