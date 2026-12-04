@@ -394,6 +394,35 @@ def instScalarDecl1 (env : IEnv) (pd : PDecl) : Res (Option Decl) :=
                         isInput := pd.isInput, isOutput := pd.isOutput, init := none }
                     .ok (some dc)
 
+mutual
+
+def pexprReferencesName (names : List String) : PExpr → Bool
+  | .ident name => names.contains name
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a =>
+      pexprReferencesName names a
+  | .binary _ a b => pexprReferencesName names a || pexprReferencesName names b
+  | .ternary c a b => pexprReferencesName names c ||
+      pexprReferencesName names a || pexprReferencesName names b
+  | .bitSel a b | .repl a b => pexprReferencesName names a ||
+      pexprReferencesName names b
+  | .partSel a b c => pexprReferencesName names a ||
+      pexprReferencesName names b || pexprReferencesName names c
+  | .concat xs | .functionCall _ xs => pexprReferencesNameList names xs
+  | .arrayElem _ indices => pexprReferencesNameList names indices
+  | .arrayPart _ indices _ a b => pexprReferencesNameList names indices ||
+      pexprReferencesName names a || pexprReferencesName names b
+  | .aggregateMember .. => false
+  | .packageAggElem _ _ index => pexprReferencesName names index
+  | .lit _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
+  | .fill _ | .typeBits .. | .unsupported .. => false
+def pexprReferencesNameList (names : List String) : List PExpr → Bool
+  | [] => false
+  | x :: xs => pexprReferencesName names x || pexprReferencesNameList names xs
+
+end
+
+
 def buildScalarDecls1 (env : IEnv) : List PDecl → Res (List Decl)
   | [] => .ok []
   | pd :: rest => do
@@ -416,6 +445,16 @@ def coreMemDeclInitializers (env : IEnv) : List PDecl → Res (List (String × P
           | .lit _ => .ok tail
           | _ => .ok ((pd.name, init, width) :: tail)
       | _, _ => .ok tail
+
+def coreMemSignalInitializerDeclName (inputNames : List String) :
+    List PDecl → Option String
+  | [] => none
+  | pd :: rest =>
+      match pd.init with
+      | some expr =>
+          if pexprReferencesName inputNames expr then some pd.name
+          else coreMemSignalInitializerDeclName inputNames rest
+      | none => coreMemSignalInitializerDeclName inputNames rest
 
 def buildMemDecls1 (env : IEnv) : List PDecl → Nat → Res (List CoreMemDecl)
   | [], _ => .ok []
@@ -2234,8 +2273,14 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
               .unsupported s!"E memory route does not yet admit module member '{kind}' ({text})"
           | none =>
               let decls0 ← buildScalarDecls1 env2 (d.decls ++ generatedDecls ++ localDecls)
-              let declInitializers ← coreMemDeclInitializers env2
-                (d.decls ++ generatedDecls ++ localDecls)
+              let inputNames := (d.decls ++ generatedDecls ++ localDecls).filterMap fun pd =>
+                if pd.isInput then some pd.name else none
+              let allDecls := d.decls ++ generatedDecls ++ localDecls
+              let _ ← (match coreMemSignalInitializerDeclName inputNames allDecls with
+                | some _ => .unsupported
+                    "Initializer:signal-dependent: canonical E does not model time-zero ordering for a static initializer that reads an input (IEEE 1800-2023 §§4.7 and 6.8)"
+                | none => .ok () : Res Unit)
+              let declInitializers ← coreMemDeclInitializers env2 allDecls
               let decls := decls0 ++ (coreMemNetDecls d allForNet).filter
                 (fun dc => !sourceNames.contains dc.name)
               let elementDecls := sourceDecls.filter (fun pd => pd.aggregate?.isNone)
@@ -2348,6 +2393,8 @@ def LeanModels.Sv.PExpr.hasFunctionCallList : List PExpr → Bool
       LeanModels.Sv.PExpr.hasFunctionCallList xs
 
 end
+
+
 
 /-! ## Raw sensitivity for retained implicit processes
 
