@@ -119,10 +119,16 @@ The `function_argument_mode_refuse` receipt records the remaining output and
 their frontends accept the construct, while Icarus's frontend refusal is
 reported explicitly for the output-formal source. The ordinary route names
 `SubroutineSymbol:formal` in both cases.
-The `automatic_function_call_clocked_e` receipt closes the procedural-call
-shape with a loop-bodied 32-bit reversal function on a clocked RHS. It covers
-32-bit and 8-bit destinations plus x-valued arguments, with four rows per
-width matching Icarus Verilog 13.0 and Xcelium 24.03-s004.
+The `automatic_function_call_clocked_e` receipt admits the loop-bodied 32-bit
+reversal function on a clocked RHS at its default 32-bit destination. A
+remeasurement on 2026-12-04 found that the older parameterized 8-bit
+destination rows now stop at the deliberate
+`Resize:target-narrower-than-expression` containment, while x/z arguments
+through the bit-reversal body still reach `BitSel:base` in the E route. The
+simulators define those rows, so the required narrower/wider destination and
+x/z matrix is AUDIT-READY rather than a claimed agreement. Completing it
+requires the width-aware target conversion and four-state bit-select semantics
+in the frozen `CoreMemExec.lean`/`Param2.lean` files after Issue 13 lands.
 The `function_recursive_refuse` receipt adds a legal self-calling function and
 the named `SubroutineSymbol:recursive` refusal. Icarus Verilog 13.0 completes
 three terminating known-input source rows. No Xcelium value is claimed for
