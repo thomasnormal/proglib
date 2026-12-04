@@ -589,8 +589,7 @@
               }
             },
             "text": "always @* q = s[idx] ^ d;",
-            "symbolic_event_retained": true,
-            "symbolic_event_reason": "R3: `s` is not a module signal of integral type"
+            "symbolic_event_retained": true
           }
         ],
         "generates": [],
@@ -599,5 +598,6 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
 }
