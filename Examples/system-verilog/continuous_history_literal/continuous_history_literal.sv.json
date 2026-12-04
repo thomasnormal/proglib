@@ -48,48 +48,35 @@
         ],
         "processes": [
           {
-            "kind": "Initial",
+            "kind": "Assign",
             "span": {
               "line": 5,
               "col": 10,
               "end_line": 5,
               "end_col": 25
             },
-            "body": {
-              "kind": "BlockingAssign",
+            "target": {
+              "kind": "Ident",
               "span": {
                 "line": 5,
                 "col": 10,
                 "end_line": 5,
+                "end_col": 16
+              },
+              "width": 1,
+              "name": "driven"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 19,
+                "end_line": 5,
                 "end_col": 25
               },
-              "target": {
-                "kind": "Ident",
-                "span": {
-                  "line": 5,
-                  "col": 10,
-                  "end_line": 5,
-                  "end_col": 16
-                },
-                "width": 1,
-                "name": "driven"
-              },
-              "value": {
-                "kind": "Literal",
-                "span": {
-                  "line": 7,
-                  "col": 14,
-                  "end_line": 7,
-                  "end_col": 18
-                },
-                "width": 1,
-                "bits": "1"
-              },
-              "continuous_constant_lowered": true,
-              "continuous_strength": false
-            },
-            "continuous_constant_lowered": true,
-            "continuous_strength": false
+              "width": 1,
+              "name": "source"
+            }
           },
           {
             "kind": "Initial",

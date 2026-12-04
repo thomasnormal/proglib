@@ -58,65 +58,93 @@
         ],
         "processes": [
           {
-            "kind": "Initial",
+            "kind": "Assign",
             "span": {
               "line": 11,
               "col": 10,
               "end_line": 11,
               "end_col": 28
             },
-            "body": {
-              "kind": "BlockingAssign",
+            "target": {
+              "kind": "SelectTarget",
               "span": {
                 "line": 11,
                 "col": 10,
                 "end_line": 11,
-                "end_col": 28
+                "end_col": 16
               },
-              "target": {
+              "width": 1,
+              "value": {
                 "kind": "Ident",
                 "span": {
                   "line": 11,
                   "col": 10,
                   "end_line": 11,
-                  "end_col": 16
+                  "end_col": 13
                 },
                 "width": 8,
                 "name": "bus"
               },
-              "value": {
+              "index": {
                 "kind": "Literal",
+                "span": {
+                  "line": 11,
+                  "col": 14,
+                  "end_line": 11,
+                  "end_col": 15
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000000000"
+              },
+              "index_signed": false,
+              "descending": false,
+              "two_state": false
+            },
+            "value": {
+              "kind": "SelectRead",
+              "span": {
+                "line": 11,
+                "col": 19,
+                "end_line": 11,
+                "end_col": 28
+              },
+              "width": 1,
+              "value": {
+                "kind": "Ident",
                 "span": {
                   "line": 11,
                   "col": 19,
                   "end_line": 11,
-                  "end_col": 28
+                  "end_col": 25
                 },
                 "width": 8,
-                "bits": "zzzz1010"
+                "name": "source"
               },
-              "continuous_selected_static_resolution": true
-            },
-            "continuous_selected_static_resolution": true
+              "index": {
+                "kind": "Literal",
+                "span": {
+                  "line": 11,
+                  "col": 26,
+                  "end_line": 11,
+                  "end_col": 27
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000000000"
+              },
+              "index_signed": true,
+              "descending": false
+            }
           },
           {
-            "kind": "Initial",
+            "kind": "Unsupported",
             "span": {
               "line": 12,
               "col": 10,
               "end_line": 12,
               "end_col": 32
             },
-            "body": {
-              "kind": "Empty",
-              "span": {
-                "line": 12,
-                "col": 10,
-                "end_line": 12,
-                "end_col": 32
-              }
-            },
-            "continuous_selected_static_resolution": true
+            "sv_kind": "AssignmentExpression:target",
+            "text": "overlapping constant continuous driver"
           },
           {
             "kind": "Initial",

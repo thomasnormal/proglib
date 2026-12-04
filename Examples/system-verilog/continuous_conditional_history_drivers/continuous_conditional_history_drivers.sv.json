@@ -80,33 +80,56 @@
         ],
         "processes": [
           {
-            "kind": "Initial",
+            "kind": "Assign",
             "span": {
               "line": 12,
               "col": 10,
               "end_line": 12,
               "end_col": 38
             },
-            "body": {
-              "kind": "BlockingAssign",
+            "target": {
+              "kind": "Ident",
               "span": {
                 "line": 12,
                 "col": 10,
                 "end_line": 12,
+                "end_col": 13
+              },
+              "width": 1,
+              "name": "bus"
+            },
+            "value": {
+              "kind": "Ternary",
+              "span": {
+                "line": 12,
+                "col": 16,
+                "end_line": 12,
                 "end_col": 38
               },
-              "target": {
+              "width": 1,
+              "cond": {
                 "kind": "Ident",
                 "span": {
                   "line": 12,
-                  "col": 10,
+                  "col": 16,
                   "end_line": 12,
-                  "end_col": 13
+                  "end_col": 24
                 },
                 "width": 1,
-                "name": "bus"
+                "name": "enable_a"
               },
-              "value": {
+              "then": {
+                "kind": "Literal",
+                "span": {
+                  "line": 12,
+                  "col": 27,
+                  "end_line": 12,
+                  "end_col": 31
+                },
+                "width": 1,
+                "bits": "1"
+              },
+              "else": {
                 "kind": "Literal",
                 "span": {
                   "line": 12,
@@ -116,29 +139,71 @@
                 },
                 "width": 1,
                 "bits": "z"
-              },
-              "continuous_static_resolution": true
-            },
-            "continuous_static_resolution": true
+              }
+            }
           },
           {
-            "kind": "Initial",
+            "kind": "Assign",
             "span": {
               "line": 13,
               "col": 10,
               "end_line": 13,
               "end_col": 38
             },
-            "body": {
-              "kind": "Empty",
+            "target": {
+              "kind": "Ident",
               "span": {
                 "line": 13,
                 "col": 10,
                 "end_line": 13,
-                "end_col": 38
-              }
+                "end_col": 13
+              },
+              "width": 1,
+              "name": "bus"
             },
-            "continuous_static_resolution": true
+            "value": {
+              "kind": "Ternary",
+              "span": {
+                "line": 13,
+                "col": 16,
+                "end_line": 13,
+                "end_col": 38
+              },
+              "width": 1,
+              "cond": {
+                "kind": "Ident",
+                "span": {
+                  "line": 13,
+                  "col": 16,
+                  "end_line": 13,
+                  "end_col": 24
+                },
+                "width": 1,
+                "name": "enable_b"
+              },
+              "then": {
+                "kind": "Literal",
+                "span": {
+                  "line": 13,
+                  "col": 27,
+                  "end_line": 13,
+                  "end_col": 31
+                },
+                "width": 1,
+                "bits": "0"
+              },
+              "else": {
+                "kind": "Literal",
+                "span": {
+                  "line": 13,
+                  "col": 34,
+                  "end_line": 13,
+                  "end_col": 38
+                },
+                "width": 1,
+                "bits": "z"
+              }
+            }
           },
           {
             "kind": "Initial",
