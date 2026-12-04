@@ -78556,6 +78556,58 @@
       "stimulus": [{"a": "11111111", "b": "00000001"}, {"a": "1x0z0101", "b": "00000000"}],
       "refusal": "PortConn:signed-width",
       "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
+    },
+    {
+      "name": "w8_h01_active_before_nba",
+      "example": "sem2/w8_region_order",
+      "top": "h01_w4_data_assign",
+      "canonical_e": true,
+      "clock": "clk",
+      "signals": ["d", "q"],
+      "stimulus": [
+        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
+        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+      ],
+      "measured": "W8 region-order fix: h01's data cone is settled in Active before the NBA commit. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,0,0,0,0,0,0,0."
+    },
+    {
+      "name": "w8_h06_active_before_nba_gate",
+      "example": "sem2/w8_region_order",
+      "top": "h06_w4_clock_prim",
+      "canonical_e": true,
+      "clock": "clk",
+      "signals": ["d", "q"],
+      "stimulus": [
+        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
+        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+      ],
+      "measured": "W8 region-order fix: h06 carries the derived clock through an and primitive before the Active edge process. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,0,0,0,0,0,0,0."
+    },
+    {
+      "name": "w8_h08_active_before_nba_negedge",
+      "example": "sem2/w8_region_order",
+      "top": "h08_w4_negedge_data_assign",
+      "canonical_e": true,
+      "clock": "clk",
+      "signals": ["d", "q"],
+      "stimulus": [
+        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
+        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+      ],
+      "measured": "W8 region-order fix: h08 uses a negedge on the blocking-derived clock and an assigned data cone. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,1,1,1,1,1,1,1."
+    },
+    {
+      "name": "w8_f26_active_before_nba_divider",
+      "example": "sem2/w8_region_order",
+      "top": "f26_blk_derived_noalias",
+      "canonical_e": true,
+      "clock": "clk",
+      "signals": ["d", "q", "x"],
+      "stimulus": [
+        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
+        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+      ],
+      "measured": "W8 region-order fix: f26 is the direct real clock-divider/flop case from the audit. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=x,x,x,x,x,0,0,0."
     }
 ,
     {
@@ -78574,5 +78626,6 @@
       ],
       "refusal": "AssignmentExpression:target",
       "measured": "H45 containment 2026-12-03: canonical E refuses runtime unpacked-array assignment targets instead of returning x. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on distinct-index rows (0,1,1,0) -> (1,0), (1,0,1,0) -> (0,1), and (0,0,1,0) -> (1,1); the same-index row remains a declared simulator disagreement."
-    }  ]
+    }
+  ]
 }

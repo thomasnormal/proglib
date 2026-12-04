@@ -119,6 +119,9 @@ structure CoreMemDesign where
       initial state.  They execute in declaration order before retained
       `initial` processes (§6.8), without lowering the declaration node. -/
   declInitializers : List (String × PExpr × Nat) := []
+  /-- The instantiated design has a clock in the parser-tree driver closure
+      of a blocking write.  Such designs use the Active-before-NBA pass. -/
+  regionOrderGuard : Bool := false
 deriving Inhabited
 
 /-- Install the simulator's explicit plus-argument environment on a design.
@@ -1875,9 +1878,7 @@ def coreMemPrimitiveDerivedStartupViol
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
-  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
-      coreMemDerivedClockBlockingRace allProcesses ||
-      coreMemBlockingDerivedClockViol d generated then
+  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none
@@ -2326,7 +2327,8 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
                       memories := memories.toArray, aggregates := aggregates.toArray,
                       processes := processes.toArray,
                       readmemh := d.readmemh, resolvedNets := resolvedNets,
-                      declInitializers := declInitializers }
+                      declInitializers := declInitializers,
+                      regionOrderGuard := coreMemBlockingDerivedClockViol d generated }
                 .ok { result with compiledAssigns := result.compileAssigns }
 
 /-! ## Expressions -/
@@ -5850,6 +5852,138 @@ def CoreMemDesign.runEdges (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
   | .implicit _ :: rest => E.runEdges env elems st before after rest
   | _ :: rest => E.runEdges env elems st before after rest
 
+/-! Normative region relation for the retained edge executor.  A process
+activated by a blocking write is an Active-region activation and therefore
+precedes every NBA commit from that slot.  The executor below realizes this
+relation by rescanning unhandled edge processes against the state after each
+blocking activation. -/
+inductive CoreMemRegion where
+  | active (process : Nat)
+  | nba
+deriving Repr, BEq
+
+/-! The normative scheduling relation has one deliberate source of
+    nondeterminism: any still-runnable Active process may be selected next.
+    The NBA region is a phase boundary, so no Active selection is legal after
+    it.  The relation is over traces rather than over the implementation's
+    source-order scan. -/
+inductive CoreMemRegionOrder : List CoreMemRegion → Prop where
+  | nba : CoreMemRegionOrder [.nba]
+  | active (process : Nat) {tail : List CoreMemRegion} :
+      CoreMemRegionOrder tail → CoreMemRegionOrder (.active process :: tail)
+
+def coreMemActiveBeforeNba : List CoreMemRegion → Prop
+  | [] => True
+  | .nba :: rest => rest.all (fun r => match r with | .active _ => False | .nba => True)
+  | .active _ :: rest => coreMemActiveBeforeNba rest
+
+theorem CoreMemRegionOrder.activeBeforeNba {trace : List CoreMemRegion}
+    (h : CoreMemRegionOrder trace) : coreMemActiveBeforeNba trace := by
+  induction h with
+  | nba => simp [coreMemActiveBeforeNba]
+  | @active process tail htail ih =>
+      simpa [coreMemActiveBeforeNba] using ih
+
+theorem coreMemRegionOrder_active (indices : List Nat) :
+    CoreMemRegionOrder (indices.reverse.map CoreMemRegion.active ++ [.nba]) := by
+  have h : ∀ xs : List Nat,
+      CoreMemRegionOrder (xs.map CoreMemRegion.active ++ [.nba]) := by
+    intro xs
+    induction xs with
+    | nil => exact .nba
+    | cons i rest ih =>
+        simpa [List.map_cons, List.append_assoc] using
+          (CoreMemRegionOrder.active i ih)
+  exact h indices.reverse
+
+def CoreMemDesign.runEdgesActivePending (E : CoreMemDesign) (after current : SvState)
+    (ran : List Nat) (index : Nat) : List CoreMemProc → Bool
+  | [] => false
+  | p :: rest =>
+      (!ran.contains index && CoreMemProc.firesIn after current p) ||
+        E.runEdgesActivePending after current ran (index + 1) rest
+
+def CoreMemDesign.runEdgesActiveScan (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (before after : SvState) (index : Nat) (ran : List Nat) :
+    CoreMemExecResult → List CoreMemProc → Res (CoreMemExecResult × List Nat)
+  | acc, [] => .ok (acc, ran)
+  | acc, p :: rest =>
+      let current := E.scalar.view acc.state.scalar
+      let fires := CoreMemProc.firesIn before after p ||
+        CoreMemProc.firesIn after current p
+      if ran.contains index || !fires then
+        E.runEdgesActiveScan env elems before after (index + 1) ran acc rest
+      else
+        match p with
+        | .edge q => do
+            let a ← E.execStmtFuel env elems acc.state [] 4096 q.body
+            let next := CoreMemExec.append acc a
+            E.runEdgesActiveScan env elems before after (index + 1)
+              (index :: ran) next rest
+        | .event events body => do
+            let a ← E.execStmtFuel env elems acc.state [] 4096 body
+            let next := CoreMemExec.append acc a
+            E.runEdgesActiveScan env elems before after (index + 1)
+              (index :: ran) next rest
+        | _ => E.runEdgesActiveScan env elems before after (index + 1) ran acc rest
+
+def CoreMemDesign.runEdgesActiveFuelWithRan (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (before after : SvState) (fuel : Nat) (ran : List Nat)
+    (acc : CoreMemExecResult) (procs : List CoreMemProc) :
+    Res (CoreMemExecResult × List Nat) :=
+  match fuel with
+  | 0 => .unsupported "4.5: Active region did not quiesce before NBA commit"
+  | fuel + 1 => do
+      let (next0, ran') ← E.runEdgesActiveScan env elems before after 0 ran acc procs
+      /- A blocking activation updates the active-region source graph before
+         NBA delivery.  Re-settle continuous and primitive drivers here so
+         an edge through `assign` or a gate is visible to the same Active
+         region, as required by §§4.4 and 4.5. -/
+      let settled ← E.settleCanonical env elems next0.state procs
+      let next := { next0 with state := settled }
+      let current := E.scalar.view next.state.scalar
+      if E.runEdgesActivePending after current ran' 0 procs then
+        E.runEdgesActiveFuelWithRan env elems before after fuel ran' next procs
+      else .ok (next, ran')
+
+def CoreMemDesign.runEdgesActiveFuel (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (before after : SvState) (fuel : Nat) (ran : List Nat)
+    (acc : CoreMemExecResult) (procs : List CoreMemProc) : CoreMemExec :=
+  do
+    let (result, _) ← E.runEdgesActiveFuelWithRan env elems before after fuel ran acc procs
+    .ok result
+
+def CoreMemDesign.runEdgesActiveWithOrder (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState)
+    (before after : SvState) (procs : List CoreMemProc) :
+    Res (CoreMemExecResult × List CoreMemRegion) := do
+  let (result, ran) ← E.runEdgesActiveFuelWithRan env elems before after 4096 []
+    { state := st, scalarQ := [], memoryQ := [] } procs
+  .ok (result, ran.reverse.map CoreMemRegion.active ++ [.nba])
+
+theorem CoreMemDesign.runEdgesActiveWithOrder_link
+    {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
+    {st : CoreMemState} {before after : SvState} {procs : List CoreMemProc}
+    {result : CoreMemExecResult} {trace : List CoreMemRegion}
+    (h : E.runEdgesActiveWithOrder env elems st before after procs = .ok (result, trace)) :
+    CoreMemRegionOrder trace := by
+  unfold CoreMemDesign.runEdgesActiveWithOrder at h
+  cases hf : E.runEdgesActiveFuelWithRan env elems before after 4096 []
+      { state := st, scalarQ := [], memoryQ := [] } procs with
+  | timeout => simp [hf] at h
+  | unsupported msg => simp [hf] at h
+  | ok pair =>
+      obtain ⟨result', ran⟩ := pair
+      simp [hf] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simpa [List.map] using coreMemRegionOrder_active ran
+
+def CoreMemDesign.runEdgesActive (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState)
+    (before after : SvState) (procs : List CoreMemProc) : CoreMemExec :=
+  E.runEdgesActiveFuel env elems before after 4096 []
+    { state := st, scalarQ := [], memoryQ := [] } procs
+
 def CoreMemDesign.runEdgesRoute (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (before after : SvState) : List CoreMemProc → CoreMemExec
   | [] => .ok { state := st, scalarQ := [], memoryQ := [] }
@@ -5883,6 +6017,23 @@ def CoreMemDesign.applyMemoryInputs (E : CoreMemDesign) (entry : SvState)
 
 /-- One edge/NBA/settle pass.  `edgeQuiesce` iterates this source-shaped pass
 when its committed view causes another event in the same slot. -/
+def CoreMemDesign.edgePassLegacy (E : CoreMemDesign)
+    (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) : Res CoreMemState := do
+  let edge ← E.runEdges E.env E.elems st before after E.processes.toList
+  let committedStore := E.scalarEdge.commit edge.state.scalar edge.scalarQ
+  let memory ← match edge.state.memory.commitNba edge.memoryQ with
+    | some m => .ok m
+    | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
+  let committed := E.normalizeScalar edge.state committedStore
+  let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
+  let activated ← if E.hasImplicit then
+      E.runImplicit st settled E.processes.toList
+    else .ok settled
+  let combed ← if E.hasComb then
+      E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
+    else E.settleCanonical E.env E.elems activated E.processes.toList
+  .ok combed
+
 def CoreMemDesign.edgePass (E : CoreMemDesign)
     (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) : Res CoreMemState := do
   let edge ← E.runEdges E.env E.elems st before after E.processes.toList
@@ -5899,6 +6050,69 @@ def CoreMemDesign.edgePass (E : CoreMemDesign)
       E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
     else E.settleCanonical E.env E.elems activated E.processes.toList
   .ok combed
+
+def CoreMemDesign.edgePassRegionWithOrder
+    (E : CoreMemDesign) (st : CoreMemState) (before after : SvState)
+    (combBefore : CoreMemState) : Res (CoreMemState × SvState × List CoreMemRegion) := do
+  let (edge, trace) ← E.runEdgesActiveWithOrder E.env E.elems st before after E.processes.toList
+  let activeView := E.scalar.view edge.state.scalar
+  let committedStore := E.scalarEdge.commit edge.state.scalar edge.scalarQ
+  let memory ← match edge.state.memory.commitNba edge.memoryQ with
+    | some m => .ok m
+    | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
+  let committed := E.normalizeScalar edge.state committedStore
+  let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
+  let activated ← if E.hasImplicit then
+      E.runImplicit st settled E.processes.toList
+    else .ok settled
+  let combed ← if E.hasComb then
+      E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
+    else E.settleCanonical E.env E.elems activated E.processes.toList
+  .ok (combed, activeView, trace)
+
+def CoreMemDesign.edgePassRegion
+    (E : CoreMemDesign) (st : CoreMemState) (before after : SvState)
+    (combBefore : CoreMemState) : Res (CoreMemState × SvState) := do
+  let (next, active, _) ← E.edgePassRegionWithOrder st before after combBefore
+  .ok (next, active)
+
+theorem CoreMemDesign.edgePassRegionWithOrder_link
+    {E : CoreMemDesign} {st : CoreMemState} {before after : SvState}
+    {trace : List CoreMemRegion} {edge : CoreMemExecResult}
+    (h : E.runEdgesActiveWithOrder E.env E.elems st before after E.processes.toList =
+      .ok (edge, trace)) :
+    CoreMemRegionOrder trace :=
+  E.runEdgesActiveWithOrder_link h
+
+def CoreMemDesign.edgeQuiesceRegion (E : CoreMemDesign) (limit : Nat)
+    (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: event slot did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let (next, activeView) ← E.edgePassRegion st before after combBefore
+      let nextView := E.scalar.view next.scalar
+      let caused := E.processes.toList.any (CoreMemProc.firesIn activeView nextView)
+      if caused then E.edgeQuiesceRegion n next activeView nextView next
+      else .ok next
+
+theorem CoreMemDesign.edgeQuiesceRegion_succ_of_no_followup
+    {E : CoreMemDesign} {n : Nat} {st next combBefore : CoreMemState}
+    {before after active : SvState}
+    (hp : E.edgePassRegion st before after combBefore = .ok (next, active))
+    (hc : E.processes.toList.any (CoreMemProc.firesIn active
+      (E.scalar.view next.scalar)) = false) :
+    E.edgeQuiesceRegion (n + 1) st before after combBefore = .ok next := by
+  rw [CoreMemDesign.edgeQuiesceRegion]
+  simp only [hp, Res.ok_bind, Prod.mk.injEq]
+  rw [hc]
+  rfl
+
+theorem CoreMemDesign.edgePass_eq_legacy_of_no_region_guard
+    {E : CoreMemDesign} (h : E.regionOrderGuard = false)
+    (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) :
+    E.edgePass st before after combBefore =
+      E.edgePassLegacy st before after combBefore := by
+  simp [CoreMemDesign.edgePass, CoreMemDesign.edgePassLegacy, h]
 
 /-- Run edge/NBA/settle passes until the commit causes no further edge event.
 IEEE 1800-2023 §§4.4 and 4.5 schedule NBA-caused events in the same time slot.
@@ -5957,14 +6171,33 @@ def CoreMemDesign.prepareStep (E : CoreMemDesign) (st : CoreMemState) (entry : S
 def CoreMemDesign.stepOnePassTrace (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) :
     Res (CoreMemState × Bool) := do
   let (pre, before, after) ← E.prepareStep st entry
-  let next ← E.edgePass pre before after pre
-  let nextView := E.scalar.view next.scalar
-  let caused := E.processes.toList.any (CoreMemProc.firesIn after nextView)
-  .ok (next, caused)
+  if E.regionOrderGuard then
+    let (next, activeView) ← E.edgePassRegion pre before after pre
+    let nextView := E.scalar.view next.scalar
+    let caused := E.processes.toList.any (CoreMemProc.firesIn activeView nextView)
+    .ok (next, caused)
+  else
+    let next ← E.edgePass pre before after pre
+    let nextView := E.scalar.view next.scalar
+    let caused := E.processes.toList.any (CoreMemProc.firesIn after nextView)
+    .ok (next, caused)
 
 def CoreMemDesign.step (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) : Res CoreMemState := do
   let (pre, before, after) ← E.prepareStep st entry
-  E.edgeQuiesce 4096 pre before after pre
+  if E.regionOrderGuard then
+    E.edgeQuiesceRegion 4096 pre before after pre
+  else E.edgeQuiesce 4096 pre before after pre
+
+/-! Conservativity is stated at the public slot boundary.  A design whose
+    parser-tree driver closure has no blocking-derived clock follows exactly
+    the retained executor, including its existing quiescence iteration. -/
+theorem CoreMemDesign.step_eq_legacy_of_no_region_guard
+    {E : CoreMemDesign} (h : E.regionOrderGuard = false)
+    (st : CoreMemState) (entry : SvState) :
+    E.step st entry = (do
+      let (pre, before, after) ← E.prepareStep st entry
+      E.edgeQuiesce 4096 pre before after pre) := by
+  simp [CoreMemDesign.step, h]
 
 theorem CoreMemDesign.step_eq_stepOnePass_of_no_followup
     {E : CoreMemDesign} {st : CoreMemState} {entry : SvState} {next : CoreMemState}
@@ -5977,15 +6210,33 @@ theorem CoreMemDesign.step_eq_stepOnePass_of_no_followup
   | ok triple =>
       obtain ⟨pre, before, after⟩ := triple
       simp only [hp, Res.ok_bind] at h
-      cases he : E.edgePass pre before after pre with
-      | timeout => simp [he] at h
-      | unsupported msg => simp [he] at h
-      | ok pair =>
-          obtain ⟨next', caused⟩ := pair
-          simp only [he, Res.ok_bind, Res.ok.injEq, Prod.mk.injEq] at h
-          obtain ⟨rfl, hcause⟩ := h
-          simp only [CoreMemDesign.step, hp, Res.ok_bind]
-          exact CoreMemDesign.edgeQuiesce_eq_edgePass_of_no_followup he hcause
+      by_cases hg : E.regionOrderGuard = true
+      · rw [hg] at h
+        cases he : E.edgePassRegion pre before after pre with
+        | timeout => simp [he] at h
+        | unsupported msg => simp [he] at h
+        | ok pair =>
+            obtain ⟨next', active⟩ := pair
+            simp only [he, Res.ok_bind, if_true] at h
+            injection h with hpair
+            injection hpair with hnext hcause
+            simp only [CoreMemDesign.step, hp, Res.ok_bind, hg]
+            simpa [hnext] using
+              (CoreMemDesign.edgeQuiesceRegion_succ_of_no_followup he hcause)
+      · have hfalse : E.regionOrderGuard = false := by
+          apply Bool.eq_false_iff.mpr
+          exact hg
+        rw [hfalse] at h
+        cases he : E.edgePass pre before after pre with
+        | timeout => simp [he] at h
+        | unsupported msg => simp [he] at h
+        | ok pair =>
+            obtain ⟨next', caused⟩ := pair
+            simp only [he, Res.ok_bind, Bool.false_eq_true, ↓reduceIte] at h
+            injection h with hpair
+            injection hpair with hnext hcause
+            simpa [CoreMemDesign.step, hp, hfalse, hnext] using
+              (CoreMemDesign.edgeQuiesce_eq_edgePass_of_no_followup he hcause)
 
 #print axioms CoreMemDesign.step_eq_stepOnePass_of_no_followup
 

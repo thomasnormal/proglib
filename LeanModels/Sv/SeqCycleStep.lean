@@ -78,6 +78,7 @@ theorem CoreMemDesign.settleCanonical_of_fixpoint {E : CoreMemDesign} {env : IEn
 `always_latch` or `always @*` process. -/
 theorem CoreMemDesign.step_of_onePass {E : CoreMemDesign} {st : CoreMemState} {entry : SvState}
     (hcomb : E.hasComb = false) (himp : E.hasImplicit = false)
+    (hguard : E.regionOrderGuard = false)
     {pre0 pre s3 next : CoreMemState} {edge : CoreMemExecResult} {m : MemState}
     (h0 : E.settleCanonical E.env E.elems (E.inputState st entry) E.processes.toList = .ok pre0)
     (h1 : E.settleCanonical E.env E.elems pre0 E.processes.toList = .ok pre)
@@ -98,7 +99,8 @@ theorem CoreMemDesign.step_of_onePass {E : CoreMemDesign} {st : CoreMemState} {e
     simp only [CoreMemDesign.committedState] at h3
     simp [he, hm, h3, hcomb, himp, h4]
   unfold CoreMemDesign.stepOnePassTrace
-  simp only [hp, hpass, Res.ok_bind, Res.ok.injEq, Prod.mk.injEq, eq_self_iff_true, true_and]
+  simp only [hp, hguard, Bool.false_eq_true, ↓reduceIte, hpass, Res.ok_bind,
+    Res.ok.injEq, Prod.mk.injEq, eq_self_iff_true, true_and]
   refine Eq.trans ?_ hq
   exact congrArg E.processes.toList.any (funext fun p => by cases p <;> rfl)
 
@@ -113,6 +115,7 @@ theorem CoreMemDesign.step_of_onePass_comb {E : CoreMemDesign} {st : CoreMemStat
     (hprepare : E.prepareStep st entry =
       .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar))
     (hpass : E.edgePass pre (E.scalar.view st.scalar) (E.scalar.view pre.scalar) pre = .ok next)
+    (hguard : E.regionOrderGuard = false)
     (hnoFollowup : E.processes.toList.any
       (CoreMemProc.firesIn (E.scalar.view pre.scalar) (E.scalar.view next.scalar)) = false) :
     E.step st entry = .ok next := by
@@ -122,7 +125,7 @@ theorem CoreMemDesign.step_of_onePass_comb {E : CoreMemDesign} {st : CoreMemStat
       (E.scalar.view pre.scalar) (E.scalar.view next.scalar)) = false := by
     rw [← Array.any_toList]
     exact hnoFollowup
-  simp [hprepare, hpass, hno]
+  simp [hprepare, hguard, hpass, hno]
 
 #print axioms CoreMemDesign.step_of_onePass_comb
 
