@@ -1430,3 +1430,14 @@ Pinned Xcelium 24.03-s004 refused elaboration with its local-static
 initializer warning and `always_ff` multiple-driver diagnostics. This is an
 oracle divergence, so no two-simulator match or REAL-BLOCKS transition is
 claimed.
+
+## Replicated assignment-pattern current-head remeasurement
+
+On 2026-12-04 at public head `16f3d7617`, the unchanged clean-room
+`assignment_pattern_replicated_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only assignment_pattern_replicated_e`.
+Ordinary E retains the parser-shaped assignment-pattern expression and
+returns eight rows. Icarus Verilog 13.0 rejects the faithful syntax, and
+Xcelium 24.03-s004 reports `APRPST` because IEEE 1800-2023 forbids
+replication in a structure assignment pattern. No simulator value or
+REAL-BLOCKS transition is claimed.
