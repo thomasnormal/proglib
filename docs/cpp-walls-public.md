@@ -28,3 +28,18 @@ The table therefore reports `CPP-WALLS 0/1`. It records refusal families by
 Clang-derived body shape and does not claim a native or Lean execution result.
 The next shared-architecture families are object/member semantics, pointer and
 array access, explicit casts, calls, attributes, and a C++ runner.
+
+## Shared architecture pricing
+
+| family | first-refusal bodies | Clang node evidence in the target | next tests-only boundary |
+| --- | ---: | --- | --- |
+| object and member semantics | 6 | `MemberExpr` 58, `CXXThisExpr` 14 | implicit object, member reads/writes, and member calls |
+| non-integral signature types | 5 | `ParmVarDecl`, `QualType` | references, pointers, and record parameters/results |
+| declaration attributes | 2 | `AttributedStmt`, `AlwaysInlineAttr`, `NoInlineAttr`, `ColdAttr`, `CXX11NoReturnAttr` | attribute-specific no-op or contract rows |
+| local static storage | 1 | `VarDecl`, `DeclStmt` | static-object lifetime and initialization |
+| generated constructor bodies | 3 | implicit `CXXConstructorDecl` | explicit constructor/body boundary |
+| execution runner | 1 translation unit | complete C++23 envelope, no admitted C++ runner | one shared C++ execution entry point |
+
+The body telemetry also contains `ArraySubscriptExpr` 16, cast nodes
+(`CXXStaticCastExpr` 4 and `CXXFunctionalCastExpr` 3), and `CallExpr` 5.
+Those nodes are downstream of the signature and object walls in this target.
