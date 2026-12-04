@@ -2200,9 +2200,33 @@ theorem CoreMemDesign.settleAssign_seq {E : CoreMemDesign} (hP : E.SeqProfileI)
   obtain ⟨hvc, hcc⟩ := CoreMemDesign.compactScalar_spec hc' hv'
   have hreset : E.resetResolvedNets st = st := by
     simp [CoreMemDesign.resetResolvedNets, hP.noResolved]
+  have hcheck : CoreMemPrimitive.checkList E.processes.toList = .ok () := by
+    have hnoPrim : ∀ p ∈ E.processes.toList, ∀ op t ins,
+        p ≠ .primitive op t ins := by
+      intro p hp op t ins heq
+      obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hp
+      rw [Array.getElem?_toList] at hi
+      subst p
+      have hok := hP.procs i (.primitive op t ins) hi
+      exact absurd hok (by simp [CoreMemDesign.ProcOkI])
+    have go : ∀ ps : List CoreMemProc, (∀ p ∈ ps, ∀ op t ins, p ≠ .primitive op t ins) →
+        CoreMemPrimitive.checkList ps = .ok () := by
+      intro ps hps
+      induction ps with
+      | nil => rfl
+      | cons p ps ih =>
+          have hp := hps p (by simp)
+          have hrest : ∀ q ∈ ps, ∀ op t ins, q ≠ .primitive op t ins := by
+            intro q hq op t ins heq
+            exact hps q (by simp [hq]) op t ins heq
+          cases p with
+          | primitive op t ins => exact False.elim (hp op t ins rfl)
+          | edge f | assign _ _ | initial _ | comb _ | implicit _ | latch _ | event _ _ | unsupported _ _ =>
+              simp [CoreMemPrimitive.checkList, ih hrest]
+    exact go _ hnoPrim
   have hsettle : E.settleAssign E.env E.elems st E.processes.toList =
       .ok (E.compactScalar st' raw') := by
-    simp [CoreMemDesign.settleAssign, hreset, hrun]
+    simp [CoreMemDesign.settleAssign, hreset, hrun, hcheck]
   refine ⟨E.compactScalar st' raw', hsettle, hvc, hcc, ?_⟩
   rw [E.compactScalar_memory, hm']
 

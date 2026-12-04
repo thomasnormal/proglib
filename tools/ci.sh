@@ -1097,6 +1097,8 @@ step  "py-divergence-probe-tests" python3 harness/test_pyc_divergence_probe.py
 step  "py-refusal-census-tests" python3 harness/test_refusal_census.py
 step  "python-check-tests" python3 tools/test_python_check.py
 lake_smoke_step
+maybe_lean "sv-seqcycle-build" LeanModels/Sv/SeqCycle.lean \
+  lake build LeanModels.Sv.SeqCycle
 lake_build_step
 step  "py-float-boundary-tests" python3 harness/test_float_boundary.py
 step  "notebook-dependency-tests" python3 tools/test_notebook_dependencies.py
