@@ -1399,3 +1399,12 @@ The ordinary route retained `Initial:runtime: SysCall:$fatal:arguments`,
 which is the named termination boundary for the zero-delay route. Icarus
 Verilog 13.0 and Xcelium 24.03-s004 both executed eight source cycles and
 matched `1,1,1,1,x,z,1,1`. No E value or REAL-BLOCKS transition is claimed.
+
+## Level-event control current-head remeasurement
+
+On 2026-12-04 at public head `d5ff466c8`, the unchanged clean-room
+`level_event_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only level_event_repro`.
+Ordinary E retained `TimedStatement:EventListControl` for the parser-native
+multi-event control. Icarus Verilog 13.0 and Xcelium 24.03-s004 each executed
+and matched eight source cycles, `0,0,1,1,x,z,0,1`; no E value was claimed.
