@@ -165,7 +165,10 @@ theorem neg_agrees (hN : env.vals.lookup "N" = some (N : Int)) (hC : env.vals.lo
     (TripSchema.arith (-(C : Int)) 1 (N + C)).HeaderAgrees env "i" (.unary (.m0 .neg) cR)
       (.binary Cmp.lt.op iR nR) (.unary .inc iR) := by
   have hinit : evalInt env (.unary (.m0 .neg) cR) = .ok (-(C : Int)) := by
-    simp [evalInt, hC, Gen2.except_ok_bind]
+    have hCneq : (C : Int) ≠ 2147483648 := by omega
+    have hCminneq : (C : Int) ≠ -2147483648 := by omega
+    simp [evalInt, hC, Gen2.except_ok_bind, hCneq, hCminneq]
+  have hC32 : C < 2147483648 := by omega
   have hi : int32 (-(C : Int)) = -(C : Int) := int32_of_inInt32 ⟨by omega, by omega⟩
   have h := headerAgrees_canon (c := .lt) (B := N) hinit (procStepDelta2_inc env "i")
     (fun v _ => guard_canon .lt (nR_int hN "i" (by decide)) (nR_val hN "i" (by decide)) v)
@@ -240,7 +243,7 @@ theorem legacy_200 :
       .ok (TripSchema.arith 0 1 200).toList := by
   rw [TripSchema.toList_arith_one]
   exact forValues2_upto (fun v => nR_int (N := 200) rfl "i" (by decide) v)
-    (fun v => nR_val (N := 200) rfl "i" (by decide) v) rfl rfl
+    (fun v => nR_val (N := 200) rfl "i" (by decide) v) rfl
 
 /-! ## The computed schema against the legacy unrolling, at concrete points (`#guard`)
 
