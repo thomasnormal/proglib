@@ -1,0 +1,24 @@
+# C++ wall batteries, 2026-12-04
+
+The source-derived C++23 wall batteries were replayed against the shared
+front door with pinned Clang 21.1.8. Every native O0, O2, and ASan+UBSan run
+agreed for its row.
+
+| battery | rows | MATCH | loud REFUSE | loud EXTRACT |
+| --- | ---: | ---: | ---: | ---: |
+| object/member wall | 7 | 1 | 6 | 0 |
+| expression wall | 4 | 0 | 4 | 0 |
+| array/pointer wall | 5 | 4 | 1 | 0 |
+| explicit-cast wall | 5 | 0 | 5 | 0 |
+| constructor-initializer wall | 4 | 0 | 4 | 0 |
+| default-member-initializer wall | 1 | 0 | 0 | 1 |
+| static-storage wall | 4 | 3 | 1 | 0 |
+| attribute wall | 6 | 2 | 4 | 0 |
+| function-pointer wall | 4 | 1 | 3 | 0 |
+| **battery rows** | **40** | **11** | **28** | **1** |
+
+The rows are kept as separate source-derived batteries because they price
+different shared-architecture boundaries. The aggregate counts battery rows,
+including distinct rows that exercise related storage or object shapes. No C++
+semantic definition changed, and no result beyond the native oracle agreement
+and front-door verdicts is claimed.
