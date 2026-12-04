@@ -48,7 +48,7 @@ python3 extractors/sv/extract.py --top picorv32 -D RISCV_FORMAL \
 The source SHA-256 is
 `0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622`.
 The checked-in RISCV_FORMAL envelope is 3,873,436 bytes with SHA-256
-`9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e`.
+`176eaf947f8cc13cae34359976de7bae99b6f86fd1fb31ebe73b48f098bdf0e3`.
 It has one `picorv32` module and 26 named parameters.  The loaded design names every pinned parameter value explicitly. The canonical-E
 result and input-driven comparison are reported below.
 
@@ -2420,7 +2420,7 @@ the clocked stages and did not use `#reduce`.
 The current pinned RISCV_FORMAL source has SHA-256
 `0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622` and its
 checked-in envelope has SHA-256
-`9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e`.
+`176eaf947f8cc13cae34359976de7bae99b6f86fd1fb31ebe73b48f098bdf0e3`.
 The current `core_census.py` run reports `ADMITTED=0, REFUSED=1, NOT REACHED=0`
 with the exact refusal
 `Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory always_comb time-zero activation; canonical E refuses the unresolved startup ordering`.
@@ -2433,3 +2433,22 @@ DarkRISCV remains refused at `Shift:invalid-compilation`, and the SERV child
 probe remains refused at the defaults-division envelope mismatch. The admitted
 clean-room memory census fixtures `genmem_for` and `genmem_if` report 10/0/0
 and 5/0/0 respectively.
+
+## 2026-12-04 symbolic empty-task admission
+
+The symbolic extractor now treats a referenced source-declared empty input-only
+task as an inert parser-shaped call, matching the existing legacy extractor
+route. Tasks with output, defaulted, or effectful formals remain loud. The
+unchanged RISCV_FORMAL source was re-extracted through the approved Slang
+frontend. Its envelope SHA-256 is
+`176eaf947f8cc13cae34359976de7bae99b6f86fd1fb31ebe73b48f098bdf0e3`.
+
+The clean-room `task_memory.sv` and `task_memory_comments.sv` envelopes now
+have SHA-256 values
+`292b2689feaabcaa4a2425d08de7346270a969166ed7788a1a3e141ed88682c5` and
+`907a4b95c08c3e08be12d98309c814c6c05651b08883a1b50a81e1d6de82cb8e`.
+The canonical memory probes admit both with one native memory and two
+processes, with no module-member refusal. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 both report
+`q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` at time zero and after the empty task's
+clocked call for all three sampled rows.

@@ -38689,6 +38689,15 @@ def convert_module_sym(sm, inst):
                 if not _subroutine_is_referenced_in_functional_members(body, m):
                     i += 1
                     continue
+                # Preserve the parser-shaped declaration as a distinct
+                # admission marker. Its call sites are converted to the
+                # parser-shaped Empty node by `_sym_fn_expr_stmt`. Keep
+                # built-in task symbols and every task with output, defaulted,
+                # or effectful formals loud.
+                if _empty_task_symbol(m):
+                    others.append(unsupported(sm, m, "SubroutineSymbol:empty-task"))
+                    i += 1
+                    continue
                 retained = _sym_function_node(sm, m)
                 if isinstance(retained, dict) and retained.get("kind") == "Function":
                     functions.append(retained)

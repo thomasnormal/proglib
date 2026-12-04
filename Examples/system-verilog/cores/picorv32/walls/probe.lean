@@ -83,22 +83,24 @@ set_option maxRecDepth 100000 in
 load_design_sv2 task_memory_wall
   from "Examples/system-verilog/cores/picorv32/walls/task_memory.sv.json"
 
-/-! The memory route retains the empty task as a module-member refusal until
-its source-shaped task executor is admitted. -/
+/-! An empty input-only task is an inert parser-shaped call.  Its declaration
+is retained as the exact source-shaped admission marker. -/
 #guard match task_memory_wall.sem 4 with
-  | .unsupported msg => msg.startsWith "E memory route does not yet admit module member 'SubroutineSymbol:kind'"
+  | .ok d => d.memories.size == 1 && d.processes.size == 2
   | _ => false
 #guard task_memory_wall.pdesign.others ==
-  [("SubroutineSymbol:kind", "task empty_statement;\n    begin end\n  endtask")]
+  [("SubroutineSymbol:empty-task", "task empty_statement;\n    begin end\n  endtask")]
 
 set_option maxRecDepth 100000 in
 load_design_sv2 task_memory_comments_wall
   from "Examples/system-verilog/cores/picorv32/walls/task_memory_comments.sv.json"
 
-/-! A nonempty task marker remains a loud module-member refusal. -/
+/-! Comments inside the same empty task do not change its inert semantics. -/
 #guard match task_memory_comments_wall.sem 4 with
-  | .unsupported _ => true
+  | .ok d => d.memories.size == 1 && d.processes.size == 2
   | _ => false
+#guard task_memory_comments_wall.pdesign.others ==
+  [("SubroutineSymbol:empty-task", "task empty_statement;\n    // This task is used by the `assert directive in non-formal mode to\n    // avoid empty statement (which are unsupported by plain Verilog syntax).\n    begin end\n  endtask")]
 
 set_option maxRecDepth 100000 in
 load_design_sv2 xz_memory_wall

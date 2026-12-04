@@ -6,6 +6,7 @@ from pyslang.ast import Compilation
 from pyslang.syntax import SyntaxTree
 
 import extract
+from test_division import symbolic
 
 
 def lower(source):
@@ -27,6 +28,22 @@ def nodes(value):
 
 
 class EmptySubroutineCalls(unittest.TestCase):
+    def test_symbolic_empty_input_task_is_inert(self):
+        design = symbolic(
+            'module divider(input logic clk); '
+            'task empty_statement; begin end endtask '
+            'always_ff @(posedge clk) empty_statement; endmodule')
+        self.assertEqual(["SubroutineSymbol:empty-task"],
+                         [node.get("sv_kind") for node in design["modules"][0]["others"]])
+
+    def test_symbolic_nonempty_task_stays_loud(self):
+        design = symbolic(
+            'module divider(input logic clk); '
+            'task noisy; $display("NO"); endtask '
+            'always_ff @(posedge clk) noisy; endmodule')
+        self.assertIn("SubroutineSymbol:kind",
+                      [node.get("sv_kind") for node in design["modules"][0]["others"]])
+
     def test_empty_task_and_function_call(self):
         design = lower(
             'module top; task automatic noop(); endtask '

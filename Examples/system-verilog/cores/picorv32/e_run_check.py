@@ -20,7 +20,7 @@ CHECKER = ROOT / "Examples/system-verilog/cores/picorv32/rvfi_long_check.py"
 SOURCE = ROOT / "Examples/system-verilog/cores/picorv32/picorv32_r2.v"
 ENVELOPE = ROOT / "Examples/system-verilog/cores/picorv32/picorv32_r2.sv.json"
 SOURCE_SHA256 = "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
-ENVELOPE_SHA256 = "9e2843eeabce4faebebda0d303eaa168b05fb2bd351423e4bbde027f4c9a828e"
+ENVELOPE_SHA256 = "176eaf947f8cc13cae34359976de7bae99b6f86fd1fb31ebe73b48f098bdf0e3"
 ARGS = (
     "1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 "
     "4294967295"

@@ -76347,7 +76347,7 @@
               "end_line": 218,
               "end_col": 9
             },
-            "sv_kind": "SubroutineSymbol:kind",
+            "sv_kind": "SubroutineSymbol:empty-task",
             "text": "task empty_statement;\n\t\t// This task is used by the `assert directive in non-formal mode to\n\t\t// avoid empty statement (which are unsupported by plain Verilog syntax).\n\t\tbegin end\n\tendtask"
           },
           {

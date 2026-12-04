@@ -7018,8 +7018,7 @@
                       }
                     ]
                   },
-                  "symbolic_for_parameter": true,
-                  "symbolic_for_retained": true
+                  "symbolic_for_parameter": true
                 }
               ]
             },
@@ -22461,8 +22460,7 @@
                             "resolved_width": 32
                           }
                         },
-                        "symbolic_for_parameter": true,
-                        "symbolic_for_retained": true
+                        "symbolic_for_parameter": true
                       }
                     ]
                   },
@@ -85195,7 +85193,7 @@
               "end_line": 218,
               "end_col": 9
             },
-            "sv_kind": "SubroutineSymbol:kind",
+            "sv_kind": "SubroutineSymbol:empty-task",
             "text": "task empty_statement;\n\t\t// This task is used by the `assert directive in non-formal mode to\n\t\t// avoid empty statement (which are unsupported by plain Verilog syntax).\n\t\tbegin end\n\tendtask"
           },
           {
