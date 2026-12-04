@@ -1,0 +1,1607 @@
+{
+  "corpus": {
+    "name": "gcc c23-run",
+    "rows": 76,
+    "survey_commit": "a2357ed50",
+    "survey_measured_at_utc": "2026-11-27T12:12:00Z"
+  },
+  "format": "c3-source-battery-0.1",
+  "rows": [
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: unrepresented Clang QualType class Atomic",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/atomic/c23-stdatomic-lockfree-char8_t.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/atomic/c23-stdatomic-lockfree-char8_t.c",
+      "source_sha256": "2a2785631fb071b56504b90af33fda5989ece91f971176eaa23c75521b435bb1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: unrepresented Clang QualType class Complex",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-align-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-align-6.c",
+      "source_sha256": "a82cc760cf53bcefdce7b1ad9dabc82ad34f704c929e9e1f7f210d23d36ab778",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-attr-reproducible-5.c:16:10: error: use of undeclared identifier '__builtin_has_attribute'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-attr-reproducible-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-attr-reproducible-5.c",
+      "source_sha256": "b246b9dbf71dc2a135a48c473e1af89cb7dc1a421cfdc224999ff661c328b6af",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-attr-unsequenced-5.c:16:10: error: use of undeclared identifier '__builtin_has_attribute'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-attr-unsequenced-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-attr-unsequenced-5.c",
+      "source_sha256": "4118cbd6c63978eef04703f00d44b14378b1d98f5e8a7a3b7286cea6efb81603",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: unrepresented Clang QualType class Auto",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-auto-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-auto-2.c",
+      "source_sha256": "310c5a4186732cabf9db01422c273afca75c34e2a5776f6c2516313b4747b960",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "out of tier: GenericSelectionExpr",
+        "dynamic_wall": "unsupported:GenericSelectionExpr",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-bool-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-bool-1.c",
+      "source_sha256": "0824e326b4cd8037e7ca69c34315da81dd30ffd266dc4f0a02ac38d2eb1d8217",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extern object 'b' has no definition in the translation unit",
+        "dynamic_wall": "unsupported:extern object 'b' has no definition in the translation unit",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-bool-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-bool-2.c",
+      "source_sha256": "9f8f47594b81fe933a736f7db31bb474a6065ef44056ccf51d91bcddc28f884b",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "LeanModels.C.C23.MemFault.nullDeref 0",
+        "dynamic_wall": "undefined-behavior",
+        "manifest_status": "parsed",
+        "verdict": "refused-ub"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-complit-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-complit-1.c",
+      "source_sha256": "5436229e43d30946dd8726064504c3beb201ee9fe8aacb26d33a47f166b69480",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-complit-2.c:11:13: error: expected expression",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-complit-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-complit-2.c",
+      "source_sha256": "ecf9f4bf2203d9ec0d545a1acfc191525eb1237cc01634872696f47231b69260",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-complit-4.c:18:11: error: expected expression",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-complit-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-complit-4.c",
+      "source_sha256": "c9a0f4a6ad93711535f45d4baa3a6b9c253dafba395cedef26483d02b43e7518",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "exit(0) \u2014 the oracle's success channel, not a libc model",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-constexpr-2a.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-constexpr-2a.c",
+      "source_sha256": "d810fb2107626c1db8e26b5527ce508d881c49851709a510f71b8327c78c3375",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "exit(0) \u2014 the oracle's success channel, not a libc model",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-digit-separators-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-digit-separators-1.c",
+      "source_sha256": "2a239522208f52dfafccaf00ed74039388d6a7862520ca138d1a21344379daf4",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "variable-length array 'volatile int[a]' lacks parser-native bound expression",
+        "dynamic_wall": "unsupported:variable-length array 'volatile int[a]' lacks parser-native bound expression",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-1.c",
+      "source_sha256": "828f824ba8541ca828ca9c2a68b4ebfa49706e3d8e8de6e179c5590632d8d799",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "indeterminate lvalue read requires a representation choice",
+        "dynamic_wall": "unsupported:indeterminate lvalue read requires a representation choice",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-5.c",
+      "source_sha256": "d9dd88de8b98e54c7503bf6f0711f6292841b52fd0a011181273f3f670022b54",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-1.c",
+      "source_sha256": "2f5e00b32550b5889473ea79c566b7b209483a148dd7057a8c14a3c1f9b7dee1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-10.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-10.c",
+      "source_sha256": "9051c8d1748cbf55337ab9210ef2356c497fefa2ef14df5d37b08c5d1dfc3d18",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-11.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-11.c",
+      "source_sha256": "b42c74aac77969285639d5447634e3ef9745d71651a2328a870c2eff39168e9b",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-12.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-12.c",
+      "source_sha256": "552254dbcfeb9115affc603af2b452227ec7b354397e90b966c2c342a36206bd",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-13.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-13.c",
+      "source_sha256": "4db65e4dbf4ced3a470235f0ba6ae0b8a2d1368ebd90fc4692cf30134a1cb5c8",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-14.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-14.c",
+      "source_sha256": "3a74ccf9c140b003170a23fead0c13c87ea51a4006cd8a62afa0905c0bbd92f1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-15.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-15.c",
+      "source_sha256": "0ee5dcb2f5aeb7fa6ebfc8afc0958e6f8891f7087e601505c3518abd4bafd5be",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-16.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-16.c",
+      "source_sha256": "0a566d77c443154793a7846653e2b4ec12d64856dd98c549fa8b805df8456f78",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-17.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-17.c",
+      "source_sha256": "9b048bb51d4d9787ffff2aef43b97a6e9b23e9b84fd2bae7cebe2d9c3baa4fbe",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-2.c",
+      "source_sha256": "cae04a259d6519a23ba32e6b8a2662cd54137cde1f245608070d293947c6a167",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-3.c",
+      "source_sha256": "7fea72fc46190e60897dfa7b363773dc29b6454c7fe8074f69dfc17757c5de44",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-4.c",
+      "source_sha256": "d86b2becae3718dc2d458398df10068a845137c1ecc1e567b0371f8855340b1a",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-5.c",
+      "source_sha256": "95c3230e326e7e078f88c2e6fe5d467933855ebf3be31897b98d0a5a4c3850aa",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-6.c",
+      "source_sha256": "b18eedfa405a089fbd0b644acb431f41cc29ff7d96b587b8a49388a4e3188082",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-7.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-7.c",
+      "source_sha256": "53dc2381507b8f0a2bdaa2111531767e18d9e4de41b4cad24ac0622ca5813110",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no definition for 'main'",
+        "dynamic_wall": "missing-main",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-8.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-8.c",
+      "source_sha256": "e19eb54ff381fc06abf028c03fd57ba784640600a111f0a9372716dec1962051",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-empty-init-warn-9.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-empty-init-warn-9.c",
+      "source_sha256": "e10e6e1da41fe2fd04e6cd75ceea3df5768ed3c19860f047545c28ddb690e175",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-enum-6.c:37:19: error: '_Atomic' qualifier ignored; operations involving the enumeration type will be non-atomic [-Wunderlying-atomic-qualifier-ignored]",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-enum-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-enum-6.c",
+      "source_sha256": "c7cecc44c026395c988b52c6d8b7de5e5d2b3993be59383ff69ebff84d4b4ef9",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "long double floating literal",
+        "dynamic_wall": "unsupported:long double floating literal",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-1.c",
+      "source_sha256": "27237d7c0c4b61169e369447d4066e8ad31cbf446d4e3d28d1ac53b0c5f10891",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "long double floating literal",
+        "dynamic_wall": "unsupported:long double floating literal",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-12.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-12.c",
+      "source_sha256": "e374b43032835c78f508e02bcd9f1cdc6654f6678a105ec551a57e93ff473974",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "out of tier: GenericSelectionExpr",
+        "dynamic_wall": "unsupported:GenericSelectionExpr",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-2.c",
+      "source_sha256": "7018e704d1742c50aa52643da141033f0000d751e3ee07349545db851b2e2d3a",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "call to '__builtin_inff' in a context with no program \u2014 call it through 'callByName'",
+        "dynamic_wall": "unsupported:call to '__builtin_inff' in a context with no program \u2014 call it through 'callByName'",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-3.c",
+      "source_sha256": "3a69ae019b8f68f08dbb340f40eea80a880e7377add063468cb47b91cc81f1bd",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "call to '__builtin_nanf' in a context with no program \u2014 call it through 'callByName'",
+        "dynamic_wall": "unsupported:call to '__builtin_nanf' in a context with no program \u2014 call it through 'callByName'",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-4.c",
+      "source_sha256": "12aabedf9fbd84b9370e91c289de10780ee1a836053382cb381e8e60883d6648",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "call to '__builtin_nanf' in a context with no program \u2014 call it through 'callByName'",
+        "dynamic_wall": "unsupported:call to '__builtin_nanf' in a context with no program \u2014 call it through 'callByName'",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-5.c",
+      "source_sha256": "c225f025b3d1be6f438035a66eaecef7f9ce1c2fd998848c8f09d2393eda3434",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-float-6.c:14:2: error: \"FLT_SNAN undefined\"",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-6.c",
+      "source_sha256": "555a78b6886800ae4272eb095ff908b00ebaab23436f04e1ae6f19d1729450b6",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-float-7a.c:16:2: error: \"FLT_SNAN undefined\"",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-7a.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-7a.c",
+      "source_sha256": "2bf20abda446003ce63be364e32285df600c21c3899bd3f0ec16bdc834eead81",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-float-7b.c:16:2: error: \"DBL_SNAN undefined\"",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-7b.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-7b.c",
+      "source_sha256": "84268482a890d31224d13943cb07bffe4639b1ede8a7c85eb5264cbf694d281a",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-float-7c.c:16:2: error: \"LDBL_SNAN undefined\"",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-float-7c.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-float-7c.c",
+      "source_sha256": "e34fee3041de1cc1ce94e6389139ba038ad9f34a23e9a32513397105caa7dd17",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: unrepresented Clang QualType class Complex",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-imaginary-constants-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-imaginary-constants-1.c",
+      "source_sha256": "1aa397abf250f0230887fea4abf8ad9454760f73f211fa0c881277605b763df2",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-imaginary-constants-3.c:11:18: error: expected ';' after top level declarator",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-imaginary-constants-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-imaginary-constants-3.c",
+      "source_sha256": "c5c9a554d794c4e149a5a9a68d90f6a1361aad05959132c4e99e3af72e57bf41",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-imaginary-constants-5.c:7:19: error: expected ';' after top level declarator",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-imaginary-constants-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-imaginary-constants-5.c",
+      "source_sha256": "3fe489e27872c44b33f519da733773b3ca86438ecc5e634cf38c5f085f8dc389",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: unrepresented Clang QualType class Complex",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-imaginary-constants-7.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-imaginary-constants-7.c",
+      "source_sha256": "302a2b58087432817758ecf58d846e6d719811085bf036969cbb28dc3f1fb5ae",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-imaginary-constants-9.c:7:19: error: expected ';' after top level declarator",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-imaginary-constants-9.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-imaginary-constants-9.c",
+      "source_sha256": "f770123a4e55319815cd7f4ce90269437ed8180c15139239578a84e9eb4abcaa",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "goto skips a block declaration",
+        "dynamic_wall": "unsupported:goto skips a block declaration",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-labels-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-labels-1.c",
+      "source_sha256": "811d1ee95c60a79f53eb0295bdb41b67e070f76d54d95a1589649b40cd155e4e",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:38:7: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 38 | if (nullptr || p1 || p2 || p3 || p4 || p5 || p6 || p7 || p8 || p9 || p10 | ^~~~~~~ ~~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:42:14: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 42 | _Bool b1 = nullptr; | ~~ ^~~~~~~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:44:14: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 44 | _Bool b3 = nptr; | ~~ ^~~~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:46:32: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 46 | _Bool b5 = _Generic(0, int : nullptr); | ~~ ^~~~~~~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:60:7: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 60 | f3 (nullptr); | ~~ ^~~~~~~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:181:11: warning: implicit conversion of nullptr constant to 'bool' [-Wnull-conversion] 181 | int x = nullptr ? 1 : 2; | ^~~~~~~ ~ | 0 src/gcc/testsuite/gcc.dg/c23-nullptr-1.c:209:28: warning: implicit conversion of nullptr constant to 'bool'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-nullptr-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-nullptr-1.c",
+      "source_sha256": "54f44a40b66f789e629dbdd240ead75ac03154527529209b56044d5a1f85a94c",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extract.py: structured type probe refused a QualType: Clang QualType projection failed",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-nullptr-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-nullptr-5.c",
+      "source_sha256": "ae26e9452dfe14abd1e6549873adb0d681f3fff550df2b97b72a4ede9519a63f",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "no layout for parameter type 'int *'",
+        "dynamic_wall": "unsupported:no layout for parameter type 'int *'",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-parm-omit-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-parm-omit-3.c",
+      "source_sha256": "13e76b74390725a8f66fcd32b54aa8af6e9ebfa09aa7cfee72947c7c5f49d8a2",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-register-array-2.c:16:3: error: address of register variable requested",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-register-array-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-register-array-2.c",
+      "source_sha256": "5dcaa995bb635dddcf16986fcca65b5ffac7da8f75daf0f539deb5555bfc40b1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-register-array-3.c:17:3: error: address of register variable requested",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-register-array-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-register-array-3.c",
+      "source_sha256": "5d4e01931e48085aee9193413e6b3348f4f60fe9e4078a4f3060588a78e48ebf",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-register-array-4.c:17:3: error: address of register variable requested",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-register-array-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-register-array-4.c",
+      "source_sha256": "ebe50019a17a0141cd0a5f2ac7aa2a63480f41060c668b893eab7eaaa4342021",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-stdarg-4.c:28:17: error: use of undeclared identifier 'random'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-stdarg-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-stdarg-4.c",
+      "source_sha256": "33b60989f1b74a0470ef02d768a0beb7fd1d9f0d8c418ebeb57cad4da55d5509",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-stdarg-6.c:32:17: error: use of undeclared identifier 'random'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-stdarg-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-stdarg-6.c",
+      "source_sha256": "c7026e67e67b1aef948f213c2c71d44a3f64ed15be4bb8cddff80c26178d6b13",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-stdarg-4.c:28:17: error: use of undeclared identifier 'random'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-stdarg-7.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-stdarg-7.c",
+      "source_sha256": "ecee5b4e14023b21405ceccf54dee93283a120950635dcb6e1465cb039d6e6d1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-stdarg-6.c:32:17: error: use of undeclared identifier 'random'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-stdarg-8.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-stdarg-8.c",
+      "source_sha256": "6763e1f0d2ba6e0a6ef4977f41f86926ad9331a0a9f8ee6562b2d59f558562d9",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "out of tier: ExprWithCleanups",
+        "dynamic_wall": "unsupported:ExprWithCleanups",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-stdarg-9.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-stdarg-9.c",
+      "source_sha256": "d718d5356e4b69eeb4abad86148027b3914e95658586208e91de8b9df8eebfc2",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "union initializer has no single selected member",
+        "dynamic_wall": "unsupported:union initializer has no single selected member",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-5.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-5.c",
+      "source_sha256": "0dc510dd608e787173112876c29fde1266d59f37a564784a612d0dfe446a47c3",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "unknown enum declaration 'id65' (name 'B')",
+        "dynamic_wall": "unsupported:unknown enum declaration 'id65' (name 'B')",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-1.c",
+      "source_sha256": "edd988da4030c019f97f854e8100aa5b4536d2dd131240eb45978059859fe64a",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "unknown enum declaration 'id65' (name 'B')",
+        "dynamic_wall": "unsupported:unknown enum declaration 'id65' (name 'B')",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-2.c",
+      "source_sha256": "2ba04a1959b626f527dfe0039c50e97f947aa7ea59d8e067cf0313302e1dc697",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-3.c",
+      "source_sha256": "765c8154d674f2e015a033a5ec2a09328a82fcdaf79aab0b4ca75c27d758bc77",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "pointer bit-cast across incompatible effective types",
+        "dynamic_wall": "unsupported:pointer bit-cast across incompatible effective types",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-4.c",
+      "source_sha256": "409b3052c60e33faae1db30d7a72451e73af597facbd9af560e0156296235b3b",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-tag-alias-6.c:17:3: error: member reference base type 'typeof (*(1 ? &s : &t))' (aka 'void') is not a structure or union",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-6.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-6.c",
+      "source_sha256": "c480f1ed240983d8bf8ce19ca1525eab4a900b26e0055e270689f2aa8b26f17e",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-alias-7.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-alias-7.c",
+      "source_sha256": "4d60df32f4ba3aa8352cdba680fc16845571b1203d50d88bc24f141ab19b2107",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-tag-composite-10.c:21:2: error: use of undeclared identifier '__builtin_clear_padding'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-composite-10.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-composite-10.c",
+      "source_sha256": "0e4b26d77590a272f3a7bae504943c47a4d89a049d203c0d65f2e4d5e2b01786",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-tag-composite-7.c:13:25: error: variable has incomplete type 'typeof (*(1 ? &x : &y))' (aka 'void')",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-composite-7.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-composite-7.c",
+      "source_sha256": "4203d9ab82432f566a57c723ded14eb48d65f0a27bed844f46e639fd2f449bfe",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "",
+        "dynamic_wall": null,
+        "manifest_status": "parsed",
+        "verdict": "passed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-tag-incomplete-alias-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-tag-incomplete-alias-1.c",
+      "source_sha256": "705bafd95a0fe0993ebc5667a8a850a4c9c676f54c29db0699ad2a7156df5267",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/c23-typeof-1.c:44:34: error: redeclaration of 'i' with a different type: 'typeof ((_Atomic(int))ai)' (aka '_Atomic(int)') vs 'typeof (+ai)' (aka 'int')",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-typeof-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-typeof-1.c",
+      "source_sha256": "c31ad45531565289719faef44198b7b6b6fbdc9d382ac81061c1cc81b28b19b1",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "extern object 'p' has no definition in the translation unit",
+        "dynamic_wall": "unsupported:extern object 'p' has no definition in the translation unit",
+        "manifest_status": "parsed",
+        "verdict": "refused-unsupported"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/c23-unreachable-1.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/c23-unreachable-1.c",
+      "source_sha256": "962c81039e6a9aa19a34479e18ce33bc6d765941d26e954d2f036a59f567d780",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/cpp/trigraphs.c:26:3: error: unknown type name 'x'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/cpp/c23-trigraphs-2.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/cpp/c23-trigraphs-2.c",
+      "source_sha256": "932d60f9807cc471b9fdf807096171dcc99383beba89e208bce188576734baa7",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/dfp/c23-constants-3.c:5:18: error: invalid suffix 'D32' on floating constant",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/dfp/c23-constants-3.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/dfp/c23-constants-3.c",
+      "source_sha256": "c93f80dacbe81bbaecd3e8ad05988a4c8d051f0a14f0fae809ecfc7b569efbd9",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/dfp/c23-decimal64x-4.c:12:31: error: use of undeclared identifier 'DEC64X_MAX'",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/dfp/c23-decimal64x-4.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/dfp/c23-decimal64x-4.c",
+      "source_sha256": "d6660b6f2fc712d349ac53c9623e2e7ed5e4488ca00ee2e4b22b8e16847b417c",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "src/gcc/testsuite/gcc.dg/dfp/c23-float-dfp-8.c:10:10: error: GNU decimal type extension not supported",
+        "dynamic_wall": "frontend",
+        "manifest_status": "rejected",
+        "verdict": "not-parsed"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/dfp/c23-float-dfp-8.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/dfp/c23-float-dfp-8.c",
+      "source_sha256": "6dafc4c7e2047023eb882586e53fd3726d0d2835ece0b181d28163b055556f53",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    },
+    {
+      "baseline": {
+        "detail": "f",
+        "dynamic_wall": "libc-call: f",
+        "manifest_status": "parsed",
+        "verdict": "refused-libc"
+      },
+      "clause": "C23 gcc c23-run dg-do run row",
+      "corpus": "gcc.c23-run",
+      "id": "gcc-c23-run/gcc/testsuite/gcc.dg/torture/c23-stdarg-split-1a.c",
+      "oracle": {
+        "reason": "frozen survey records no native stdout/exit receipt",
+        "status": "no result claimed"
+      },
+      "source": "gcc/testsuite/gcc.dg/torture/c23-stdarg-split-1a.c",
+      "source_sha256": "36cf43bac920b9b79e39c85bc42bc6471157f6c6c1bdb69dc8fb729adbaef9cc",
+      "standard": {
+        "detail": "expected behavior belongs to the pinned GCC c23-run test",
+        "status": "suite-defined"
+      }
+    }
+  ]
+}
