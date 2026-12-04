@@ -17,22 +17,25 @@ open LeanModels.Sv.SelfCheck
 def defaultFuel : Nat := 1000000
 def defaultTicks : Nat := 16
 
-partial def drive (fuel ticks : Nat) (first : Bool) (world : SvWorld) :
+partial def drive (σ : RegionOracle) (fuel ticks : Nat) (first : Bool) (world : SvWorld) :
     Except String SvWorld :=
   if world.out.halted || ticks == 0 then
     .ok world
   else
     let action : SvM Unit :=
       if first then
-        slotStep ρ_src fuel
+        slotStep σ fuel
       else
         do
           advanceTime 1
           wakeTimers
-          slotStep ρ_src fuel
+          slotStep σ fuel
     match SvM.exec action world with
     | .error loud => .error s!"scheduler halted: {repr loud}"
-    | .ok (_, next) => drive fuel (ticks - 1) false next
+    | .ok (_, next) => drive σ fuel (ticks - 1) false next
+
+def timedObservation (world : SvWorld) : Bool × List String :=
+  (world.out.halted, world.out.flush)
 
 def runTimedOne (path : String) (fuel ticks : Nat) :
     IO (String × String × List String) := do
@@ -44,18 +47,20 @@ def runTimedOne (path : String) (fuel ticks : Nat) :
       match elabTimedDesign fuel design with
       | .error e => return ("unsupported", e, [])
       | .ok world =>
-          match drive fuel ticks true world with
-          -- A scheduler refusal is a loud, classified boundary.  Preserve
-          -- it as `unsupported` so differential rows can record the exact
-          -- missing region/event rule; `error` remains reserved for load or
-          -- runner failures before a world exists.
-          | .error e => return ("unsupported", e, [])
-          | .ok final =>
-              let lines := final.out.flush
-              -- A self-check that prints FAIL is an observed negative result.
-              -- Keep the output so the differential harness reports DIVERGE
-              -- instead of hiding it as a refusal.
-              return ("ok", "", lines)
+          let source := drive ρ_src fuel ticks true world
+          let reverse := drive ρ_rev fuel ticks true world
+          match source, reverse with
+          | .error e, _ => return ("unsupported", e, [])
+          | _, .error e => return ("unsupported", e, [])
+          | .ok sourceWorld, .ok reverseWorld =>
+              let sourceObs := timedObservation sourceWorld
+              let reverseObs := timedObservation reverseWorld
+              if sourceObs == reverseObs then
+                return ("ok", "", sourceWorld.out.flush)
+              else
+                return ("order-dependent",
+                  s!"rho_src={repr sourceObs.2} rho_rev={repr reverseObs.2}",
+                  sourceWorld.out.flush)
 
 def parseNatArg : String → Option Nat := fun s => s.toNat?
 
@@ -102,7 +107,7 @@ def main (args : List String) : IO UInt32 := do
       | some (path, fuel, ticks) =>
           let (status, detail, lines) ← runTimedOne path fuel ticks
           for line in lines do IO.println line
-          if status == "ok" then
+          if status == "ok" || status == "order-dependent" then
             return 0
           else
             IO.eprintln s!"ERROR: {status}: {detail}"

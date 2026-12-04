@@ -159,6 +159,36 @@ partial def hasTimingControl : SStmt → Bool
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => hasTimingControl body
 
+private def mergePostponedKinds (left right : Bool × Bool) : Bool × Bool :=
+  (left.1 || right.1, left.2 || right.2)
+
+private partial def postponedKinds : SStmt → Bool × Bool
+  | .strobe _ _ => (true, false)
+  | .monitor _ _ => (false, true)
+  | .ifStmt _ thenBranch elseBranch =>
+      mergePostponedKinds (postponedKinds thenBranch)
+        (elseBranch.map postponedKinds |>.getD (false, false))
+  | .block body => body.toList.foldl (fun kinds stmt =>
+      mergePostponedKinds kinds (postponedKinds stmt)) (false, false)
+  | .forLoop initializers _ steps body =>
+      [initializers.toList, steps.toList].foldl (fun kinds statements =>
+        statements.foldl (fun acc stmt => mergePostponedKinds acc (postponedKinds stmt)) kinds)
+        (postponedKinds body)
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      steps.toList.foldl (fun kinds stmt => mergePostponedKinds kinds (postponedKinds stmt))
+        (postponedKinds body)
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => postponedKinds body
+  | _ => (false, false)
+
+private def hasCompetingPostponedOutput (d : SelfCheck.Design) : Bool :=
+  let kinds := d.procs.toList.foldl (fun all proc =>
+    match proc with
+    | .initial body => mergePostponedKinds all (postponedKinds body)
+    | _ => all) (false, false)
+  kinds.1 && kinds.2
+
 partial def startupAccess : SProc → Option InitialAccess
   | .initial body | .alwaysComb body
   | .alwaysBody body | .alwaysImplicit body | .alwaysLatch body =>
@@ -315,6 +345,17 @@ def hasDuplicateContinuousTarget (d : SelfCheck.Design) : Bool :=
     | [] => false
     | target :: rest => rest.contains target || duplicate rest
   duplicate targets
+
+def hasContinuousStartupRead (d : SelfCheck.Design) : Bool :=
+  let targets := d.procs.toList.filterMap (fun proc =>
+    match proc with
+    | .assign target _ => some target
+    | .assignSelected target _ _ _ _ _ _ => some target
+    | _ => none)
+  d.procs.toList.any (fun proc =>
+    match proc with
+    | .initial body => body.readNames.any (targets.contains ·)
+    | _ => false)
 
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
@@ -606,8 +647,16 @@ def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld 
     throw "timed design rejects time-zero-only $time lowering"
   if hasDuplicateContinuousTarget d then
     throw "timed design refuses multiple continuous drivers (IEEE 1800-2023 §6.5 net resolution is not modelled)"
-  if let some message := startupOrderReport d then
-    throw message
+  if hasContinuousStartupRead d then
+    throw "timed design refuses continuous-net startup reads until IEEE 1800-2023 §10.6 publication order is modelled"
+  if hasCompetingPostponedOutput d then
+    throw "timed design refuses competing postponed output order (IEEE 1800-2023 §21.2 order is not modelled)"
+  -- Startup access overlap is an obligation for the region oracle, not a
+  -- load-time refusal.  The timed route is run under both admissible
+  -- in-region orders; agreeing observations are ordinary results, while a
+  -- differing pair is reported as order-dependent by the conformance
+  -- harness.  The legacy time-zero route retains its own guard because it
+  -- has no region oracle.
   if hasInitialFinishAndPendingProcess d then
     throw "timed design refuses $finish with pending processes (IEEE 1800-2023 §4.7 order is not modelled)"
   if hasInitialRepeatedWriteAndMultiplePendingProcesses d then

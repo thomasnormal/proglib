@@ -13,7 +13,7 @@ def fixtureReceipt : IO Unit := do
   let .ok design := loadEnvelopeDesign text
     | throw (IO.userError "net startup fixture failed to load")
   unless match elabTimedDesign 4096 design with
-    | .error message => message.contains "time-zero processes"
+    | .error message => message.contains "continuous-net startup reads"
     | .ok _ => false do
     throw (IO.userError "net startup fixture was not refused")
 

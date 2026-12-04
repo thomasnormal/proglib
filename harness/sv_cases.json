@@ -6,8 +6,20 @@
       "file": "Examples/system-verilog/time_zero_output_order/time_zero_output_order.sv",
       "module": "time_zero_output_order",
       "oracle": "refuse",
-      "expect": "refuse",
-      "measured": "Two time-zero initial blocks emit to the shared output stream; IEEE 1800-2023 section 4.7 leaves their order open, so the self-check route refuses the design."
+      "expect": "order",
+      "measured": "The two legal time-zero region orders produce different output sequences; the timed route reports an order-dependent proof obligation under IEEE 1800-2023 \u00a74.7.",
+      "mode": "timed",
+      "ticks": 1
+    },
+    {
+      "name": "startup_order_agrees",
+      "file": "Examples/system-verilog/startup_order_agrees/startup_order_agrees.sv",
+      "module": "startup_order_agrees",
+      "oracle": ["SAME", "SAME"],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 1,
+      "measured": "Both admissible time-zero process orders produce the same observation; the timed route reports an ordinary match while retaining the scheduling obligation."
     },
     {
       "name": "finish_pending_process",
@@ -24,10 +36,10 @@
       "file": "Examples/system-verilog/always_comb_start_order/always_comb_start_order.sv",
       "module": "always_comb_start_order",
       "oracle": "refuse",
-      "expect": "refuse",
+      "expect": "order",
       "mode": "timed",
       "ticks": 1,
-      "measured": "The timed route refuses an initial/always_comb time-zero access race rather than choosing one startup order."
+      "measured": "The two legal time-zero region orders produce different observations; the timed route reports an order-dependent proof obligation under IEEE 1800-2023 \u00a74.7."
     },
     {
       "name": "net_const_startup",
@@ -64,10 +76,10 @@
       "file": "Examples/system-verilog/event_startup_order/event_startup_order.sv",
       "module": "event_startup_order",
       "oracle": "refuse",
-      "expect": "refuse",
+      "expect": "order",
       "mode": "timed",
       "ticks": 1,
-      "measured": "The timed route refuses an initial write racing an event-process time-zero registration/publication."
+      "measured": "The two legal time-zero region orders produce different observations; the timed route reports an order-dependent proof obligation under IEEE 1800-2023 \u00a74.7."
     },
     {
       "name": "statement_call_adapter",

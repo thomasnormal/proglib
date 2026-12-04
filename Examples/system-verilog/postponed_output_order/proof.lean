@@ -13,7 +13,7 @@ def fixtureReceipt : IO Unit := do
   let .ok design := loadEnvelopeDesign text
     | throw (IO.userError "postponed output fixture failed to load")
   unless match elabTimedDesign 4096 design with
-    | .error message => message.contains "time-zero processes"
+    | .error message => message.contains "competing postponed output"
     | .ok _ => false do
     throw (IO.userError "postponed output fixture was not refused")
 

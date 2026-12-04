@@ -13,9 +13,9 @@ def fixtureReceipt : IO Unit := do
   let .ok design := loadEnvelopeDesign text
     | throw (IO.userError "event startup fixture failed to load")
   unless match elabTimedDesign 4096 design with
-    | .error message => message.contains "time-zero processes"
-    | .ok _ => false do
-    throw (IO.userError "event startup fixture was not refused")
+    | .ok _ => true
+    | .error _ => false do
+    throw (IO.userError "event startup fixture failed to elaborate")
 
 #eval fixtureReceipt
 

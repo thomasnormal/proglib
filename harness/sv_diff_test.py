@@ -51,7 +51,7 @@ def load_cases(path=CASES):
         for key in ("name", "file", "module", "expect", "oracle"):
             if key not in row:
                 raise SystemExit("sv_diff_test: row missing %r: %r" % (key, row))
-        if row["expect"] not in ("match", "refuse"):
+        if row["expect"] not in ("match", "refuse", "order"):
             raise SystemExit("sv_diff_test: bad expect in %s" % row["name"])
         if row["oracle"] not in ("refuse",) and not isinstance(row["oracle"], list):
             raise SystemExit("sv_diff_test: oracle must be a line list or 'refuse' in %s"
@@ -183,6 +183,9 @@ def run_models(resolved, fuel):
 def check_row(row, source, envelope, model_entry, oracle):
     status = model_entry["status"]
     lines = model_entry["lines"]
+    if row["expect"] == "order":
+        ok = status == "order-dependent" and bool(model_entry.get("detail"))
+        return ok, "ORDER" if ok else "model returned %s (%s)" % (status, model_entry.get("detail", ""))
     if row["expect"] == "refuse":
         ok = status == "unsupported"
         detail = model_entry.get("detail", "")
