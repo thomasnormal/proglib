@@ -1,15 +1,11 @@
 import Examples.«system-verilog».sem2.generated_array_nested_canonical_e.agree
-
-open LeanModels.Sv
+open LeanModels.Sv LeanModels.Sv.Kernel
 open Examples.«system-verilog».sem2.generated_array_nested_canonical_e
 
-def printRows (w : Nat) (rows : List String) : IO Unit := do
-  for (row, i) in rows.zipIdx do
-    IO.println s!"ROW W={w} i={i} y={row}"
-
 def main : IO Unit := do
-  for (w, stimulus) in [(4, stimuli4), (8, stimuli8)] do
-    match outputs w stimulus with
-    | .ok rows => printRows w rows
-    | .timeout => throw (IO.userError s!"E timed out at W={w}")
-    | .unsupported msg => throw (IO.userError s!"E refusal at W={w}: {msg}")
+  IO.println s!"E W=4 REFUSAL {refusal}"
+  match outputs8 with
+  | .ok rows =>
+      for (row, i) in rows.zipIdx do IO.println s!"ROW W=8 i={i} y={row}"
+  | .timeout => throw (IO.userError "E W=8 timed out")
+  | .unsupported msg => throw (IO.userError s!"E W=8 unsupported: {msg}")

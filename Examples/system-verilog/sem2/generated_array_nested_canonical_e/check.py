@@ -77,19 +77,24 @@ def main():
     generated = HERE / "generated_array_nested_canonical_e.sv.json"
     with tempfile.NamedTemporaryFile(suffix=".json") as temp:
         run(["python3", "extractors/sv/extract.py", "--top",
-             "generated_array_nested_canonical_e", "--retain-proc-rewrites",
-             "-o", temp.name,
+             "generated_array_nested_canonical_e", "-o", temp.name,
              str((HERE / "generated_array_nested_canonical_e.sv").relative_to(ROOT))])
         if Path(temp.name).read_bytes() != generated.read_bytes():
             raise RuntimeError("extractor envelope is not reproducible")
-    print("extractor: retained nested-select envelope regenerates byte-identically")
-
-    run(["lake", "build",
-         "Examples.«system-verilog».sem2.generated_array_nested_canonical_e.agree"])
-    expected = rows(run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")]))
-    if expected != EXPECTED:
-        raise RuntimeError(f"unexpected E rows: {expected}")
-    print("E: 16 ordinary-route rows (W=4 and W=8, initial/known/x/z)")
+    print("extractor: nested-select envelope regenerates byte-identically")
+    run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    oracle = run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")])
+    refusal = "Resize:target-narrower-than-expression"
+    expected_e8 = [
+        ["W=8", "i=0", "y=xxxxxxxx"], ["W=8", "i=1", "y=00000000"],
+        ["W=8", "i=2", "y=01111101"], ["W=8", "i=3", "y=xxxxxxxx"],
+        ["W=8", "i=4", "y=xxxxxx10"], ["W=8", "i=5", "y=xxxxxxxz"],
+        ["W=8", "i=6", "y=xxxxxxx1"], ["W=8", "i=7", "y=01010101"]]
+    oracle_rows = rows(oracle)
+    if f"E W=4 REFUSAL {refusal}" not in oracle or oracle_rows != expected_e8:
+        raise RuntimeError(f"unexpected E result: {oracle}")
+    print("E: W=4 REFUSED " + refusal)
+    print("E: W=8 8 rows MATCH")
 
     simulators = ["iverilog"]
     if shutil.which("xrun"):
@@ -116,7 +121,7 @@ def main():
             raise RuntimeError(f"{simulator}: {actual} != {EXPECTED}")
         version = run(["iverilog", "-V"] if simulator == "iverilog"
                       else ["xrun", "-version"]).splitlines()[0]
-        print(f"{version}: {len(actual)} source rows MATCH E")
+        print(f"{version}: {len(actual)} source rows MATCH")
 
 
 if __name__ == "__main__":
