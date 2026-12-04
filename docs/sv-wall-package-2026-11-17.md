@@ -502,6 +502,17 @@ result is claimed for that divergent point, and the source remains outside the
 receipt manifest. No loop lowering, E-row admission, or real-design count
 transition is claimed.
 
+## Typed named-value aggregate current-head remeasurement — 2026-12-05
+
+The unchanged `typed_named_value_repro.sv` fixture reaches the current
+ordinary E memory-route refusal `VariableSymbol:type (state)` at public master
+`b806bb80c`; its initial structural instantiation is accepted, but executing
+the retained aggregate state is refused. Icarus Verilog 13.0 rejects the
+unpacked-struct source. Xcelium 26.09-s001 accepts a typed-aggregate testbench
+and reports `zero=x`, `one=x`, `x=x`, and `z=x` because `state` is unassigned.
+No Xcelium 24.03 result is claimed on this host and no REAL-BLOCKS transition
+is claimed.
+
 ## Typed nested aggregate current-head remeasurement — 2026-12-05
 
 The unchanged `typed_nested_repro.sv` fixture still reaches the named ordinary
