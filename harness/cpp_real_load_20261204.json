@@ -18,12 +18,13 @@
       "source_sha256": "c52476110a1a7f9f2087422e2285f010894c1b4fbb27c2a509f58d36a1c04659",
       "clang_syntax_only": "accepted",
       "front_door": "EXTRACT",
-      "first_refusal_family": "string literal observation identity",
-      "detail": "structured and record-layout probes complete; string-byte probe misses a parser StringLiteral identity at offset 10969"
+      "first_refusal_family": "C++ constructor initializer ingestion",
+      "detail": "header string offset guard passed; extractor next refuses a constructor initializer without a field target"
     }
   ],
   "probe_fixes": {
     "record_layout_probe": "skip dependent RecordDecl definitions before requesting ASTRecordLayout",
     "structured_type_probe": "skip dependent, record, and pointer operands before requesting constant sizeof type information"
-  }
+  },
+  "closed_wall": "header StringLiteral observations with includedFrom provenance no longer join by an offset from an external buffer"
 }

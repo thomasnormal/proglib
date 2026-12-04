@@ -2,6 +2,7 @@
 """Keep parser probes alive on dependent C++ template types."""
 
 import json
+import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -45,6 +46,22 @@ class ProbeGuardTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=120)
             self.assertEqual(structured.returncode, 0, structured.stderr)
             self.assertIn("LEAN_C_STRUCTURED_TYPES=", structured.stderr)
+
+    def test_header_string_offsets_do_not_join_to_main_file(self):
+        path = Path(__file__).resolve().parents[1] / "c" / "extract.py"
+        spec = importlib.util.spec_from_file_location("c_extract_probe_test", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        extractor = module.Extractor("main.cpp", "", string_bytes={})
+        node = {
+            "kind": "StringLiteral",
+            "value": '"header"',
+            "type": {"qualType": "const char[7]"},
+            "range": {"begin": {"offset": 10969,
+                                  "includedFrom": {"file": "main.cpp"}}},
+        }
+        result = extractor.e_StringLiteral(node)
+        self.assertNotIn("decoded_bytes", result)
 
 
 if __name__ == "__main__":

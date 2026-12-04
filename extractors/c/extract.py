@@ -996,6 +996,15 @@ class Extractor:
         out = {"value": n.get("value"), "type": qual(n)}
         if self.string_bytes is not None:
             begin = (n.get("range") or {}).get("begin") or {}
+            # Clang's JSON AST may retain a header literal with an offset from
+            # the header buffer while only exposing the main file in
+            # `includedFrom`. The standalone byte probe intentionally emits
+            # main-file observations only, so an offset-only join would pair
+            # the header node with an unrelated source literal. Keep the
+            # parser spelling and leave decoded bytes absent for this external
+            # node until a file-identity observation is available.
+            if begin.get("includedFrom"):
+                return out
             offset = begin.get("offset")
             # Macro arguments have no direct file offset in the JSON AST.  The
             # expansion location is the parser's source identity for the
