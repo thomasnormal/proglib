@@ -1500,3 +1500,13 @@ On 2026-12-05 at public head `d2049ddcd`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `x,1,1,0,0,0,0,0`; no new
 event scheduler semantics or REAL-BLOCKS transition is claimed.
+
+## Implicit event-control current-head remeasurement
+
+On 2026-12-05 at public head `41682a2ac`, the unchanged clean-room
+`implicit_clock_event.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only implicit_event`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `0,0,0,1,x,z,1,0`.
+No new implicit-sensitivity scheduler semantics or REAL-BLOCKS transition is
+claimed.
