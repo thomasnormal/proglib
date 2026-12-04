@@ -1408,3 +1408,13 @@ On 2026-12-04 at public head `d5ff466c8`, the unchanged clean-room
 Ordinary E retained `TimedStatement:EventListControl` for the parser-native
 multi-event control. Icarus Verilog 13.0 and Xcelium 24.03-s004 each executed
 and matched eight source cycles, `0,0,1,1,x,z,0,1`; no E value was claimed.
+
+## Delayed-latch timing wall current-head remeasurement
+
+On 2026-12-04 at public head `f6ea3691a`, the unchanged clean-room
+`latch_delay_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_delay_e`.
+Ordinary E retained `TimingInFuncNotAllowed`. Icarus Verilog 13.0 and
+Xcelium 24.03-s004 both rejected the faithful delay inside `always_latch`
+with explicit timing-control diagnostics; no source value or E value was
+claimed.
