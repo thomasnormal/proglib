@@ -599,14 +599,25 @@
       "id": "port-connection-signed-width-w9",
       "tag": "PortConn:signed-width",
       "group": "hierarchy",
-      "layers": ["lean-model"],
+      "layers": [
+        "lean-model"
+      ],
       "trigger": "a signed child port is connected across a packed width change",
       "why": "IEEE 1800-2023 §§23.3.3 and 10.7 apply assignment conversion at a port connection and preserve signed extension. Canonical E does not yet carry signedness through a width-changing child connection, so the shape refuses loudly until that assignment semantics is implemented.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a signed port-connection assignment bridge with a conservativity theorem and differential rows",
-      "kinds": {"lean": ["PortConn:signed-width"]},
-      "where": [{"file": "LeanModels/Sv/Hier2.lean", "fn": "connProcs"}],
+      "kinds": {
+        "lean": [
+          "PortConn:signed-width"
+        ]
+      },
+      "where": [
+        {
+          "file": "LeanModels/Sv/Hier2.lean",
+          "fn": "connProcs"
+        }
+      ],
       "evidence": "Examples/system-verilog/sem2/w9_signed_port/agree.lean; harness/sv/cases2.json (w9_p05_signed_output_port, w9_p09_signed_input_port_w4); issue12fix r6 audit designs p05 and p09",
       "verified_by_run": true,
       "decided_by": "lead W9 2026-12-03",
@@ -4006,6 +4017,34 @@
       "verified_by_run": true,
       "notes": "Never (svGolf) applies to classes, covergroups, clocking blocks and specify blocks.",
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
+    },
+    {
+      "id": "dc-process-class-properties",
+      "tag": "ClassProperty:process / ClassProperty:process::*",
+      "group": "declarations",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "a parser-resolved std::process handle member such as status, kill, await, suspend, or resume",
+      "why": "IEEE 1800-2023 §18.6 defines process handles and lifecycle operations. The flat E state has no process identity or scheduler, so these members are retained as parser-shaped refusals instead of being folded to a value or erased as a no-op.",
+      "category": "refused-now",
+      "proposed": false,
+      "kinds": {
+        "extractor": [
+          "ClassProperty:process",
+          "ClassProperty:process::*"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_process_member_refusal"
+        }
+      ],
+      "verified_by_run": true,
+      "evidence": "Examples/system-verilog/sem2/process_status_refuse/check.py; Examples/system-verilog/sem2/process_status_refuse/README.md",
+      "decided_by": "ls-sv3",
+      "since": "2026-12-03"
     },
     {
       "id": "dc-let",
@@ -8865,29 +8904,6 @@
         }
       ],
       "evidence": "Examples/system-verilog/sem2/w1_case_memory_width/agree.lean",
-      "verified_by_run": true,
-      "decided_by": "ls-sv",
-      "since": "2026-12-02"
-    },
-    {
-      "id": "function-return-signed-operand-width",
-      "tag": "FunctionReturn:signed-operand-width",
-      "group": "expressions",
-      "layers": [
-        "lean-model"
-      ],
-      "trigger": "an automatic signed int function with one four-state unsigned 8-bit input formal returned directly",
-      "why": "IEEE 1800-2023 §11.8.1 requires the return expression to be extended according to the operand type before assignment to the function result. Canonical E currently extends this exact unsigned operand using the signed function return type, producing a wrong value, so the shape is refused loudly.",
-      "category": "later",
-      "proposed": false,
-      "prerequisite": "a function-return conversion frame that preserves the operand type, with a conservativity theorem and differential rows",
-      "where": [
-        {
-          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
-          "fn": "coreMemFunctionReturnWidthRefusal"
-        }
-      ],
-      "evidence": "Examples/system-verilog/sem2/w5_function_return/agree.lean; Examples/system-verilog/sem2/w5_function_return/check.py",
       "verified_by_run": true,
       "decided_by": "ls-sv",
       "since": "2026-12-02"

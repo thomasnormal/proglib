@@ -192,13 +192,16 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertIs(decl.get("signed"), True)
         self.assertFalse(find(module, lambda n: n.get("kind") == "Unsupported"))
 
-    def test_parametric_packed_package_width_stays_loud(self):
+    def test_parametric_packed_package_width_is_retained(self):
         module = self.extract(
             "package pk; parameter int W = 4; "
             "parameter logic [W-1:0] P = '0; endpackage "
             "module top (input logic [3:0] a, output logic [3:0] o); "
             "always_comb o = a ^ pk::P; endmodule")
-        self.assertEqual([p["name"] for p in module["package_params"]], ["W"])
+        params = {p["name"]: p for p in module["package_params"]}
+        self.assertEqual(set(params), {"W", "P"})
+        self.assertEqual(params["P"]["type"]["kind"], "TypeRef")
+        self.assertEqual(params["P"]["type"]["resolved"], 4)
 
     def test_signed_widening_in_constant_label(self):
         module = self.extract(
