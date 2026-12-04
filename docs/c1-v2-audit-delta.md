@@ -7,7 +7,7 @@ lane-owned parser plugins.
 
 | battery | MATCH | REFUSE | EXTRACT | DIVERGE | ORACLE | new reds | stale reds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| standing comparison (342 rows) | 192 | 42 | 63 | 36 | 9 | baseline-dependent | baseline-dependent |
+| standing comparison (342 rows) | 192 | 41 | 65 | 35 | 9 | 0 | 0 |
 | audit-7 171 rows | 74 | 26 | 45 | 18 | 8 | compared with master | compared with master |
 | audit-8 139 rows | 76 | 34 | 18 | 8 | 3 | 0 | 0 |
 
