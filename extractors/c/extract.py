@@ -643,6 +643,10 @@ class Extractor:
         for child in kids(n):
             if child.get("kind") != "CXXCtorInitializer":
                 continue
+            if child.get("baseInit") is not None:
+                raise SystemExit("extract.py: C++ base constructor initializer is not converted")
+            if child.get("delegatingInit") is not None:
+                raise SystemExit("extract.py: C++ delegating constructor initializer is not converted")
             target = child.get("anyInit") or child.get("member") or {}
             field = target.get("name")
             if not field:

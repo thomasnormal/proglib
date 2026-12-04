@@ -13,8 +13,8 @@ LEANC = ROOT / "tools" / "leanc"
 
 CASES = [
     ("member-initializer", "struct C{int x; C(int v):x(v){} }; int main(){C c(3); return c.x==3?0:1;}", 3, "C++ construction semantics are not converted"),
-    ("base-initializer", "struct B{int x; B(int v):x(v){} }; struct C:B{C():B(4){} }; int main(){C c; return c.x==4?0:1;}", 2, "constructor initializer lacks a field target"),
-    ("delegating-initializer", "struct C{int x; C():C(5){} C(int v):x(v){} }; int main(){C c; return c.x==5?0:1;}", 2, "constructor initializer lacks a field target"),
+    ("base-initializer", "struct B{int x; B(int v):x(v){} }; struct C:B{C():B(4){} }; int main(){C c; return c.x==4?0:1;}", 2, "C++ base constructor initializer is not converted"),
+    ("delegating-initializer", "struct C{int x; C():C(5){} C(int v):x(v){} }; int main(){C c; return c.x==5?0:1;}", 2, "C++ delegating constructor initializer is not converted"),
     ("default-member-initializer", "struct C{int x=4; C(){} }; int main(){C c; return c.x==4?0:1;}", 3, "C++ construction semantics are not converted"),
 ]
 
