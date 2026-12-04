@@ -239,13 +239,15 @@ class ProbePoints(unittest.TestCase):
                 env = Path(path[:-len(".probes.json")] + ".json")
                 with tempfile.TemporaryDirectory() as directory:
                     out = Path(directory) / Path(path).name.replace(".probes.json", ".json")
-                    def has_for(node):
+                    def has_retained_for(node):
                         if isinstance(node, dict):
-                            return node.get("kind") == "For" or any(has_for(v) for v in node.values())
+                            if node.get("symbolic_for_retained") is True:
+                                return True
+                            return any(has_retained_for(v) for v in node.values())
                         if isinstance(node, list):
-                            return any(has_for(v) for v in node)
+                            return any(has_retained_for(v) for v in node)
                         return False
-                    retain_loops = has_for(side.get("points", []))
+                    retain_loops = has_retained_for(json.loads(env.read_text()))
                     cwd = os.getcwd()
                     os.chdir(REPO)
                     try:

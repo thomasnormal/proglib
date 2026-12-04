@@ -155,55 +155,11 @@
           "kind": "Block",
           "stmts": [
            {
-            "kind": "For",
-            "iterator": "i",
-            "init": {
-             "kind": "Int",
-             "value": 0,
-             "resolved_width": 32
-            },
-            "condition": {
-             "kind": "Binary",
-             "width": 1,
-             "op": "s<",
-             "left": {
-              "kind": "GenvarRef",
-              "name": "i"
-             },
-             "right": {
-              "kind": "Int",
-              "value": 2,
-              "resolved_width": 32
-             }
-            },
-            "step": {
-             "kind": "Unary",
-             "op": "++",
-             "operand": {
-              "kind": "GenvarRef",
-              "name": "i"
-             }
-            },
-            "body": {
-             "kind": "BlockingAssign",
-             "target": {
-              "kind": "BitSel",
-              "width": 1,
-              "value": {
-               "kind": "Ident",
-               "width": 16,
-               "name": "y"
-              },
-              "index": {
-               "kind": "GenvarRef",
-               "name": "i"
-              }
-             },
-             "value": {
-              "kind": "Binary",
-              "width": 1,
-              "op": "^",
-              "left": {
+            "kind": "Block",
+            "stmts": [
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
@@ -212,32 +168,102 @@
                 "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 0,
+                "resolved_width": 32
                }
               },
-              "right": {
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               }
+              }
+             },
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "a"
+                "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 1,
+                "resolved_width": 32
+               }
+              },
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
                }
               }
              }
-            },
-            "symbolic_for_parameter": true,
-            "symbolic_for_retained": true
+            ],
+            "symbolic_for_unrolled": true,
+            "symbolic_for_iterations": 2
            }
           ]
          },
-         "symbolic_for_parameter": true,
-         "symbolic_for_retained": true
+         "symbolic_for_parameter": true
         }
        ]
       }
@@ -393,55 +419,11 @@
           "kind": "Block",
           "stmts": [
            {
-            "kind": "For",
-            "iterator": "i",
-            "init": {
-             "kind": "Int",
-             "value": 0,
-             "resolved_width": 32
-            },
-            "condition": {
-             "kind": "Binary",
-             "width": 1,
-             "op": "s<",
-             "left": {
-              "kind": "GenvarRef",
-              "name": "i"
-             },
-             "right": {
-              "kind": "Int",
-              "value": 2,
-              "resolved_width": 32
-             }
-            },
-            "step": {
-             "kind": "Unary",
-             "op": "++",
-             "operand": {
-              "kind": "GenvarRef",
-              "name": "i"
-             }
-            },
-            "body": {
-             "kind": "BlockingAssign",
-             "target": {
-              "kind": "BitSel",
-              "width": 1,
-              "value": {
-               "kind": "Ident",
-               "width": 16,
-               "name": "y"
-              },
-              "index": {
-               "kind": "GenvarRef",
-               "name": "i"
-              }
-             },
-             "value": {
-              "kind": "Binary",
-              "width": 1,
-              "op": "^",
-              "left": {
+            "kind": "Block",
+            "stmts": [
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
@@ -450,32 +432,102 @@
                 "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 0,
+                "resolved_width": 32
                }
               },
-              "right": {
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               }
+              }
+             },
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "a"
+                "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 1,
+                "resolved_width": 32
+               }
+              },
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
                }
               }
              }
-            },
-            "symbolic_for_parameter": true,
-            "symbolic_for_retained": true
+            ],
+            "symbolic_for_unrolled": true,
+            "symbolic_for_iterations": 2
            }
           ]
          },
-         "symbolic_for_parameter": true,
-         "symbolic_for_retained": true
+         "symbolic_for_parameter": true
         }
        ]
       }
@@ -631,55 +683,11 @@
           "kind": "Block",
           "stmts": [
            {
-            "kind": "For",
-            "iterator": "i",
-            "init": {
-             "kind": "Int",
-             "value": 0,
-             "resolved_width": 32
-            },
-            "condition": {
-             "kind": "Binary",
-             "width": 1,
-             "op": "s<",
-             "left": {
-              "kind": "GenvarRef",
-              "name": "i"
-             },
-             "right": {
-              "kind": "Int",
-              "value": 2,
-              "resolved_width": 32
-             }
-            },
-            "step": {
-             "kind": "Unary",
-             "op": "++",
-             "operand": {
-              "kind": "GenvarRef",
-              "name": "i"
-             }
-            },
-            "body": {
-             "kind": "BlockingAssign",
-             "target": {
-              "kind": "BitSel",
-              "width": 1,
-              "value": {
-               "kind": "Ident",
-               "width": 16,
-               "name": "y"
-              },
-              "index": {
-               "kind": "GenvarRef",
-               "name": "i"
-              }
-             },
-             "value": {
-              "kind": "Binary",
-              "width": 1,
-              "op": "^",
-              "left": {
+            "kind": "Block",
+            "stmts": [
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
@@ -688,32 +696,102 @@
                 "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 0,
+                "resolved_width": 32
                }
               },
-              "right": {
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 0,
+                 "resolved_width": 32
+                }
+               }
+              }
+             },
+             {
+              "kind": "BlockingAssign",
+              "target": {
                "kind": "BitSel",
                "width": 1,
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "a"
+                "name": "y"
                },
                "index": {
-                "kind": "GenvarRef",
-                "name": "i"
+                "kind": "Int",
+                "value": 1,
+                "resolved_width": 32
+               }
+              },
+              "value": {
+               "kind": "Binary",
+               "width": 1,
+               "op": "^",
+               "left": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "y"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
+               },
+               "right": {
+                "kind": "BitSel",
+                "width": 1,
+                "value": {
+                 "kind": "Ident",
+                 "width": 16,
+                 "name": "a"
+                },
+                "index": {
+                 "kind": "Int",
+                 "value": 1,
+                 "resolved_width": 32
+                }
                }
               }
              }
-            },
-            "symbolic_for_parameter": true,
-            "symbolic_for_retained": true
+            ],
+            "symbolic_for_unrolled": true,
+            "symbolic_for_iterations": 2
            }
           ]
          },
-         "symbolic_for_parameter": true,
-         "symbolic_for_retained": true
+         "symbolic_for_parameter": true
         }
        ]
       }
