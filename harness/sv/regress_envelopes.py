@@ -28,6 +28,18 @@ def has_unsup(j):
             st.extend(n.values())
         elif isinstance(n, list): st.extend(n)
     return False
+
+
+def extractor_include_args(sources):
+    """Pass every source directory to Slang's include search path."""
+    roots = []
+    for source in sources:
+        root = os.path.dirname(source) or "."
+        if root not in roots:
+            roots.append(root)
+    return [arg for root in roots for arg in ("-I", root)]
+
+
 items = []
 for f in sorted(glob.glob(repo + '/Examples/system-verilog/**/*.json', recursive=True)):
     if f.endswith('.probes.json'): continue
@@ -52,7 +64,8 @@ def run(it):
             raw = open(cached, 'rb').read()
             outs.append(('ERR', 'cached') if raw == b'ERR' else ('ok', raw)); continue
         out = '/tmp/regress_%s_%d.json' % (tag, abs(hash(name)))
-        r = subprocess.run([sys.executable, os.path.join(ex, 'sv', 'extract.py'), '--top', top, *srcs, '-o', out], cwd=repo,
+        r = subprocess.run([sys.executable, os.path.join(ex, 'sv', 'extract.py'), '--top', top,
+                            *extractor_include_args(srcs), *srcs, '-o', out], cwd=repo,
                            capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'), timeout=600)
         if r.returncode:
             outs.append(('ERR', r.stderr[-120:]))

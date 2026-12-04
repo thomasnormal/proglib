@@ -19,8 +19,9 @@ The parser family is first because it is a frontend and harness boundary. The
 extractor now sets `pyslang.LanguageVersion.v1800_2023` on every compilation
 entry point. `harness/sv/diff_test2.py` passes each envelope source directory
 as an explicit `-I` argument when it re-extracts probe and retained-loop
-inputs. This keeps include resolution inside Slang's parser invocation and
-does not parse include text separately.
+inputs. `harness/sv/regress_envelopes.py` uses the same source-derived roots
+for its base/new extractor comparison. This keeps include resolution inside
+Slang's parser invocation and does not parse include text separately.
 
 The package-function constant-context fixture is part of the related
 constant-evaluation family in
