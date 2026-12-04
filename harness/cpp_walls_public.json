@@ -1,0 +1,20 @@
+{
+  "format": "cpp-public-wall-battery-1",
+  "source": {
+    "kind": "clean-room-first-target",
+    "source_sha256": "3fbf435da88ab4193d4446598190d6d6ead833d83df69beb8f7be9c5c2a9d11c",
+    "frontend": "Clang/LLVM 21.1.8",
+    "language": "C++23",
+    "translation_units": 1,
+    "source_bodies": 14
+  },
+  "rows": [
+    {"id": "cpp-wall-object-member", "count": 6, "first_refusal": "object/member semantics", "clang_nodes": ["MemberExpr", "CXXThisExpr"]},
+    {"id": "cpp-wall-nonintegral-signature", "count": 5, "first_refusal": "non-integral parameter or result type", "clang_nodes": ["ParmVarDecl", "QualType"]},
+    {"id": "cpp-wall-attributes", "count": 2, "first_refusal": "attributed declaration", "clang_nodes": ["AttributedStmt", "AlwaysInlineAttr", "NoInlineAttr", "ColdAttr", "CXX11NoReturnAttr"]},
+    {"id": "cpp-wall-static-storage", "count": 1, "first_refusal": "non-automatic local static storage", "clang_nodes": ["VarDecl", "DeclStmt"]},
+    {"id": "cpp-wall-implicit-constructors", "count": 3, "first_refusal": "implicit constructor body admission", "clang_nodes": ["CXXConstructorDecl"]},
+    {"id": "cpp-wall-main-reference", "count": 1, "first_refusal": "reference referent is not a nonvolatile integral type", "clang_nodes": ["DeclRefExpr", "MemberExpr"]}
+  ],
+  "runtime": {"loaded": 0, "total": 1, "verdict": "no C++ runner admitted", "oracle_result_claimed": false}
+}

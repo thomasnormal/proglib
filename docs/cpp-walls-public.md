@@ -6,6 +6,10 @@ bodies. The current C++ front door extracts an envelope, but `tools/leanc
 --lang c++` has no execution runner, so zero of one translation units load to a
 runtime verdict.
 
+The tests-only wall manifest is `harness/cpp_walls_public.json`. Its source
+hash and Clang profile bind the rows to the measured target while its runtime
+field records that no C++ oracle result is claimed.
+
 | translation unit | loaded / total | first refusal family | bodies |
 | --- | ---: | --- | ---: |
 | clean-room fixed-capacity ring-buffer target | 0 / 1 | non-integral parameter type | 3 |
