@@ -1530,6 +1530,14 @@ def extract(path, source_name=None, standard="c23", language="c"):
     configured_headers = os.environ.get("LEAN_C_HEADERS")
     if configured_headers:
         system_header_roots += (os.path.abspath(configured_headers),)
+    frontend_root = os.path.dirname(os.path.dirname(os.path.realpath(clang_executable())))
+    frontend_headers = os.path.join(frontend_root, "include")
+    if os.path.isdir(frontend_headers):
+        system_header_roots += (frontend_headers,)
+    frontend_sysroot_headers = os.path.join(
+        frontend_root, "x86_64-conda-linux-gnu", "sysroot", "usr", "include")
+    if os.path.isdir(frontend_sysroot_headers):
+        system_header_roots += (frontend_sysroot_headers,)
 
     def source_file_for(raw):
         raw_loc = Loc(target)
@@ -1590,21 +1598,20 @@ def extract(path, source_name=None, standard="c23", language="c"):
     registry = []
     all_loc = Loc(target)
     for raw in kids(tu):
-        all_loc.absorb(raw.get("loc"))
-        all_loc.absorb((raw.get("range") or {}).get("begin"))
         if raw.get("kind") != "FunctionDecl":
             continue
+        raw_file = source_file_for(raw) or header_decl_files.get(raw.get("id"))
         attr = unsupported_function_attribute(raw)
         if attr:
             die("unsupported function attribute '%s'" % attr)
-        if not is_user_header(all_loc.file):
+        if not is_user_header(raw_file):
             continue
         if inline_without_external_definition(raw):
             die("C99 inline function definition has no external definition")
         body = next((c for c in kids(raw) if c.get("kind") == "CompoundStmt"), None)
-        if body is None or all_loc.mine() or not all_loc.file:
+        if body is None or not raw_file:
             continue
-        header_path = os.path.abspath(all_loc.file)
+        header_path = os.path.abspath(raw_file)
         try:
             header_text = open(header_path, "rb").read().decode("utf-8", errors="surrogateescape")
         except OSError as error:
