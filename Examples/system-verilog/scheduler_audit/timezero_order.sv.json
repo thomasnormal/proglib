@@ -1,0 +1,258 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/scheduler_audit/timezero_order.sv",
+  "source_sha256": "f672ecf0df4611459a7df12ad0c1803fef493e02e105de4e18c9843461c13eab",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 14,
+          "col": 1,
+          "end_line": 25,
+          "end_col": 10
+        },
+        "name": "timezero_order_tb",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 15,
+              "col": 9,
+              "end_line": 15,
+              "end_col": 19
+            },
+            "name": "clk",
+            "width": 1,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 15,
+                "col": 15,
+                "end_line": 15,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 16,
+              "col": 9,
+              "end_line": 16,
+              "end_col": 19
+            },
+            "name": "sel",
+            "width": 1,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 16,
+                "col": 15,
+                "end_line": 16,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 17,
+              "col": 9,
+              "end_line": 17,
+              "end_col": 10
+            },
+            "name": "q",
+            "width": 1,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 19,
+              "col": 3,
+              "end_line": 24,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 19,
+                "col": 11,
+                "end_line": 24,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 20,
+                    "col": 5,
+                    "end_line": 20,
+                    "end_col": 16
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 20,
+                      "col": 5,
+                      "end_line": 20,
+                      "end_col": 8
+                    },
+                    "width": 1,
+                    "name": "clk"
+                  },
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 20,
+                      "col": 11,
+                      "end_line": 20,
+                      "end_col": 15
+                    },
+                    "width": 1,
+                    "bits": "1"
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 21,
+                    "col": 5,
+                    "end_line": 21,
+                    "end_col": 16
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 21,
+                      "col": 5,
+                      "end_line": 21,
+                      "end_col": 8
+                    },
+                    "width": 1,
+                    "name": "sel"
+                  },
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 21,
+                      "col": 11,
+                      "end_line": 21,
+                      "end_col": 15
+                    },
+                    "width": 1,
+                    "bits": "1"
+                  }
+                },
+                {
+                  "kind": "Delay",
+                  "span": {
+                    "line": 22,
+                    "col": 5,
+                    "end_line": 22,
+                    "end_col": 56
+                  },
+                  "amount": 1,
+                  "body": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 22,
+                      "col": 8,
+                      "end_line": 22,
+                      "end_col": 56
+                    },
+                    "name": "$display",
+                    "format": "ROW q=%b clk=%b sel=%b",
+                    "args": [
+                      {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 22,
+                          "col": 43,
+                          "end_line": 22,
+                          "end_col": 44
+                        },
+                        "width": 1,
+                        "name": "q"
+                      },
+                      {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 22,
+                          "col": 46,
+                          "end_line": 22,
+                          "end_col": 49
+                        },
+                        "width": 1,
+                        "name": "clk"
+                      },
+                      {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 22,
+                          "col": 51,
+                          "end_line": 22,
+                          "end_col": 54
+                        },
+                        "width": 1,
+                        "name": "sel"
+                      }
+                    ],
+                    "arg_signed": [
+                      false,
+                      false,
+                      false
+                    ]
+                  }
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 23,
+                    "col": 5,
+                    "end_line": 23,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 18,
+              "col": 22,
+              "end_line": 18,
+              "end_col": 52
+            },
+            "sv_kind": "Hierarchy:ports",
+            "text": "u(.clk(clk), .sel(sel), .q(q))"
+          }
+        ],
+        "hierarchy_lowered": true
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
