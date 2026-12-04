@@ -95,6 +95,16 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(value["operand"]["kind"], "ParamRef")
         self.assertEqual(value["operand"]["name"], "N")
 
+    def test_explicit_size_cast_of_signal_with_parameter_width_refuses(self):
+        module = self.extract(
+            "module top #(parameter int unsigned P = 2)"
+            " (input logic [7:0] x, output logic y);"
+            " assign y = (P'(x) == 8'h05); endmodule")
+        refused = find(module, lambda n: n.get("kind") == "Unsupported")
+        self.assertTrue(any(
+            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
+            for n in refused), refused)
+
     def test_scalar_package_parameters_stay_qualified(self):
         module = self.extract(
             "package pk; parameter int W = 4; endpackage "

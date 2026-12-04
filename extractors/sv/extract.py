@@ -9095,7 +9095,9 @@ def _convert_integral_cast_node(sm, expr):
             and source_width is not None and target_width is not None
             and source_width > 0 and target_width > 0
             and expr.type.isIntegral and not expr.operand.type.isSigned
-            and type(expr.operand).__name__ == "NamedValueExpression"):
+            and type(expr.operand).__name__ == "NamedValueExpression"
+            and type(getattr(expr.operand, "symbol", None)).__name__ in (
+                "ParameterSymbol", "TypeParameterSymbol")):
         symbolic = _sym_conversion(sm, expr, source_width, target_width,
                                    two_state and expr.operand.type.isFourState)
         if symbolic is not None and symbolic.get("kind") != "Unsupported":
