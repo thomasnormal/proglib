@@ -1441,3 +1441,13 @@ returns eight rows. Icarus Verilog 13.0 rejects the faithful syntax, and
 Xcelium 24.03-s004 reports `APRPST` because IEEE 1800-2023 forbids
 replication in a structure assignment pattern. No simulator value or
 REAL-BLOCKS transition is claimed.
+
+## Event-process delay current-head remeasurement
+
+On 2026-12-04 at public head `7a3bd20fa`, the unchanged clean-room
+`event_always_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only event_always_repro`.
+Ordinary E retained `TimedStatement:DelayControl: #1;`. Icarus Verilog
+13.0 produced `x,x,x,x,x,x,x,x`, while Xcelium 24.03-s004 produced
+`x,x,1,1,1,1,1,1`, so the pinned simulators diverge after the first two
+rows. No E value or REAL-BLOCKS transition is claimed.
