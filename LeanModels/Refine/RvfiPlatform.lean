@@ -269,6 +269,65 @@ def sourceStateMayBeUnknown (state : TraceState) (i : Instr) : Bool :=
         | some (some _) => false
   rs1Unknown || rs2Unknown
 
+def knownSourceValue (state : TraceState) (p : Payload) : Src1 → Option Word
+  | .pc => some p.pcRdata
+  | .reg r =>
+      if r == 0 then some 0
+      else match lookupRegister state.registers r with
+        | some (some value) => some value
+        | none | some none => none
+
+def knownSource2Value (state : TraceState) : Src2 → Option Word
+  | .imm value => some value
+  | .reg r =>
+      if r == 0 then some 0
+      else match lookupRegister state.registers r with
+        | some (some value) => some value
+        | none | some none => none
+
+def sameUnknownRegister (state : TraceState) (left : Src1) (right : Src2) : Bool :=
+  match left, right with
+  | .reg r1, .reg r2 =>
+      r1 == r2 && sourceStateMayBeUnknown state (.alu .add 0 left right)
+  | _, _ => false
+
+/-! A known writeback may be reported while an operand is unresolved only when
+    the ISA expression is constant for every resolution of that operand.  The
+    cases below are the absorbing identities of the RV32I/M operations and the
+    equal-operand identities.  Every other unresolved expression remains
+    x-aware, so a fully-known writeback is rejected rather than accepted from
+    one arbitrary representative value. -/
+def writebackIndependentOfUnknown (state : TraceState) (p : Payload) (i : Instr) : Bool :=
+  match i with
+  | .alu op _ src1 src2 =>
+      let v1 := knownSourceValue state p src1
+      let v2 := knownSource2Value state src2
+      match op with
+      | .and =>
+          (match v1 with | some value => value == 0 | none => false) ||
+          (match v2 with | some value => value == 0 | none => false)
+      | .or =>
+          (match v1 with | some value => value == BitVec.allOnes 32 | none => false) ||
+          (match v2 with | some value => value == BitVec.allOnes 32 | none => false)
+      | .sll | .srl | .sra =>
+          match v1 with | some value => value == 0 | none => false
+      | .sub | .xor | .slt | .sltu => sameUnknownRegister state src1 src2
+      | .add => false
+  | .mulDiv op _ rs1 rs2 =>
+      let v1 := match lookupRegister state.registers rs1 with
+        | some (some value) => some value
+        | none | some none => none
+      let v2 := match lookupRegister state.registers rs2 with
+        | some (some value) => some value
+        | none | some none => none
+      match op with
+      | .mul | .mulh | .mulhsu | .mulhu =>
+          (match v1 with | some value => value == 0 | none => false) ||
+          (match v2 with | some value => value == 0 | none => false)
+      | .div | .divu | .rem | .remu => false
+  | .jump .. => true
+  | _ => false
+
 def dataFieldsMatch (profile : RvfiPlatformProfile) (d : PayloadData) (i : Instr) : Bool :=
   let p := d.payload
   let readMask := expectedReadMask profile p i
@@ -291,7 +350,10 @@ def writesMatch (state : TraceState) (d : PayloadData) (p : Payload) (i : Instr)
   | some rd => p.rdAddr.toFin == rd &&
       (rd == 0 && d.rdKnown && p.rdWdata == 0 ||
        rd != 0 &&
-         if sourceStateMayBeUnknown state i then true
+         if sourceStateMayBeUnknown state i then
+           if writebackIndependentOfUnknown state p i then
+             d.rdKnown && p.rdWdata == post.readReg rd
+           else !d.rdKnown
          else d.rdKnown && p.rdWdata == post.readReg rd)
 
 def counterRowAccepts (profile : RvfiPlatformProfile) (d : PayloadData) (i : Instr) : Bool :=
@@ -299,7 +361,7 @@ def counterRowAccepts (profile : RvfiPlatformProfile) (d : PayloadData) (i : Ins
   profile.counterReadsUnconstrained && picoCounter i && p.trap == 0 && p.halt == 0 && p.intr == 0 &&
     p.memRmask == 0 && p.memWmask == 0 &&
     match i with
-    | .system (.csr .rs rd (.reg rs1) address) =>
+    | .system (.csr .rs rd (.reg rs1) _address) =>
         rs1 == 0 && d.rs1Known && p.rs1Addr == 0 && p.rs1Rdata == 0 &&
         p.rdAddr.toFin == rd &&
         (rd != 0 || (d.rdKnown && p.rdWdata == 0))
