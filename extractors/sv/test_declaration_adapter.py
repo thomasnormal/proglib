@@ -241,6 +241,15 @@ class DeclarationAdapter(unittest.TestCase):
                 '$display("PASS"); end endmodule'),
             [])
 
+    def test_discarded_empty_associative_first_last_are_adapter_safe(self):
+        self.assertEqual(
+            blockers(
+                'module top; int first_values[string]; int last_values[int]; '
+                'string first_key; int last_key; initial begin '
+                'first_values.first(first_key); last_values.last(last_key); '
+                '$display("PASS"); end endmodule'),
+            [])
+
     def test_populated_associative_query_remains_loud(self):
         residual = blockers(
             'module top; int values[string]; string key; initial begin '

@@ -1082,8 +1082,9 @@ def is_inert_2state_associative_array_decl(symbol):
                 used = getattr(getattr(node, "value", None), "symbol", None) is symbol
             elif kind == "CallExpression":
                 name = getattr(node, "subroutineName", None)
-                if name in ("num", "size", "$size", "$left", "$right",
-                            "$low", "$high", "$increment"):
+                if name in ("num", "size", "first", "last", "$size",
+                            "$left", "$right", "$low", "$high",
+                            "$increment"):
                     return
                 used = any(getattr(argument, "symbol", None) is symbol
                            for argument in getattr(node, "arguments", []))
