@@ -294,6 +294,15 @@
       "mode": "time-zero"
     },
     {
+      "name": "continuous_net_live_update",
+      "file": "Examples/system-verilog/continuous_net_live_update/continuous_net_live_update.sv",
+      "module": "continuous_net_live_update",
+      "oracle": ["BEFORE=xx", "AFTER=3"],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 3
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

@@ -15994,16 +15994,13 @@ def _continuous_history_literal(sm, expression):
 
 
 def _continuous_static_value(sm, expression):
-    """Fold an admitted once-assigned literal source of a continuous driver.
+    """Fold only parser-literal continuous sources.
 
-    A selected read such as ``data[3:0]`` is also source-pure when ``data``
-    has exactly one direct blocking literal write in an ``initial`` block.
-    A conditional with literal arms is source-pure when its condition has the
-    same single-write or declaration-initializer history. Snapshotting these
-    fixed values lets the existing literal net-resolution path handle
-    overlapping drivers without inventing a live driver store. Dynamic
-    selectors, aliases, unknown conditions, and every source with more than
-    one write stay on the scheduler-owned boundary.
+    A named variable remains live under IEEE 1800-2023 §10.3: later
+    procedural writes must be reflected by the continuous driver. The flat
+    self-check tier has no live driver store for that case, so named sources
+    stay on the loud scheduler boundary rather than being snapshotted from
+    declaration or assignment history.
     """
     try:
         if _integral_literal_source(expression):
@@ -16011,8 +16008,7 @@ def _continuous_static_value(sm, expression):
             if isinstance(value, dict) and value.get("kind") == "Literal":
                 return value
         if type(expression).__name__ == "NamedValueExpression":
-            value = _continuous_history_literal(sm, expression)
-            return value if value is not None else _continuous_bound_literal(sm, expression)
+            return None
         if type(expression).__name__ == "ConditionalExpression":
             conditions = list(getattr(expression, "conditions", []))
             if len(conditions) != 1 or getattr(conditions[0], "pattern", None) is not None:
@@ -16041,11 +16037,7 @@ def _continuous_static_value(sm, expression):
         base = getattr(expression, "value", None)
         if type(base).__name__ != "NamedValueExpression":
             return None
-        source = _continuous_history_literal(sm, base)
-        if source is None:
-            source = _continuous_bound_literal(sm, base)
-        if source is None:
-            return None
+        return None
         target, admitted = legacy_blocking_target(sm, expression)
         if (not admitted or target.get("kind") != "SelectTarget"
                 or target.get("value", {}).get("kind") != "Ident"):
