@@ -1,7 +1,7 @@
 # Public C++ front-door measurement, 2026-12-04
 
 The current public-master C manifest contains 371 rows. The C++23 front-door
-replay accepted 303 of 369 compilable inputs and found 68 rows where the C and
+replay accepted 303 of 369 compilable inputs and found 69 rows where the C and
 C++ envelopes produced the same model value and the native C++ return matched.
 Two rows were excluded from the C++ acceptance denominator because the native
 C++ profile rejected them before extraction.

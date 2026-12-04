@@ -8,7 +8,7 @@ agree. Refusals and extraction boundaries remain explicit.
 | measurement | result |
 | --- | --- |
 | C manifest accepted as C++23 | 303 / 369 compilable inputs |
-| C/C++ shared model/native matches | 68 |
+| C/C++ shared model/native matches | 69 |
 | wall batteries | 49 rows: 15 MATCH, 33 REFUSE, 1 EXTRACT |
 | object/member wall | 7 rows: 1 MATCH, 6 REFUSE |
 | expression wall | 4 rows: 4 REFUSE |
