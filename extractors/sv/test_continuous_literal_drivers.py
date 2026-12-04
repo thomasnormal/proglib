@@ -125,15 +125,13 @@ class ContinuousLiteralDrivers(unittest.TestCase):
             "initial begin a = 1'b1; b = 1'b1; "
             "if (y === 1'b1 && z === 1'b1) $display(\"PASS\"); "
             "end endmodule")
-        module = design["modules"][0]
-        self.assertFalse(any(node.get("kind") == "Unsupported"
+        # A named source stays live under IEEE 1800-2023 §10.3. Its later
+        # procedural writes must reach the continuous driver, so it cannot be
+        # snapshotted from the initial block.
+        self.assertTrue(any(node.get("kind") == "Assign"
+                            for node in nodes(design)))
+        self.assertFalse(any(node.get("continuous_constant_lowered")
                              for node in nodes(design)))
-        initial = [process for process in module["processes"]
-                   if process.get("continuous_constant_lowered")]
-        self.assertEqual(len(initial), 2)
-        values = [process["body"].get("value", {}).get("bits")
-                  for process in initial if process["body"]["kind"] == "BlockingAssign"]
-        self.assertIn("1", values)
 
     def test_multiple_initial_writes_remain_dynamic(self):
         design = extract_source(
@@ -149,24 +147,24 @@ class ContinuousLiteralDrivers(unittest.TestCase):
             "module top; logic [7:0] source; wire [7:0] bus; "
             "assign bus[0] = source[0]; assign bus[3:0] = source[3:0]; "
             "initial source = 8'b1010_1010; endmodule")
-        module = design["modules"][0]
-        self.assertFalse(any(node.get("kind") == "Unsupported"
+        # The source is named and remains live. The overlapping selected
+        # targets therefore stay a loud parser-shaped refusal.
+        self.assertTrue(any(node.get("sv_kind") == "AssignmentExpression:target"
+                            for node in nodes(design)))
+        self.assertFalse(any(node.get("continuous_selected_static_resolution")
                              for node in nodes(design)))
-        initial = [process for process in module["processes"]
-                   if process.get("continuous_selected_static_resolution")]
-        self.assertEqual(len(initial), 2)
-        self.assertEqual(initial[0]["body"]["value"]["bits"], "zzzz1010")
-        self.assertEqual(initial[1]["body"]["kind"], "Empty")
 
     def test_selected_declaration_literal_source_resolves(self):
         design = extract_source(
             "module top; logic [7:0] source = 8'b1010_1010; "
             "wire [7:0] bus; assign bus[0] = source[0]; "
             "assign bus[3:0] = source[3:0]; endmodule")
-        initial = [process for process in design["modules"][0]["processes"]
-                   if process.get("continuous_selected_static_resolution")]
-        self.assertEqual(len(initial), 2)
-        self.assertEqual(initial[0]["body"]["value"]["bits"], "zzzz1010")
+        # A declaration initializer does not make the named source constant
+        # for the lifetime of the design. Keep the selected-driver refusal.
+        self.assertTrue(any(node.get("sv_kind") == "AssignmentExpression:target"
+                            for node in nodes(design)))
+        self.assertFalse(any(node.get("continuous_selected_static_resolution")
+                             for node in nodes(design)))
 
     def test_selected_multiple_initial_writes_remain_dynamic(self):
         design = extract_source(
@@ -183,14 +181,12 @@ class ContinuousLiteralDrivers(unittest.TestCase):
             "module top; logic a = 1'b0, b = 1'b0; wire bus; "
             "assign bus = a ? 1'b1 : 1'bz; "
             "assign bus = b ? 1'b0 : 1'bz; endmodule")
-        module = design["modules"][0]
-        self.assertFalse(any(node.get("kind") == "Unsupported"
+        # The conditional arms read named variables whose values can change
+        # after time zero. §10.3 therefore keeps both Assign nodes live.
+        self.assertEqual(sum(node.get("kind") == "Assign"
+                             for node in nodes(design)), 2)
+        self.assertFalse(any(node.get("continuous_static_resolution")
                              for node in nodes(design)))
-        initial = [process for process in module["processes"]
-                   if process.get("continuous_static_resolution")]
-        self.assertEqual(len(initial), 2)
-        self.assertEqual(initial[0]["body"]["value"]["bits"], "z")
-        self.assertEqual(initial[1]["body"]["kind"], "Empty")
 
     def test_conditional_multiple_source_writes_remain_dynamic(self):
         design = extract_source(
