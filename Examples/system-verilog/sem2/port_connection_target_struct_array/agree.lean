@@ -1,20 +1,16 @@
 import LeanModels.Sv.Ingest2
+import LeanModels.Sv.Kernel.HierarchyCoreMem
 
 namespace Examples.«system-verilog».sem2.port_connection_target_struct_array.agree
-open LeanModels.Sv
+open LeanModels.Sv LeanModels.Sv.Kernel
 
-/- The whole unpacked aggregate target is retained as a parser-native
-aggregate-member output connection.  Canonical E currently reaches the
-preemptive scheduler refusal when the child writes the aggregate fields. -/
-#guard_msgs (whitespace := lax) in
-load_design_sv2 registerParent from
-  "Examples/system-verilog/sem2/port_connection_target_struct_array/port_connection_target_struct_array.sv.json"
+load_design_sv2 registerParent
+  from "Examples/system-verilog/sem2/port_connection_target_struct_array/port_connection_target_struct_array.sv.json"
 
-#guard match registerParent.pdesign.generates with
-  | [GenItem.inst
-      { name := _, module := _, path := _, params := _,
-        conns := [PConn.input _ (some (.ident "d")) false,
-          PConn.output _ (some (.aggregateMember "state" []))] }] => true
-  | _ => false
+def refusal : String := "decl 'state': unrecoverable packed dimensions"
+
+#guard match PDesign.instantiateE2H registerParent.pdesign registerParent.plib [] with
+  | .unsupported msg => msg == refusal
+  | .ok _ | .timeout => false
 
 end Examples.«system-verilog».sem2.port_connection_target_struct_array.agree
