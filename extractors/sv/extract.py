@@ -2449,6 +2449,15 @@ _LEGACY_NET_ALIAS_NODES = set()
 _LEGACY_NET_ALIAS_SYMBOLS = set()
 _M0_NET_PENDING = []
 _SYM_READMEMH_PENDING = []
+_SYNTHETIC_STORAGE_PREFIXES = (
+    "$intra:", "$compound:", "$plusargs:", "$local_array:",
+    "$foreach:", "$generate:", "$hierarchy:", "$cast:", "$local:",
+    "$array_pattern:")
+
+
+def _is_synthetic_storage_name(name):
+    return any(str(name).startswith(prefix)
+               for prefix in _SYNTHETIC_STORAGE_PREFIXES)
 
 
 def _queue_m0_net_initializer(sm, symbol, width):
@@ -2482,8 +2491,11 @@ def _storage_name(symbol):
         leaf = path.rsplit(".", 1)[-1]
         if (leaf.startswith("\\") and "::" not in path
                 and not str(getattr(symbol, "name", "")).startswith("$package:")):
+            raw_name = str(getattr(symbol, "name", ""))
+            if _is_synthetic_storage_name(raw_name):
+                return raw_name
             offset = getattr(getattr(symbol, "location", None), "offset", -1)
-            return f"$escaped:{offset}:{getattr(symbol, 'name', '')}"
+            return f"$escaped:{offset}:{raw_name}"
     except Exception:
         pass
     if _SYM is not None:
@@ -2492,6 +2504,8 @@ def _storage_name(symbol):
             path = str(getattr(symbol, "hierarchicalPath", ""))
             leaf = path.rsplit(".", 1)[-1]
             if leaf.startswith("\\"):
+                if _is_synthetic_storage_name(name):
+                    return name
                 offset = getattr(getattr(symbol, "location", None), "offset", -1)
                 return f"$escaped:{offset}:{name}"
         except Exception:
