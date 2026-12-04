@@ -558,14 +558,14 @@ theorem execStmtFuel_blockingAssign_fuel (E : CoreMemDesign) (env : IEnv) (st : 
     (locals : SvState) (fuel : Nat) (t : String) (v : PExpr) :
     E.execStmtFuel env E.elems st locals (fuel + 1) (.blockingAssign t v) =
       E.execStmtFuel env E.elems st locals 1 (.blockingAssign t v) := by
-  rw [CoreMemDesign.execStmtFuel, CoreMemDesign.execStmtFuel]
+  simp [CoreMemDesign.execStmtFuel]
 
 /-- The same for the target-node form of a whole-signal blocking assignment. -/
 theorem execStmtFuel_blockingAssignIdent_fuel (E : CoreMemDesign) (env : IEnv)
     (st : CoreMemState) (locals : SvState) (fuel : Nat) (t : String) (v : PExpr) :
     E.execStmtFuel env E.elems st locals (fuel + 1) (.blockingAssignL (.ident t) v) =
       E.execStmtFuel env E.elems st locals 1 (.blockingAssignL (.ident t) v) := by
-  rw [CoreMemDesign.execStmtFuel, CoreMemDesign.execStmtFuel]
+  simp [CoreMemDesign.execStmtFuel]
 
 /-- A procedural declaration of a static local changes nothing, at every
 positive fuel. -/
@@ -596,7 +596,7 @@ theorem execStmtFuel_nbaAssign_ok {E : CoreMemDesign} {env : IEnv} {st : CoreMem
     {locals : SvState} {fuel : Nat} {t : String} {v : PExpr} {r : CoreMemExecResult}
     (h : E.execStmtFuel env E.elems st locals (fuel + 1) (.nbaAssign t v) = .ok r) :
     r.state = st ∧ r.locals = locals ∧ ∀ u ∈ r.scalarQ, u.1 = t := by
-  rw [CoreMemDesign.execStmtFuel] at h
+  simp only [CoreMemDesign.execStmtFuel] at h
   repeat' split at h
   all_goals first
     | (simp at h; done)
@@ -607,7 +607,7 @@ theorem execStmtFuel_nbaAssignIdent_ok {E : CoreMemDesign} {env : IEnv} {st : Co
     {locals : SvState} {fuel : Nat} {t : String} {v : PExpr} {r : CoreMemExecResult}
     (h : E.execStmtFuel env E.elems st locals (fuel + 1) (.nbaAssignL (.ident t) v) = .ok r) :
     r.state = st ∧ r.locals = locals ∧ ∀ u ∈ r.scalarQ, u.1 = t := by
-  rw [CoreMemDesign.execStmtFuel] at h
+  simp only [CoreMemDesign.execStmtFuel] at h
   repeat' split at h
   all_goals first
     | (simp at h; done)
@@ -649,7 +649,7 @@ theorem execStmtFuel_blockingAssign_ok {E : CoreMemDesign} {env : IEnv} {st : Co
     E.Coherent r.state ∧ r.locals = [] ∧ r.scalarQ = [] ∧ ∀ n, n ≠ t →
       SvState.lookup (E.scalar.view r.state.scalar) n =
         SvState.lookup (E.scalar.view st.scalar) n := by
-  rw [CoreMemDesign.execStmtFuel] at h
+  unfold CoreMemDesign.execStmtFuel at h
   obtain ⟨⟨st', l'⟩, hp, h⟩ := Res.bind_eq_ok.mp h
   obtain ⟨hl, hcoh, hv⟩ := execBlockingIdentLocal_ok hc hp
   simp only [Res.ok.injEq] at h
@@ -662,7 +662,7 @@ theorem execStmtFuel_blockingAssignIdent_ok {E : CoreMemDesign} {env : IEnv} {st
     E.Coherent r.state ∧ r.locals = [] ∧ r.scalarQ = [] ∧ ∀ n, n ≠ t →
       SvState.lookup (E.scalar.view r.state.scalar) n =
         SvState.lookup (E.scalar.view st.scalar) n := by
-  rw [CoreMemDesign.execStmtFuel] at h
+  unfold CoreMemDesign.execStmtFuel at h
   obtain ⟨⟨st', l'⟩, hp, h⟩ := Res.bind_eq_ok.mp h
   obtain ⟨hl, hcoh, hv⟩ := execBlockingIdentLocal_ok hc hp
   simp only [Res.ok.injEq] at h
