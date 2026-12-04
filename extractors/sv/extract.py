@@ -11659,6 +11659,21 @@ def _packed_constant_index(sm, source_type, index):
         return None
 
 
+def _packed_constant_oob_index(source_type, index):
+    """Whether a packed element label is a known out-of-range constant."""
+    try:
+        ct = source_type.canonicalType
+        if type(ct).__name__ != "PackedArrayType":
+            return False
+        position = _constant_dimension_selector(index)
+        if position is None:
+            return False
+        left, right = int(ct.range.left), int(ct.range.right)
+        return position < min(left, right) or position > max(left, right)
+    except Exception:
+        return False
+
+
 def _packed_element_index(sm, source_type, index):
     """Normalize a dynamic integral packed label to an LVec offset.
 
@@ -12119,6 +12134,16 @@ def _convert_selected_read(sm, expr, expression_kind):
             or canonical_kind not in ("PredefinedIntegerType", "PackedArrayType",
                                       "PackedStructType", "PackedUnionType")):
         return unsupported(sm, expr, expression_kind + ":source-type")
+    if (expression_kind == "ElementSelectExpression"
+            and _packed_constant_oob_index(source_type, expr.selector)):
+        invalid = {
+            "kind": "Literal",
+            "span": node_span(sm, expr),
+            "width": expr.type.bitWidth,
+            "bits": "x" * expr.type.bitWidth,
+            "packed_array_oob_read": True,
+        }
+        return squash2_wrap(invalid, expr.type.bitWidth) if source_two_state else invalid
     descending = False
     if expression_kind == "ElementSelectExpression":
         index = expr.selector

@@ -317,6 +317,13 @@
       "expect": "match"
     },
     {
+      "name": "packed_select_bounds",
+      "file": "Examples/system-verilog/packed_select_bounds/packed_select_bounds.sv",
+      "module": "packed_select_bounds",
+      "oracle": ["ASC=1010 OOB=x"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",
