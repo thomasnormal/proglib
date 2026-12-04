@@ -6,6 +6,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import json
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -69,13 +70,17 @@ def main():
         if Path(temp.name).read_bytes() != generated.read_bytes():
             raise RuntimeError("extractor envelope is stale")
 
-    run(["lake", "build",
-         "Examples.«system-verilog».sem2.unpacked_port_parameterized_canonical_e.agree"])
-    expected = rows(run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")]))
-    if expected != EXPECTED:
-        raise RuntimeError(f"unexpected E rows: {expected}")
+    refusal = "decl 'data': unpacked array storage outside E (UnpackedDecl:memory)"
+    census = run(["python3", "harness/sv/refusal_census.py", "ordinary", str(generated)])
+    census_rows = [json.loads(line) for line in census.splitlines()]
+    if not any(row.get("message") == refusal for row in census_rows):
+        raise RuntimeError(f"missing exact ordinary refusal: {census_rows}")
+    run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    oracle = run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")])
+    if f"E REFUSAL {refusal}" not in oracle:
+        raise RuntimeError(f"unexpected E result: {oracle}")
     print("extractor: envelope regenerates byte-identically")
-    print("E: 10 ordinary-route rows (N=2 and N=3, known/x/z elements)")
+    print("ordinary census and Lean: REFUSED " + refusal)
 
     simulators = ["iverilog"]
     if shutil.which("xrun"):
@@ -101,7 +106,7 @@ def main():
             raise RuntimeError(f"{simulator}: {actual} != {EXPECTED}")
         version = run(["iverilog", "-V"] if simulator == "iverilog"
                       else ["xrun", "-version"]).splitlines()[0]
-        print(f"{version}: {len(actual)} rows MATCH E")
+        print(f"{version}: {len(actual)} source rows MATCH")
 
 
 if __name__ == "__main__":

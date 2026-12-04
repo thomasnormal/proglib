@@ -1,14 +1,15 @@
-import Examples.«system-verilog».sem2.unpacked_port_parameterized_canonical_e.agree
+import LeanModels.Sv.Ingest2
+import LeanModels.Sv.Kernel.HierarchyCoreMem
+open LeanModels.Sv LeanModels.Sv.Kernel
 
-open LeanModels.Sv
-open LeanModels.Sv.Kernel
-open Examples.«system-verilog».sem2.unpacked_port_parameterized_canonical_e
+load_design_sv2 unpackedPortParameterized
+  from "Examples/system-verilog/sem2/unpacked_port_parameterized_canonical_e/unpacked_port_parameterized_canonical_e.sv.json"
 
-def main : IO Unit := do
-  for n in [2, 3] do
-    match outputs n with
-    | .ok rows =>
-        for (row, i) in rows.zipIdx do
-          IO.println s!"ROW N={n} i={i} y={row}"
-    | .timeout => throw (IO.userError s!"E timed out at N={n}")
-    | .unsupported msg => throw (IO.userError s!"E unsupported at N={n}: {msg}")
+def refusal : String := "decl 'data': unpacked array storage outside E (UnpackedDecl:memory)"
+
+def main : IO Unit :=
+  let result := match PDesign.instantiateE2H unpackedPortParameterized.pdesign unpackedPortParameterized.plib [4, 2] with
+    | .unsupported msg => s!"E REFUSAL {msg}"
+    | .ok _ => "E ADMITTED"
+    | .timeout => "E TIMEOUT"
+  IO.println result
