@@ -1461,3 +1461,13 @@ Ordinary E retained the named `Schedule:preemptive` refusal under IEEE
 1800-2023 §4.7. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched all eight
 source rows for the three observed signals, `0,0,0`, `1,1,1`, `1,1,1`,
 `0,0,0`, `x,x,x`, `z,z,z`, `1,1,1`, `0,0,0`; no E value was claimed.
+
+## Scalar event-control current-head remeasurement
+
+On 2026-12-04 at public head `a66189c51`, the unchanged clean-room
+`event_control_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only event_control_repro`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`x,0,0,1,1,1,1,1`. This remeasures the already-admitted scalar event
+control and adds no new scheduler semantics or REAL-BLOCKS transition.
