@@ -67,13 +67,17 @@ def main():
 
     run(["lake", "build",
          "Examples.«system-verilog».sem2.always_comb_memory_canonical_e.agree"])
-    expected = rows(run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")]))
-    if expected != [["i=0", "q=xxxx"],
-                    ["i=1", "q=0101"], ["i=2", "q=1001"],
-                    ["i=3", "q=0101"]]:
-        raise RuntimeError(f"unexpected E rows: {expected}")
+    e_output = run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")])
+    expected_refusal = ("E REFUSAL Event:time-zero: 4.7/9.2.2.2.2: input edge "
+                        "'clk' can race the mandatory always_comb time-zero "
+                        "activation; canonical E refuses the unresolved startup ordering")
+    if expected_refusal not in e_output:
+        raise RuntimeError(f"unexpected E result: {e_output}")
+    expected = [["i=0", "q=xxxx"],
+                ["i=1", "q=0101"], ["i=2", "q=1001"],
+                ["i=3", "q=0101"]]
     print("extractor: envelope regenerates byte-identically")
-    print("E: 4 rows (time-zero always_comb, memory NBA, scalar reactivation)")
+    print("E: exact Event:time-zero refusal (unresolved always_comb/input-edge ordering)")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required for this differential check")
     print(run(["iverilog", "-V"]).splitlines()[0])
@@ -105,10 +109,10 @@ def main():
                               str(tb_path)], work)
         actual = rows(output)
         if actual != expected:
-            raise RuntimeError(f"{simulator}: E {expected} != source {actual}")
+            raise RuntimeError(f"{simulator}: source {actual} != expected {expected}")
         if simulator == "xrun":
             print(run(["xrun", "-version"]).strip())
-        print(f"{simulator}: {len(actual)} rows MATCH E")
+        print(f"{simulator}: {len(actual)} source rows MATCH")
 
 
 if __name__ == "__main__":

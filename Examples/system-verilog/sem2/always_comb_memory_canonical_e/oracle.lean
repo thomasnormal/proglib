@@ -4,8 +4,6 @@ open Examples.«system-verilog».sem2.always_comb_memory_canonical_e
 
 def main : IO Unit := do
   match outputs with
-  | .ok rows =>
-      for (row, i) in rows.zipIdx do
-        IO.println s!"ROW i={i} q={row}"
+  | .unsupported msg => IO.println s!"E REFUSAL {msg}"
+  | .ok _ => throw (IO.userError "E unexpectedly ran")
   | .timeout => throw (IO.userError "E timed out")
-  | .unsupported msg => throw (IO.userError msg)
