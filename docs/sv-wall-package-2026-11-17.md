@@ -1530,3 +1530,13 @@ Ordinary E retained `InstanceSymbol:interface: bus(clock)`. Icarus Verilog
 13.0 rejected the faithful interface port declaration, while Xcelium
 24.03-s004 executed eight source rows `1,0,0,0,x,z,1,1`. No E value or
 cross-simulator match is claimed.
+
+## Typed unpacked scalar variable current-head remeasurement
+
+On 2026-12-05 at public head `942dd3148`, the unchanged clean-room
+`typed_variable_unpacked_scalar_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_variable_unpacked_scalar_repro`.
+The ordinary route returned eight rows, all `xxxx`. Icarus Verilog 13.0
+retained its faithful unpacked-struct frontend refusal, while Xcelium
+24.03-s004 executed eight rows, all `xxxx`. No two-simulator match or
+REAL-BLOCKS transition is claimed.
