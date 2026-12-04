@@ -1854,6 +1854,24 @@ def coreMemBlockingDerivedClockViol
   let clockTargets := coreMemBlockingClockTargets processes d.primitives 32 blockingTargets
   processes.any fun p => (coreMemPProcessEdgeSources p).any (clockTargets.contains)
 
+/-! A primitive output can establish a derived clock during the time-zero
+    continuous-assignment region.  The current edge executor has no startup
+    event queue, so it would miss the posedge produced while that output moves
+    from x to a driven value.  Refuse this parser-shaped family until the
+    startup Active-region transition is modelled. -/
+def coreMemPrimitiveDerivedStartupViol
+    (d : PDesign) (generated : List PProcess) : Bool :=
+  let processes := d.processes ++ generated
+  let startupTargets := (d.processes.flatMap fun p =>
+    match p with
+    | .initial _ => coreMemProcBlockingWrites p
+    | _ => [])
+  let clockTargets := coreMemBlockingClockTargets processes d.primitives 32 startupTargets
+  d.primitives.any fun primitive =>
+    let target := coreMemLhsRoot primitive.target
+    clockTargets.contains target &&
+      processes.any fun p => (coreMemPProcessEdgeSources p).contains target
+
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
@@ -2225,9 +2243,13 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
           coreMemNetMetadataAllowed md || coreMemNetDriverAllowed md allForNet)
       if !generatedMetadataOk then
         .unsupported "NetSymbol:net-z:generate: generated net metadata does not prove a supported §6.6 net shape"
-      else match coreMemEventSourceMultiWriteViol d generated with
-      | some (kind, msg) => .unsupported s!"{kind}: {msg}"
-      | none =>
+      else match coreMemPrimitiveDerivedStartupViol d generated with
+      | true =>
+          .unsupported
+            "Event:primitive-startup-edge: IEEE 1800-2023 §§4.4/4.5: a primitive output establishes an edge-controlled clock during time-zero settling; canonical E does not yet model that startup Active event"
+      | false => match coreMemEventSourceMultiWriteViol d generated with
+        | some (kind, msg) => .unsupported s!"{kind}: {msg}"
+        | none =>
           match coreMemEdgeMultipleWriteViol d generated with
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none => match coreMemEdgeBlockingReadRaceViol d generated with

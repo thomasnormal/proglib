@@ -78513,6 +78513,26 @@
       "measured": "Containment W7: the retained nand/nor source nodes refuse before evaluation. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the IEEE 1800-2023 clause 28 truth tables for all seven two-input rows, so this row records a loud model refusal pending the table-based repair."
     },
     {
+      "name": "w8_p20_primitive_startup_src",
+      "example": "sem2/w8_primitive_startup_refuse",
+      "file": "p20_src",
+      "top": "w8v3legal_20_src",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "refusal": "Event:primitive-startup-edge",
+      "measured": "W8 containment: an initial blocking write drives the enable of a primitive whose output is an edge clock during time-zero settling. Icarus Verilog 13.0 and Xcelium 24.03-s004 both report q=x before the time-zero NBA and q=1 after the first time slot. Canonical E refuses the missing startup Active-event queue."
+    },
+    {
+      "name": "w8_p20_primitive_startup_rev",
+      "example": "sem2/w8_primitive_startup_refuse",
+      "file": "p20_rev",
+      "top": "w8v3legal_20_rev",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "refusal": "Event:primitive-startup-edge",
+      "measured": "W8 containment reversed-order twin: an initial blocking write drives the enable of a primitive whose output is an edge clock during time-zero settling. Icarus Verilog 13.0 and Xcelium 24.03-s004 both report q=x before the time-zero NBA and q=1 after the first time slot. Canonical E refuses the missing startup Active-event queue."
+    },
+    {
       "name": "w9_p05_signed_output_port",
       "example": "sem2/w9_signed_port",
       "file": "p05_output_port",
