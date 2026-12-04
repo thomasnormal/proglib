@@ -324,6 +324,13 @@
       "expect": "match"
     },
     {
+      "name": "empty_dynamic_dimension_queries",
+      "file": "Examples/system-verilog/empty_dynamic_dimension_queries/empty_dynamic_dimension_queries.sv",
+      "module": "empty_dynamic_dimension_queries",
+      "oracle": ["Q=0 -1 0 -1 0 -1"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

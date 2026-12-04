@@ -348,6 +348,7 @@ class SizeQueries(unittest.TestCase):
         design = lower(
             'module top; int values[]; initial begin '
             'if ($left(values) != 0 || $right(values) != -1 || '
+            '$low(values) != 0 || $high(values) != -1 || '
             '$size(values) != 0 || $increment(values) != -1) $finish; '
             'values = new[4]; '
             'if ($left(values) != 0 || $right(values) != 3 || '
@@ -357,7 +358,7 @@ class SizeQueries(unittest.TestCase):
             '$finish; end endmodule')
         queries = [node for node in nodes(design)
                    if node.get("fixed_dimension_query")]
-        self.assertEqual(len(queries), 12)
+        self.assertEqual(len(queries), 14)
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 

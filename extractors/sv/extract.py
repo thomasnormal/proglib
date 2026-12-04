@@ -8309,15 +8309,20 @@ def _convert_dimension_query(sm, expression):
             if runtime_extent is None:
                 return unsupported(sm, expression, "CallExpression:dimension:dynamic")
             left, right = 0, runtime_extent - 1
+            if runtime_extent == 0:
+                high, low = -1, 0
+            else:
+                high, low = max(left, right), min(left, right)
         else:
             left, right = selected
+            high, low = max(left, right), min(left, right)
         value = {
             "$size": (runtime_extent if selected is None
                        else abs(left - right) + 1),
-            "$high": max(left, right),
+            "$high": high,
             "$left": left,
             "$right": right,
-            "$low": min(left, right),
+            "$low": low,
             "$increment": (-1 if dimensions[dimension - 1] is None
                            else (1 if left >= right else -1)),
         }[expression.subroutineName]

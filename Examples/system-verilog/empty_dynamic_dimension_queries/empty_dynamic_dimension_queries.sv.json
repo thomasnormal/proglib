@@ -1,0 +1,164 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/empty_dynamic_dimension_queries/empty_dynamic_dimension_queries.sv",
+  "source_sha256": "09f78abee0cd2daeb03e919b8458142b11b7b3272216bb0afe492723bf3426af",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 8,
+          "col": 1,
+          "end_line": 16,
+          "end_col": 10
+        },
+        "name": "empty_dynamic_dimension_queries",
+        "ports": [],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 10,
+              "col": 3,
+              "end_line": 15,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 10,
+                "col": 11,
+                "end_line": 15,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 11,
+                    "col": 5,
+                    "end_line": 13,
+                    "end_col": 45
+                  },
+                  "name": "$display",
+                  "format": "Q=%0d %0d %0d %0d %0d %0d",
+                  "args": [
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 12,
+                        "col": 14,
+                        "end_line": 12,
+                        "end_col": 25
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000000",
+                      "signed": true,
+                      "fixed_dimension_query": "$left"
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 12,
+                        "col": 27,
+                        "end_line": 12,
+                        "end_col": 39
+                      },
+                      "width": 32,
+                      "bits": "11111111111111111111111111111111",
+                      "signed": true,
+                      "fixed_dimension_query": "$right"
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 12,
+                        "col": 41,
+                        "end_line": 12,
+                        "end_col": 51
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000000",
+                      "signed": true,
+                      "fixed_dimension_query": "$low"
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 12,
+                        "col": 53,
+                        "end_line": 12,
+                        "end_col": 64
+                      },
+                      "width": 32,
+                      "bits": "11111111111111111111111111111111",
+                      "signed": true,
+                      "fixed_dimension_query": "$high"
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 13,
+                        "col": 14,
+                        "end_line": 13,
+                        "end_col": 25
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000000",
+                      "signed": true,
+                      "fixed_dimension_query": "$size"
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 13,
+                        "col": 27,
+                        "end_line": 13,
+                        "end_col": 43
+                      },
+                      "width": 32,
+                      "bits": "11111111111111111111111111111111",
+                      "signed": true,
+                      "fixed_dimension_query": "$increment"
+                    }
+                  ],
+                  "arg_signed": [
+                    true,
+                    true,
+                    true,
+                    true,
+                    true,
+                    true
+                  ]
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 14,
+                    "col": 5,
+                    "end_line": 14,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
