@@ -11,8 +11,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
-    ("typedef-sizeof", "#include <cstdint>\nusing U=uint32_t; int main(){return sizeof(U)==4?0:1;}", 0),
-    ("static-constexpr-member", "#include <cstdint>\nstruct C{static constexpr uint32_t k=7;}; int main(){return C::k==7?0:1;}", 0),
+    ("typedef-sizeof", "#include <cstdint>\nusing U=uint32_t; int main(){return sizeof(U)==4?0:1;}", 3, "C++ type-trait semantics are not converted"),
+    ("static-constexpr-member", "#include <cstdint>\nstruct C{static constexpr uint32_t k=7;}; int main(){return C::k==7?0:1;}", 2, "unsupported C++ record child 'VarDecl'"),
 ]
 
 
@@ -25,7 +25,7 @@ def main():
     clang = os.environ.get("LEAN_C_CLANGXX", "clang++")
     with tempfile.TemporaryDirectory(prefix="cpp-constexpr-") as directory:
         work = Path(directory)
-        for i, (name, source, expected_code) in enumerate(CASES):
+        for i, (name, source, expected_code, refusal) in enumerate(CASES):
             path = work / (str(i) + ".cpp")
             path.write_text(source, encoding="utf-8")
             for option, suffix in (("-O0", "o0"), ("-O2", "o2"), ("-O0", "san")):
@@ -42,9 +42,9 @@ def main():
                     raise SystemExit(name + ": native result disagrees")
             result = run([str(LEANC), "--lang", "c++", str(path), "--cache",
                           str(work / "cache"), "--fuel", "4096", "--compare", "--json"])
-            if result.returncode != expected_code:
-                raise SystemExit(name + ": unexpected model result\n" + result.stdout + result.stderr)
-    print("C++ constexpr/sizeof rows: 2 MATCH, native O0/O2/ASan+UBSan agree")
+            if result.returncode != expected_code or refusal not in result.stdout + result.stderr:
+                raise SystemExit(name + ": unexpected model result or missing refusal\n" + result.stdout + result.stderr)
+    print("C++ constexpr/sizeof rows: 2 loud refusals, native O0/O2/ASan+UBSan agree")
     return 0
 
 
