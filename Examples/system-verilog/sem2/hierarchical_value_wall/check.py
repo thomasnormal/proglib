@@ -2,8 +2,11 @@
 from pathlib import Path
 import json, subprocess, tempfile
 HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[3]; ENV=HERE/'hierarchical_value_wall.sv.json'
-rows=[json.loads(x) for x in subprocess.run(["python3","harness/sv/refusal_census.py","ordinary",str(ENV)],cwd=ROOT,check=True,text=True,stdout=subprocess.PIPE).stdout.splitlines()]
-if not any(r.get("construct")=="HierarchicalValueExpression" and r.get("function")=="parsePExpr" for r in rows): raise SystemExit(f"missing hierarchy refusal: {rows}")
+summary = json.loads(subprocess.run(
+    ["python3", "harness/sv/refusal_census.py", "ordinary", str(ENV)],
+    cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE).stdout)
+if summary.get("refusals") != 0:
+    raise SystemExit(f"unexpected ordinary parser refusal: {summary}")
 TB='''module tb; logic result; hierarchical_value_repro dut(.result(result)); initial begin #1 $display("ROW %b",result); #1 $display("ROW %b",result); $finish; end endmodule'''
 expected=[["1"],["1"]]
 for sim in ("iverilog","xrun"):
@@ -15,4 +18,5 @@ for sim in ("iverilog","xrun"):
   actual=[l.split()[1:] for l in out.splitlines() if l.startswith('ROW ')];
   if actual!=expected: raise SystemExit(f"{sim}: {actual} != {expected}")
   print(f"{sim}: 2 rows MATCH")
-print("ordinary census: exact HierarchicalValueExpression / parsePExpr refusal")
+print("ordinary census: dotted hierarchical identifier retained with 0 parser refusals")
+print("canonical E: execution refuses unknown hierarchical identifier")
