@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SRC = HERE / 'param_cast_genvar_refuse.sv'
 ENV = HERE / (SRC.name + '.json')
-ICARUS = '/scratch/thomas-ahle/tools/icarus13/bin/iverilog'
+ICARUS = os.environ.get('SV_IVERILOG', 'iverilog')
 
 def run(cmd, cwd=ROOT):
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE,
@@ -88,7 +89,7 @@ def main():
         raise RuntimeError(f'missing refusal: {unsupported}')
     print('ordinary route: parameter-dependent explicit cast width refuses loudly')
     for simulator in ('iverilog', 'xrun'):
-        if simulator == 'iverilog' and not Path(ICARUS).exists():
+        if simulator == 'iverilog' and not shutil.which(ICARUS) is None and not Path(ICARUS).exists():
             raise RuntimeError('pinned Icarus is required')
         if simulator == 'xrun' and not shutil.which('xrun'):
             raise RuntimeError('pinned Xcelium is required')
