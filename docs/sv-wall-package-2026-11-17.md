@@ -1389,3 +1389,13 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all four source rows
 ## Parameter-default assignment-pattern current-head remeasurement — 2026-12-05
 
 At public head `8a8fe9fe6`, `python3 Examples/system-verilog/sem2/assignment_pattern_param_e/check.py` passed. Canonical E and Xcelium 24.03-s004 matched `0000`, `1010`, and `xxxx`; Icarus Verilog 13.0 retained its faithful syntax refusal. No REAL-BLOCKS transition is claimed.
+
+## Initial runtime fatal current-head remeasurement
+
+On 2026-12-04 at public head `c5c652b7e`, the unchanged clean-room
+`initial_syscall.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only initial_syscall`.
+The ordinary route retained `Initial:runtime: SysCall:$fatal:arguments`,
+which is the named termination boundary for the zero-delay route. Icarus
+Verilog 13.0 and Xcelium 24.03-s004 both executed eight source cycles and
+matched `1,1,1,1,x,z,1,1`. No E value or REAL-BLOCKS transition is claimed.
