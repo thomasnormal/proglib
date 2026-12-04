@@ -561,6 +561,12 @@ refuses that expression before canonical E execution. Icarus Verilog 13.0 and
 Xcelium 24.03-s004 agree on six source rows for `0`, `1`, `x`, and `z` values.
 No parameterized enum E execution or real-design count transition is claimed.
 
+On 2026-12-05 at public head `00c57da1c`, the case-inside batch receipt was
+rerun. Ordinary E retained `ValueRangeExpression`; Icarus Verilog 13.0
+rejected the faithful `inside` syntax, while Xcelium 24.03-s004 executed eight
+source cycles (`00`, `00`, `00`, `10`, `00`, `00`, `00`, `10`). The simulator
+split remains explicit and no E value is claimed.
+
 On 2026-12-05 at public head `e20d356c3`, the packed-enum batch receipt was
 rerun at W=2 and W=4. Ordinary E retained
 `EnumValueSymbol:unsized-literal-member`; all 16 source cycles matched on
