@@ -175,6 +175,37 @@ def evalExprMode (mode : EvalMode) (ctx : Ctx) (e : LeanModels.C.Expr) : EvalM C
   | .legacy => evalExpr ctx e
   | .pnvi => evalExprPNVI ctx e
 
+/-! The retained pre-change fragment is deliberately independent. It covers
+    the parser's integer-literal case, which is unchanged by C1 v2, and
+    refuses every other node until that node's old evaluator arm is retained
+    explicitly. -/
+def evalExprLegacy (ctx : Ctx) : LeanModels.C.Expr → EvalM CVal
+  | .intLit value _ _ structuredType => do
+      let t ← intTyOfNode structuredType
+      match value.toInt? with
+      | some n => pure (.int t n)
+      | none => refuseUnsupported s!"integer literal spelling '{value}'"
+  | _ => refuseUnsupported "legacy evaluator fragment is not retained"
+
+def legacyConservativityClass (e : LeanModels.C.Expr) : Bool :=
+  match e with
+  | .intLit .. => true
+  | _ => false
+
+theorem evalExpr_legacy_conservative (ctx : Ctx) (e : LeanModels.C.Expr)
+    (h : legacyConservativityClass e = true) :
+    evalExprLegacy ctx e = evalExpr ctx e := by
+  cases e <;> simp [legacyConservativityClass] at h ⊢
+  case intLit value ty span structuredType =>
+    simp only [evalExprLegacy]
+    change (do
+      let t ← intTyOfNode structuredType
+      match value.toInt? with
+      | some n => pure (CVal.int t n)
+      | none => refuseUnsupported s!"integer literal spelling '{value}'") = _
+    simp only [evalExpr.eq_def]
+    rfl
+
 theorem evalExprMode_legacy (ctx : Ctx) (e : LeanModels.C.Expr) :
     evalExprMode .legacy ctx e = evalExpr ctx e := by
   rfl
