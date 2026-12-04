@@ -559,6 +559,19 @@ maybe_lean() { # maybe_lean <name> <required-file> <command...>
   if [ "$REQUIRE_BUILD" = "1" ]; then fail+=("$name"); else skip+=("$name"); fi
 }
 
+sv_library_build() {
+  local modules=()
+  while IFS= read -r module; do
+    modules+=("$module")
+  done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' tools/sv_library_build_modules.txt)
+  [ "${#modules[@]}" -gt 0 ] || {
+    echo "sv-library-build: no orphan modules listed" >&2
+    return 2
+  }
+  echo "sv-library-build: building ${#modules[@]} orphan LeanModels.Sv modules"
+  lake -q --log-level=error build "${modules[@]}"
+}
+
 
 # IS THE MARKDOWN STRUCTURALLY INTACT?  Master shipped conflict markers TWICE
 # (47544f1 committed them into docs/backlog/qol.md; a1bb01e appended around
@@ -1099,20 +1112,6 @@ step  "python-check-tests" python3 tools/test_python_check.py
 lake_smoke_step
 maybe_lean "sv-seqcycle-build" LeanModels/Sv/SeqCycle.lean \
   lake build LeanModels.Sv.SeqCycle
-sv_library_build() {
-  local modules=()
-  while IFS= read -r module; do
-    modules+=("$module")
-  done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' tools/sv_library_build_modules.txt)
-  [ "${#modules[@]}" -gt 0 ] || {
-    echo "sv-library-build: no orphan modules listed" >&2
-    return 2
-  }
-  echo "sv-library-build: building ${#modules[@]} orphan LeanModels.Sv modules"
-  lake -q --log-level=error build "${modules[@]}"
-}
-maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
-  sv_library_build
 lake_build_step
 step  "py-float-boundary-tests" python3 harness/test_float_boundary.py
 step  "notebook-dependency-tests" python3 tools/test_notebook_dependencies.py
@@ -1157,6 +1156,8 @@ step  "py-examples-axioms" py_examples_axioms
 step  "extractor-tests" python3 extractors/python/test_extract.py
 cpp_extractor_step
 step "cpp-comparison-tests" python3 extractors/cpp/test_compare_ast.py
+maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
+  sv_library_build
 c_differential_step
 c_audit8_differential_step
 step  "leanpy-cache-tests" python3 tools/test_leanpy.py
