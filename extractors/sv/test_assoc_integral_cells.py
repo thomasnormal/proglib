@@ -87,6 +87,20 @@ class AssocIntegralCells(unittest.TestCase):
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 
+    def test_module_scope_uninitialized_two_state_array_keeps_observed_cells(self):
+        design = extract_source(
+            'module top; int score[int]; initial begin '
+            'if (score[7] != 0) $display("FAIL0"); '
+            'score[7] = 42; score[-2] = 9; '
+            'if (score[7] == 42 && score.num() == 2 && score.exists(-2)) '
+            '$display("PASS"); end endmodule')
+        module = design["modules"][0]
+        names = [decl["name"] for decl in module["decls"]]
+        self.assertTrue(any("[int:7]" in name for name in names))
+        self.assertTrue(any("[int:-2]" in name for name in names))
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+
     def test_num_and_size_replay_compound_key_writes(self):
         design = extract_source(
             'module top; int score[int]; initial begin '

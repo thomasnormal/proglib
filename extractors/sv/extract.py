@@ -1063,9 +1063,33 @@ def is_inert_2state_associative_array_decl(symbol):
     if str(getattr(symbol, "kind", "")) != "SymbolKind.Variable":
         return False
     try:
-        return (not symbol.type.isFourState
-                and type(symbol.type.canonicalType).__name__ == "AssociativeArrayType"
-                and getattr(symbol, "initializer", None) is None)
+        if (symbol.type.isFourState
+                or type(symbol.type.canonicalType).__name__ != "AssociativeArrayType"
+                or getattr(symbol, "initializer", None) is not None):
+            return False
+        instance = getattr(getattr(symbol, "parentScope", None),
+                           "containingInstance", None)
+        if instance is None:
+            return True
+        used = False
+
+        def inspect(node):
+            nonlocal used
+            if used:
+                return
+            kind = type(node).__name__
+            if kind == "ElementSelectExpression":
+                used = getattr(getattr(node, "value", None), "symbol", None) is symbol
+            elif kind == "CallExpression":
+                name = getattr(node, "subroutineName", None)
+                if name in ("num", "size", "$size", "$left", "$right",
+                            "$low", "$high", "$increment"):
+                    return
+                used = any(getattr(argument, "symbol", None) is symbol
+                           for argument in getattr(node, "arguments", []))
+
+        instance.visit(inspect)
+        return not used
     except Exception:
         return False
 

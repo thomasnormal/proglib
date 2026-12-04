@@ -331,6 +331,20 @@
       "expect": "match"
     },
     {
+      "name": "assoc_module_scope_cells",
+      "file": "Examples/system-verilog/assoc_module_scope_cells/assoc_module_scope_cells.sv",
+      "module": "assoc_module_scope_cells",
+      "oracle": ["EMPTY=0", "DEFAULT=0", "COUNT=2 V=42", "PASS"],
+      "expect": "match"
+    },
+    {
+      "name": "typename_typedef",
+      "file": "Examples/system-verilog/typename_typedef/typename_typedef.sv",
+      "module": "typename_typedef",
+      "oracle": ["T=<logic[3:0]>"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",
