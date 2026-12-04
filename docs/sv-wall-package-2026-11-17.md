@@ -1510,3 +1510,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `0,0,0,1,x,z,1,0`.
 No new implicit-sensitivity scheduler semantics or REAL-BLOCKS transition is
 claimed.
+
+## Timed event-loop current-head remeasurement
+
+On 2026-12-05 at public head `0df22a2d0`, the unchanged clean-room
+`timed_event_loop.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only timed_event_loop`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`0101,0110,0011,0110,0000,0000,0111,0101`; no new timing semantics or
+REAL-BLOCKS transition is claimed.
