@@ -60625,7 +60625,7 @@
         "observed": "Icarus 13.0 devel (s20250103-64-gdad78d525) aborts in vvp while evaluating the automatic function local declaration initializer and implicit return; the same failure was observed through the phase-2 differential harness.",
         "retirement_condition": "A successful Icarus simulation of this exact source and generated testbench must fail this declaration until it is retired after review.",
         "source_sha256": "70261e0d9501632700dbfb5b5d2c6fb20598270cc2279d958b0fe2ada05be481",
-        "envelope_sha256": "5b30fd225eb4f927999482f4e7007dc2174805e2dcb262ad9a589cfca89683a1",
+        "envelope_sha256": "36f8fd36513b0579c1df91c82f8ca1e79f326632ace2fc9e6501fa0d2fb803a4",
         "case_sha256": "d5005bbf8df36c9c2fae0f2e0ef9622b0beb4abf76d08cb14f28b9456abf89b7",
         "testbench_sha256": "44bb5d76e5c657434e2f7a2a8f6477a22b56c68a2fb1790a01db13da1fbda53c",
         "failures": [
@@ -63371,7 +63371,7 @@
         "observed": "Icarus 13.0 devel (s20250103-64-gdad78d525) aborts in vvp while evaluating the automatic function local initializer chain and implicit return; the same failure was observed through the phase-2 differential harness.",
         "retirement_condition": "A successful Icarus simulation of this exact source and generated testbench must fail this declaration until it is retired after review.",
         "source_sha256": "4a89593f7a3be78a8ed5809337dfac1d60daebd21fefbf0b24e99822c69b9374",
-        "envelope_sha256": "2aa8245041d872274f3b6cfa334fc2fffbea1e2d5f5666cf2245e1d0af661a14",
+        "envelope_sha256": "d0f673244b2574c53ed817eebb3ee028f1ffaa1f57fbb37c69802c9cb1aee36e",
         "case_sha256": "226a0900eec900305fae0f3789aaed0f182f4dba8346140353e74ca4e25a1a3c",
         "testbench_sha256": "52f44682c11dde80ad780312c30052c2764ca5605dee096f4bfeeb2db1d9663d",
         "failures": [
