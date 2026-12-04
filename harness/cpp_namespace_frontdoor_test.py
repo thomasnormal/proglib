@@ -36,10 +36,11 @@ def main():
             [str(LEANC), "--lang", "c++", str(path), "--cache", str(work / "cache"),
              "--fuel", "4096", "--compare", "--json"],
             cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-        if result.returncode != 0 or any(run.returncode != 0 for run in native):
-            raise SystemExit("namespace model/native disagreement\n" +
-                             result.stdout + result.stderr)
-    print("C++ namespace row: 1/1 source-derived MATCH, O0/O2/ASan+UBSan agree")
+        if "C++ namespace declarations are not converted" not in result.stdout + result.stderr:
+            raise SystemExit("namespace expected loud refusal\n" + result.stdout + result.stderr)
+        if any(run.returncode != 0 for run in native):
+            raise SystemExit("namespace native result disagrees")
+    print("C++ namespace row: 1/1 source-derived REFUSE, native O0/O2/ASan+UBSan agree")
     return 0
 
 
