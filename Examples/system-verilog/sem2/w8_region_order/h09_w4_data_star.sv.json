@@ -1,0 +1,351 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "h09_w4_data_star",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/w8_region_order/h09_w4_data_star.sv",
+      "sha256": "0f8571a1e7b2bbad92e6db5f781f32c6448dc5dc212fa3a862a2688c986ae98a"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "h09_w4_data_star",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 37,
+              "end_line": 1,
+              "end_col": 40
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 42,
+              "end_line": 1,
+              "end_col": 43
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 58,
+              "end_line": 1,
+              "end_col": 59
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 9,
+              "end_line": 2,
+              "end_col": 19
+            },
+            "name": "div",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 15,
+                "end_line": 2,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 21,
+              "end_line": 2,
+              "end_col": 29
+            },
+            "name": "x",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 25,
+                "end_line": 2,
+                "end_col": 29
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 31,
+              "end_line": 2,
+              "end_col": 32
+            },
+            "name": "y",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 3,
+              "end_col": 36
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "clk"
+              }
+            ],
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 3,
+                "col": 25,
+                "end_line": 3,
+                "end_col": 36
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 25,
+                  "end_line": 3,
+                  "end_col": 28
+                },
+                "width": 1,
+                "name": "div"
+              },
+              "value": {
+                "kind": "Unary",
+                "span": {
+                  "line": 3,
+                  "col": 31,
+                  "end_line": 3,
+                  "end_col": 35
+                },
+                "width": 1,
+                "op": "~",
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 32,
+                    "end_line": 3,
+                    "end_col": 35
+                  },
+                  "width": 1,
+                  "name": "div"
+                }
+              }
+            }
+          },
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 32
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "clk"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 4,
+                "col": 25,
+                "end_line": 4,
+                "end_col": 32
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 25,
+                  "end_line": 4,
+                  "end_col": 26
+                },
+                "width": 1,
+                "name": "x"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 30,
+                  "end_line": 4,
+                  "end_col": 31
+                },
+                "width": 1,
+                "name": "d"
+              }
+            }
+          },
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 19
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 5,
+                "col": 13,
+                "end_line": 5,
+                "end_col": 19
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 13,
+                  "end_line": 5,
+                  "end_col": 14
+                },
+                "width": 1,
+                "name": "y"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 17,
+                  "end_line": 5,
+                  "end_col": 18
+                },
+                "width": 1,
+                "name": "x"
+              }
+            },
+            "always_star_lowered": "implicit"
+          },
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 32
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "div"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 6,
+                "col": 25,
+                "end_line": 6,
+                "end_col": 32
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 25,
+                  "end_line": 6,
+                  "end_col": 26
+                },
+                "width": 1,
+                "name": "q"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 30,
+                  "end_line": 6,
+                  "end_col": 31
+                },
+                "width": 1,
+                "name": "y"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
