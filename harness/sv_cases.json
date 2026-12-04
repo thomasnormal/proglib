@@ -310,6 +310,13 @@
       "expect": "match"
     },
     {
+      "name": "signed_packed_element_array",
+      "file": "Examples/system-verilog/signed_packed_element_array/signed_packed_element_array.sv",
+      "module": "signed_packed_element_array",
+      "oracle": ["RESULT=001100"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

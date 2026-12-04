@@ -1280,9 +1280,26 @@ def contains_admitted_type_alias(comp):
 
 def signed_metadata(node, sv_type):
     """Record signedness without changing existing unsigned envelopes."""
-    if sv_type.isSigned:
+    signed = _effective_signedness(sv_type)
+    if signed:
         node["signed"] = True
     return node
+
+
+def _effective_signedness(sv_type):
+    """Return the signedness of the value represented by ``sv_type``.
+
+    Slang propagates a signed typedef element through a packed array's
+    ``isSigned`` flag.  IEEE 1800-2023 §7.4 does not: a packed array is
+    unsigned unless its outer packed dimension is explicitly signed.  The
+    alias element is the frontend-visible distinction at this boundary.
+    """
+    signed = bool(getattr(sv_type, "isSigned", False))
+    if type(sv_type).__name__ == "PackedArrayType":
+        element_type = getattr(sv_type, "elementType", None)
+        if type(element_type).__name__ == "TypeAliasType":
+            signed = False
+    return signed
 
 
 def squash2_wrap(d, width):
@@ -8780,7 +8797,8 @@ def _convert_conversion_expr(sm, e):
         return unsupported(sm, e, "ConversionExpression:width")
     try:
         resizable = e.operand.type.isIntegral and e.type.isIntegral
-        signed = e.operand.type.isSigned and e.type.isSigned
+        signed = (_effective_signedness(e.operand.type)
+                  and _effective_signedness(e.type))
     except Exception:
         resizable = False
         signed = False
