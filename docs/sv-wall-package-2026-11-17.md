@@ -983,6 +983,10 @@ timing scheduler, so the timing construct remains a loud refusal. Functional
 rows match Icarus Verilog 13.0 and Xcelium 24.03-s004 in the existing receipt.
 No count transition is claimed.
 
+On 2026-12-05 at public head `97b429a12`, the specify-block batch receipt was
+rerun. Ordinary E retained `SpecifyBlockSymbol:SpecifyBlock`; all eight source
+cycles matched on Icarus Verilog 13.0 and Xcelium 24.03-s004.
+
 ## Generate-variable current-head check — 2026-11-18T02:55Z
 
 Fresh extraction and ordinary census of generate_local_hierarchy.sv at public
