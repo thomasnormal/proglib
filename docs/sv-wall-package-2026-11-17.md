@@ -1451,3 +1451,13 @@ Ordinary E retained `TimedStatement:DelayControl: #1;`. Icarus Verilog
 13.0 produced `x,x,x,x,x,x,x,x`, while Xcelium 24.03-s004 produced
 `x,x,1,1,1,1,1,1`, so the pinned simulators diverge after the first two
 rows. No E value or REAL-BLOCKS transition is claimed.
+
+## Reactive preemption current-head remeasurement
+
+On 2026-12-04 at public head `db27a1ddd`, the unchanged clean-room
+`preempt_block_refuse.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only preemptive_schedule`.
+Ordinary E retained the named `Schedule:preemptive` refusal under IEEE
+1800-2023 §4.7. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched all eight
+source rows for the three observed signals, `0,0,0`, `1,1,1`, `1,1,1`,
+`0,0,0`, `x,x,x`, `z,z,z`, `1,1,1`, `0,0,0`; no E value was claimed.
