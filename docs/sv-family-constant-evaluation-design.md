@@ -16,11 +16,18 @@ body as statements and does not inline a call into its caller.
 | 3 | part-select base at `initial` | `Examples/system-verilog/sem2/initial_partselect/` | admitted |
 | 4 | typed declaration inside a constant function | `Examples/system-verilog/sem2/constant_function_decl/` | admitted |
 | 5 | package function with a local and bounded loop in a parameter default | `wall_function_constant_context.sv` | receipt admitted |
+| 6 | scalar package parameter with a parameter-dependent packed width | `Examples/system-verilog/sem2/package_param_dependent_width_e/` | admitted |
 
 The fifth fixture is the downstream wall from the 2026-12-03 handoff. Its
 function call evaluates to seven, giving a seven-bit `q`. The receipt covers
 the default unknown value before the first edge and zero after that edge with
 Icarus Verilog 13.0 and Xcelium 24.03-s004.
+
+The sixth fixture covers package declaration-order binding in a minimal
+source-shaped form. `KEY` keeps `[WIDTH-1:0]` in the envelope, and the ordinary
+binder resolves `WIDTH` before evaluating the qualified value under §6.20.2.
+Its explicit three-row receipt and eight batch rows agree with Icarus Verilog
+13.0 and Xcelium 24.03-s004.
 
 ## Test inventory
 

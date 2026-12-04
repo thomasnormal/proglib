@@ -38179,10 +38179,11 @@ def _sym_package_param_entry(sm, package, member):
         }
         packed_type = node["type"]
         has_parametric_width = False
-    if ((aggregate_shape is None or aggregate_shape.get("kind") == "scalar")
-            and packed_type.get("kind") == "PackedType"
-            and has_parametric_width):
-        return None
+    # A scalar package parameter may declare a packed width from an earlier
+    # package parameter (`logic [W-1:0] KEY`).  Keep that source-shaped width
+    # and let the package binder resolve `W` in declaration order.  Dropping
+    # this entry makes later references silently appear unbound even though
+    # IEEE 1800-2023 §6.20.2 gives the declaration a defined value.
     # A standalone packed type whose bounds depend on another package
     # parameter has no source-shaped width at extraction time.  Preserve the
     # long-standing loud omission for this case rather than binding its

@@ -151,6 +151,11 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("package_function_case.sv", "package_function_case",
             (Port("a", 5),), (Port("y", 5),),
             retain_proc_rewrites=True),
+    # A package parameter may use an earlier package parameter in its packed
+    # range. The qualified value remains source-shaped through §6.20.2
+    # declaration-order binding.
+    Fixture("package_param_dependent_width_e.sv", "package_param_dependent_width_e",
+            (Port("x", 8),), (Port("y", 8),)),
     # Package localparam defaults are qualified constants in the module's
     # default-point parameter environment (IEEE 1800-2023 §6.20.2).
     Fixture("package_localparam_child_e2.sv", "package_localparam_child_e2",
