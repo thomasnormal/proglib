@@ -65,7 +65,7 @@
         ],
         "decls": [
           {
-            "kind": "Var",
+            "kind": "Net",
             "span": {
               "line": 6,
               "col": 8,
@@ -78,31 +78,7 @@
               "packed": [],
               "resolved": 1
             },
-            "init": null,
-            "net_as_variable": true
-          }
-        ],
-        "processes": [
-          {
-            "kind": "Assign",
-            "span": {
-              "line": 6,
-              "col": 12,
-              "end_line": 6,
-              "end_col": 13
-            },
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 6,
-                "col": 8,
-                "end_line": 6,
-                "end_col": 13
-              },
-              "width": 1,
-              "name": "t"
-            },
-            "value": {
+            "init": {
               "kind": "Ident",
               "span": {
                 "line": 6,
@@ -113,8 +89,10 @@
               "width": 1,
               "name": "a"
             },
-            "net_declaration_assign": true
-          },
+            "net_rewrite_retained": true
+          }
+        ],
+        "processes": [
           {
             "kind": "Assign",
             "span": {
@@ -153,5 +131,6 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
 }
