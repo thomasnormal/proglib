@@ -923,6 +923,14 @@ scheduling semantics that canonical E does not model, so no alias lowering or
 fixed-point approximation is introduced. Existing four-state source receipts
 remain the simulator evidence. No count transition is claimed.
 
+On 2026-12-05 at public head `2876ca35d`, the unchanged
+`type_alias_nested_repro.sv` source still reaches ordinary E's
+`TypeAliasType:TypeAlias` refusal for the parser-retained nested typedef.
+Icarus Verilog 13.0 rejects the unpacked-struct source. Xcelium 26.09-s001
+accepts it and reports `zero=0`, `one=1`, `x=x`, and `z=z` through the
+source-shaped assignment. No Xcelium 24.03 result is claimed on this host and
+no REAL-BLOCKS transition is claimed.
+
 ## Unconditional-generate current-head check — 2026-11-18T02:13Z
 
 Fresh extraction of unconditional_case2.sv at public master bc8059b74 retains
