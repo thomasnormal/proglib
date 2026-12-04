@@ -1,11 +1,11 @@
 # ls-cpp landing split
 
-Against public master `801d3d089`, the held lane branch has 116 commits left.
+Against public master `801d3d089`, the held lane branch has 117 commits left.
 
 | class | commits | treatment |
 | --- | ---: | --- |
 | C1 evaluator, ingestion, refusals, and semantic rows | 97 | held for C1 v2 audit |
-| documentation and tests-only receipts | 19 | audit-free candidates |
+| documentation and tests-only receipts | 20 | audit-free candidates |
 
 The C++ wall table and manifest and the C3 76-row battery have already landed
 on public master as separate tests-only slices. C2 landed earlier. The
