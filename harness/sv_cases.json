@@ -345,6 +345,13 @@
       "expect": "match"
     },
     {
+      "name": "escaped_identifier_storage",
+      "file": "Examples/system-verilog/escaped_identifier_storage/escaped_identifier_storage.sv",
+      "module": "escaped_identifier_storage",
+      "oracle": ["A=0a B=05"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

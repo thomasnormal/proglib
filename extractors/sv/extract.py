@@ -2476,8 +2476,25 @@ def _queue_m0_net_initializer(sm, symbol, width):
 
 def _storage_name(symbol):
     """Use the original package declaration even through imports/reexports."""
+    try:
+        path = str(getattr(symbol, "hierarchicalPath", ""))
+        leaf = path.rsplit(".", 1)[-1]
+        if (leaf.startswith("\\") and "::" not in path
+                and not str(getattr(symbol, "name", "")).startswith("$package:")):
+            offset = getattr(getattr(symbol, "location", None), "offset", -1)
+            return f"$escaped:{offset}:{getattr(symbol, 'name', '')}"
+    except Exception:
+        pass
     if _SYM is not None:
         name = lower_proc.storage_name(symbol)     # WP-PROC L1: a hoisted block-local variable has its own name
+        try:
+            path = str(getattr(symbol, "hierarchicalPath", ""))
+            leaf = path.rsplit(".", 1)[-1]
+            if leaf.startswith("\\"):
+                offset = getattr(getattr(symbol, "location", None), "offset", -1)
+                return f"$escaped:{offset}:{name}"
+        except Exception:
+            pass
         # Slang keeps declarations in named generate blocks distinct by
         # hierarchical path. Preserve that identity in the symbolic
         # envelope when active branches reuse a source name. This uses the

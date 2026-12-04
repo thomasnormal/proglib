@@ -145,6 +145,14 @@ class PackageStorage(unittest.TestCase):
         self.assertEqual([n['name'] for n in d['modules'][0]['decls']],
                          ['$package:3:A:B:x', '$package:1:A:B:x'])
 
+    def test_escaped_module_storage_does_not_alias_unpacked_element(self):
+        d = lower(
+            'module top; logic [7:0] v [0:1]; logic [7:0] \\v[1] ; '
+            'initial begin v[1] = 8\'h0a; \\v[1] = 8\'h05; end endmodule')
+        names = [n['name'] for n in d['modules'][0]['decls']]
+        self.assertEqual(len(names), 3)
+        self.assertEqual(len(set(names)), 3)
+
     def test_symbolic_mode_keeps_its_existing_package_surface(self):
         d = symbolic('package P; parameter int N=4; endpackage '
                      'module divider; import P::*; logic[N-1:0] x; endmodule')
