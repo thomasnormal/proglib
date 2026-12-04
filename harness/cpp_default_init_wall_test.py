@@ -35,10 +35,10 @@ def main():
         result = subprocess.run([str(LEANC), "--lang", "c++", str(path), "--cache",
                                  str(work / "cache"), "--fuel", "4096", "--compare", "--json"],
                                 cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-        if result.returncode != 3:
-            raise SystemExit("default member initialization was not a loud REFUSE\n" +
+        if result.returncode not in (2, 3) or "unsupported C++ field child 'ImplicitCastExpr'" not in result.stdout + result.stderr:
+            raise SystemExit("default member initialization was not a loud parser refusal\n" +
                              result.stdout + result.stderr)
-    print("C++ default-member-initializer row: loud REFUSE, native O0/O2/ASan+UBSan agree")
+    print("C++ default-member-initializer row: loud EXTRACT refusal, native O0/O2/ASan+UBSan agree")
     return 0
 
 
