@@ -15,9 +15,9 @@ comparison.
 The source-derived front-door families remain measured separately. Bool and
 enum rows are 2/2 MATCH, calls are 0/2 MATCH with 2 refusals, signatures are
 1/10 MATCH with 9 refusals, references are 3 loud refusals, and namespace is 1
-loud refusal. The wall batteries contain 45 rows with 15 MATCH, 29 REFUSE, and
+loud refusal. The wall batteries contain 49 rows with 15 MATCH, 33 REFUSE, and
 1 EXTRACT refusal, with native O0/O2/ASan+UBSan agreement. The battery
 breakdown is object/member 1/7 MATCH, expression 0/4, array/pointer 4/5,
 explicit casts 0/5, constructor initializers 0/4, default-member initialization
 1 EXTRACT, static storage 3/4, attributes 2/6, function pointers 1/4, and
-two-dimensional arrays 4/5.
+two-dimensional arrays 4/5, and temporary materialization 0/4.
