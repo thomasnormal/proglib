@@ -35,6 +35,15 @@ language version is IEEE 1800-2023. Include roots are derived from the
 parser source-file list and passed as `-I` arguments to the approved
 extractor.
 
+## Public-head verification
+
+On 2026-12-04, public master `3bc7eaadd` still carries the parser and
+include-root changes. The SV extractor, envelope freshness, round-trip,
+refusal-register, documentation, and private-name CI phases completed
+successfully in workflow run `47344239801`. This verifies the implementation
+at the public head; it does not claim a new run of the private 28,352-test
+suite.
+
 ## Language-version measurement
 
 On 2026-12-04, the committed corpus was re-extracted with pyslang 11.0.0
