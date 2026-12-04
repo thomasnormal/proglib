@@ -1,0 +1,28 @@
+# C1 v2 slice plan
+
+Base for this plan is public master `4c0459da8` (2026-12-04). The held lane branch is 147 commits ahead and 150 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
+
+Every slice below is recut on the current base, contains at most ten commits and at most 600 changed semantic lines, and carries its own differential rows. A slice is audit-ready only after every C phase in `tools/ci.sh`, the three standing C batteries, and the slice rows pass. A refusal-only containment may land without the semantic audit when its rows are wrong on public master and no defined row becomes refused.
+
+## Shared conservativity contract
+
+The real previous evaluator is the `evalExpr` definition in `LeanModels/C/C23/Expr.lean` at `e1b104660^`, the definition used before the C1 VLA work. Each semantic slice keeps a verbatim copy under `evalExprLegacy_<slice>` until that slice lands. The slice theorem is restricted to a decidable class stated beside the theorem and compares the new route with that retained definition. An alias to the new evaluator and `rfl` are not conservativity evidence. A compiled non-trivial row accompanies each theorem. Intended differences name their battery rows and the C17 clause that requires the difference.
+
+Ingestion slices state envelope conservativity instead. When a clang declaration or expression identity is present, the new envelope equals the previous envelope on the unchanged-node class. Offset, spelling, and traversal fallbacks are outside that class and refuse with the node kind and clause. No extractor slice silently drops a node.
+
+## Landing order
+
+| slice | scope on the current base | rows and oracle evidence | conservativity and sequencing obligation |
+| --- | --- | --- | --- |
+| A0 | This plan and the already-landed audit batteries. Do not replay the held C2/C3 or audit-8 commits because public master contains their landed equivalents. | `harness/c_audit8_battery.json`, the C2 battery, and the C3 manifest are the standing rows. | Tests and documentation only. Run phase registration before any semantic slice. |
+| A1 | Refusal-only containment for public-master VLA wrong answers, beginning with the 43 audit-8 rows and the J03 row. | Audit-8 rows for non-positive bounds, division by zero, violated `[static]`, and J03. Clang/GCC outputs and the standard clause are recorded in each row. | The changed route is refusal-only. Defined rows remain admitted. C17 6.7.6.2 and 6.5 supply the UB clauses. |
+| S1 | Declaration identity for enum values, record layouts, literal probes, and extern links. Remove every offset, spelling, and traversal fallback touched by this slice. | Audit-7 R1, R4, R11, R12 and audit-8 identity rows, including include/macro offset collisions and block-scope extern pairs. | Envelope equality on same-declaration identity. The old evaluator is unchanged. No size expression is evaluated here. |
+| S2 | One node-to-node bound conversion and no-drop validation for parser VLA expressions. | Audit-7 R2/R9 and the audit-8 bound-expression rows for casts, `sizeof`, `typeof`, typedefs, compound assignments, and nested declarators. | Every consumed clang node has a converted node. An unconverted node refuses with its kind. The theorem compares identical AST cases only. |
+| S3 | Declarator-site caching of each size expression, including `typeof` and `sizeof` reads of an existing type. | Audit-8 `xv25`–`xv29`, `xy01`–`xy07`, and the three-call static/typeof rows. | C17 6.7.6.2p2 and 6.8p3. One evaluation at the writing declarator, then state lookup. Compare the cached route with `evalExprLegacy` for the no-side-effect class. |
+| S4 | Static storage duration and initialization state. | `xs01`–`xs11`, including the three-call counter, zero initialization, arrays of records, and recursion. | C17 6.2.4p3 and 6.7.9. The state theorem proves one object identity and one initialization event. Rows that intentionally change public-master answers are listed as intended differences. |
+| S5 | Undefined-bound containment and parameter `[static]` checks. | `xv15`–`xv24`, `xv38`–`xv43`, and the 14 earlier master-wrong parameter rows. | C17 6.7.6.2p4 and 6.7.6.3p7. Zero, negative, division-by-zero, null, and too-small `[static]` arguments refuse before evaluating the body. |
+| S6 | Unspecified and unsequenced bound evaluation. | Audit-7 R8 and audit-8 `xu01`–`xu09`, `xv21`, `xv61`. | C17 6.9.1p10 with 6.7.6.2, and 6.5. Cheap sufficient condition admits only independent read/write sets. Otherwise refuse and name both expressions. A left-to-right compiler result is not evidence. |
+| S7 | Pointer-to-VLA arithmetic, nested layouts, and array-of-struct/union layouts. | `xr01`–`xr08`, `xv03`–`xv14`, and the array-layout rows that were right on master but refused on the held tip. | C17 6.5.6 and 6.7.6.2. Preserve declaration identity and stored extents. The legacy comparison is limited to fixed extents and no side effects. |
+| S8 | Legacy theorem and final integration receipts. | Full 342-row, 171-row, and 139-row batteries, plus the ordinary C manifest. | Prove all slice conservativity theorems against retained definitions, then run every C phase. Publish refused-to-wrong and right-to-wrong deltas before requesting the next audit. |
+
+S1 is the first semantic slice offered to the audit. S2 through S7 remain independent and may be audited one at a time. No C++ semantic work stacks on these slices. C++ wall receipts whose equivalent rows already landed on public master are closed as superseded, not replayed from the over-cap branch.
