@@ -15,7 +15,8 @@ agreed for its row.
 | static-storage wall | 4 | 3 | 1 | 0 |
 | attribute wall | 6 | 2 | 4 | 0 |
 | function-pointer wall | 4 | 1 | 3 | 0 |
-| **battery rows** | **40** | **11** | **28** | **1** |
+| two-dimensional-array wall | 5 | 4 | 1 | 0 |
+| **battery rows** | **45** | **15** | **29** | **1** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
