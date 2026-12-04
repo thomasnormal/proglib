@@ -44,6 +44,12 @@ successfully in workflow run `47344239801`. This verifies the implementation
 at the public head; it does not claim a new run of the private 28,352-test
 suite.
 
+The public-head repair `54b7ac71f` was rechecked on 2026-12-04 after its
+rebase. `python3 harness/sv/test_oracle_admission.py` ran all 27 focused
+parser/include-root tests successfully under pyslang 11.0.0, and workflow
+`47402740074` completed the full fast phase table successfully. The private
+suite counts above remain the measured 2026-12-03 counts.
+
 ## Language-version measurement
 
 On 2026-12-04, the committed corpus was re-extracted with pyslang 11.0.0
