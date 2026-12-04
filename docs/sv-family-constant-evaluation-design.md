@@ -24,6 +24,12 @@ function call evaluates to seven, giving a seven-bit `q`. The receipt covers
 the default unknown value before the first edge and zero after that edge with
 Icarus Verilog 13.0 and Xcelium 24.03-s004.
 
+On 2026-12-04, the handoff source was compared byte-for-byte with the
+checked-in fixture and its receipt was rerun with
+`python3 Examples/system-verilog/sem2/wall_function_constant_context/check.py`.
+The ordinary route loaded it with `WIDTH=7`, and both pinned simulators
+matched the two before/after-clock rows.
+
 The sixth fixture covers package declaration-order binding in a minimal
 source-shaped form. `KEY` keeps `[WIDTH-1:0]` in the envelope, and the ordinary
 binder resolves `WIDTH` before evaluating the qualified value under §6.20.2.
