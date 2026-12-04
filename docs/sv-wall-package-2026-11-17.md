@@ -578,6 +578,11 @@ drivers on `q`). No simulator value is claimed. The identifier is outside the
 language grammar, so this wall needs no semantic admission or source rewrite;
 the loud parser refusal remains the exact boundary.
 
+On 2026-12-05 at public head `00c57da1c`, the generated-cell batch receipt was
+rerun. Ordinary E retained `SlangError:ExpectedDeclarator`; Icarus Verilog
+13.0 rejected the syntax, and Xcelium 24.03-s004 rejected the reserved config
+keyword and generated conflicting drivers. No simulator value is claimed.
+
 ## Reactive preemption wall remeasurement
 
 The clean-room `preempt_block_refuse.sv` fixture has two `always_comb`
