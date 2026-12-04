@@ -281,6 +281,18 @@ std::optional<Json> typeTree(clang::QualType qualified,
   return body;
 }
 
+bool hasDependentLayout(clang::QualType qualified) {
+  if (qualified.isNull()) return true;
+  const auto canonical = qualified.getCanonicalType();
+  if (canonical->isDependentType() || canonical->isInstantiationDependentType())
+    return true;
+  if (const auto *record = canonical->getAs<clang::RecordType>())
+    return record->getDecl()->isDependentType();
+  if (const auto *pointer = canonical->getAs<clang::PointerType>())
+    return hasDependentLayout(pointer->getPointeeType());
+  return false;
+}
+
 class Visitor : public clang::RecursiveASTVisitor<Visitor> {
 public:
   llvm::json::Array rows;
@@ -560,6 +572,7 @@ public:
         FixedSizeOperand fixedSize;
         if (!operand->isIncompleteType() && !operand->isFunctionType() &&
             !operand->isSizelessType() && !operand->isVariablyModifiedType() &&
+            !hasDependentLayout(operand) &&
             operand->isConstantSizeType() &&
             (trait->isArgumentType()
                  ? fixedSize.TraverseTypeLoc(trait->getArgumentTypeInfo()->getTypeLoc())

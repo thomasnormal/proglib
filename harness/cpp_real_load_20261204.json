@@ -10,16 +10,20 @@
       "source_sha256": "d5a7fd2ad255d716c4d2a64d5686f90c7e27a8285c49c59a5d105cb400bdf703",
       "clang_syntax_only": "accepted",
       "front_door": "EXTRACT",
-      "first_refusal_family": "structured type-layout probe crash",
-      "detail": "Clang crash in ASTContext::getTypeSizeInChars while structured_type_probe visits an expression"
+      "first_refusal_family": "C++ namespace ingestion",
+      "detail": "structured and record-layout probes complete; extractor refuses C++ namespace declarations"
     },
     {
       "file": "xmltest.cpp",
       "source_sha256": "c52476110a1a7f9f2087422e2285f010894c1b4fbb27c2a509f58d36a1c04659",
       "clang_syntax_only": "accepted",
       "front_door": "EXTRACT",
-      "first_refusal_family": "structured type-layout probe crash",
-      "detail": "Clang crash while structured_type_probe visits the translation unit"
+      "first_refusal_family": "string literal observation identity",
+      "detail": "structured and record-layout probes complete; string-byte probe misses a parser StringLiteral identity at offset 10969"
     }
-  ]
+  ],
+  "probe_fixes": {
+    "record_layout_probe": "skip dependent RecordDecl definitions before requesting ASTRecordLayout",
+    "structured_type_probe": "skip dependent, record, and pointer operands before requesting constant sizeof type information"
+  }
 }

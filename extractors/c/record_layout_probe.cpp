@@ -338,7 +338,7 @@ public:
 
   bool VisitRecordDecl(clang::RecordDecl *record) {
     const unsigned recordOrdinal = recordIndex++;
-    if (!record->isCompleteDefinition()) return true;
+    if (!record->isCompleteDefinition() || record->isDependentType()) return true;
     const auto &sources = context->getSourceManager();
     const auto loc = sources.getExpansionLoc(record->getBeginLoc());
     // User-header records are part of the same parser translation unit and
