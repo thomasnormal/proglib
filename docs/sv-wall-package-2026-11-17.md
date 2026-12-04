@@ -638,6 +638,12 @@ with the same missing-edge warning and produce identical eight sampled rows,
 including x/z clock values. No E value is claimed; the level-event refusal
 remains loud under IEEE 1800-2023 §9.4.2.
 
+On 2026-12-05 at public head `d6cf76f44`, the approved receipt was rerun with
+`python3 Examples/system-verilog/sem2/signal_event_control_e/check.py`.
+Extraction remained byte-identical, ordinary E retained the `Clock:implicit`
+refusal, and all eight source rows matched Icarus Verilog 13.0 and Xcelium
+24.03-s004.
+
 ## Undeclared net wall remeasurement
 
 The ranked `net_z.sv` fixture assigns `missing` to `y` without declaring
