@@ -7,13 +7,13 @@ source-shaped `always_comb` processes beside one NBA-only
 output, so the observable `post` value tests both ordinary comb settling and a
 second settle after the edge commits `q`.
 
-The source follows IEEE 1800-2023 §§9.2.2.2.1, 9.2.2.4 and 10.4.2. The
-fixture's parser/profile proof confirms three retained processes and the
-existing mixed profile. `agree.lean` now runs the same source-shaped rows
-through canonical E's memory elaborator and executor. `check.py` compares the
-source rows from Icarus 13.0 with Xcelium through the simulator readiness gate;
-rows that change `q` at an edge must also show the post-edge `n` and `post`
-values after comb re-settling.
+The source follows IEEE 1800-2023 §§4.7, 9.2.2.2.1, 9.2.2.2.2, 9.2.2.4 and
+10.4.2. The fixture's parser/profile proof confirms three retained processes
+and the existing mixed profile. Canonical E refuses this shape with its exact
+`Event:time-zero` message because the input `clk` edge can race the mandatory
+`always_comb` startup activation. `check.py` compares the source rows from
+Icarus 13.0 with Xcelium through the simulator readiness gate, without
+choosing a startup ordering.
 
 Measured with Icarus 13.0 (s20250103) and Xcelium 24.03-s004: all nine
 source rows match. The startup row is `q=xxxx n=xxxx post=xxxx`; the
@@ -22,8 +22,7 @@ pre-edge rows are `en1_d3: q=1111 n=1100 post=1101`,
 and `en0_z0: q=x101 n=x101 post=xxxx`. The corresponding post-edge rows
 are `en1_d3: q=0011 n=0000 post=0001`, `en0_da: q=0101 n=1111 post=0000`,
 `en1_x5: q=x101 n=x000 post=xxxx`, and `en0_z0: q=x111 n=x111 post=xxxx`.
-Canonical E produces the same nine rows, including the startup row, from
-`runCoreMemRows` over the source-shaped mixed design.
+Canonical E records the `Event:time-zero` refusal before executing those rows.
 The clean-room source SHA-256 is
 `95f5977842c56ab28f7fd36af045b0086fcf68696a5266280d2c67cf473f9dec` and
 the regenerated envelope SHA-256 is

@@ -15,6 +15,9 @@ open LeanModels.Sv.Kernel
 load_design_sv2 mixedCoreStep10
   from "Examples/system-verilog/sem2/mixed_core_step10/mixed_core_step10.sv.json"
 
+def refusal : String :=
+  "Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory always_comb time-zero activation; canonical E refuses the unresolved startup ordering"
+
 #guard mixedCoreStep10.pdesign.others == []
 #guard !mixedCoreStep10.sem.hasUnsupported
 #guard mixedCoreStep10.sem.ffMixedProfileB == true
@@ -44,9 +47,8 @@ def outputs : Res (List String) := do
       SvState.showSignal (CoreMemState.view d s) "n" ++ " " ++
       SvState.showSignal (CoreMemState.view d s) "post"))
 
-#guard outputs == .ok [
-  "xxxx xxxx xxxx", "xxxx xxxx xxxx", "0011 0000 0001", "0011 1001 1010",
-  "0101 1111 0000", "0101 x000 xxxx", "x101 x000 xxxx", "x101 x101 xxxx",
-  "x111 x111 xxxx"]
+#guard match outputs with
+  | .unsupported msg => msg == refusal
+  | .ok _ | .timeout => false
 
 end Examples.«system-verilog».sem2.mixed_core_step10.agree
