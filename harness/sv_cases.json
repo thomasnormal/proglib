@@ -303,6 +303,13 @@
       "ticks": 3
     },
     {
+      "name": "struct_member_default_live",
+      "file": "Examples/system-verilog/struct_member_default_live/struct_member_default_live.sv",
+      "module": "struct_member_default_live",
+      "oracle": ["A=5 B=x"],
+      "expect": "match"
+    },
+    {
       "name": "priority_if_dynamic_refuse",
       "file": "Examples/system-verilog/priority_if_dynamic_refuse/priority_if_dynamic_refuse.sv",
       "module": "top",

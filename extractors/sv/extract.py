@@ -3838,6 +3838,18 @@ def _unpacked_struct_decls(sm, symbol):
                                         "AssociativeArrayType", "UnpackedUnionType"):
                 return None
             init = None
+            member_initializer = getattr(field, "initializer", None)
+            if member_initializer is not None:
+                if (getattr(member_initializer, "bad", False)
+                        or not _case_source_expression_ok(member_initializer,
+                                                          packed_members=True)):
+                    return None
+                converted_member = convert_expr(sm, member_initializer)
+                if (converted_member.get("kind") == "Unsupported"
+                        or width_of(converted_member) != width
+                        or not _case_expression_ok(converted_member)):
+                    return None
+                init = squash2_wrap(converted_member, width) if two_state else converted_member
             if field_values is not None:
                 converted = next(value for candidate, value in field_values
                                  if candidate is field)
