@@ -382,17 +382,6 @@ public:
     return true;
   }
 
-  bool VisitEnumConstantDecl(clang::EnumConstantDecl *constant) {
-    const auto &sources = context->getSourceManager();
-    const auto loc = sources.getExpansionLoc(constant->getBeginLoc());
-    if (!sources.isWrittenInMainFile(loc)) return true;
-    records.push_back(llvm::json::Object{
-        {"kind", "EnumValue"},
-        {"offset", static_cast<int64_t>(sources.getFileOffset(loc))},
-        {"value", static_cast<int64_t>(constant->getInitVal().getSExtValue())}});
-    return true;
-  }
-
   bool VisitVarDecl(clang::VarDecl *decl) {
     if (decl->isImplicit() || llvm::isa<clang::ParmVarDecl>(decl)) return true;
     if (hasTypeofVla(decl->getType())) {

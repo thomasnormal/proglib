@@ -367,6 +367,9 @@ public:
                            {"decl_id", nodeId(decl)},
                            {"offset", *occurrence},
                            {"type", std::move(*tree)}};
+    if (const auto *constant = llvm::dyn_cast<clang::EnumConstantDecl>(decl)) {
+      row["enum_value"] = static_cast<int64_t>(constant->getInitVal().getSExtValue());
+    }
     if (sourceFile) row["source_file"] = *sourceFile;
     rows.push_back(std::move(row));
     return true;

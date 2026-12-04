@@ -322,7 +322,6 @@ def record_layout_records(path):
     if not isinstance(records, list):
         die("record layout probe returned a non-array")
     by_offset = {}
-    enum_values = {}
     type_layouts = []
     for record in records:
         if not isinstance(record, dict) or record.get("kind") not in ("RecordLayout", "EnumValue", "TypeLayout"):
@@ -354,9 +353,8 @@ def record_layout_records(path):
             type_layouts.append(record)
             continue
         if record.get("kind") == "EnumValue":
-            if type(offset) is not int or offset < 0 or type(record.get("value")) is not int:
-                die("record layout probe returned an invalid enum value")
-            enum_values[offset] = record["value"]
+            # The separate layout probe has no parser declaration identity.
+            # Enum values are observed by the same-run structured probe only.
             continue
         if (type(offset) is not int or offset < 0 or
                 type(record.get("token_length")) is not int or
@@ -374,7 +372,7 @@ def record_layout_records(path):
                 not isinstance(record.get("fields"), list)):
             die("record layout probe returned an invalid record")
         by_offset.setdefault(offset, []).append(record)
-    return {"layouts": by_offset, "enum_values": enum_values,
+    return {"layouts": by_offset,
             "type_layouts": type_layouts}
 
 
@@ -412,6 +410,10 @@ def structured_type_records(records):
                 type(record.get("offset")) is not int or record["offset"] < 0 or
                 not isinstance(record.get("type"), dict)):
             die("structured type probe returned an invalid record")
+        if ("enum_value" in record and
+                (record.get("kind") != "StructuredType" or
+                 type(record["enum_value"]) is not int)):
+            die("structured type probe returned an invalid enum identity record")
         if record.get("kind") in ("StructuredExprType", "StructuredExprArgType"):
             if (type(record.get("end_offset")) is not int or
                     record["end_offset"] < record["offset"] or
@@ -540,13 +542,13 @@ def duplicate_structured_decl(rows):
 
 class Extractor:
     def __init__(self, target, source_text, string_bytes=None, floating_bits=None,
-                 record_layouts=None, member_record_ids=None):
+                 record_layouts=None, member_record_ids=None, enum_decl_values=None):
         self.loc = Loc(target)
         self.text = source_text
         self.string_bytes = string_bytes
         self.floating_bits = floating_bits
         self.record_layouts = (record_layouts or {}).get("layouts", {})
-        self.enum_values = (record_layouts or {}).get("enum_values", {})
+        self.enum_decl_values = enum_decl_values or {}
         self.type_layouts = (record_layouts or {}).get("type_layouts", [])
         self.member_record_ids = member_record_ids or {}
         self.lines = source_text.splitlines()
@@ -839,9 +841,12 @@ class Extractor:
         if (v or {}).get("value") is not None:
             out["value"] = v["value"]
         else:
-            offset = ((n.get("range") or {}).get("begin") or {}).get("offset")
-            if offset in self.enum_values:
-                out["value"] = str(self.enum_values[offset])
+            declaration_id = n.get("id")
+            if declaration_id in self.enum_decl_values:
+                out["value"] = str(self.enum_decl_values[declaration_id])
+            else:
+                raise SystemExit(
+                    "extract.py: enum constant lacks parser-native declaration identity value")
         return out
 
     def e_EmptyDecl(self, n):
@@ -1388,6 +1393,12 @@ def extract(path, source_name=None, standard="c23", language="c"):
     collect_member_records(tu)
     target = os.path.basename(path)
     structured_types = structured_type_records(joined["structured"])
+    enum_decl_values = {
+        row["decl_id"]: row["enum_value"]
+        for row in structured_types
+        if row.get("kind") == "StructuredType" and
+        isinstance(row.get("decl_id"), str) and "enum_value" in row
+    }
     header_decl_files = {}
     for row in structured_types:
         source_file = row.get("source_file")
@@ -1518,7 +1529,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
     # those parser-owned bytes available for diagnostic slicing without
     # rejecting an otherwise valid translation unit at the Python boundary.
     ex = Extractor(target, src.decode("utf-8", errors="surrogateescape"), string_bytes, floating_bits, record_layouts,
-                   member_record_ids)
+                   member_record_ids, enum_decl_values)
     ex.collect_labels(tu)
 
     # Top-level decls attributed to the censused file, in document order.
@@ -2100,6 +2111,21 @@ def selftest():
     check("distinct structured declarations are accepted",
           duplicate_structured_decl([{"decl_id": "id-1"}, {"decl_id": "id-2"}]),
           None)
+
+    enum_node = {"kind": "EnumConstantDecl", "id": "id-enum",
+                 "name": "A", "range": {"begin": {"offset": 0}},
+                 "inner": []}
+    enum_offset_only = Extractor(
+        "enum.c", "", record_layouts={"layouts": {}})
+    try:
+        enum_offset_only.e_EnumConstantDecl(enum_node)
+    except SystemExit:
+        check("enum value does not fall back to source offset", "refused", "refused")
+    else:
+        check("enum value does not fall back to source offset", "accepted", "refused")
+    enum_identity = Extractor("enum.c", "", enum_decl_values={"id-enum": 7})
+    check("parser-native enum identity supplies value",
+          enum_identity.e_EnumConstantDecl(enum_node).get("value"), "7")
 
     # 9. Macro-expanded declarations use expansionLoc for the owning AST
     # node. The type-layout join must retain that parser-provided identity.
