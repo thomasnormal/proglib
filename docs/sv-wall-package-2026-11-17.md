@@ -1354,3 +1354,10 @@ The three preceding items were count-neutral. The procedural-equation receipt, t
 ## Memory-edge loop receipt runner repair — 2026-11-20T21:40Z
 
 The source-shaped `memory_edge_loop_e` receipt was blocked by an incomplete-case failure in its `lake env lean --run oracle.lean` helper, although the canonical-E agreement guard and direct execution both produced the nine expected rows. The checker now compiles the agreement file, which carries the full canonical-E row guard, and compares the explicit nine-row oracle list against the pinned simulators. Icarus Verilog 13.0 and Xcelium 24.03-s004 match all nine rows, including reset and x/z clock, reset, and data cases. No memory semantics changed.
+## Signal-dependent initializer current-head remeasurement — 2026-12-05
+
+The `nonliteral_initializer_refuse.sv` receipt was rerun at public head
+`97d05d5af` with the approved extractor and ordinary census. Canonical E keeps
+the named `Initializer:signal-dependent` refusal for `logic [1:0] t = a`.
+Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all four source rows
+(`q=0x`, `q=0x`, `q=0x`, `q=0x`). No REAL-BLOCKS transition is claimed.
