@@ -993,11 +993,28 @@ theorem CoreMemDesign.ndAdmitted_hasImplicit {E : CoreMemDesign} (h : E.ndAdmitt
 identity. -/
 theorem CoreMemDesign.settleCanonical_clocked {E : CoreMemDesign} (h : E.ndAdmitted = true)
     (st : CoreMemState) : E.settleCanonical E.env E.elems st E.processes.toList = .ok st := by
+  have hcheck : CoreMemPrimitive.checkList E.processes.toList = .ok () := by
+    have go : ∀ ps : List CoreMemProc, (∀ p ∈ ps, p.ndClocked = true) →
+        CoreMemPrimitive.checkList ps = .ok () := by
+      intro ps
+      induction ps with
+      | nil =>
+          intro _
+          rfl
+      | cons p rest ih =>
+          intro hall
+          have hp : p.ndClocked = true := hall p (by simp)
+          have hr : ∀ q ∈ rest, q.ndClocked = true := by
+            intro q hq
+            exact hall q (by simp [hq])
+          cases p <;> simp [CoreMemProc.ndClocked, CoreMemPrimitive.checkList] at hp ⊢ <;>
+            exact ih hr
+    exact go E.processes.toList (CoreMemDesign.ndAdmitted_procs h)
   have h0 : E.resetResolvedNets st = st := by
     simp [CoreMemDesign.resetResolvedNets, CoreMemDesign.ndAdmitted_nets h]
   have hs : E.settleAssign E.env E.elems st E.processes.toList = .ok st := by
     unfold CoreMemDesign.settleAssign
-    simp [h0, settleAssignAt_clocked E E.env E.elems _ (CoreMemDesign.ndAdmitted_procs h),
+    simp [hcheck, h0, settleAssignAt_clocked E E.env E.elems _ (CoreMemDesign.ndAdmitted_procs h),
       CoreMemDesign.compactScalar]
   unfold CoreMemDesign.settleCanonical
   rw [show (4096 : Nat) = 4095 + 1 from rfl, CoreMemDesign.settleAssignQuiesce]

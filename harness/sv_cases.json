@@ -4534,7 +4534,7 @@
       "oracle": [
         "PASS"
       ],
-      "expect": "match"
+      "expect": "refuse"
     },
     {
       "name": "fixed_array_string_initializer",

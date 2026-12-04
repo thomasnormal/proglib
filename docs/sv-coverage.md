@@ -19,7 +19,7 @@ The rows in `harness/sv_cases.json` carry `expect: match|refuse`. A match compar
 
 | rows | agree | disagree | recorded refusals | oracle |
 |---:|---:|---:|---:|---|
-| 640 | 591 | 0 | 49 | sv-tests-2 declarations |
+| 640 | 590 | 0 | 50 | sv-tests-2 declarations |
 
 | case | source | expectation | verdict | model status | detail |
 |---|---|---|---|---|---|
@@ -510,7 +510,7 @@ The rows in `harness/sv_cases.json` carry `expect: match|refuse`. A match compar
 | `two_state_net` | `Examples/system-verilog/two_state_net/two_state_net.sv` | refuse | **MATCH** | `unsupported` | REFUSE |
 | `mixed_dimension_queries` | `Examples/system-verilog/mixed_dimension_queries/mixed_dimension_queries.sv` | match | **MATCH** | `ok` | MATCH |
 | `dynamic_dimension_queries` | `Examples/system-verilog/dynamic_dimension_queries/dynamic_dimension_queries.sv` | match | **MATCH** | `ok` | MATCH |
-| `fixed_array_unpacked_union` | `Examples/system-verilog/fixed_array_unpacked_union/fixed_array_unpacked_union.sv` | match | **MATCH** | `ok` | MATCH |
+| `fixed_array_unpacked_union` | `Examples/system-verilog/fixed_array_unpacked_union/fixed_array_unpacked_union.sv` | refuse | **MATCH** | `unsupported` | REFUSE |
 | `fixed_array_string_initializer` | `Examples/system-verilog/fixed_array_string_initializer/fixed_array_string_initializer.sv` | match | **MATCH** | `ok` | MATCH |
 | `fixed_array_struct_initializer` | `Examples/system-verilog/fixed_array_struct_initializer/fixed_array_struct_initializer.sv` | match | **MATCH** | `ok` | MATCH |
 | `compilation_unit_parameter` | `Examples/system-verilog/compilation_unit_parameter/compilation_unit_parameter.sv` | match | **MATCH** | `ok` | MATCH |

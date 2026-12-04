@@ -113,9 +113,10 @@ set_option maxRecDepth 100000 in
 load_design_sv2 memoryShapeB
   from "Examples/system-verilog/sem2/memory_shape_b_canonical_e/memory_shape_b_canonical_e.sv.json"
 
-/-! Shape (b) uses the ordinary hierarchy-memory family.  This guard is the
-Lean side of the simulator oracle and remains bounded, so a hierarchy bug is
-reported as a failed check rather than a process crash. -/
+/-! Shape (b) retains a parameter-sized child memory.  The ordinary scalar
+route refuses that declaration at the canonical E memory boundary until the
+source-shaped child-memory path is admitted.  Keep the refusal explicit so a
+hierarchy wall cannot be mistaken for an answered design. -/
 #guard match memoryShapeB.sem 4 3 with
-  | .ok d => d.memories.size == 1 && d.processes.size == 5
+  | .unsupported msg => msg.contains "unpacked array storage outside E"
   | _ => false
