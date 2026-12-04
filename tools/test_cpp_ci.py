@@ -57,7 +57,7 @@ def driver_cpp_registration():
                      "for", "while", "until", "select", "do", "done", "function",
                      "{", "}", "(", ")"}
     for line in preceding.splitlines():
-        words = shlex.split(line, comments=True)
+        words = shlex.split(line.rstrip().rstrip("\\").rstrip(), comments=True)
         if words and (words[0] in control_words or words[-1] in {"{", "&&", "||", "|", "&"}):
             raise AssertionError("CI driver C++ registration must be unconditional at top level")
     comparison = following.splitlines()[0]
