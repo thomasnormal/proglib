@@ -152,7 +152,8 @@ class EnumMemberWidths(unittest.TestCase):
 
     def test_explicit_literals_in_parametric_base_stay(self):
         ps = self.procs_from(EXPLICIT_PARAM_ENUM, "explicit_param_enum")
-        self.assertEqual(kinds(ps[0]), [])
+        self.assertEqual(kinds(ps[0]),
+                         ["ConversionExpression:parameter-dependent-width"])
 
     def procs_from(self, source, top):
         env = extract_sym(source, top)

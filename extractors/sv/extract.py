@@ -8996,6 +8996,16 @@ def _cast_size_is_fixed(expr):
         return False
 
 
+def _cast_is_signing_only(expr):
+    """Whether an explicit cast changes only signedness at a fixed width."""
+    try:
+        return (int(expr.operand.type.bitWidth) == int(expr.type.bitWidth)
+                and bool(expr.operand.type.isSigned) != bool(expr.type.isSigned)
+                and str(expr.syntax).strip().startswith(("signed'", "unsigned'")))
+    except Exception:
+        return False
+
+
 def _convert_integral_cast(sm, expr):
     """An explicit cast (IEEE 1800-2023 §6.24.1), kept as the cast it is.
 
@@ -9073,6 +9083,11 @@ def _convert_integral_cast_node(sm, expr):
     # constant-function case).  The frontend has already resolved the
     # operand's self-determined width, so retain the cast boundary and let
     # the constant evaluator perform the §6.24.1 resize.
+    if (_SYM is not None and _cast_is_signing_only(expr)
+            and source_reason is None and target_reason is None):
+        operand = _convert_expr(sm, expr.operand)
+        if operand is not None and operand.get("kind") != "Unsupported":
+            return operand
     if (_SYM is not None and source_reason is None and target_reason is None
             and source_width is not None and target_width is not None
             and source_width > 0 and target_width > 0
@@ -9130,7 +9145,7 @@ def _convert_integral_cast_node(sm, expr):
         # instantiated point.
         operand_width_ok = (width_of(operand) == source_width or
                             operand.get("kind") == "GenvarRef")
-        if not _cast_size_is_fixed(expr):
+        if not (_cast_size_is_fixed(expr) or _cast_is_signing_only(expr)):
             # A parameter-dependent explicit size cast is point-dependent at
             # the generate family boundary.  The envelope currently carries
             # only the default-point width, so retaining it around a Genvar
