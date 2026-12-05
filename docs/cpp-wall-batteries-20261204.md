@@ -32,7 +32,8 @@ agreed for its row.
 | base-subobject wall | 3 | 0 | 3 | 0 |
 | lambda/closure wall | 3 | 0 | 2 | 1 |
 | template declaration wall | 3 | 0 | 3 | 0 |
-| **battery rows** | **103** | **28** | **71** | **4** |
+| concepts/requires wall | 3 | 0 | 2 | 1 |
+| **battery rows** | **106** | **28** | **73** | **5** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
