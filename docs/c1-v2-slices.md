@@ -1,6 +1,6 @@
 # C1 v2 slice plan
 
-Base for this plan is public master `cba81393a` (2026-12-05). The held lane branch is 147 commits ahead and 262 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
+Base for this plan is public master `f09c11550` (2026-12-05). The held lane branch is 147 commits ahead and 276 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
 
 Every slice below is recut on the current base, contains at most ten commits and at most 600 changed semantic lines, and carries its own differential rows. A slice is audit-ready only after every C phase in `tools/ci.sh`, the three standing C batteries, and the slice rows pass. A refusal-only containment may land without the semantic audit when its rows are wrong on public master and no defined row becomes refused.
 
@@ -39,3 +39,13 @@ against the rebuilt probes, distinguishing constant layouts from VLA bounds.
 F4 requires a refreshed standing baseline whose manifest and plugin hashes
 reproduce the claimed new and stale red counts. The audit-9 fresh battery and
 mutation rows remain evidence only until these four gates are green.
+
+## S2 recut status
+
+The first held S2 commit, `e1b104660`, is not replayable on current master. Its
+extractor joins bound types and declaration references by source offsets, while
+the accepted S1 path requires same-process declaration identity and refuses
+offset fallbacks. The S2 implementation must therefore be written against the
+current parser-native identity path. A cherry-pick of the held S2 history is
+not an admissible recut. The no-drop gate and the bound-expression rows remain
+open until that identity-based implementation exists.
