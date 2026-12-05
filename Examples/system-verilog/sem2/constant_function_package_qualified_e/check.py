@@ -56,12 +56,13 @@ def main():
     finally:
         regenerated.unlink(missing_ok=True)
 
-    refusal = subprocess.run(
-        ["lake", "env", "lean", str(HERE / "oracle.lean")], cwd=ROOT,
-        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if refusal.returncode == 0 or "function 'vbits' in a constant context" not in refusal.stdout:
-        raise RuntimeError(f"ordinary route refusal changed:\n{refusal.stdout}")
-    print("E: REFUSED package function in constant context")
+    e_output = subprocess.run(
+        ["lake", "env", "lean", "--run", str(HERE / "oracle.lean")], cwd=ROOT,
+        check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
+    expected_e = [["N=1", "W=1"], ["N=8", "W=3"], ["N=16", "W=4"]]
+    if rows(e_output) != expected_e:
+        raise RuntimeError(f"E rows: {rows(e_output)}")
+    print("E: 3 package-qualified constant-function rows MATCH")
 
     tb = (
         "module tb; localparam integer N = `N; logic [7:0] y; "

@@ -130,7 +130,7 @@
                 "end_line": 9,
                 "end_col": 77
               },
-              "name": "constant_function_package_qualified_e_pkg::vbits",
+              "name": "vbits",
               "args": [
                 {
                   "kind": "ParamRef",
@@ -143,7 +143,8 @@
                   "name": "N"
                 }
               ],
-              "width": 32
+              "width": 32,
+              "symbolic_user_function_retained": true
             },
             "resolved": 3,
             "string": false
@@ -563,5 +564,6 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
 }
