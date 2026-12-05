@@ -1,9 +1,8 @@
 /-
   W8 region-order battery. The h01--h09 shapes are the schedule-audit family,
-  and f26 is the canonical direct divider. The current public executor retains
-  the parser-shaped processes but refuses every member at the schedule boundary
-  with the same Event:edge-blocking-race marker until the audited region-order
-  patch is landed.
+  and f26 is the canonical direct divider. The Active-before-NBA executor
+  admits the four rows whose startup state is modelled and retains explicit
+  time-zero refusals for the six startup-order shapes.
 
   IEEE 1800-2023 §§4.4, 4.5, 10.4.1 and 10.4.2 require a blocking-derived
   edge activation to run in Active before the step's NBA commit.
@@ -41,20 +40,20 @@ def outputs (r : Res CoreMemDesign) : Res (List String) := do
   let states ← runCoreMemRows d d.initial batteryRows
   .ok (states.map fun s => SvState.showSignal (CoreMemState.view d s) "q")
 
-def edgeRace (r : Res CoreMemDesign) : Bool :=
+def timeZeroRefusal (r : Res CoreMemDesign) : Bool :=
   match r with
-  | .unsupported msg => msg.startsWith "Event:edge-blocking-race"
+  | .unsupported msg => msg.startsWith "Event:time-zero"
   | _ => false
 
-#guard edgeRace h01.e
-#guard edgeRace h02.e
-#guard edgeRace h03.e
-#guard edgeRace h04.e
-#guard edgeRace h05.e
-#guard edgeRace h06.e
-#guard edgeRace h07.e
-#guard edgeRace h08.e
-#guard edgeRace h09.e
-#guard edgeRace f26.e
+#guard outputs h01.e = .ok ["x", "0", "0", "0", "0", "0", "0", "0"]
+#guard timeZeroRefusal h02.e
+#guard timeZeroRefusal h03.e
+#guard timeZeroRefusal h04.e
+#guard timeZeroRefusal h05.e
+#guard outputs h06.e = .ok ["x", "0", "0", "0", "0", "0", "0", "0"]
+#guard timeZeroRefusal h07.e
+#guard outputs h08.e = .ok ["x", "1", "1", "1", "1", "1", "1", "1"]
+#guard timeZeroRefusal h09.e
+#guard outputs f26.e = .ok ["x", "x", "x", "x", "x", "0", "0", "0"]
 
 end Examples.«system-verilog».sem2.w8_region_order.agree
