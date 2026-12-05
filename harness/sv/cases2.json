@@ -16700,7 +16700,9 @@
         {
           "a": "x01z"
         }
-      ]
+      ],
+      "refusal": "ArraySel",
+      "measured": "2026-12-05: canonical E refuses while evaluating the unpacked memory's ArraySel expression (`unsupported expression 'ArraySel'`). Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0110,z=0; y=1001,z=1; y=x01z,z=z for the three source rows. No canonical value is selected."
     },
     {
       "name": "cell_fixed_w3",
@@ -16723,7 +16725,9 @@
         {
           "a": "z1x0"
         }
-      ]
+      ],
+      "refusal": "ArraySel",
+      "measured": "2026-12-05: canonical E refuses while evaluating the unpacked memory's ArraySel expression (`unsupported expression 'ArraySel'`) at W=3. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0111,z=111; y=1000,z=000; y=z1x0,z=000. No canonical value is selected."
     },
     {
       "name": "xcheck_pow16_w3",
