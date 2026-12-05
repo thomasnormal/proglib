@@ -57,3 +57,9 @@ matches through the explicit local snapshot; effectful and multidimensional
 storage sources preserve their refusal boundaries.
 Four source-bound kernel proofs certify the real keyed RHS's current-value
 read, blocking store, NBA capture, and visibility after the source changes.
+
+On 2026-12-05, `python3 Examples/system-verilog/sem2/assignment_pattern_param_width_e/check.py`
+reran the parameter-width boundary at the current public head. Canonical E
+matched all six rows at W=2 and W=4. Xcelium 24.03-s004 matched three source
+rows at each width, while Icarus Verilog 13.0 retained its faithful
+assignment-pattern syntax refusal.
