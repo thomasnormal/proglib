@@ -1740,6 +1740,17 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Packed generated-cell targets current-head remeasurement
+
+On 2026-12-05 at public head `98cc8f765`, the unmanifested
+`packed_cell_targets.sv` fixture was added to the ordinary batch receipt at
+BASE/CELLS 4/2 and 6/3. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_cell_targets`.
+The ordinary route retains the named `AssignmentExpression:target` refusal at
+both points. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all 16 source
+rows, including x/z inputs. No packed-target semantics or REAL-BLOCKS
+transition is claimed.
+
 ## Plain posedge reset process current-head remeasurement
 
 On 2026-12-05 at public head `73f0120b2`, the unmanifested
