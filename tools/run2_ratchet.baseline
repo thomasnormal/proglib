@@ -73,7 +73,6 @@
 2	Examples/system-verilog/seq_multi/r7_load_receipt.lean
 2	Examples/system-verilog/seq_neg/check.lean
 1	Examples/system-verilog/seq_neg/signed_child_param_check.lean
-1	Examples/system-verilog/seq_plain/proof.lean
 1	Examples/system-verilog/seq_valid_chain/proof.lean
 6	Examples/system-verilog/shifts/proof.lean
 1	Examples/system-verilog/symbolic_signed_2state/proof.lean
@@ -108,7 +107,7 @@
 1	LeanModels/Sv/Loop2E.lean
 6	LeanModels/Sv/Loop2Frag.lean
 1	LeanModels/Sv/Loop2Rows.lean
-2	LeanModels/Sv/MemCycle.lean
+7	LeanModels/Sv/MemCycle.lean
 1	LeanModels/Sv/MemProc.lean
 161	LeanModels/Sv/Mono2.lean
 85	LeanModels/Sv/Observe.lean
