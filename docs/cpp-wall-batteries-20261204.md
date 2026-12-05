@@ -30,7 +30,8 @@ agreed for its row.
 | volatile-access wall | 3 | 2 | 1 | 0 |
 | new/delete wall | 3 | 0 | 3 | 0 |
 | base-subobject wall | 3 | 0 | 3 | 0 |
-| **battery rows** | **97** | **28** | **66** | **3** |
+| lambda/closure wall | 3 | 0 | 2 | 1 |
+| **battery rows** | **100** | **28** | **68** | **4** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
