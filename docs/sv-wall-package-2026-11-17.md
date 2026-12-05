@@ -1676,3 +1676,13 @@ Ordinary E retained `CaseStatement:form: unique case (x)`. Icarus Verilog
 13.0 and Xcelium 24.03-s004 matched source rows
 `01100,11010,01111,10111,xxxxx,zzzzz,10111,10010`; no E value or
 REAL-BLOCKS transition is claimed.
+
+## Package-function call current-head remeasurement
+
+On 2026-12-05 at public head `cba81393a`, the unchanged clean-room
+`package_function_case.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only package_function_case`.
+Ordinary E retained `CallExpression:user-function: function 'lookup' is not
+declared`. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched source rows
+`01001,01010,11000,00010,xxxxx,zzzzz,01000,01110`; no E value or
+REAL-BLOCKS transition is claimed.
