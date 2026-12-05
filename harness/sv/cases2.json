@@ -13448,7 +13448,8 @@
           "p": "z10",
           "q": "01z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: nested parameterized child hierarchy with source-shaped instance composition. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_nested_n2",
@@ -13534,7 +13535,8 @@
           "p": "x1",
           "q": "z1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: nested parameterized child hierarchy with source-shaped instance composition. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_nested_n4",
@@ -13676,7 +13678,8 @@
           "p": "01z1",
           "q": "00z1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: nested parameterized child hierarchy with source-shaped instance composition. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_clk",
