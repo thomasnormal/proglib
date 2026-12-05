@@ -249,7 +249,8 @@ def SExpr.mkConcat (parts : Array SExpr) : SExpr :=
   if m0s.size == parts.size then .m0 (.concat m0s) else .concat parts
 
 private def asciiVec (text : String) : LVec :=
-  LVec.concatMany (text.toList.toArray.map fun c => LVec.ofNat 8 c.toNat)
+  if text.isEmpty then LVec.ofNat 8 0
+  else LVec.concatMany (text.toList.toArray.map fun c => LVec.ofNat 8 c.toNat)
 
 /-! ## Self-check statements -/
 

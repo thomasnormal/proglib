@@ -364,6 +364,13 @@
       "expect": "match"
     },
     {
+      "name": "enum_name_nonmember",
+      "file": "Examples/system-verilog/enum_name_nonmember/enum_name_nonmember.sv",
+      "module": "enum_name_nonmember",
+      "oracle": ["PASS"],
+      "expect": "match"
+    },
+    {
       "name": "escaped_identifier_storage",
       "file": "Examples/system-verilog/escaped_identifier_storage/escaped_identifier_storage.sv",
       "module": "escaped_identifier_storage",
