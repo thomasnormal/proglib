@@ -13721,7 +13721,8 @@
         {
           "a": "1101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: clocked child hierarchy with named and implicit clock port connections and a two-stage pipeline. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_clk_w1",
@@ -13766,7 +13767,8 @@
         {
           "a": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: clocked child hierarchy with named and implicit clock port connections and a two-stage pipeline. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_clk_w6",
@@ -13811,7 +13813,8 @@
         {
           "a": "101100"
         }
-      ]
+      ],
+      "measured": "2026-12-05: clocked child hierarchy with named and implicit clock port connections and a two-stage pipeline. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_fill",
