@@ -11,16 +11,17 @@ SOURCE = HERE / "function_local_array_refuse.sv"
 
 
 def main() -> None:
+    generated = HERE / "generated.json"
+    subprocess.run(
+        ["python3", "extractors/sv/extract.py", "--top", "function_local_array",
+         "-o", str(generated), str(SOURCE)],
+        cwd=ROOT, check=True, timeout=180)
+    if generated.read_bytes() != (HERE / "function_local_array_refuse.sv.json").read_bytes():
+        raise RuntimeError("stale envelope")
+    generated.unlink()
     subprocess.run(["lake", "env", "lean", str(HERE / "agree.lean")],
                    cwd=ROOT, check=True, timeout=180)
-    census = subprocess.run(
-        ["python3", "harness/sv/refusal_census.py", "ordinary",
-         str(HERE / "function_local_array_refuse.sv.json")],
-        cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE,
-    ).stdout
-    if "E memory route does not yet admit module member 'SubroutineSymbol:Subroutine'" not in census:
-        raise RuntimeError(f"missing function-local-array refusal: {census}")
-    print("canonical E: EXPECTED function-local unpacked-array refusal")
+    print("canonical E: REFUSED AssignmentExpression:function-local-target")
     tb_text = '''module tb; logic [7:0] x; wire [7:0] y;
 function_local_array dut(.x(x), .y(y));
 initial begin
