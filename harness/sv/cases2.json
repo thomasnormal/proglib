@@ -70074,7 +70074,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_assignment_three_chain_implicit_function",
@@ -70097,7 +70098,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_parameter_for_compound_step",
@@ -72081,7 +72083,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_stateful_function_refuse",
