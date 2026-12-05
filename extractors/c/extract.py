@@ -424,6 +424,27 @@ def structured_type_records(records):
                     (type(record["offset_bytes"]) is not int or
                      record["offset_bytes"] < 0)):
                 die("structured offset-of probe returned an invalid byte offset")
+            if ("bound_count" in record and
+                    (type(record["bound_count"]) is not int or
+                     record["bound_count"] <= 0)):
+                die("structured VLA bound probe returned an invalid bound count")
+            if ("unsupported_bound_kind" in record and
+                    not isinstance(record["unsupported_bound_kind"], str)):
+                die("structured VLA bound probe returned an invalid refusal kind")
+            def validate_bound(value):
+                if not isinstance(value, dict):
+                    die("structured VLA bound probe returned a non-object node")
+                if not isinstance(value.get("kind"), str) or not isinstance(value.get("expr_id"), str):
+                    die("structured VLA bound node lacks parser identity")
+                for child in value.values():
+                    if isinstance(child, dict) and "kind" in child:
+                        validate_bound(child)
+                    elif isinstance(child, list):
+                        for item in child:
+                            if isinstance(item, dict) and "kind" in item:
+                                validate_bound(item)
+            if "bound_expr" in record:
+                validate_bound(record["bound_expr"])
         # The approved Clang probe may report a parser-native QualType class
         # that this semantic tier does not model yet. Carry that observation
         # into the envelope so ingestion can refuse the use loudly. Dropping
@@ -1864,7 +1885,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                                              "offset_bytes": record.get("offset_bytes"),
                                              "overridden_initializers": record.get("overridden_initializers", False),
                                              **{key: record[key] for key in
-                                                ("operand_size_bytes", "operand_alignment_bytes")
+                                                ("operand_size_bytes", "operand_alignment_bytes",
+                                                 "bound_expr", "bound_count", "unsupported_bound_kind")
                                                 if key in record}})
                 continue
             structured_rows.append({"decl_id": record["decl_id"],
@@ -1897,6 +1919,13 @@ def extract(path, source_name=None, standard="c23", language="c"):
             if value.get("kind") == "UnaryExprOrTypeTraitExpr" and value.get("expr_id") in structured_arg_by_expr:
                 operand = structured_arg_by_expr[value["expr_id"]]
                 out["structured_arg_type"] = operand["type"]
+                if operand.get("unsupported_bound_kind") is not None:
+                    die("C23 §6.7.6.2p2 VLA bound node '%s' is not converted" %
+                        operand["unsupported_bound_kind"])
+                if operand.get("bound_expr") is not None:
+                    out["bound_expr"] = operand["bound_expr"]
+                if operand.get("bound_count") is not None:
+                    out["bound_count"] = operand["bound_count"]
                 for key in ("operand_size_bytes", "operand_alignment_bytes"):
                     if key in operand:
                         out[key] = operand[key]

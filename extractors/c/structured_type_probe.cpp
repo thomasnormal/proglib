@@ -14,6 +14,7 @@
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendPluginRegistry.h"
 #include "clang/Basic/SourceManager.h"
+#include "clang/Lex/Lexer.h"
 #include "llvm/Config/llvm-config.h"
 #include "llvm/Support/JSON.h"
 #include "llvm/Support/raw_ostream.h"
@@ -36,6 +37,105 @@
 namespace {
 
 using Json = llvm::json::Value;
+
+std::string nodeId(const void *node);
+
+std::optional<Json> boundExprJson(const clang::Expr *expression,
+                                  const clang::SourceManager &sources) {
+  if (!expression) return std::nullopt;
+  const auto begin = sources.getExpansionLoc(expression->getBeginLoc());
+  const auto end = clang::Lexer::getLocForEndOfToken(
+      sources.getExpansionLoc(expression->getEndLoc()), 0, sources,
+      clang::LangOptions());
+  auto span = llvm::json::Object{
+      {"line", static_cast<int64_t>(sources.getSpellingLineNumber(begin))},
+      {"offset", static_cast<int64_t>(sources.isWrittenInMainFile(begin) ?
+                                         sources.getFileOffset(begin) : 0)},
+      {"end_line", static_cast<int64_t>(sources.getSpellingLineNumber(end.isValid() ? end : begin))},
+      {"end_offset", static_cast<int64_t>(end.isValid() && sources.isWrittenInMainFile(end) ?
+                                             sources.getFileOffset(end) : 0)}};
+  const auto type = expression->getType().getAsString();
+  if (const auto *literal = llvm::dyn_cast<clang::IntegerLiteral>(expression)) {
+    llvm::SmallString<32> value;
+    literal->getValue().toString(value, 10, false, false);
+    return llvm::json::Object{{"kind", "IntegerLiteral"},
+                              {"expr_id", nodeId(expression)},
+                              {"value", value.str().str()}, {"type", type},
+                              {"span", std::move(span)}};
+  }
+  if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression)) {
+    return llvm::json::Object{{"kind", "DeclRefExpr"},
+                              {"expr_id", nodeId(expression)},
+                              {"decl_id", nodeId(ref->getDecl())},
+                              {"name", ref->getDecl()->getNameAsString()},
+                              {"decl_kind", ref->getDecl()->getDeclKindName()},
+                              {"type", type}, {"span", std::move(span)}};
+  }
+  if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
+    auto lhs = boundExprJson(binary->getLHS(), sources);
+    auto rhs = boundExprJson(binary->getRHS(), sources);
+    if (!lhs || !rhs) return std::nullopt;
+    return llvm::json::Object{{"kind", "BinaryOperator"},
+                              {"expr_id", nodeId(expression)},
+                              {"op", binary->getOpcodeStr().str()},
+                              {"lhs", std::move(*lhs)}, {"rhs", std::move(*rhs)},
+                              {"type", type}, {"span", std::move(span)}};
+  }
+  if (const auto *conditional = llvm::dyn_cast<clang::ConditionalOperator>(expression)) {
+    auto cond = boundExprJson(conditional->getCond(), sources);
+    auto thenBranch = boundExprJson(conditional->getTrueExpr(), sources);
+    auto elseBranch = boundExprJson(conditional->getFalseExpr(), sources);
+    if (!cond || !thenBranch || !elseBranch) return std::nullopt;
+    return llvm::json::Object{{"kind", "ConditionalOperator"},
+                              {"expr_id", nodeId(expression)},
+                              {"cond", std::move(*cond)},
+                              {"then", std::move(*thenBranch)},
+                              {"else", std::move(*elseBranch)},
+                              {"type", type}, {"span", std::move(span)}};
+  }
+  if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
+    auto sub = boundExprJson(unary->getSubExpr(), sources);
+    if (!sub) return std::nullopt;
+    return llvm::json::Object{{"kind", "UnaryOperator"},
+                              {"expr_id", nodeId(expression)},
+                              {"op", clang::UnaryOperator::getOpcodeStr(unary->getOpcode()).str()},
+                              {"postfix", unary->isPostfix()}, {"sub", std::move(*sub)},
+                              {"type", type}, {"span", std::move(span)}};
+  }
+  if (const auto *paren = llvm::dyn_cast<clang::ParenExpr>(expression)) {
+    auto sub = boundExprJson(paren->getSubExpr(), sources);
+    if (!sub) return std::nullopt;
+    return llvm::json::Object{{"kind", "ParenExpr"}, {"expr_id", nodeId(expression)},
+                              {"sub", std::move(*sub)}, {"type", type},
+                              {"span", std::move(span)}};
+  }
+  if (const auto *cast = llvm::dyn_cast<clang::ImplicitCastExpr>(expression)) {
+    auto sub = boundExprJson(cast->getSubExpr(), sources);
+    if (!sub) return std::nullopt;
+    return llvm::json::Object{{"kind", "ImplicitCastExpr"},
+                              {"expr_id", nodeId(expression)},
+                              {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)},
+                              {"type", type}, {"span", std::move(span)}};
+  }
+  return std::nullopt;
+}
+
+void collectVariableArrays(clang::QualType type,
+                           std::vector<const clang::VariableArrayType *> &result) {
+  if (type.isNull()) return;
+  type = type.getCanonicalType();
+  if (const auto *array = llvm::dyn_cast<clang::VariableArrayType>(type.getTypePtrOrNull())) {
+    result.push_back(array);
+    collectVariableArrays(array->getElementType(), result);
+    return;
+  }
+  if (const auto *pointer = llvm::dyn_cast<clang::PointerType>(type.getTypePtrOrNull())) {
+    collectVariableArrays(pointer->getPointeeType(), result);
+    return;
+  }
+  if (const auto *paren = llvm::dyn_cast<clang::ParenType>(type.getTypePtrOrNull()))
+    collectVariableArrays(paren->getInnerType(), result);
+}
 
 // Traversal stops at the first variable bound, including bounds in nested
 // casts where the whole operand can still have a fixed-size type.
@@ -581,6 +681,20 @@ public:
                  ? fixedSize.TraverseTypeLoc(trait->getArgumentTypeInfo()->getTypeLoc())
                  : fixedSize.TraverseStmt(trait->getArgumentExpr())))
           row["operand_size_bytes"] = context->getTypeSizeInChars(operand).getQuantity();
+        std::vector<const clang::VariableArrayType *> arrays;
+        collectVariableArrays(operand, arrays);
+        if (!arrays.empty()) {
+          row["bound_count"] = static_cast<int64_t>(arrays.size());
+          if (arrays.size() != 1) {
+            row["unsupported_bound_kind"] = "multiple-variable-array-bounds";
+          } else if (auto bound = boundExprJson(arrays.front()->getSizeExpr(),
+                                                context->getSourceManager())) {
+            row["bound_expr"] = std::move(*bound);
+          } else {
+            row["unsupported_bound_kind"] =
+                arrays.front()->getSizeExpr()->getStmtClassName();
+          }
+        }
       }
       if (trait->getKind() == clang::UETT_AlignOf ||
           trait->getKind() == clang::UETT_PreferredAlignOf) {
