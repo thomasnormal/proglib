@@ -60866,6 +60866,7 @@
           "c": "1"
         }
       ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_n3 (17 cycles).",
       "params": {
         "N": 3
       }
@@ -60949,6 +60950,7 @@
           "b": "111"
         }
       ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_nonansi_n3 (17 cycles).",
       "params": {
         "N": 3
       }
@@ -61055,7 +61057,8 @@
           "b": "1111",
           "c": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_n4 (18 cycles)."
     },
     {
       "name": "proc_typeless_nonansi_n4",
@@ -61139,7 +61142,8 @@
           "a": "1111",
           "b": "1111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_nonansi_n4 (18 cycles)."
     },
     {
       "name": "proc_typeless_n8",
@@ -61264,6 +61268,7 @@
           "c": "1"
         }
       ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_n8 (22 cycles).",
       "params": {
         "N": 8
       }
@@ -61367,6 +61372,7 @@
           "b": "11111111"
         }
       ],
+      "measured": "2026-12-05: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the parameterized typeless procedural-port trace for proc_typeless_nonansi_n8 (22 cycles).",
       "params": {
         "N": 8
       }
