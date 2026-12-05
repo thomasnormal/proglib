@@ -1,6 +1,6 @@
 # C1 v2 slice plan
 
-Base for this plan is public master `f09c11550` (2026-12-05). The held lane branch is 147 commits ahead and 276 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
+Base for this plan is public master `7953061b0` (2026-12-05). The held lane branch is 147 commits ahead and 333 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
 
 Every slice below is recut on the current base, contains at most ten commits and at most 600 changed semantic lines, and carries its own differential rows. A slice is audit-ready only after every C phase in `tools/ci.sh`, the three standing C batteries, and the slice rows pass. A refusal-only containment may land without the semantic audit when its rows are wrong on public master and no defined row becomes refused.
 
@@ -26,6 +26,8 @@ Ingestion slices state envelope conservativity instead. When a clang declaration
 | S8 | Legacy theorem and final integration receipts. | Full 342-row, 171-row, and 139-row batteries, plus the ordinary C manifest. | Prove all slice conservativity theorems against retained definitions, then run every C phase. Publish refused-to-wrong and right-to-wrong deltas before requesting the next audit. |
 
 S1 is the first semantic slice offered to the audit. S2 through S7 remain independent and may be audited one at a time. No C++ semantic work stacks on these slices. C++ wall receipts whose equivalent rows already landed on public master are closed as superseded, not replayed from the over-cap branch.
+
+S2 is accepted and landed as `7953061b0`. It carries parser-native expression and declaration identity for the supported VLA-bound subset, validates no-drop payloads, and refuses unsupported or multiple-bound shapes. S3 remains held until a fresh current-master recut is prepared and independently audited.
 
 ## Audit 9 repair gates
 
