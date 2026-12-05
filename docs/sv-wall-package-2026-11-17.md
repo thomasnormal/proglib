@@ -1767,3 +1767,13 @@ The ordinary route remained refusal-free at W=8 and W=3. Canonical E,
 Icarus Verilog 13.0, and Xcelium 24.03-s004 matched W=8
 `0,0,1,0,x,x,1,0` and W=3 `0,0,0,1,x,x,0,0`; no new generated-localparam
 semantics or REAL-BLOCKS transition is claimed.
+
+## Parameterized unpacked storage current-head remeasurement
+
+On 2026-12-05 at public head `edfa0c3e8`, the unchanged clean-room
+`parameterized_unpacked_storage.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only parameterized_unpacked_storage`.
+The ordinary route remained refusal-free at N=1 and N=2. Canonical E,
+Icarus Verilog 13.0, and Xcelium 24.03-s004 matched N=1
+`01010011,01101011,11100011,11101100,xxxxxxxx,zzzzzzzz,10000101,10001001`
+and N=2 `00001111,11111001,10011101,01000100,xxxxxxxx,zzzzzzzz,00000101,10101100`; no new storage semantics or REAL-BLOCKS transition is claimed.
