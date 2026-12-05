@@ -1666,3 +1666,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `11111001,11001101,10111001,11000011,xxxxxxxx,xxxxxxxx,10100010,00111110`;
 no new generated-call semantics or REAL-BLOCKS transition is claimed.
+
+## Unique-case function body current-head remeasurement
+
+On 2026-12-05 at public head `598350e11`, the unchanged clean-room
+`function_unique_local_case.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only function_unique_local_case`.
+Ordinary E retained `CaseStatement:form: unique case (x)`. Icarus Verilog
+13.0 and Xcelium 24.03-s004 matched source rows
+`01100,11010,01111,10111,xxxxx,zzzzz,10111,10010`; no E value or
+REAL-BLOCKS transition is claimed.
