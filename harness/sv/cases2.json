@@ -71142,7 +71142,8 @@
             "a": "zzzzzzzzz"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: scalar package parameter W=4 remains fixed while module parameter N changes the input width. Canonical run2, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on all four source rows and all four x-check points (N=1, 2, 3, 5), including x/z inputs."
     },
     {
       "name": "package_param_fixed_n1",
@@ -71184,7 +71185,8 @@
             "a": "zzzzz"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: N=1 point agrees between canonical run2, Icarus Verilog 13.0, and Xcelium 24.03-s004 on all four source rows, with the package parameter W=4 fixed."
     },
     {
       "name": "package_param_fixed_n3",
@@ -71226,7 +71228,8 @@
             "a": "zzzzzzz"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: N=3 point agrees between canonical run2, Icarus Verilog 13.0, and Xcelium 24.03-s004 on all four source rows, with the package parameter W=4 fixed."
     },
     {
       "name": "package_param_fixed_n5",
@@ -71268,7 +71271,8 @@
             "a": "zzzzzzzzz"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: N=5 point agrees between canonical run2, Icarus Verilog 13.0, and Xcelium 24.03-s004 on all four source rows, with the package parameter W=4 fixed."
     },
     {
       "name": "signed_var_fixed",
