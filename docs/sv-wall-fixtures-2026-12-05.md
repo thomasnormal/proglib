@@ -125,3 +125,19 @@ receipt. No division or width-conversion refusal remains on these clean-room
 shapes. Source-shaped remainder, shift, and wider arithmetic variants remain
 covered by existing arithmetic wall rows and are not reclassified from this
 control.
+
+## Structural localparam boundary
+
+The fresh envelope for `loader_nonint_localparam.sv` reaches the ordinary
+canonical-E route and its parameter environment binds
+`SWITCH_VALUE = (1, width 1, unsigned)`. The separate `sv_structure` summary
+returns the exact v1 refusal
+`localparam `SWITCH_VALUE`: only `int`/`integer` (32-bit signed) or fixed
+packed localparams with literal bounds are in the v1 fragment`.
+Icarus Verilog 13.0 and Xcelium 24.03-s004 both match the four source rows
+`0,1,x,x` for inputs `0,1,x,z`.
+
+The companion `structural_nonint_localparam.sv` also has a legal simulator
+trace `0,1,x,x`, but its current structural first wall is the independent
+procedural `always_comb` boundary. It is retained as evidence for the same
+clean-room drop and is not attributed to the localparam gate.
