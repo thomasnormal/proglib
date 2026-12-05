@@ -41,3 +41,33 @@ The next implementation slice is the grouped constant-expression family. The
 loader metadata and structural-localparam rows follow it. Scheduler, hierarchy,
 function, and member/storage rows are already represented in the wall table and
 are not duplicated as separate one-fixture tasks.
+
+## Constant-expression family measurement
+
+On 2026-12-05, the nine constant-expression sources were re-extracted with
+pyslang 11.0.0 under IEEE 1800-2023 and passed through
+`harness/sv/refusal_census.py` and a temporary canonical-E step probe. The
+ordinary route instantiated and stepped `constant_reduction.sv`,
+`division_expression.sv`, `explicit_conversion.sv`, `initial_conversion.sv`,
+`unbased_literal.sv`, and `int32_range.sv`. Their ordinary rows matched the
+pinned simulator rows where the simulator run terminated.
+
+| fixture | ordinary route | Icarus 13.0 | Xcelium 24.03-s004 |
+|---|---|---|---|
+| `constant_reduction.sv` | step `y=1` | `ROW 1` | `ROW 1` |
+| `division_expression.sv` | steps `00000100`, `xxxxxxxx`, `xxxxxxxx`, `xxxxxxxx` | same four rows | same four rows |
+| `explicit_conversion.sv` | steps `00001000`, `xxxxxxxx`, `xxxxxxxx` | same three rows | same three rows |
+| `initial_conversion.sv` | step `00000111` | `00000111` | `00000111` |
+| `unbased_literal.sv` | step `0000` | `0000` | `0000` |
+| `int32_range.sv` | step `110000000000000000000000000000000` | same row | same row |
+| `int32_boundary_loop.sv` | named `ForLoopStatement:int32 range` refusal | runtime timeout after 8 s | runtime timeout after 30 s |
+| `cast_constant.sv` | `ConversionExpression:Explicit` constant-context refusal | `00001000`, `xxxxxxxx`, `xxxxxxxx` | no terminating rerun claimed |
+| `generate_chain.sv` | package-scoped constant-function parameter refusal | `0`, `1`, `x`, `z` | no terminating rerun claimed |
+
+The reduction, division, and explicit-cast rows therefore have no current
+ordinary loader wall. The remaining refusals are named boundaries. The
+INT-boundary source is simulator-accepted but does not terminate under the
+source's signed 32-bit increment, so it remains a negative runtime receipt.
+The cast and generate-chain simulator rows are retained as Icarus-only current
+reruns because the pinned Xcelium invocations did not terminate. No Xcelium
+value is inferred from the Icarus output.
