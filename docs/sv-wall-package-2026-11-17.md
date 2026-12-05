@@ -1590,3 +1590,12 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `1000,1101,1100,0010,xxxx,zzzz,0010,0100`; no new union-port semantics or
 REAL-BLOCKS transition is claimed.
+
+## Typed enum port current-head remeasurement
+
+On 2026-12-05 at public head `5cc923562`, the unchanged clean-room
+`typed_port_enum_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_port_enum_repro`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `11,00,11,01,xx,zz,00,11`;
+no new enum-port semantics or REAL-BLOCKS transition is claimed.
