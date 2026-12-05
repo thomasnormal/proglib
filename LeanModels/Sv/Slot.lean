@@ -336,7 +336,7 @@ the result back into the world.
 The residual IS the continuation (`Step.lean`): on suspension we store
 what is left and the trigger that will wake it; on completion we store the
 empty residual and mark it finished. -/
-partial def runProcResidual (fuel : Nat) (i : Nat) (ps : ProcState)
+def runProcResidual (fuel : Nat) (i : Nat) (ps : ProcState)
     (residual : List SStmt) : SvM StepOutcome :=
   match fuel with
   | 0 => exhausted

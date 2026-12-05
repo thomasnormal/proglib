@@ -586,7 +586,7 @@ deriving Repr, BEq, Inhabited
 
 /-- Append rendered text, splitting completed lines on `'\n'`. -/
 def Out.emit (o : Out) (s : String) : Out :=
-  s.foldl
+  s.toList.foldl
     (fun o c =>
       if c == '\n' then { o with lines := o.lines.push o.cur, cur := "" }
       else { o with cur := o.cur.push c })
