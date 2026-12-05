@@ -29777,7 +29777,8 @@
         {
           "b": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical E admits the in-range `-:` child output and run2 reports an executor-order match, with no schedule obligation. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on p=10,00,10,00,z0 for b=01,10,11,x0,0z."
     },
     {
       "name": "label_kminus_p_w3",
@@ -29806,7 +29807,8 @@
         {
           "b": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical E admits the in-range `-:` child output and run2 reports an executor-order match, with an x-check agreeing at W=3. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on p=10,01,11,0x,z0 for b=01,10,11,x0,0z."
     },
     {
       "name": "label_kminus_p_w5",
@@ -29835,7 +29837,8 @@
         {
           "b": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical E admits the in-range `-:` child output and run2 reports an executor-order match, with an x-check agreeing at W=5. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on p=10,00,10,00,z0 for b=01,10,11,x0,0z."
     },
     {
       "name": "label_kminus_q",
@@ -29861,7 +29864,8 @@
         {
           "b": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: canonical E admits the ascending-range `+:` child output and run2 reports an executor-order match, with no schedule obligation. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on q=10,01,11,0x,z0 for b=01,10,11,x0,0z."
     },
     {
       "name": "dyn32_part",
