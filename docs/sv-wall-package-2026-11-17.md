@@ -1882,3 +1882,13 @@ On 2026-12-05 at public head `2154e3b52`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `1,0,0,0,0,0,1,0`; no new
 latch-else semantics or REAL-BLOCKS transition is claimed.
+
+## Multi-output latch process current-head remeasurement
+
+On 2026-12-05 at public head `07fced83a`, the unchanged clean-room
+`latch_multi_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_multi_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched six initial rows of `xxxx xxxx`, then
+`1010 1011` and `0000 1110`; no new multi-output latch semantics or
+REAL-BLOCKS transition is claimed.
