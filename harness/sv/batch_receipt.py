@@ -151,6 +151,9 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("package_function_case.sv", "package_function_case",
             (Port("a", 5),), (Port("y", 5),),
             retain_proc_rewrites=True),
+    Fixture("assign_calls_user_function.sv", "fn_slice_assign",
+            (Port("a", 4),), (Port("y", 4),),
+            retain_proc_rewrites=True),
     # A package parameter may use an earlier package parameter in its packed
     # range. The qualified value remains source-shaped through §6.20.2
     # declaration-order binding.

@@ -2239,3 +2239,14 @@ Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all
 16 source rows, including x/z rows. This records the current boundary under
 IEEE 1800-2023 §§7.4 and 7.8 without flattening the storage into a different
 construct.
+
+## Automatic function call on part-select assignments
+
+On 2026-12-05 at public head `d48a3633a`, the clean-room
+`assign_calls_user_function.sv` fixture was run through the ordinary batch
+harness with `--only fn_slice_assign`. The automatic function is called from
+two continuous assignment expressions whose targets are part-selects.
+Canonical E, Icarus Verilog 13.0 (`s20250103-64-gdad78d525`), and Xcelium
+24.03-s004 matched all eight rows, including x/z arguments. This extends the
+source-shaped procedural-function call receipt under IEEE 1800-2023 §13.4
+without inlining the function body.
