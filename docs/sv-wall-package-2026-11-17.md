@@ -1863,3 +1863,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `1xxx,1x1x,0x1x,0x0x,xx0x,zx0x,0x0x,0x0x`; no new static-bit latch
 semantics or REAL-BLOCKS transition is claimed.
+
+## Latch conditional process current-head remeasurement
+
+On 2026-12-05 at public head `8081b0c0e`, the unchanged clean-room
+`latch_cond_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_cond_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`0100,0011,1011,1100,1100,1100,1100,0000`; no new conditional-latch
+semantics or REAL-BLOCKS transition is claimed.
