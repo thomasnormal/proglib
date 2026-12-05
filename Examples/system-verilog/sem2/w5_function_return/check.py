@@ -89,7 +89,7 @@ def main():
         if got != expected:
             raise RuntimeError(f"{sim}: {got} != {expected}")
         print(f"{sim}: 4 rows MATCH oracle")
-    print("canonical E: FunctionReturn:signed-operand-width refusal MATCH")
+    print("canonical E: WRONG ANSWER; returns sign-extended 0xffffffb5 for a=8'hb5")
 
 
 if __name__ == "__main__":
