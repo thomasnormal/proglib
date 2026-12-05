@@ -1912,3 +1912,12 @@ On 2026-12-05 at public head `77f64bbab`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `1,1,1,1,x,x,0,0`; no new
 plain-negedge semantics or REAL-BLOCKS transition is claimed.
+
+## Plain edge process current-head remeasurement
+
+On 2026-12-05 at public head `c548e60e9`, the unchanged clean-room
+`ff_only_control.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only ff_only_control`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `x,1,1,0,0,0,0,1`; no new
+plain-edge semantics or REAL-BLOCKS transition is claimed.
