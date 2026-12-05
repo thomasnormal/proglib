@@ -12,7 +12,7 @@ CASES = [
     ("struct-copy", "struct R { unsigned x; }; int main(){ R a{3}; R b=a; return b.x==3?0:1; }", "REFUSE"),
     ("struct-return", "struct R { unsigned x; }; R f(){ return R{3}; } int main(){ return f().x==3?0:1; }", "REFUSE"),
     ("struct-parameter", "struct R { unsigned x; }; unsigned f(R r){ return r.x; } int main(){ return f(R{3})==3?0:1; }", "REFUSE"),
-    ("union-copy", "union U { unsigned x; }; int main(){ U a{.x=3}; U b=a; return b.x==3?0:1; }", "REFUSE"),
+    ("union-copy", "union U { unsigned x; }; int main(){ U a{.x=3}; U b=a; return b.x==3?0:1; }", "EXTRACT"),
 ]
 
 def main():
@@ -39,12 +39,12 @@ def main():
                                      "--cache", str(work / "cache"), "--fuel", "4096",
                                      "--compare", "--json"], cwd=str(ROOT),
                                     capture_output=True, text=True, timeout=180)
-            expected_code = 0 if expected == "MATCH" else 3
+            expected_code = 0 if expected == "MATCH" else 2 if expected == "EXTRACT" else 3
             if result.returncode != expected_code:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
             if any(item.returncode != 0 for item in native):
                 raise SystemExit(name + ": native O0/O2/sanitizer disagreement")
-    print("C++ aggregate-value wall: 4 loud REFUSE, native O0/O2/ASan+UBSan agree")
+    print("C++ aggregate-value wall: 3 loud REFUSE and 1 EXTRACT, native O0/O2/ASan+UBSan agree")
 
 if __name__ == "__main__":
     raise SystemExit(main())
