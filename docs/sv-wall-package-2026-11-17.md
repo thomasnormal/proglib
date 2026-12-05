@@ -1760,6 +1760,16 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Package packed-struct parameter current-head remeasurement
+
+On 2026-12-05 at public head `6b51ffcef`, the unchanged
+`packed_struct_package_e.sv` fixture was rerun with the ordinary batch receipt
+at its default point. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_struct_pkg_e`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+rows `00111100,10000111,10010110,11010010,xxxxxxxx,xxxxxxxx,01001011,00011110`.
+No new package-struct semantics or REAL-BLOCKS transition is claimed.
+
 ## Mixed edge/comb profile current-head remeasurement
 
 On 2026-12-05 at public head `ff8f4d72f`, the unmeasured
