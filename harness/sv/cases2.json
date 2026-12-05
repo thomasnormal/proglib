@@ -27754,7 +27754,6 @@
       "name": "ux_pdep_fill",
       "example": "sem2/ux_pdep_fill",
       "top": "ux_pdep_fill",
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "s",
@@ -27781,7 +27780,7 @@
           "s": "11"
         }
       ],
-      "measured": "round 5 repair (Lane A) 2026-10-29: ux_pdep_fill: 'bx (a case default) and 'bz assigned to [N-1:0], default N = 8 (folded to 8-bit Literals). Model before (2e8c8b28 to round 5): PASS at N = 1, 2, 3, 4, 7, 8; FAIL against Icarus at N = 15, 16, 31, 32, 33, 63, 64, 65 (N = 16: y2 = 8 zeros then 8 z, Icarus 12.0 and the Yosys 0.53 netlist 16 z; y1 = 8 zeros then 8 x at s = 11, Icarus 16 x, the netlist 0, its don't-care reading); Fill would be exact for y2 (recorded over-refusal); loud"
+      "measured": "2026-12-05: canonical E evaluates the unsized x/z fill family at this parameter point. Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all six source rows."
     },
     {
       "name": "ux_pdep_fill_n16",
@@ -27790,7 +27789,6 @@
       "params": {
         "N": 16
       },
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "s",
@@ -27817,7 +27815,7 @@
           "s": "00"
         }
       ],
-      "measured": "round 5 repair (Lane A) 2026-10-29: ux_pdep_fill at N = 16: 'bx (a case default) and 'bz assigned to [N-1:0], default N = 8 (folded to 8-bit Literals). Model before (2e8c8b28 to round 5): PASS at N = 1, 2, 3, 4, 7, 8; FAIL against Icarus at N = 15, 16, 31, 32, 33, 63, 64, 65 (N = 16: y2 = 8 zeros then 8 z, Icarus 12.0 and the Yosys 0.53 netlist 16 z; y1 = 8 zeros then 8 x at s = 11, Icarus 16 x, the netlist 0, its don't-care reading); Fill would be exact for y2 (recorded over-refusal); loud"
+      "measured": "2026-12-05: canonical E evaluates the unsized x/z fill family at this parameter point. Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all six source rows."
     },
     {
       "name": "ux_pdep_fill_n64",
@@ -27826,7 +27824,6 @@
       "params": {
         "N": 64
       },
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "s",
@@ -27853,7 +27850,7 @@
           "s": "11"
         }
       ],
-      "measured": "round 5 repair (Lane A) 2026-10-29: ux_pdep_fill at N = 64: 'bx (a case default) and 'bz assigned to [N-1:0], default N = 8 (folded to 8-bit Literals). Model before (2e8c8b28 to round 5): PASS at N = 1, 2, 3, 4, 7, 8; FAIL against Icarus at N = 15, 16, 31, 32, 33, 63, 64, 65 (N = 16: y2 = 8 zeros then 8 z, Icarus 12.0 and the Yosys 0.53 netlist 16 z; y1 = 8 zeros then 8 x at s = 11, Icarus 16 x, the netlist 0, its don't-care reading); Fill would be exact for y2 (recorded over-refusal); loud"
+      "measured": "2026-12-05: canonical E evaluates the unsized x/z fill family at this parameter point. Icarus Verilog 13.0 and Xcelium 24.03-s004 each match all six source rows."
     },
     {
       "name": "fold_szc",
