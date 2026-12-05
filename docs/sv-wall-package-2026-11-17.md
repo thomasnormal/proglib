@@ -1760,6 +1760,16 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Fuji procedural delay loop current-head remeasurement
+
+On 2026-12-05 at public head `e9b1a0bf6`, the unmeasured
+`fuji_delay_procedural_for.sv` fixture was added to the ordinary batch receipt
+at WIDTH/DEPTH 4/3 and 8/4. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only fuji_delay_for_repro`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all 16 rows,
+including x/z and startup values. No procedural-loop semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Package packed-struct parameter current-head remeasurement
 
 On 2026-12-05 at public head `6b51ffcef`, the unchanged

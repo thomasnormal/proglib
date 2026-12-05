@@ -398,6 +398,10 @@ FIXTURES: tuple[Fixture, ...] = (
             (Port("clk", 1, clock=True), Port("d", 4)), (Port("q", 4),),
             points=(Point("W4", (4,)), Point("W8", (8,))),
             retain_proc_rewrites=True),
+    Fixture("fuji_delay_procedural_for.sv", "fuji_delay_for_repro",
+            (Port("clk", 1, clock=True), Port("d", 4)), (Port("q", 4),),
+            points=(Point("W4D3", (4, 3)), Point("W8D4", (8, 4))),
+            retain_loops=True, retain_proc_rewrites=True),
     Fixture("packed_cell_chain.sv", "packed_cell_chain",
             (Port("data", 4),), (Port("out", 2),),
             points=(Point("D4", (4,)), Point("D12", (12,))),
@@ -938,6 +942,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
         return point.args[0]
     if fixture.top == "fuji_delay_manual_repro" and port.name in ("d", "q") and point.args:
         return point.args[0]
+    if fixture.top == "fuji_delay_for_repro" and port.name in ("d", "q") and point.args:
+        return point.args[0]
     if fixture.top == "cell_genvar_lfsr" and point.args:
         return point.args[0]
     if fixture.top == "package_child_parameter_e" and point.args:
@@ -1040,6 +1046,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "generate_typed_localparam_param_e": ("W",),
             "generated_packed_select": ("W", "N"),
             "fuji_delay_manual_repro": ("WIDTH",),
+            "fuji_delay_for_repro": ("WIDTH", "DEPTH"),
             "packed_cell_chain": ("DEPTH",),
             "packed_cell_slice": ("BASE", "CELLS"),
             "packed_cell_targets": ("BASE", "CELLS"),
