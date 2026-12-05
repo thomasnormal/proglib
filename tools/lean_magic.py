@@ -70,10 +70,11 @@ is the tier contract):
 
 ``%svrun <design> [--sigma src|rev] [--cycles N] [--stim <json|file>]``
     Run the M0 cycle interpreter on the working envelope
-    (``notebooks/work/<design>.sv.json``) via the existing harness runner
-    (``lake env lean --run harness/sv/runner.lean`` — reusing the captured
-    ``lake env``), and pretty-print the per-cycle signal table with 4-state
-    values rendered as-is (``x``/``z`` highlighted).  ``--sigma`` picks the
+    (``notebooks/work/<design>.sv.json``) via canonical E for symbolic
+    ``sv-0.2`` envelopes (or the legacy runner for legacy envelopes), and
+    pretty-print the per-cycle signal table with 4-state values rendered as-is
+    (``x``/``z`` highlighted).  Canonical-E status and schedule obligations
+    are displayed above the table.  ``--sigma`` picks the
     schedule oracle (``src`` = source/declaration order, Xcelium's
     empirical order; ``rev`` = reversed) — the same design can legally
     differ between the two, which is the SV notebook's showpiece.
@@ -123,6 +124,7 @@ EXTRACTOR = REPO_ROOT / "extractors" / "python" / "extract.py"
 RUNNER_BIN = REPO_ROOT / ".lake" / "build" / "bin" / "leanmodels-run"
 SV_EXTRACTOR = REPO_ROOT / "extractors" / "sv" / "extract.py"
 SV_RUNNER = REPO_ROOT / "harness" / "sv" / "runner.lean"
+SV_CANONICAL_E_RUNNER = REPO_ROOT / "harness" / "sv" / "runner_ecanon.lean"
 SV_PYTHON = "python3.12"  # the SV extractor's interpreter (pyslang)
 HEADER_NAME = "NotebookHeader"
 HEADER_CACHE = WORK_DIR / "header_cache.meta"
@@ -862,8 +864,9 @@ class LeanMagics(Magics):
                 _block(_SEV_COLOR["error"], None, diag.stdout.strip()),
             )
             raise UsageDisplayed("pyslang errors in %s.sv" % name)
+        envelope_rel = (WORK_DIR / (name + ".sv.json")).relative_to(REPO_ROOT).as_posix()
         proc = subprocess.run(
-            [py312, str(SV_EXTRACTOR), rel],
+            [py312, str(SV_EXTRACTOR), "--top", name, "-o", envelope_rel, rel],
             cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=60,
         )
         dt = time.monotonic() - t0
@@ -889,17 +892,23 @@ class LeanMagics(Magics):
             lines = []
             for p in m.get("ports", []):
                 if p.get("kind") == "Port":
+                    width = p.get("width", 1)
+                    if isinstance(width, dict):
+                        width = width.get("resolved", 1)
                     lines.append("  %-3s %-12s [%d bit%s]"
-                                 % (p["dir"], p["name"], p["width"],
-                                    "s" if p["width"] != 1 else ""))
+                                 % (p["dir"], p["name"], width,
+                                    "s" if width != 1 else ""))
                 else:
                     lines.append("  (unsupported port)")
             for d in m.get("decls", []):
                 if d.get("kind") in ("Var", "Net"):
+                    width = d.get("width", 1)
+                    if isinstance(width, dict):
+                        width = width.get("resolved", 1)
                     init = " (init)" if d.get("init") else ""
                     lines.append("  %-3s %-12s [%d bit%s]%s"
-                                 % (d["kind"].lower(), d["name"], d["width"],
-                                    "s" if d["width"] != 1 else "", init))
+                                 % (d["kind"].lower(), d["name"], width,
+                                    "s" if width != 1 else "", init))
             for pr in m.get("processes", []):
                 k = pr.get("kind")
                 if k == "AlwaysPosedge":
@@ -997,7 +1006,10 @@ class LeanMagics(Magics):
         for p in mod.get("ports", []) + mod.get("decls", []):
             if "name" in p:
                 signals.append(p["name"])
-                widths[p["name"]] = p.get("width", 1)
+                width = p.get("width", 1)
+                if isinstance(width, dict):
+                    width = width.get("resolved", 1)
+                widths[p["name"]] = width
 
         # Stimulus: inline JSON list, a JSON file, or N hold cycles.
         if stim_arg is not None:
@@ -1042,7 +1054,9 @@ class LeanMagics(Magics):
 
         env = self._lake_env()
         cmd = ([self._lean_exe] if self._lean_exe else ["lake", "env", "lean"])
-        cmd += ["--run", str(SV_RUNNER),
+        runner = (SV_CANONICAL_E_RUNNER
+                  if envl.get("schema_version") == "sv-0.2" else SV_RUNNER)
+        cmd += ["--run", str(runner),
                 env_path.relative_to(REPO_ROOT).as_posix(),
                 cases_path.relative_to(REPO_ROOT).as_posix(), "nb", sigma]
         t0 = time.monotonic()
@@ -1063,17 +1077,35 @@ class LeanMagics(Magics):
             raise UsageDisplayed("SV runner exited %d" % proc.returncode)
 
         rows = []  # (cycle, {name: bits})
+        status = []
+        obligations = []
         for ln in proc.stdout.splitlines():
             parts = ln.split()
+            if parts and parts[0] == "STATUS":
+                status.append(ln[len("STATUS "):])
+                continue
+            if parts and parts[0] == "OBLIGATION":
+                obligations.append(ln[len("OBLIGATION "):])
+                continue
             if len(parts) >= 2 and parts[0] == "CYCLE":
                 vals = dict(p.split("=", 1) for p in parts[2:] if "=" in p)
                 rows.append((parts[1], vals))
         sigma_desc = ("σ_src (source order — Xcelium's empirical order)"
                       if sigma == "src" else "σ_rev (reversed order)")
+        runner_desc = ("harness/sv/runner_ecanon.lean"
+                       if runner == SV_CANONICAL_E_RUNNER
+                       else "harness/sv/runner.lean")
+        details = []
+        if status:
+            details.append("STATUS " + " | ".join(status))
+        details.extend("OBLIGATION " + item for item in obligations)
+        detail_block = (_block(_SEV_COLOR["info"], "schedule", "\n".join(details))
+                        if details else "")
         _show(
             _banner(_SEV_COLOR["ok"],
                     "%s: %d cycle(s) under %s" % (design, len(rows), sigma_desc),
-                    "lean --run harness/sv/runner.lean, %.2fs" % dt),
+                    "lean --run %s, %.2fs" % (runner_desc, dt)),
+            detail_block,
             self._sv_table(signals, rows),
         )
         return None
