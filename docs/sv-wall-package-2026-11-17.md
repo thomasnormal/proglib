@@ -2369,3 +2369,13 @@ is rejected as `SysCall:$error:arguments`, preserving evaluation of legal
 arguments until the executor models their effects. Icarus Verilog 13.0 and
 Xcelium 24.03-s004 accept the `$error`, `$warning`, and `$info` source forms.
 No REAL-BLOCKS transition is claimed by this containment and remeasurement.
+
+## Level-sensitive latch current-head receipt
+
+On 2026-12-05 at public head `60a497529`, the clean-room
+`always_latch_e.sv` fixture was rerun with a source-shaped testbench. The
+ordinary route admitted the parser-native `AlwaysLatch` process. Icarus
+Verilog 13.0 and Xcelium 24.03-s004 matched six rows, including initial
+unknown state, false-condition hold, enabled capture, and a later capture
+after a hold. The observed `q` sequence was `x, x, 1, 0, 0, 1`. No gated-clock
+composition or REAL-BLOCKS count transition is claimed.

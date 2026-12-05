@@ -79,3 +79,14 @@ unchanged. For a latch-shaped design that is outside the admitted fragment,
 the loader continues to return the named `AlwaysLatch` refusal. The
 conservativity statement does not assert a value for a gated clock until the
 latch/event ordering relation has been proved.
+
+## Current-head receipt
+
+On 2026-12-05 at public head `60a497529`, the minimal `always_latch_e.sv`
+fixture is admitted by the ordinary route. Icarus Verilog 13.0 and Xcelium
+24.03-s004 agree on six rows covering the initial unknown value, false-gate
+hold, enabled capture, an enabled update, and a held value followed by another
+capture. The rows are `x, x, 1, 0, 0, 1` for `q`. This current result
+supersedes the older refusal-only ranking text. The broader gated-clock
+composition remains outside the scalar cycle profile until its retained-state
+ordering relation is proved.
