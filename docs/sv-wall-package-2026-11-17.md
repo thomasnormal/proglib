@@ -1760,6 +1760,16 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Mixed edge/comb profile current-head remeasurement
+
+On 2026-12-05 at public head `ff8f4d72f`, the unmeasured
+`mixed_profile_repro.sv` fixture was added to the ordinary batch receipt. The
+command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only mixed_profile_repro`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+two-output rows, including startup and x/z values. No mixed-profile semantics
+or REAL-BLOCKS transition is claimed.
+
 ## Automatic function local array current-head remeasurement
 
 On 2026-12-05 at public head `cbd3edb5c`, the unmeasured
