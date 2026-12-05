@@ -29,6 +29,14 @@ S1 is the first semantic slice offered to the audit. S2 through S7 remain indepe
 
 S2 is accepted and landed as `7953061b0`. It carries parser-native expression and declaration identity for the supported VLA-bound subset, validates no-drop payloads, and refuses unsupported or multiple-bound shapes. S3 remains held until a fresh current-master recut is prepared and independently audited.
 
+S3 through S8 were cut as planning-boundary packages on `5bbbe56a2` under
+`/var/tmp/thomas-ahle/fleet2/audits/c1-s3/` through `c1-s8/`. Their independent
+audits rejected them because they contain no candidate implementation, source
+or envelope rows, model output, parser/plugin hashes, CI receipts, or landable
+patch. They remain planning contracts only. Each future recut must supply the
+implementation and complete evidence named by its audit report before it is
+called audit-ready.
+
 ## Audit 9 repair gates
 
 The rejected C1 v2 audit identified four gates that apply before any semantic
