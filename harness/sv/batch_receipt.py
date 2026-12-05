@@ -767,6 +767,12 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("edge_child_instance.sv", "edge_parent",
             (Port("clk", 1, clock=True), Port("d", 1)), (Port("y", 1),),
             retain_proc_rewrites=True),
+    # A wrapper definition appears before its edge-process child in the
+    # source file.  This keeps the source-shaped module-definition and child
+    # instance boundary in the ordinary-route receipt.
+    Fixture("hierarchy_partial_defs.sv", "wrap_ff",
+            (Port("clk", 1, clock=True), Port("d", 1)), (Port("q", 1),),
+            retain_proc_rewrites=True),
     Fixture("child_instance_two_clock.sv", "child_instance_parent",
             (Port("clk_a", 1, clock=True), Port("clk_b", 1, clock=True),
              Port("rst_n", 1, reset_active_low=True), Port("a", 1), Port("b", 1)),

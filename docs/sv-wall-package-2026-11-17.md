@@ -2217,3 +2217,14 @@ receipt and rerun with
 The ordinary route returned eight rows. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched `0,0,0,0,x,x,x,1`; no new reset or scheduling
 semantics or REAL-BLOCKS transition is claimed.
+
+## Child edge process with partial module definitions
+
+On 2026-12-05 at public head `f37880894`, the clean-room
+`hierarchy_partial_defs.sv` fixture was run through the ordinary batch
+harness with `--only wrap_ff`. The source contains a wrapper module before its
+edge-process child definition. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows.
+The rows include unknown startup and the seeded edge updates. This receipt
+covers the source-shaped module-definition and child-instance boundary under
+IEEE 1800-2023 §§23.2 and 9.2.2.1, with no hierarchy lowering.
