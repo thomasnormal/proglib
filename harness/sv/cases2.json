@@ -18743,7 +18743,8 @@
         {
           "a": "1001"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized signed-parameter folding. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all six source rows for the default point."
     },
     {
       "name": "fold_sparam_n9",
@@ -18778,7 +18779,8 @@
         {
           "a": "1101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized signed-parameter folding at N=9. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all six source rows, with the recorded x-check point agreeing."
     },
     {
       "name": "fold_sparam_n12",
@@ -18813,7 +18815,8 @@
         {
           "a": "0111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized signed-parameter folding at N=12. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all six source rows, with the recorded x-check point agreeing."
     },
     {
       "name": "fold_sparam_n3",
@@ -20212,7 +20215,8 @@
         {
           "a": "0011"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized signed-parameter folding at N=2. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all six source rows, with the recorded x-check point agreeing."
     },
     {
       "name": "fold_lrq",
