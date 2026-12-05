@@ -60642,8 +60642,7 @@
           }
         ]
       },
-      "_edge_inputs": [],
-      "refusal": "CallExpression"
+      "_edge_inputs": []
     },
     {
       "name": "symbolic_local_function_implicit",
@@ -63391,8 +63390,7 @@
           }
         ]
       },
-      "_edge_inputs": [],
-      "refusal": "CallExpression"
+      "_edge_inputs": []
     },
     {
       "name": "symbolic_local_assignment_chain_function",
