@@ -336,6 +336,13 @@
       "expect": "match"
     },
     {
+      "name": "unsized_based_zero_msb",
+      "file": "Examples/system-verilog/unsized_based_zero_msb/unsized_based_zero_msb.sv",
+      "module": "unsized_based_zero_msb",
+      "oracle": ["00000000"],
+      "expect": "match"
+    },
+    {
       "name": "empty_dynamic_dimension_queries",
       "file": "Examples/system-verilog/empty_dynamic_dimension_queries/empty_dynamic_dimension_queries.sv",
       "module": "empty_dynamic_dimension_queries",

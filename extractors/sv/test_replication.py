@@ -119,6 +119,13 @@ class Replication(unittest.TestCase):
         self.assertEqual(d['modules'][0]['decls'][0]['init']['bits'],'x'*85)
         self.assertEqual(d['modules'][0]['decls'][1]['init']['operand']['bits'],'z'*85)
 
+    def test_interior_x_in_unsized_based_literal_keeps_its_digit_position(self):
+        d=lower("module top;logic[39:0]x;initial x='h0x0000000;endmodule")
+        self.assertFalse(walls(d))
+        assignments = [n for n in nodes(d) if n.get('kind') == 'BlockingAssign']
+        self.assertEqual(len(assignments), 1)
+        self.assertEqual(assignments[0]['value']['bits'], '0'*8 + 'x'*4 + '0'*28)
+
     def test_incorrect_bound_elaboration_constants_are_refused(self):
         for declaration in ("localparam logic[84:0]P='hx;",
                             "typedef enum logic[84:0]{E=85'('hx)}T;",

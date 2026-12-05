@@ -9310,8 +9310,11 @@ def _convert_integral_cast_node(sm, expr):
 def _unsized_based_widening_bits(expression):
     """IEEE 5.7.1: an unsized based literal's leading X/Z fills its context.
 
-    The frontend's bound conversion constant zero-extends this case. Only
-    literal syntax is repaired here; ordinary unsigned values still zero-fill.
+    The frontend's bound conversion constant applies the X/Z fill rule to any
+    X/Z digit in an unsized based literal.  The parser token retains the radix
+    and digit spelling, so reconstruct the token's bit pattern before applying
+    the context-width fill.  This keeps an interior X/Z digit in its declared
+    position (for example, ``'h0x0000000`` starts with zeroes, not Xs).
     """
     if _SYM is not None or type(expression).__name__ != "ConversionExpression":
         return None
@@ -9320,11 +9323,45 @@ def _unsized_based_widening_bits(expression):
             or not expression.type.isIntegral):
         return None
     target_width, _, reason = type_width_2s(expression.type)
-    bits = svint_bits(source.value)
-    if (reason is not None or target_width <= len(bits) or not bits
-            or bits[0] not in "xz"):
+    if reason is not None or target_width is None:
         return None
-    return bits[0] * (target_width - len(bits)) + bits
+
+    bits = None
+    syntax = getattr(source, "syntax", None)
+    base_token = getattr(getattr(syntax, "base", None), "rawText", "")
+    digit_token = getattr(getattr(syntax, "value", None), "rawText", "")
+    base = base_token.lower()
+    digits = digit_token.lower().replace("_", "")
+    bits_per_digit = {"'b": 1, "'o": 3, "'h": 4}.get(base)
+    if bits_per_digit is not None and digits:
+        hex_digits = "0123456789abcdef"
+
+        def digit_bits(digit):
+            if digit in "xz?":
+                return ("z" if digit == "?" else digit) * bits_per_digit
+            if base == "'b" and digit in "01":
+                return digit
+            if base == "'o" and digit in "01234567":
+                return format(int(digit, 8), "03b")
+            if base == "'h" and digit in hex_digits:
+                return format(int(digit, 16), "04b")
+            return None
+
+        converted = [digit_bits(digit) for digit in digits]
+        if all(part is not None for part in converted):
+            raw_bits = "".join(converted)
+            source_width = max(source.value.bitWidth, len(raw_bits))
+            fill = digits[0] if digits[0] in "xz" else "0"
+            if len(raw_bits) < source_width:
+                raw_bits = fill * (source_width - len(raw_bits)) + raw_bits
+            bits = raw_bits[-source_width:]
+
+    if bits is None:
+        bits = svint_bits(source.value)
+    if target_width <= len(bits):
+        return None
+    fill = bits[0] if bits and bits[0] in "xz" else "0"
+    return fill * (target_width - len(bits)) + bits
 
 
 def _convert_min_typ_max(sm, expression):

@@ -1,0 +1,160 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/unsized_based_zero_msb/unsized_based_zero_msb.sv",
+  "source_sha256": "f20c56a95ccd0034d52ac70ada219b9652d3c0d2fd1379b01db81aac39adb039",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 8,
+          "col": 1,
+          "end_line": 15,
+          "end_col": 10
+        },
+        "name": "unsized_based_zero_msb",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 9,
+              "col": 16,
+              "end_line": 9,
+              "end_col": 21
+            },
+            "name": "value",
+            "width": 40,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 10,
+              "col": 3,
+              "end_line": 14,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 10,
+                "col": 11,
+                "end_line": 14,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 11,
+                    "col": 5,
+                    "end_line": 11,
+                    "end_col": 25
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 11,
+                      "col": 5,
+                      "end_line": 11,
+                      "end_col": 10
+                    },
+                    "width": 40,
+                    "name": "value"
+                  },
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 11,
+                      "col": 13,
+                      "end_line": 11,
+                      "end_col": 24
+                    },
+                    "width": 40,
+                    "bits": "00000000xxxx0000000000000000000000000000",
+                    "unsized_based_widening": true
+                  }
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 12,
+                    "col": 5,
+                    "end_line": 12,
+                    "end_col": 34
+                  },
+                  "name": "$display",
+                  "format": "%b",
+                  "args": [
+                    {
+                      "kind": "SelectRead",
+                      "span": {
+                        "line": 12,
+                        "col": 20,
+                        "end_line": 12,
+                        "end_col": 32
+                      },
+                      "width": 8,
+                      "value": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 12,
+                          "col": 20,
+                          "end_line": 12,
+                          "end_col": 25
+                        },
+                        "width": 40,
+                        "name": "value"
+                      },
+                      "index": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 12,
+                          "col": 29,
+                          "end_line": 12,
+                          "end_col": 31
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000100000"
+                      },
+                      "index_signed": true,
+                      "descending": false
+                    }
+                  ],
+                  "arg_signed": [
+                    false
+                  ]
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 13,
+                    "col": 5,
+                    "end_line": 13,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
