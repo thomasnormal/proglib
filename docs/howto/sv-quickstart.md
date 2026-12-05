@@ -49,6 +49,12 @@ is marked *in progress*.
   `lake env lean` way as below.
 - **Differential harness vs Xcelium**: `harness/sv/{diff_test.py,cases.json,
   gen_tb.py,runner.lean}`.
+- **Runner boundary**: `harness/sv/runner.lean` remains the direct sv-0.1/M0
+  adapter used by the legacy differential corpus. It refuses designs whose
+  blocking-write footprint is unsafe under the M0 preemptive profile with a
+  named `Schedule:preemptive` error. The canonical-E route, notebook route,
+  and sv-0.2 harness use `harness/sv/runner_ecanon.lean`, which reports the
+  corresponding `Schedule:cross-step` obligation and status instead.
 - **Corpus census**: axis-1/2 coverage measured on the IEEE 1800-2023
   conformance corpus — results and reproduce commands in
   [sv-corpus-coverage.md](../sv-corpus-coverage.md)
