@@ -15245,7 +15245,8 @@
           "v": "0110",
           "b": "10"
         }
-      ]
+      ],
+      "measured": "2026-12-05: named generate hierarchy with default label parameters. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "label_param_n0_p1",
@@ -15269,7 +15270,8 @@
           "v": "01",
           "b": "10"
         }
-      ]
+      ],
+      "measured": "2026-12-05: named generate hierarchy at N=0,P=1. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "label_param_n4_p3",
@@ -15319,7 +15321,8 @@
           "v": "0110",
           "b": "10"
         }
-      ]
+      ],
+      "measured": "2026-12-05: named generate hierarchy at N=4,P=0. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "label_param_nm1_pm1",
@@ -15343,7 +15346,8 @@
           "v": "011",
           "b": "10"
         }
-      ]
+      ],
+      "measured": "2026-12-05: named generate hierarchy at N=-1,P=-1. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "label_param_n6_p5",
