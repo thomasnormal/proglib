@@ -30841,7 +30841,8 @@
         {
           "v": "01111101z001001x"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed parameter hierarchy with default values. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "param_types_ok_p5",
@@ -30881,7 +30882,8 @@
         {
           "v": "111z111011001x11"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed parameter hierarchy at P=5. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_p0_v3",
@@ -30922,7 +30924,8 @@
         {
           "v": "1100110000zz1110"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed parameter hierarchy at P=0,V4=3. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_v25",
@@ -30962,7 +30965,8 @@
         {
           "v": "x10001111101001x"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed parameter hierarchy at V4=25. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_signed",
@@ -31004,7 +31008,8 @@
         {
           "v": "0z1100101z011100"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed signed-parameter hierarchy at SV4=3,S4=5,SB=-7. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_s4n",
@@ -31046,7 +31051,8 @@
         {
           "v": "11z1010x00010101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed signed-parameter hierarchy at S4=-8,SB=10,B5=12. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_u32",
@@ -31087,7 +31093,8 @@
         {
           "v": "110z0110111x0101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed unsigned-parameter hierarchy at U32=200,Q=9. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok_u32_3",
@@ -31127,7 +31134,8 @@
         {
           "v": "0011x0110110x011"
         }
-      ]
+      ],
+      "measured": "2026-12-05: typed unsigned-parameter hierarchy at U32=3. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "wide_index_lit",
