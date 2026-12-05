@@ -106,6 +106,9 @@ FIXTURES: tuple[Fixture, ...] = (
             (Point("W8R2C2", (8, 2, 2)), Point("W8R3C2", (8, 3, 2))),
             retain_proc_rewrites=True,
             expected_ordinary_refusal="UnpackedDecl:rank"),
+    Fixture("kogge_output_declared_target.sv", "o_sum_mix",
+            (Port("a", 8),), (Port("o_sum", 8),),
+            (Point("W4", (4,)), Point("W8", (8,)))),
     Fixture("generate_if_unpacked_array.sv", "generate_if_unpacked_array",
             (Port("x", 8),), (Port("y", 8),),
             (Point("N1", (1,)), Point("N2", (2,))),
@@ -947,6 +950,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
         return point.args[0]
     if fixture.top == "nested_array_assign" and point.args:
         return point.args[0]
+    if fixture.top == "o_sum_mix" and point.args:
+        return point.args[0]
     if fixture.top == "parameterized_size_cast_canonical_e" and point.args \
             and port.name == "y":
         return point.args[0]
@@ -1103,6 +1108,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "parameterized_unpacked_storage": ("N",),
             "nested_memory_rank_param": ("WIDTH", "LEVELS", "LANES"),
             "nested_array_assign": ("W", "R", "C"),
+            "o_sum_mix": ("WIDTH",),
             "parameterized_size_cast_canonical_e": ("W",),
             "parameterized_constant_cast_e": ("N",),
             "packed_shift_register_canonical_e": ("N",),

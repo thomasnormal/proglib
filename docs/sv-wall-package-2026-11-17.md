@@ -2272,3 +2272,13 @@ refusal on the unpacked struct declaration. Icarus Verilog 13.0
 while Xcelium 24.03-s004 produces eight identical `0011` source rows. No
 paired simulator match is claimed because Icarus cannot compile this source.
 The ordinary route remains loud under IEEE 1800-2023 §§7.2 and 11.8.
+
+## Generated output part-select target
+
+On 2026-12-05 at public head `81b8aaab4`, the clean-room
+`kogge_output_declared_target.sv` fixture was run through the ordinary batch
+harness at `WIDTH=4` and `WIDTH=8`. The generated assignments target distinct
+bits of a declared output vector. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows,
+including x/z inputs. This records the source-shaped generated target under
+IEEE 1800-2023 §§10.3 and 27.4.
