@@ -346,6 +346,25 @@ def hasDuplicateContinuousTarget (d : SelfCheck.Design) : Bool :=
     | target :: rest => rest.contains target || duplicate rest
   duplicate targets
 
+private partial def startupPrefixReads : SStmt → List String × Bool
+  | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ =>
+      ([], false)
+  | .ifStmt condition thenBranch elseBranch =>
+      let (thenReads, thenComplete) := startupPrefixReads thenBranch
+      let (elseReads, elseComplete) :=
+        elseBranch.map startupPrefixReads |>.getD ([], true)
+      (SExpr.readNames condition ++ thenReads ++ elseReads,
+        thenComplete && elseComplete)
+  | .block body =>
+      let rec scan : List SStmt → List String → List String × Bool
+        | [], reads => (reads, true)
+        | statement :: rest, reads =>
+            let (readsBefore, complete) := startupPrefixReads statement
+            let reads := reads ++ readsBefore
+            if complete then scan rest reads else (reads, false)
+      scan body.toList []
+  | statement => (SStmt.readNames statement, !hasTimingControl statement)
+
 def hasContinuousStartupRead (d : SelfCheck.Design) : Bool :=
   let targets := d.procs.toList.filterMap (fun proc =>
     match proc with
@@ -354,7 +373,7 @@ def hasContinuousStartupRead (d : SelfCheck.Design) : Bool :=
     | _ => none)
   d.procs.toList.any (fun proc =>
     match proc with
-    | .initial body => body.readNames.any (targets.contains ·)
+    | .initial body => (startupPrefixReads body).1.any (targets.contains ·)
     | _ => false)
 
 def hasInitialFinishAndPendingProcess (d : SelfCheck.Design) : Bool :=
@@ -708,6 +727,24 @@ private def ffDesign : Design :=
   , decls := #[{ name := "clk", width := 1, isInput := true },
                { name := "n", width := 4 }]
   , processes := #[.alwaysFF "clk" (.blockingAssign "n" (.lit (LVec.ofNat 4 1)))] }
+
+private def continuousStartupReadDesign (body : SelfCheck.SStmt) : SelfCheck.Design :=
+  { name := "continuous-startup-read"
+  , decls := #[{ name := "source", width := 1 },
+               { name := "driven", width := 1, isNet := true }]
+  , procs := #[SelfCheck.SProc.assign "driven"
+        (SelfCheck.SExpr.m0 (.ident "source")), SelfCheck.SProc.initial body] }
+
+#guard hasContinuousStartupRead
+    (continuousStartupReadDesign
+      (.block #[.sysCall false (some "%b") #[(.m0 (.ident "driven"), false)]]))
+    == true
+
+#guard hasContinuousStartupRead
+    (continuousStartupReadDesign
+      (.block #[.delay 1,
+        .sysCall false (some "%b") #[(.m0 (.ident "driven"), false)]]))
+    == false
 
 -- an always_ff design LOADS, and its process is armed
 #guard (elabDesign ffDesign).toOption.isSome

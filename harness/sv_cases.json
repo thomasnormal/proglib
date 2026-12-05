@@ -315,6 +315,15 @@
       "ticks": 3
     },
     {
+      "name": "tri_decl_driver",
+      "file": "Examples/system-verilog/tri_decl_driver/tri_decl_driver.sv",
+      "module": "tri_decl_driver",
+      "oracle": ["PASS W=1 V=0"],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 3
+    },
+    {
       "name": "struct_member_default_live",
       "file": "Examples/system-verilog/struct_member_default_live/struct_member_default_live.sv",
       "module": "struct_member_default_live",

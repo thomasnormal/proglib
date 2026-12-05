@@ -218,6 +218,20 @@ class ContinuousLiteralDrivers(unittest.TestCase):
                          ["Initial"])
         self.assertTrue(module["processes"][0].get("continuous_constant_lowered"))
 
+    def test_tri_declaration_initializer_remains_a_live_driver(self):
+        design = extract_source(
+            "module top; logic source = 1'b1; tri driven = source; "
+            "initial begin #1 source = 1'b0; end endmodule")
+        module = design["modules"][0]
+        declaration = next(node for node in module["decls"]
+                           if node.get("name") == "driven")
+        self.assertEqual(declaration["kind"], "Net")
+        self.assertEqual(declaration["init"]["bits"], "z")
+        assignment = next(process for process in module["processes"]
+                           if process.get("kind") == "Assign")
+        self.assertTrue(assignment.get("net_declaration_assign"))
+        self.assertEqual(assignment["value"]["name"], "source")
+
     def test_wand_literal_drivers_use_wired_and_resolution(self):
         design = extract_source(
             "module top; wand bus; assign bus = 1'b1; "

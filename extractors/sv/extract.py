@@ -30933,18 +30933,19 @@ def convert_net(sm, m):
         return unsupported(sm, m, "NetSymbol:" + nk)
     if nk == "Tri":
         if _net_has_no_continuous_drivers(m):
-            w, reason = type_width(m.type)
-            if w is None:
-                return unsupported(sm, m, "NetSymbol:" + reason)
-            return signed_metadata({
-                "kind": "Net",
-                "span": sym_span(sm, m),
-                "name": _storage_name(m),
-                "width": w,
-                "init": {"kind": "Literal", "span": sym_span(sm, m),
-                          "width": w, "bits": "z" * w},
-            }, m.type)
-        if not _net_has_only_literal_continuous_drivers(m):
+            if getattr(m, "initializer", None) is None:
+                w, reason = type_width(m.type)
+                if w is None:
+                    return unsupported(sm, m, "NetSymbol:" + reason)
+                return signed_metadata({
+                    "kind": "Net",
+                    "span": sym_span(sm, m),
+                    "name": _storage_name(m),
+                    "width": w,
+                    "init": {"kind": "Literal", "span": sym_span(sm, m),
+                              "width": w, "bits": "z" * w},
+                }, m.type)
+        elif not _net_has_only_literal_continuous_drivers(m):
             return unsupported(sm, m, "NetSymbol:Tri")
     resolution = None
     if nk in ("WAnd", "TriAnd", "WOr", "TriOr"):
