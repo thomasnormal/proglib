@@ -169,3 +169,13 @@ and Xcelium 24.03-s004 match the same eight rows for `N=8`, `W=4`, including
 unknown and high-impedance inputs: `f 8`, `0 0`, `e e`, `x X`, `x X`, `1 c`,
 `x X`, `1 0`. The receipt establishes the hierarchy wall behind the
 unpacked-port storage boundary and claims no ordinary load or E run.
+
+## Child-port hierarchy current-head remeasurement
+
+The older `child_hierarchy.sv` receipt reported a child-port metadata refusal.
+At the current public head, a fresh approved envelope has no ordinary census
+refusal. Canonical E instantiates three processes and maps input `a=0` to
+`y=0`. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on eight source rows
+for `a = 0, 1, x, z, 0, 1, x, z`, with outputs `0, 1, x, z, 0, 1, x, z`.
+This current-head admission supersedes the older child-port refusal without
+changing recursive or unpacked-storage semantics.
