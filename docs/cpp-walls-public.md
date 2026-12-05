@@ -47,7 +47,7 @@ Those nodes are downstream of the signature and object walls in this target.
 ## Current public front-door measurement
 
 The current public C++23 front-door replay over the C manifest accepted 303 of
-369 compilable inputs and produced 68 shared C/C++ model/native MATCHes. The
+369 compilable inputs and produced 69 shared C/C++ model/native MATCHes. The
 remaining rows are refusals, extraction boundaries, or rows without a claimed
 native oracle result. This measurement is recorded in
 `docs/cpp-frontdoor-public-20261204.md` and does not change the clean-room wall
