@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Package assignment-pattern storage current-head remeasurement
+
+On 2026-12-05 at public head `de1fc6eb0`, the unmeasured
+`assignment_pattern_storage_refuse.sv` fixture was added to the ordinary batch
+receipt. The ordinary route retains the named `ParamRef:package-aggregate`
+refusal. Xcelium 24.03-s004 runs all eight source rows. Icarus Verilog 13.0
+retains its faithful assignment-pattern syntax refusal, so no paired simulator
+value is claimed.
+
 ## Untyped localparam width current-head remeasurement
 
 On 2026-12-05 at public head `09798676c`, the unchanged
