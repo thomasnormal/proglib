@@ -1628,3 +1628,13 @@ On 2026-12-05 at public head `e58a24fa9`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows, each `xxxxxxxx`; no new
 array-index semantics or REAL-BLOCKS transition is claimed.
+
+## Generated unpacked-array storage current-head remeasurement
+
+On 2026-12-05 at public head `1d3b31c2b`, the unchanged clean-room
+`unpacked_generate_array.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only unpacked_storage`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`00010110,01011111,11111110,00011111,xxxxxxxx,zzzzzzzz,01100101,01001100`;
+no new generated-storage semantics or REAL-BLOCKS transition is claimed.
