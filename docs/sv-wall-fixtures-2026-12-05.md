@@ -141,3 +141,18 @@ The companion `structural_nonint_localparam.sv` also has a legal simulator
 trace `0,1,x,x`, but its current structural first wall is the independent
 procedural `always_comb` boundary. It is retained as evidence for the same
 clean-room drop and is not attributed to the localparam gate.
+
+## Package-qualified width metadata boundary
+
+The fresh envelopes for `loader_unresolved_identifier.sv` and
+`loader_unresolved_package_width.sv` resolve the package-qualified typedef
+width to 17 bits. The ordinary loader census reports no refusal for either
+fresh envelope. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four
+identity rows `0`, all ones, all x, and all z at that width.
+
+The accompanying clean-room receipts deliberately retain a stale symbolic
+sidecar whose width expression is marked `Syntax:Identifier:unresolved`.
+That sidecar is refused by `load_design_sv2` during `PDesign.crossCheck` with
+the named resolved-metadata differential. This is a loader refinement check,
+not a source-language refusal. The stale-sidecar result is recorded from the
+provided receipt and is kept distinct from the fresh-envelope admission.
