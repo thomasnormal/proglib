@@ -112,6 +112,9 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("kogge_output_target_param.sv", "output_target_param",
             (Port("a", 8),), (Port("o_sum", 8),),
             (Point("W4", (4,)), Point("W8", (8,)))),
+    Fixture("kogge_whole_memory_target.sv", "kogge_nested_memory_whole",
+            (Port("a", 8),), (Port("y", 8),),
+            (Point("W4", (4,)), Point("W8", (8,)))),
     Fixture("generate_if_unpacked_array.sv", "generate_if_unpacked_array",
             (Port("x", 8),), (Port("y", 8),),
             (Point("N1", (1,)), Point("N2", (2,))),
@@ -957,6 +960,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
         return point.args[0]
     if fixture.top == "output_target_param" and point.args:
         return point.args[0]
+    if fixture.top == "kogge_nested_memory_whole" and point.args:
+        return point.args[0]
     if fixture.top == "parameterized_size_cast_canonical_e" and point.args \
             and port.name == "y":
         return point.args[0]
@@ -1115,6 +1120,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "nested_array_assign": ("W", "R", "C"),
             "o_sum_mix": ("WIDTH",),
             "output_target_param": ("WIDTH",),
+            "kogge_nested_memory_whole": ("WIDTH",),
             "parameterized_size_cast_canonical_e": ("W",),
             "parameterized_constant_cast_e": ("N",),
             "packed_shift_register_canonical_e": ("N",),

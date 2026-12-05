@@ -2292,3 +2292,13 @@ parameter-sized intermediate memory and a parameter-indexed output target.
 Canonical E, Icarus Verilog 13.0 (`s20250103-64-gdad78d525`), and Xcelium
 24.03-s004 matched all 16 rows, including x/z inputs. This confirms the
 source-shaped parameterized target under IEEE 1800-2023 §§10.3 and 27.4.
+
+## Whole nested memory target
+
+On 2026-12-05 at public head `440f9df2d`, the clean-room
+`kogge_whole_memory_target.sv` fixture was run through the ordinary batch
+harness at `WIDTH=4` and `WIDTH=8`. Whole-memory continuous assignments over a
+one-rank unpacked array remain admitted. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows,
+including x/z inputs. This records the source-shaped memory target under IEEE
+1800-2023 §§10.3 and 7.4.
