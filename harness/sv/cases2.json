@@ -14871,7 +14871,8 @@
         {
           "a": "0000x011"
         }
-      ]
+      ],
+      "measured": "2026-12-05: hierarchical child unsized integer constants are sized at each instantiated child width. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all three source rows. At a=00000011 the outputs are o2=11,b2=01,i2=00,w2=01,n2=10,o8=11111111,b8=00100101,i8=00000100,w8=00000111,n8=11111000; at a=11111111 only i8 changes to 00000000; at a=0000x011 i8 is xxxxxxxx and the other outputs remain unchanged."
     },
     {
       "name": "int_const_sized",
