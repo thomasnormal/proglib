@@ -502,6 +502,16 @@ result is claimed for that divergent point, and the source remains outside the
 receipt manifest. No loop lowering, E-row admission, or real-design count
 transition is claimed.
 
+## Inactive generate child cast current-head remeasurement
+
+On 2026-12-05 at public head `2b18f45ec`, the previously unmanifested
+`inactive_generate_child_bits_cast_e.sv` fixture was rerun at USE=0 and USE=1
+with the ordinary batch receipt. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only inactive_generate_child_bits_cast_e`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all 16 rows,
+including x/z inputs. No generate-child or parameter-cast semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Typed named-value aggregate current-head remeasurement — 2026-12-05
 
 The unchanged `typed_named_value_repro.sv` fixture reaches the current
