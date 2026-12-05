@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Constant-function child current-head remeasurement
+
+On 2026-12-05 at public head `f1a96879d`, the unchanged
+`constant_function_child.sv` fixture was rerun at N=1 and N=4. The ordinary
+route retains the named `localparam 'W': function 'vbits' in a constant
+context` refusal at both points. Icarus Verilog 13.0 and Xcelium 24.03-s004
+agree on all 16 source rows, including x/z inputs. No constant-function
+semantics or REAL-BLOCKS transition is claimed.
+
 ## Package localparam child current-head remeasurement
 
 On 2026-12-05 at public head `7e60c1936`, the unchanged
