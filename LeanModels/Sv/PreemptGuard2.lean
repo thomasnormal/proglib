@@ -62,60 +62,15 @@ end
 
 abbrev ProcessAccess := List BWin × List BWin
 
-/-! A process whose writes are not observable until its activation has
-finished.  This is the small region fact that lets NBA-only sequential blocks
-and one-shot continuous assignments retain the cycle view under §4.7. -/
-
-mutual
-  def Stmt2.preemptNBAOnly : Stmt2 → Bool
-    | .nbaAssign _ _ => true
-    | .blockingAssign _ _ => false
-    | .ifStmt _ t e => Stmt2.preemptNBAOnly t && Stmt2.optPreemptNBAOnly e
-    | .block ss => Stmt2.listPreemptNBAOnly ss.toList
-    | .caseStmt _ items dflt _ _ =>
-        CaseItem2.listPreemptNBAOnly items.toList && Stmt2.optPreemptNBAOnly dflt
-    | .unsupported _ _ => false
-    termination_by structural s => s
-
-  def Stmt2.optPreemptNBAOnly : Option Stmt2 → Bool
-    | none => true
-    | some s => Stmt2.preemptNBAOnly s
-    termination_by structural o => o
-
-  def Stmt2.listPreemptNBAOnly : List Stmt2 → Bool
-    | [] => true
-    | s :: rest => Stmt2.preemptNBAOnly s && Stmt2.listPreemptNBAOnly rest
-    termination_by structural ss => ss
-
-  def CaseItem2.preemptNBAOnly : CaseItem2 → Bool
-    | .mk _ body => Stmt2.preemptNBAOnly body
-    termination_by structural it => it
-
-  def CaseItem2.listPreemptNBAOnly : List CaseItem2 → Bool
-    | [] => true
-    | item :: rest =>
-        CaseItem2.preemptNBAOnly item && CaseItem2.listPreemptNBAOnly rest
-    termination_by structural items => items
-end
-
-def Process2.preemptAtomic : Process2 → Bool
-  | .assign _ _ => true
-  | .alwaysFF _ body | .alwaysPlain _ body | .alwaysFFR _ _ body _ =>
-      Stmt2.preemptNBAOnly body
-  | .alwaysComb (.blockingAssign target value) =>
-      !(value.rdW (fun _ => some 1)).any (fun w => w.1 == target.name)
-  | _ => false
-
-/-- All reads and may-writes of one process at the instantiated widths. -/
+/-! Compatibility access summaries used by the source-shaped memory adapters.
+    The route-specific memory order checks retain their own access rule, while
+    the notebook and M0 preemption guards use `PreemptSummary` below. -/
 def Process2.preemptAccess (wd : String → Option Nat) : Process2 → ProcessAccess
   | .assign t e => (e.rdW wd ++ t.rdW wd, t.mayW wd)
   | .alwaysComb b | .alwaysFF _ b | .alwaysPlain _ b | .alwaysFFR _ _ b _ =>
       (b.preemptReads wd, b.mayW wd)
   | .unsupported _ _ => ([], [])
 
-/-- A conflict means that a process can read a bit another process writes, or
-that two processes can write the same bit.  It is intentionally conservative:
-the profile refuses before choosing a simulator's suspension point. -/
 def ProcessAccess.conflicts (a b : ProcessAccess) : Bool :=
   touches a.2 b.1 || touches b.2 a.1 || touches a.2 b.2
 
@@ -127,9 +82,60 @@ def firstPreemptConflict (ps : List ProcessAccess) (i : Nat) : Option (Nat × Na
       | some j => some (i, i + j + 1)
       | none => firstPreemptConflict rest (i + 1)
 
-/-- The first conflict that can expose a partial write.  `atomic` is true for
-one-shot continuous assignments and NBA-only edge bodies; two such processes
-may be interleaved without making an intermediate state visible. -/
+structure PreemptSummary where
+  reactive : Bool
+  writes : List String
+  reads : List BWin
+
+mutual
+  /-- Blocking writes only, matching canonical E's §4.7 footprint rule. -/
+  def Stmt2.preemptBlockingWrites : Stmt2 → List String
+    | .blockingAssign t _ => [t.name]
+    | .nbaAssign _ _ => []
+    | .ifStmt _ t e => t.preemptBlockingWrites ++ Stmt2.optPreemptBlockingWrites e
+    | .block ss => Stmt2.listPreemptBlockingWrites ss.toList
+    | .caseStmt _ items dflt _ _ =>
+        CaseItem2.listPreemptBlockingWrites items.toList ++
+          Stmt2.optPreemptBlockingWrites dflt
+    | .unsupported _ _ => []
+    termination_by structural s => s
+
+  def Stmt2.optPreemptBlockingWrites : Option Stmt2 → List String
+    | none => []
+    | some s => s.preemptBlockingWrites
+    termination_by structural o => o
+
+  def Stmt2.listPreemptBlockingWrites : List Stmt2 → List String
+    | [] => []
+    | s :: rest => s.preemptBlockingWrites ++ Stmt2.listPreemptBlockingWrites rest
+    termination_by structural ss => ss
+
+  def CaseItem2.listPreemptBlockingWrites : List CaseItem2 → List String
+    | [] => []
+    | .mk _ body :: rest =>
+        body.preemptBlockingWrites ++ CaseItem2.listPreemptBlockingWrites rest
+    termination_by structural items => items
+end
+
+def preemptTouches (writes : List String) (reads : List BWin) : Bool :=
+  writes.any fun name => reads.any fun w => w.1 == name
+
+def preemptPair (p q : PreemptSummary) : Bool :=
+  let pExposes := p.reactive && p.writes.length > 1
+  let qExposes := q.reactive && q.writes.length > 1
+  (pExposes && preemptTouches p.writes q.reads) ||
+    (qExposes && preemptTouches q.writes p.reads)
+
+def firstPreemptUnsafeSummary (ps : List PreemptSummary) (i : Nat) : Option (Nat × Nat) :=
+  match ps with
+  | [] => none
+  | p :: rest =>
+      match rest.findIdx? (preemptPair p) with
+      | some j => some (i, i + j + 1)
+      | none => firstPreemptUnsafeSummary rest (i + 1)
+
+/-! Legacy memory adapters retain their atomic-access guard.  The notebook and
+    M0 routes do not use this function. -/
 def firstPreemptUnsafe
     (ps : List (Bool × ProcessAccess)) (i : Nat) : Option (Nat × Nat) :=
   match ps with
@@ -140,15 +146,21 @@ def firstPreemptUnsafe
       | some j => some (i, i + j + 1)
       | none => firstPreemptUnsafe rest (i + 1)
 
+def Process2.preemptSummary (wd : String → Option Nat) : Process2 → PreemptSummary
+  | .alwaysComb body => { reactive := true, writes := body.preemptBlockingWrites, reads := body.preemptReads wd }
+  | .alwaysFF _ body | .alwaysPlain _ body | .alwaysFFR _ _ body _ =>
+      { reactive := false, writes := [], reads := body.preemptReads wd }
+  | .assign _ value => { reactive := false, writes := [], reads := value.rdW wd }
+  | .unsupported _ _ => { reactive := false, writes := [], reads := [] }
+
 /-- The first refusal for the preemptive profile, if any. -/
 def Design2.preemptionReport (m : Design2) : Option (String × String) :=
   let wd := m.combWd
-  let accesses := m.processes.toList.map fun p => (p.preemptAtomic, p.preemptAccess wd)
-  match firstPreemptUnsafe accesses 0 with
+  match firstPreemptUnsafeSummary (m.processes.toList.map (Process2.preemptSummary wd)) 0 with
   | none => none
   | some (i, j) =>
       some ("Schedule:preemptive",
-        s!"processes {i} and {j} may observe an intermediate write under IEEE 1800-2023 §4.7; the preemptive profile requires disjoint cross-process reads/writes")
+        s!"processes {i} and {j} may observe an intermediate blocking write under IEEE 1800-2023 §4.7; the preemptive profile requires the same multi-write footprint rule as canonical E")
 
 /-- Turn a preemption-profile violation into the normal loud process node. -/
 def Design2.preemptionGuard (m : Design2) : Design2 :=
@@ -211,62 +223,36 @@ mutual
 end
 
 mutual
-  def Stmt.preemptWrites (wd : String → Option Nat) : Stmt → List BWin
-    | .blockingAssign t _ | .nbaAssign t _ => preemptWhole wd t
-    | .ifStmt _ t e => t.preemptWrites wd ++ Stmt.optPreemptWrites wd e
-    | .block ss => Stmt.listPreemptWrites wd ss.toList
+  def Stmt.preemptBlockingWrites : Stmt → List String
+    | .blockingAssign t _ => [t]
+    | .nbaAssign _ _ => []
+    | .ifStmt _ t e => t.preemptBlockingWrites ++ Stmt.optPreemptBlockingWrites e
+    | .block ss => Stmt.listPreemptBlockingWrites ss.toList
     | .unsupported _ _ => []
     termination_by structural s => s
 
-  def Stmt.optPreemptWrites (wd : String → Option Nat) : Option Stmt → List BWin
+  def Stmt.optPreemptBlockingWrites : Option Stmt → List String
     | none => []
-    | some s => s.preemptWrites wd
+    | some s => s.preemptBlockingWrites
     termination_by structural o => o
 
-  def Stmt.listPreemptWrites (wd : String → Option Nat) : List Stmt → List BWin
+  def Stmt.listPreemptBlockingWrites : List Stmt → List String
     | [] => []
-    | s :: rest => s.preemptWrites wd ++ Stmt.listPreemptWrites wd rest
+    | s :: rest => s.preemptBlockingWrites ++ Stmt.listPreemptBlockingWrites rest
     termination_by structural ss => ss
 end
 
-def Process.preemptAccess (wd : String → Option Nat) : Process → ProcessAccess
-  | .assign t e => (e.preemptReads wd, preemptWhole wd t)
-  | .alwaysFF _ b | .alwaysPlain _ b | .alwaysComb b =>
-      (b.preemptReads wd, b.preemptWrites wd)
-  | .unsupported _ _ => ([], [])
-
-mutual
-  def Stmt.preemptNBAOnly : Stmt → Bool
-    | .nbaAssign _ _ => true
-    | .blockingAssign _ _ => false
-    | .ifStmt _ t e => Stmt.preemptNBAOnly t && Stmt.optPreemptNBAOnly e
-    | .block ss => Stmt.listPreemptNBAOnly ss.toList
-    | .unsupported _ _ => false
-    termination_by structural s => s
-
-  def Stmt.optPreemptNBAOnly : Option Stmt → Bool
-    | none => true
-    | some s => Stmt.preemptNBAOnly s
-    termination_by structural o => o
-
-  def Stmt.listPreemptNBAOnly : List Stmt → Bool
-    | [] => true
-    | s :: rest => Stmt.preemptNBAOnly s && Stmt.listPreemptNBAOnly rest
-    termination_by structural ss => ss
-end
-
-def Process.preemptAtomic : Process → Bool
-  | .assign _ _ => true
-  | .alwaysFF _ b | .alwaysPlain _ b => Stmt.preemptNBAOnly b
-  | .alwaysComb (.blockingAssign target value) =>
-      !(value.preemptReads (fun _ => some 1)).any (fun w => w.1 == target)
-  | _ => false
+def Process.preemptSummary (wd : String → Option Nat) : Process → PreemptSummary
+  | .alwaysComb body =>
+      { reactive := true, writes := body.preemptBlockingWrites, reads := body.preemptReads wd }
+  | .alwaysFF _ body | .alwaysPlain _ body =>
+      { reactive := false, writes := [], reads := body.preemptReads wd }
+  | .assign _ value => { reactive := false, writes := [], reads := value.preemptReads wd }
+  | .unsupported _ _ => { reactive := false, writes := [], reads := [] }
 
 def Design.preemptionReport (d : Design) : Option (String × String) :=
   let wd := d.preemptWd
-  let accesses := d.processes.toList.map fun p =>
-    (p.preemptAtomic, p.preemptAccess wd)
-  match firstPreemptUnsafe accesses 0 with
+  match firstPreemptUnsafeSummary (d.processes.toList.map (Process.preemptSummary wd)) 0 with
   | none => none
   | some (i, j) =>
       some ("Schedule:preemptive",
@@ -291,8 +277,10 @@ private def dep : Design2 :=
   { indep with
     name := "preempt_dep"
     processes := #[
-      .alwaysFF "clk" (.nbaAssign (.ident "q") (.ident "a")),
-      .alwaysFF "clk" (.blockingAssign (.ident "r") (.ident "q"))] }
+      .alwaysComb (.block #[
+        .blockingAssign (.ident "q") (.ident "a"),
+        .blockingAssign (.ident "r") (.ident "b")]),
+      .alwaysFF "clk" (.nbaAssign (.ident "r") (.ident "q"))] }
 
 private def safeNba : Design2 :=
   { indep with
@@ -309,6 +297,13 @@ private def safeCombRead : Design :=
       { name := "y", width := 1, isOutput := true }]
     processes := #[.alwaysComb (.blockingAssign "y" (.ident "r"))] }
 
+private def safeCombEdge : Design2 :=
+  { indep with
+    name := "preempt_safe_comb_edge"
+    processes := #[
+      .alwaysComb (.blockingAssign (.ident "q") (.ident "a")),
+      .alwaysFF "clk" (.nbaAssign (.ident "r") (.ident "q"))] }
+
 
 #guard indep.preemptionReport == none
 #guard safeNba.preemptionReport == none
@@ -319,5 +314,6 @@ private def safeCombRead : Design :=
 #guard dep.preemptionGuard.processes.toList.any fun p =>
   match p with | .unsupported "Schedule:preemptive" _ => true | _ => false
 #guard safeCombRead.preemptionReport == none
+#guard safeCombEdge.preemptionReport == none
 
 end LeanModels.Sv
