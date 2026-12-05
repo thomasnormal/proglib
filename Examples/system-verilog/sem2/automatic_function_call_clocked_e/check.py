@@ -54,8 +54,14 @@ endmodule
                  str(SOURCE), str(tb)], cwd=work)
             output = run(["vvp", str(exe)], cwd=work).stdout
         else:
+            # This design contains an edge-triggered process.  Xcelium's
+            # one-shot command otherwise leaves the interactive xmsim
+            # prompt open after elaboration, so explicitly run and exit.
+            input_script = work / "xrun.input"
+            input_script.write_text("run\nexit\n")
             output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                          "-top", "tb", str(SOURCE), str(tb)], cwd=work).stdout
+                          "-top", "tb", "-input", str(input_script),
+                          str(SOURCE), str(tb)], cwd=work).stdout
     actual = rows(output)
     if actual != expected:
         raise RuntimeError(f"{simulator} W={width}: {actual} != {expected}")
