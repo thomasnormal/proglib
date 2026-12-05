@@ -1686,3 +1686,14 @@ Ordinary E retained `CallExpression:user-function: function 'lookup' is not
 declared`. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched source rows
 `01001,01010,11000,00010,xxxxx,zzzzz,01000,01110`; no E value or
 REAL-BLOCKS transition is claimed.
+
+## Constant-function child current-head remeasurement
+
+On 2026-12-05 at public head `900837914`, the unchanged clean-room
+`constant_function_child.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only constant_function_top`.
+Ordinary E retained `localparam 'W': function 'vbits' in a constant
+context` at both N=1 and N=4. Icarus Verilog 13.0 and Xcelium 24.03-s004
+matched the N=1 source rows `0,1,1,0,x,z,1,1` and N=4 rows
+`10,00,11,00,xx,zz,01,01`; no E value or REAL-BLOCKS transition is
+claimed.
