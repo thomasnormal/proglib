@@ -14014,7 +14014,8 @@
           "b": "01",
           "s": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: hierarchy literal-fill and expression-fill connections, including x/z stimulus. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_fill_ctx",
@@ -30649,7 +30650,8 @@
           "a": "1100",
           "s": "z0"
         }
-      ]
+      ],
+      "measured": "2026-12-05: width-safe hierarchy port connections with packed vectors and x/z stimulus. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_width_ok_n2",
@@ -30724,7 +30726,8 @@
           "a": "00",
           "s": "z0"
         }
-      ]
+      ],
+      "measured": "2026-12-05: width-safe hierarchy port connections at N=2. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "hier_width_ok_n6",
@@ -30799,7 +30802,8 @@
           "a": "000110",
           "s": "z0"
         }
-      ]
+      ],
+      "measured": "2026-12-05: width-safe hierarchy port connections at N=6. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "param_types_ok",
