@@ -46,6 +46,18 @@ theorem schedulePrefix_const {α : Type} (a : α) : ∀ n : Nat,
       symm
       exact List.replicate_succ'
 
+/-- The chronological prefix is the schedule mapped over its finite index
+    range.  This exposes the order independently of the recursive definition
+    and is useful when a consumer proves a constant-schedule special case. -/
+theorem schedulePrefix_eq_map_range {α : Type} (schedule : Nat → α) : ∀ n : Nat,
+    schedulePrefix schedule n = (List.range n).map schedule := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [schedulePrefix_succ, ih, List.range_succ, List.map_append]
+      rfl
+
 /-- The former newest-first prefix shape, retained only for the
     conservativity theorem below. -/
 def newestFirstSchedulePrefix {α : Type} (schedule : Nat → α) : Nat → List α

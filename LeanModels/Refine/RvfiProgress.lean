@@ -43,8 +43,7 @@ theorem schedulePrefix_admit {α : Type} (schedule : Nat → α)
       simp [schedulePrefix] at hmem
   | succ n ih =>
       intro input hmem
-      rw [schedulePrefix_succ] at hmem
-      simp only [List.mem_append, List.mem_singleton] at hmem
+      simp only [schedulePrefix_succ, List.mem_append, List.mem_singleton] at hmem
       rcases hmem with hmem | rfl
       · exact ih input hmem
       · exact hschedule n
