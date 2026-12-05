@@ -15480,7 +15480,9 @@
           "a": "000000",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y) = (11,10,10,00011000), (00,01,01,00011000), (0z,1x,z1,00011000) for the three source rows. No canonical value is selected."
     },
     {
       "name": "bits_labels_n3",
@@ -15508,7 +15510,9 @@
           "a": "000",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y) = (10,10,01,00000011), (01,01,10,00000011), (10,z1,11,00000011). No canonical value is selected."
     },
     {
       "name": "bits_labels_n9",
