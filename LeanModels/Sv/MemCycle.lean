@@ -462,6 +462,37 @@ def memExprReadsArrayList : List PExpr → Bool
   | x :: xs => memExprReadsArray x || memExprReadsArrayList xs
 end
 
+mutual
+def memExprReadsFlatCell (d : MemDesign2) : PExpr → Bool
+  | .ident n =>
+      match d.flatCellInfo? n with
+      | some _ => true
+      | none => false
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => memExprReadsFlatCell d a
+  | .binary _ a b | .bitSel a b | .repl a b =>
+      memExprReadsFlatCell d a || memExprReadsFlatCell d b
+  | .partSel a b c | .ternary a b c =>
+      memExprReadsFlatCell d a || memExprReadsFlatCell d b || memExprReadsFlatCell d c
+  | .concat xs | .functionCall _ xs => memExprReadsFlatCellList d xs
+  | .arrayElem _ xs => memExprReadsFlatCellList d xs
+  | .arrayPart _ xs _ a b =>
+      memExprReadsFlatCellList d xs || memExprReadsFlatCell d a || memExprReadsFlatCell d b
+  | .aggregateMember _ path => memExprReadsFlatPath d path
+  | .packageAggElem _ _ index => memExprReadsFlatCell d index
+  | .lit _ | .typeBits _ _ | .paramRef .. | .genvarRef _ | .enumRef ..
+  | .int _ | .fill _ | .unsupported .. => false
+
+def memExprReadsFlatCellList (d : MemDesign2) : List PExpr → Bool
+  | [] => false
+  | x :: xs => memExprReadsFlatCell d x || memExprReadsFlatCellList d xs
+
+def memExprReadsFlatPath (d : MemDesign2) : List (Option String × Option PExpr) → Bool
+  | [] => false
+  | (_, none) :: rest => memExprReadsFlatPath d rest
+  | (_, some e) :: rest => memExprReadsFlatCell d e || memExprReadsFlatPath d rest
+end
+
 /-! ## Runtime memory indices
 
 The source-shaped memory route keeps a dynamic unpacked selector as a cell
@@ -480,6 +511,18 @@ def evalMemIndex (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
       | .ok v => .ok (indexInt? idx2 v)
       | .timeout => .timeout
       | .unsupported e => .unsupported s!"memory index: {e}"
+
+def memExprSigned (d : MemDesign2) : PExpr → Bool
+  | .ident n => d.decls.find? (·.name == n) |>.map (·.isSigned) |>.getD false
+  | .signedResize .. | .cast true _ => true
+  | .resize .. | .cast false _ => false
+  | .int _ | .paramRef .. => true
+  | _ => false
+
+def fitMemExprContext (d : MemDesign2) (ctx : Option Nat) (e : PExpr) (v : LVec) : LVec :=
+  match ctx with
+  | none => v
+  | some w => if memExprSigned d e then v.resizeSigned w else v.resizeU w
 
 def evalMemCell (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
     (pd : PDecl) (indices : List PExpr) : Res LVec := do
@@ -534,9 +577,93 @@ def evalMemUnsizedXZ (ctx : Option Nat) (payload : String) : Res LVec :=
       | some v => .ok v
       | none => .unsupported "unsized x/z conversion has an invalid payload"
 
+def evalMemSpecial (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
+    (ctx : Option Nat) : PExpr → Res LVec
+  | .ident n =>
+      match d.flatCellInfo? n with
+      | some (base, i) =>
+          match memDeclOf? d.memDecls base with
+          | some pd => evalMemCell d fuel st pd [.int i]
+          | none =>
+              match SvState.lookup st.scalar n with
+              | some v => .ok v
+              | none => .unsupported s!"memory scalar '{n}' is not present"
+      | none =>
+          match SvState.lookup st.scalar n with
+          | some v => .ok v
+          | none => evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx (.ident n))
+  | .arrayElem n [idx] =>
+      match memDeclOf? d.memDecls n with
+      | some pd => evalMemCell d fuel st pd [idx]
+      | none =>
+          match d.flatCellWidth? n with
+          | none => .unsupported s!"memory RHS '{n}' is not declared"
+          | some width =>
+              match evalMemIndex d fuel st idx with
+              | .timeout => .timeout
+              | .unsupported msg => .unsupported msg
+              | .ok none => .ok (LVec.xVec width)
+              | .ok (some i) =>
+                  match d.flatCell? n i with
+                  | some dc =>
+                      match SvState.lookup st.scalar dc.name with
+                      | some v => .ok v
+                      | none => .unsupported s!"flattened array cell '{dc.name}' is not present"
+                  | none => .ok (LVec.xVec width)
+  | .ternary c t e => do
+      let cv ← evalMemSpecial d fuel st none c
+      if cv.condTrue then evalMemSpecial d fuel st ctx t
+      else evalMemSpecial d fuel st ctx e
+  | .unary (.m0 .bnot) a => do
+      let raw ← evalMemSpecial d fuel st none a
+      let v := fitMemExprContext d ctx a raw
+      .ok (evalUnaryOp .bnot v)
+  | .bitSel base idx => do
+      let v ← evalMemSpecial d fuel st none base
+      let k ← evalMemIndex d fuel st idx
+      match k with
+      | none => .ok (LVec.xVec 1)
+      | some i =>
+          if i < 0 then .ok (LVec.xVec 1)
+          else .ok (v.extract i.toNat 1)
+  | .resize w a => do
+      let base := max w (ctx.getD 0)
+      let v ← evalMemSpecial d fuel st (some base) a
+      let target := max base v.width
+      .ok (v.resizeU target)
+  | .signedResize w a => do
+      let base := max w (ctx.getD 0)
+      let v ← evalMemSpecial d fuel st (some base) a
+      let target := max base v.width
+      .ok (v.resizeSigned target)
+  | .functionCall name [.int width, a] =>
+      if name == sizeCastName then do
+        let v ← evalMemSpecial d fuel st (some width.toNat) a
+        .ok (v.resizeU width.toNat)
+      else
+        evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx (.functionCall name [.int width, a]))
+  | .arrayElem n is =>
+      match memDeclOf? d.memDecls n with
+      | none => .unsupported s!"memory RHS '{n}' is not declared"
+      | some pd => evalMemCell d fuel st pd is
+  | .arrayPart .. => .unsupported "memory RHS partial target is outside the one-cell fragment"
+  | .unsupported "ConversionExpression:unsized-xz" payload =>
+      evalMemUnsizedXZ ctx payload
+  | e =>
+      if d.xzUnsized && memPExprAllX e then
+        match ctx with
+        | some w => .ok (LVec.xVec w)
+        | none => .unsupported "unsized x/z conversion has no destination width"
+      else
+        evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx e)
+
 def evalMemExpr (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
     (ctx : Option Nat) (e : PExpr) : Res LVec :=
   match e with
+  | .unary (.m0 .bnot) a => do
+      let raw ← evalMemExpr d fuel st none a
+      let v := fitMemExprContext d ctx a raw
+      .ok (evalUnaryOp .bnot v)
   | .arrayElem n [idx] =>
       match memDeclOf? d.memDecls n with
       | some pd => evalMemCell d fuel st pd [idx]
@@ -558,11 +685,26 @@ def evalMemExpr (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
   | .arrayElem n is =>
       match memDeclOf? d.memDecls n with
       | none => .unsupported s!"memory RHS '{n}' is not declared"
-      | some pd =>
-          evalMemCell d fuel st pd is
+      | some pd => evalMemCell d fuel st pd is
   | .arrayPart .. => .unsupported "memory RHS partial target is outside the one-cell fragment"
   | .unsupported "ConversionExpression:unsized-xz" payload =>
       evalMemUnsizedXZ ctx payload
+  | .bitSel base _ | .ternary _ base _ | .resize _ base | .signedResize _ base =>
+      if memExprReadsArray e || memExprReadsFlatCell d e then evalMemSpecial d fuel st ctx e
+      else
+        if d.xzUnsized && memPExprAllX e then
+          match ctx with
+          | some w => .ok (LVec.xVec w)
+          | none => .unsupported "unsized x/z conversion has no destination width"
+        else evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx e)
+  | .functionCall _ _ =>
+      if memExprReadsArray e || memExprReadsFlatCell d e then evalMemSpecial d fuel st ctx e
+      else
+        if d.xzUnsized && memPExprAllX e then
+          match ctx with
+          | some w => .ok (LVec.xVec w)
+          | none => .unsupported "unsized x/z conversion has no destination width"
+        else evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx e)
   | _ =>
       if d.xzUnsized && memPExprAllX e then
         match ctx with
@@ -580,6 +722,10 @@ def evalMemExprs (d : MemDesign2) (fuel : Nat) (st : MemCycleState) :
       let v ← evalMemExpr d fuel st none e
       let vs ← evalMemExprs d fuel st es
       .ok (v :: vs)
+
+def memCaseHit (mode : CaseMode) (subject pattern : LVec) : Bool :=
+  let w := max subject.width pattern.width
+  caseHit mode (subject.resizeU w) (pattern.resizeU w)
 
 def updateScalarBlocking (st : MemCycleState) (target : Lhs2) (v : LVec) : Res MemCycleState :=
   match target with
@@ -659,7 +805,7 @@ def execMemCase (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
       | 0 => .timeout
       | fuel + 1 => do
           let values ← evalMemExprs d fuel st patterns
-          if values.any (fun value => caseHit mode subject value) then
+          if values.any (fun value => memCaseHit mode subject value) then
             execMemStmt d fuel st q body
           else
             execMemCase d fuel st q subject rest default? mode .none

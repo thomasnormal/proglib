@@ -401,7 +401,7 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
       | some _ => .unsupported s!"ArraySel:part: memory '{name}' part select is outside this E slice"
       | none => E.evalScalarV env elems v ctx e
   | e@(.bitSel base index) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let bv ← E.evalV env elems v mv none base
         let iv ← E.evalIdxV env elems v mv index
         let position? := if index.signedCast then iv.toInt? else iv.toNat?.map Int.ofNat
@@ -411,39 +411,73 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
             else .ok (LVec.xVec 1)
         | none => .ok (LVec.xVec 1)
       else E.evalScalarV env elems v ctx e
+  | .functionCall name [widthExpr, operand] =>
+      if name == sizeCastName then
+        match widthExpr with
+        | .int width =>
+            let declType? := match operand with
+              | .ident n =>
+                  match E.scalar.resolve n with
+                  | some x => (E.scalar.declOf x).map fun (d : Decl) => (Decl.width d, d.isSigned)
+                  | none => none
+              | .paramRef n (some pkg) =>
+                  match env.packageFVal pkg n with
+                  | some t => some (t.2.1, t.2.2)
+                  | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
+              | _ => none
+            let operandType? :=
+              match operand with
+              | .bitSel _ _ => some (1, false)
+              | _ =>
+                  match operand.constSigned? env with
+                  | some signed =>
+                      match declType? with
+                      | some (w, _) => some (w, signed)
+                      | none => some (32, signed)
+                  | none =>
+                      match declType? with
+                      | some t => some t
+                      | none => (ctype env operand).toOption
+            match operandType? with
+            | some (operandWidth, signed) => do
+                let value ← E.evalV env elems v mv (some operandWidth) operand
+                .ok (if signed then value.resizeSigned width.toNat else value.resizeU width.toNat)
+            | none => .unsupported "ConversionExpression:width"
+        | _ => .unsupported "ConversionExpression:width"
+      else .unsupported "evalV: a function call is outside the clocked profile"
   | .functionCall _ _ => .unsupported "evalV: a function call is outside the clocked profile"
   | e@(.unary op a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         evalMemUnary op (← E.evalV env elems v mv ctx a)
       else E.evalScalarV env elems v ctx e
   | e@(.binary op a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         evalMemBin op (← E.evalV env elems v mv ctx a) (← E.evalV env elems v mv ctx b)
       else E.evalScalarV env elems v ctx e
   | e@(.ternary c a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let cv ← E.evalV env elems v mv none c
         let tv ← E.evalV env elems v mv ctx a
         let fv ← E.evalV env elems v mv ctx b
         .ok (LVec.ternary cv tv fv)
       else E.evalScalarV env elems v ctx e
   | e@(.concat xs) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let vs ← E.evalListV env elems v mv xs
         .ok (LVec.concatMany vs.toArray)
       else E.evalScalarV env elems v ctx e
   | e@(.resize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let x ← E.evalV env elems v mv ctx a
         .ok (x.resizeU (ctx.getD x.width))
       else E.evalScalarV env elems v ctx e
   | e@(.signedResize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let x ← E.evalV env elems v mv ctx a
         .ok (x.resizeSigned (ctx.getD x.width))
       else E.evalScalarV env elems v ctx e
   | e@(.squash2 _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         return (← E.evalV env elems v mv ctx a).toTwoState
       else E.evalScalarV env elems v ctx e
   | e => E.evalScalarV env elems v ctx e
@@ -1288,6 +1322,9 @@ def CoreMemDesign.combExprB (e : PExpr) : Bool :=
   !LeanModels.Sv.PExpr.hasFunctionCall e && !LeanModels.Sv.PExpr.hasMemoryRead e &&
     !LeanModels.Sv.PExpr.hasTestPlusargs e
 
+def CoreMemDesign.combExprBE (E : CoreMemDesign) (e : PExpr) : Bool :=
+  CoreMemDesign.combExprB e && !coreMemHasFlatCellRead E e
+
 def CoreMemDesign.combTargetB (E : CoreMemDesign) : PLhs → Bool
   | .ident n => (E.scalarWidth? n).isSome
   | _ => false
@@ -1295,13 +1332,13 @@ def CoreMemDesign.combTargetB (E : CoreMemDesign) : PLhs → Bool
 mutual
 
 def CoreMemDesign.combBodyB (E : CoreMemDesign) : PStmt → Bool
-  | .blockingAssign n e => (E.scalarWidth? n).isSome && CoreMemDesign.combExprB e
-  | .blockingAssignL lhs e => E.combTargetB lhs && CoreMemDesign.combExprB e
-  | .ifStmt c yes (some no) => CoreMemDesign.combExprB c && E.combBodyB yes && E.combBodyB no
+  | .blockingAssign n e => (E.scalarWidth? n).isSome && E.combExprBE e
+  | .blockingAssignL lhs e => E.combTargetB lhs && E.combExprBE e
+  | .ifStmt c yes (some no) => E.combExprBE c && E.combBodyB yes && E.combBodyB no
   | .ifStmt _ _ none => false
   | .block body => E.combBodyListB body
   | .caseStmt subject items (some defaultBody) _ _ =>
-      CoreMemDesign.combExprB subject && E.combCaseItemsB items && E.combBodyB defaultBody
+      E.combExprBE subject && E.combCaseItemsB items && E.combBodyB defaultBody
   | .caseStmt _ _ none _ _ => false
   | _ => false
 
@@ -1757,7 +1794,8 @@ def CoreMemDesign.settleRaw (E : CoreMemDesign) (mv : MemV) (raw : SvState) (idx
     List CoreMemProc → Res SvState
   | [] => .ok raw
   | .assign (.ident n) value :: rest =>
-      if LeanModels.Sv.PExpr.hasMemoryRead value || LeanModels.Sv.PExpr.hasFunctionCall value then
+      if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
+          LeanModels.Sv.PExpr.hasFunctionCall value then
         match E.scalarWidth? n with
         | some w => do
             let x ← E.evalV E.env E.elems (E.matV raw) mv (some w) value
@@ -2147,15 +2185,25 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
                 rw [CoreMemDesign.evalExpr_eq hmc E.env (some dc.width) value hfc, hv]
                 exact hx
               · rw [Bool.not_eq_true] at hmr
-                obtain ⟨c, hc'⟩ := hcomp hmr
-                simp only [CoreMemDesign.settleRaw, hmr, hfc, Bool.or_false, Bool.false_eq_true, ↓reduceIte, hc',
-                  Res.bind_eq_ok] at hs
-                obtain ⟨x, hx, hs⟩ := hs
-                refine hstep x hs ?_
-                simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hfc, seq_noAggregate_of_noCall value hfc,
-                  Bool.or_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
-                  seq_noTestPlusargs_of_noCall value hfc, hc']
-                exact hx
+                by_cases hflat : coreMemHasFlatCellRead E value = true
+                · simp only [CoreMemDesign.settleRaw, hmr, hflat, Bool.false_or, Bool.true_or, ↓reduceIte, hsw,
+                    Res.bind_eq_ok] at hs
+                  obtain ⟨x, hx, hs⟩ := hs
+                  refine hstep x hs ?_
+                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc, Bool.false_or,
+                    Bool.true_or, Bool.and_false, ↓reduceIte, seq_noTestPlusargs_of_noCall value hfc]
+                  rw [CoreMemDesign.evalExpr_eq hmc E.env (some dc.width) value hfc, hv]
+                  exact hx
+                · rw [Bool.not_eq_true] at hflat
+                  obtain ⟨c, hc'⟩ := hcomp hmr
+                  simp only [CoreMemDesign.settleRaw, hmr, hflat, hfc, Bool.or_false,
+                    Bool.false_eq_true, ↓reduceIte, hc', Res.bind_eq_ok] at hs
+                  obtain ⟨x, hx, hs⟩ := hs
+                  refine hstep x hs ?_
+                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc,
+                    seq_noAggregate_of_noCall value hfc, Bool.or_false, Bool.and_false,
+                    Bool.false_eq_true, ↓reduceIte, seq_noTestPlusargs_of_noCall value hfc, hc']
+                  exact hx
           | _ => exact absurd hok (by simp [CoreMemDesign.ProcOkI])
       | edge f =>
           simp only [CoreMemDesign.settleRaw] at hs
@@ -2264,8 +2312,8 @@ theorem CoreMemDesign.execCombStmtAtView_blocking_frame
     E.scalar.view st₁'.scalar = E.scalar.view st₂'.scalar ∧ view₁' = view₂' := by
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hfc, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hfc, hmem⟩, htest⟩, hflat⟩ := hexpr
   have hfc' : PExpr.hasFunctionCall value = false := by simpa using hfc
   have hmem' : PExpr.hasMemoryRead value = false := by simpa using hmem
   have htest' : PExpr.hasTestPlusargs value = false := by simpa using htest

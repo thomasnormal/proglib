@@ -145,6 +145,11 @@ structure CoreMemDesign where
       the exemptions are argued, not yet theorems.
       `CoreMemDesign.scheduleStatus` renders the status. -/
   scheduleObligations : List CoreMemScheduleObligation := []
+  /-- Parser-retained names for statically flattened unpacked memory cells.
+      This metadata distinguishes source memory cells from generated packed
+      array elements, whose ordinary scalar bit-select semantics must remain
+      unchanged. -/
+  cellRefs : List PCellRef := []
 deriving Inhabited
 
 def CoreMemScheduleObligation.render (o : CoreMemScheduleObligation) : String :=
@@ -3751,7 +3756,8 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
                       readmemh := d.readmemh, resolvedNets := resolvedNets,
                       declInitializers := declInitializers,
                       regionOrderGuard := coreMemBlockingDerivedClockViol d generated,
-                      scheduleObligations := coreMemScheduleObligations envP d processes }
+                      scheduleObligations := coreMemScheduleObligations envP d processes,
+                      cellRefs := d.cellRefs }
                 .ok { result with compiledAssigns := result.compileAssigns }
 
 /-- Canonical E's instantiation.  The three gated scheduling conditions load; two
@@ -4001,6 +4007,35 @@ def LeanModels.Sv.PExpr.hasFunctionCallList : List PExpr → Bool
 end
 
 
+
+mutual
+def coreMemHasFlatCellRead (E : CoreMemDesign) : PExpr → Bool
+  | .ident n => E.cellRefs.any (fun r => r.name == n)
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => coreMemHasFlatCellRead E a
+  | .binary _ a b | .bitSel a b | .repl a b =>
+      coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b
+  | .partSel a b c | .ternary a b c =>
+      coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b || coreMemHasFlatCellRead E c
+  | .concat xs | .functionCall _ xs => coreMemHasFlatCellReadList E xs
+  | .arrayElem _ xs => coreMemHasFlatCellReadList E xs
+  | .arrayPart _ xs _ a b =>
+      coreMemHasFlatCellReadList E xs || coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b
+  | .aggregateMember _ path => coreMemHasFlatCellReadPath E path
+  | .packageAggElem _ _ index => coreMemHasFlatCellRead E index
+  | .lit _ | .typeBits _ _ | .paramRef .. | .genvarRef _ | .enumRef ..
+  | .int _ | .fill _ | .unsupported .. => false
+
+def coreMemHasFlatCellReadList (E : CoreMemDesign) : List PExpr → Bool
+  | [] => false
+  | x :: xs => coreMemHasFlatCellRead E x || coreMemHasFlatCellReadList E xs
+
+def coreMemHasFlatCellReadPath (E : CoreMemDesign) :
+    List (Option String × Option PExpr) → Bool
+  | [] => false
+  | (_, none) :: rest => coreMemHasFlatCellReadPath E rest
+  | (_, some e) :: rest => coreMemHasFlatCellRead E e || coreMemHasFlatCellReadPath E rest
+end
 
 /-! ## Raw sensitivity for retained implicit processes
 
@@ -4791,7 +4826,7 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
       | none => E.evalScalarLocals env elems st ctx locals e
   | .aggregateMember base path => E.evalAggregateMember env elems st locals base path
   | e@(.bitSel base index) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let bv ← E.evalExprLocals env elems st none locals base
         let iv ← E.evalIndexLocals env elems st locals index
         let position? := if index.signedCast then iv.toInt?
@@ -4817,14 +4852,19 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
                   | some t => some (t.2.1, t.2.2)
                   | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
               | _ => none
-            let operandType? := match operand.constSigned? env with
-              | some signed =>
-                  match declType? with
-                  | some (w, _) => some (w, signed)
-                  | none => some (32, signed)
-              | none => match declType? with
-                  | some t => some t
-                  | none => (ctype env operand).toOption
+            let operandType? :=
+              match operand with
+              | .bitSel _ _ => some (1, false)
+              | _ =>
+                  match operand.constSigned? env with
+                  | some signed =>
+                      match declType? with
+                      | some (w, _) => some (w, signed)
+                      | none => some (32, signed)
+                  | none =>
+                      match declType? with
+                      | some t => some t
+                      | none => (ctype env operand).toOption
             match operandType? with
             | some (operandWidth, signed) => do
                 let value ← E.evalExprLocals env elems st (some operandWidth) locals operand
@@ -4834,16 +4874,16 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
       else E.evalFunction env elems st locals name [widthExpr, operand]
   | .functionCall name args => E.evalFunction env elems st locals name args
   | e@(.unary op a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         evalMemUnary op (← E.evalExprLocals env elems st ctx locals a)
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.binary op a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         evalMemBin op (← E.evalExprLocals env elems st ctx locals a)
           (← E.evalExprLocals env elems st ctx locals b)
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.ternary c a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then
         do
           let cv ← E.evalExprLocals env elems st none locals c
           let tv ← E.evalExprLocals env elems st ctx locals a
@@ -4851,22 +4891,22 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
           .ok (LVec.ternary cv tv fv)
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.concat xs) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let vs ← E.evalMemExprListLocals env elems st locals xs
         .ok (LVec.concatMany vs.toArray)
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.resize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let v ← E.evalExprLocals env elems st ctx locals a
         .ok (v.resizeU (ctx.getD v.width))
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.signedResize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         let v ← E.evalExprLocals env elems st ctx locals a
         .ok (v.resizeSigned (ctx.getD v.width))
       else E.evalScalarLocals env elems st ctx locals e
   | e@(.squash2 _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then do
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then do
         return (← E.evalExprLocals env elems st ctx locals a).toTwoState
       else E.evalScalarLocals env elems st ctx locals e
   | e => E.evalScalarLocals env elems st ctx locals e
@@ -4985,7 +5025,10 @@ read must stay on `evalExpr`, whose source-shaped evaluator threads
 def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
-  if LeanModels.Sv.PExpr.hasFunctionCall value then
+  if LeanModels.Sv.PExpr.hasFunctionCall value &&
+      !(match value with
+        | .functionCall name [_, _] => name == sizeCastName
+        | _ => false) then
     -- User functions retain their parser node and need the source-shaped
     -- evaluator's formal binding and return conversion (§§13.4–13.5).
     E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
@@ -4995,7 +5038,7 @@ def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
     -- expression on the source evaluator instead of asking `Expr2` to
     -- manufacture a declared-signal value for an external query.
     E.evalRuntimeExpr env elems st ctx value
-  else if LeanModels.Sv.PExpr.hasMemoryRead value ||
+  else if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
             LeanModels.Sv.PExpr.hasAggregateMember value then
     E.evalExpr env elems st ctx value
   else
