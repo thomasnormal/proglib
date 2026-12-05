@@ -1747,3 +1747,13 @@ The ordinary route remained refusal-free at W=8 and W=3. Canonical E,
 Icarus Verilog 13.0, and Xcelium 24.03-s004 matched W=8
 `0,0,0,1,x,x,0,0` and W=3 `0,0,1,0,x,x,1,1`; no new generate-parameter
 semantics or REAL-BLOCKS transition is claimed.
+
+## Typed generate-localparam current-head remeasurement
+
+On 2026-12-05 at public head `5b5c81616`, the unchanged clean-room
+`generate_typed_localparam.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generate_typed_localparam`.
+The ordinary route remained refusal-free at W=8 and W=3. Canonical E,
+Icarus Verilog 13.0, and Xcelium 24.03-s004 matched W=8
+`0,1,0,1,x,x,0,0` and W=3 `0,0,0,0,x,x,1,0`; no new generate-localparam
+semantics or REAL-BLOCKS transition is claimed.
