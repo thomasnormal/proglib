@@ -179,3 +179,14 @@ refusal. Canonical E instantiates three processes and maps input `a=0` to
 for `a = 0, 1, x, z, 0, 1, x, z`, with outputs `0, 1, x, z, 0, 1, x, z`.
 This current-head admission supersedes the older child-port refusal without
 changing recursive or unpacked-storage semantics.
+
+## Child-module lookup current-head remeasurement
+
+The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
+current-head envelope now has no ordinary census refusal. Canonical E
+instantiates three processes and produces `y=1` after the input action
+`a=1`. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four source
+rows `a=0,1,x,z`, with outputs `0,1,x,z`.
+
+This reclassifies the clean-room child-module lookup shape as admitted. It
+does not claim recursive hierarchy or unpacked-memory admission.
