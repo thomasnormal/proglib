@@ -1599,3 +1599,13 @@ On 2026-12-05 at public head `5cc923562`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `11,00,11,01,xx,zz,00,11`;
 no new enum-port semantics or REAL-BLOCKS transition is claimed.
+
+## Typed port aggregate current-head remeasurement
+
+On 2026-12-05 at public head `77d84a40e`, the unchanged clean-room
+`typed_port_repro.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_port_repro`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`1100,1011,0101,0000,xxxx,zzzz,0111,1100`; no new typed-port semantics or
+REAL-BLOCKS transition is claimed.
