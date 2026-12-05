@@ -2332,3 +2332,15 @@ parser-native case-generate arm. Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all eight source
 rows, including x/z inputs. This preserves the loud IEEE 1800-2023 §27.5
 boundary without lowering the case-generate selector.
+
+## Generated-scope hierarchical value refusal
+
+On 2026-12-06 at public head `43db1cfd8`, the clean-room
+`invalid_chain_unique_scope.sv` fixture was re-extracted and passed through
+ordinary refusal census. The extractor preserves the generated-scope source
+shape, while canonical E reports `HierarchicalValueExpression` and
+`ContinuousAssignSymbol:InvalidExpression` for references such as
+`chain[row - 1].case0.r0`. Icarus Verilog 13.0 and Xcelium 24.03-s004 both
+produce `ROW 1111` on the source testbench. No ordinary load is claimed. This
+keeps IEEE 1800-2023 §§27.4 and 23.3 hierarchical generated-name semantics
+loud until the parser-native value relation is modeled.
