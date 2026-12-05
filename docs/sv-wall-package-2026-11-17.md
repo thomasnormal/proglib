@@ -1921,3 +1921,16 @@ On 2026-12-05 at public head `c548e60e9`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `x,1,1,0,0,0,0,1`; no new
 plain-edge semantics or REAL-BLOCKS transition is claimed.
+
+## Child triple-read latch storage current-head remeasurement
+
+On 2026-12-05 at public head `ea2b394fb`, the unchanged clean-room
+`latch_child_triple_read_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_child_triple_read_e`.
+Ordinary E retained `decl 'mem': unpacked array storage outside E
+(UnpackedDecl:memory)` at N=2 and N=4. Icarus Verilog 13.0 and Xcelium
+24.03-s004 matched source rows at N=2 (`xxxx xxxx 1101`,
+`0101 0101 xxxx`, `1011 1011 1011`, followed by three all-x rows and two
+`xxxx 0011 0011` rows) and N=4 (`xxxx xxxx xxxx`, `xxxx xxxx xxxx`,
+`1000 1000 xxxx`, `0000 xxxx xxxx`, then four all-x rows). No E value or
+REAL-BLOCKS transition is claimed.
