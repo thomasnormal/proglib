@@ -24,7 +24,8 @@ agreed for its row.
 | call wall | 4 | 0 | 4 | 0 |
 | overloaded-operator wall | 3 | 0 | 3 | 0 |
 | constexpr/type-trait wall | 4 | 1 | 2 | 1 |
-| **battery rows** | **74** | **22** | **49** | **3** |
+| namespace/linkage wall | 6 | 0 | 6 | 0 |
+| **battery rows** | **80** | **22** | **55** | **3** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
