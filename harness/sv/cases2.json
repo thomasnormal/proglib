@@ -60690,7 +60690,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "proc_typeless_n3",
@@ -63390,7 +63391,8 @@
           }
         ]
       },
-      "_edge_inputs": []
+      "_edge_inputs": [],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_assignment_chain_function",
@@ -63413,7 +63415,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_assignment_chain_implicit_function",
@@ -63436,7 +63439,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "wl_shl_gen_n1",
