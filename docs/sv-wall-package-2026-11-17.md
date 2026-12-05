@@ -1903,3 +1903,12 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched N=2
 `0010,0010,0010,0010,0010,0010,0100,0100` and N=3
 `1101,1100,0100,0010,0010,0010,0010,1101`; no new generated-latch
 semantics or REAL-BLOCKS transition is claimed.
+
+## Plain negedge process current-head remeasurement
+
+On 2026-12-05 at public head `77f64bbab`, the unchanged clean-room
+`negedge_plain_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only negedge_plain_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `1,1,1,1,x,x,0,0`; no new
+plain-negedge semantics or REAL-BLOCKS transition is claimed.
