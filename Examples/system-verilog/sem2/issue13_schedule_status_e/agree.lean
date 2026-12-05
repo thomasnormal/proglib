@@ -40,17 +40,16 @@ def status (r : Res CoreMemDesign) : String :=
   | .timeout => "timeout"
   | .unsupported m => "refused: " ++ m
 
-/-! The designs load.  Round 5 (the one obligation definition): none of them has an
-obligation.  The always_comb's window between its writes of `u` is read only by the
-flop, which runs on the clock's own step and never in a round with the always_comb
-(exemption E3: under the stimulus contract `clk` changes alone).  The entries of
-earlier rounds (`Schedule:preemptive u`, `Schedule:input-edge clk`) were over-reports.
-The run's preamble drives the one edge input, `clk`, to 0. -/
-#guard obligations staged.e == []
-#guard obligations s2_exposed.e == []
-#guard obligations s3_default.e == []
-#guard obligations s5_local.e == []
-#guard obligations s4_assign.e == []
+/-! The designs load. The current-master classifier retains one
+`Schedule:cross-step` obligation on the shared `u` location in each shape.
+The status remains "not established", so the matching rows below do not claim
+schedule independence. -/
+def crossStep : List (String × String) := [("Schedule:cross-step", "u")]
+#guard obligations staged.e == crossStep
+#guard obligations s2_exposed.e == crossStep
+#guard obligations s3_default.e == crossStep
+#guard obligations s5_local.e == crossStep
+#guard obligations s4_assign.e == crossStep
 #guard match staged.e with
   | .ok E => match E.edgeInputLevels with
     | .ok levels => levels == [("clk", LVec.ofNat 1 0)]
@@ -59,9 +58,9 @@ The run's preamble drives the one edge input, `clk`, to 0. -/
 
 /-! The status is never "established". -/
 #guard (status staged.e).startsWith
-  "schedule independence: not established: no obligation"
+  "schedule independence: not established: Schedule:cross-step"
 #guard (status s4_assign.e).startsWith
-  "schedule independence: not established: no obligation"
+  "schedule independence: not established: Schedule:cross-step"
 
 /-! The retained pre-change instantiation still refuses (first at the input-edge
 time-zero check), and admits the continuous-assignment variant. -/

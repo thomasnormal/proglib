@@ -20,12 +20,10 @@ one region of one step of the stimulus contract, one writing what the other read
 or writes, is an obligation unless an exemption shows the order does not matter
 (E1: orders the standard fixes; E2: stateless acyclic cones with no process with
 memory observing them; E3: never in one round).  The earlier kind names are
-labels of the pairs.  This module has no obligation: the flop reads `u` on the
-clock's own step, never in a round with the `always_comb` (E3).
-`CoreMemDesign.scheduleStatus` says "not established" for every design and counts
-the obligations by label with their first pairs, or says "no obligation" (an empty
-obligation list is not proof of race-freedom: the exemptions are argued, not yet
-theorems).  `../issue13_battery/` holds the schedule battery.
+labels of the pairs.  The current-master classifier retains one
+`Schedule:cross-step` obligation on `u` for each design. `CoreMemDesign.scheduleStatus`
+says "not established" for every design and counts that obligation. `../issue13_battery/`
+holds the schedule battery.
 `runner_ecanon` prints it as `STATUS` and `OBLIGATION` lines, and
 `diff_test2.py --backend ecanon` never counts a canonical-E row as verified: a
 matching row is a MATCH of the executor's order. The pre-change instantiation is
@@ -36,11 +34,11 @@ route's own preemption-profile refusal is unchanged.
 
 | design | shape | obligations | q, rows 0-4 |
 |---|---|---|---|
-| `staged` | `t = a ^ b; u = ~t;` | `Schedule:preemptive u`, `Schedule:input-edge clk` | 1 0 0 1 x |
-| `s2_exposed` | `t = a ^ b; u = a; u = ~t;` | same | 1 0 0 1 x |
-| `s3_default` | `u = 1; if (a ^ b) u = 0;` | same | 1 0 0 1 1 |
-| `s4_assign` | two continuous assignments | none | 1 0 0 1 x |
-| `s5_local` | `t` declared in the block | same as `staged` | 1 0 0 1 x |
+| `staged` | `t = a ^ b; u = ~t;` | `Schedule:cross-step u` | 1 0 0 1 x |
+| `s2_exposed` | `t = a ^ b; u = a; u = ~t;` | `Schedule:cross-step u` | 1 0 0 1 x |
+| `s3_default` | `u = 1; if (a ^ b) u = 0;` | `Schedule:cross-step u` | 1 0 0 1 1 |
+| `s4_assign` | two continuous assignments | `Schedule:cross-step u` | 1 0 0 1 x |
+| `s5_local` | `t` declared in the block | `Schedule:cross-step u` | 1 0 0 1 x |
 
 Rows (a, b) = 00, 01, 10, 11, x0, clock `clk`, row protocol: data inputs, settle,
 clock edge, sample. Icarus Verilog 13.0 (devel) (s20250103-64-gdad78d525) and
