@@ -167,4 +167,17 @@ theorem slotV_total_of_components
   refine ⟨(s2, commitMemV mem r.2.2), ?_⟩
   simp [CoreMemDesign.slotV, hp0, hp, hr, hs1, hs2]
 
+theorem cycleMV_total_of_slots
+    {E : CoreMemDesign} {clk : String} {σ : SvState × MemV} {data : SvState}
+    (hpre : ∃ pre, E.slotV σ.1 σ.2 (lowEntry clk data) = .ok pre)
+    (hpost : ∀ (pre : SvState × MemV),
+      ∃ post, E.slotV pre.1 pre.2 (highEntry clk) = .ok post) :
+    ∃ pp, E.cycleMV clk σ data = .ok pp := by
+  obtain ⟨pre, hpre⟩ := hpre
+  obtain ⟨post, hpost⟩ := hpost pre
+  refine ⟨(pre, post), ?_⟩
+  simpa [CoreMemDesign.cycleMV, CoreMemDesign.dataV, CoreMemDesign.tick,
+    Instant.rise_row] using
+    And.intro hpre hpost
+
 end LeanModels.Sv.ProtoemuReq
