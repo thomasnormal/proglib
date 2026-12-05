@@ -72764,7 +72764,8 @@
             "a": "xxx"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: a generated child instance selected by a source-shaped generate-if at genvar i=1 drives the corresponding packed output bit; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree at N=2 and the N=3 x-check point, including X/Z inputs."
     },
     {
       "name": "named_generate_wrapper_loop",
