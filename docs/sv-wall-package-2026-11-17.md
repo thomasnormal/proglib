@@ -2325,7 +2325,7 @@ route result is claimed for them.
 
 ## Unconditional case-generate current-head remeasurement
 
-On 2026-12-05 at public head `c43531cc6`, the clean-room
+On 2026-12-05 at public head `e68fd88e7`, the clean-room
 `unconditional_case2.sv` fixture was rerun through the ordinary batch harness.
 Canonical E retains the named `CaseGenerate:unsupported` refusal for the
 parser-native case-generate arm. Icarus Verilog 13.0
