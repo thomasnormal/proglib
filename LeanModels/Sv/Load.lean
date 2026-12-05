@@ -159,6 +159,148 @@ partial def hasTimingControl : SStmt → Bool
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => hasTimingControl body
 
+partial def SExpr.hasUnsupported : SExpr → Bool
+  | .m0 e => Expr.hasUnsupported e
+  | .unary _ arg | .resize _ arg | .signedResize _ arg | .squash2 arg
+  | .clog2 arg => SExpr.hasUnsupported arg
+  | .binary _ left right | .scmp _ left right | .caseEq left right
+  | .caseNe left right | .caseMatch _ left right | .logAnd left right
+  | .logOr left right => SExpr.hasUnsupported left || SExpr.hasUnsupported right
+  | .ternary cond thenE elseE =>
+      SExpr.hasUnsupported cond || SExpr.hasUnsupported thenE || SExpr.hasUnsupported elseE
+  | .concat parts => parts.toList.any SExpr.hasUnsupported
+  | .selectRead _ _ _ value index | .compoundRead _ _ _ value index =>
+      SExpr.hasUnsupported value || SExpr.hasUnsupported index
+  | .bitQuery _ operand controls =>
+      SExpr.hasUnsupported operand || controls.toList.any SExpr.hasUnsupported
+  | .sformatf _ operand _ => SExpr.hasUnsupported operand
+  | .arrayDisplay elements => elements.toList.any fun (element, _) => SExpr.hasUnsupported element
+  | .enumName subject _ _ => SExpr.hasUnsupported subject
+  | .aggregateMember _ path => path.toList.any fun (_, index) =>
+      index.map SExpr.hasUnsupported |>.getD false
+
+partial def SStmt.hasUnsupported : SStmt → Bool
+  | .m0 s => Stmt.hasUnsupported s
+  | .assign _ _ value => SExpr.hasUnsupported value
+  | .selectedAssign _ _ _ _ _ index value
+  | .selectedNbaAssign _ _ _ _ _ index value =>
+      SExpr.hasUnsupported index || SExpr.hasUnsupported value
+  | .distUniformAssign _ _ _ _ _ => false
+  | .packedAssign targets value | .packedNbaAssign targets value =>
+      targets.any (fun target => match target with
+        | .whole _ _ _ => false
+        | .selected _ _ _ _ _ index => SExpr.hasUnsupported index) ||
+      SExpr.hasUnsupported value
+  | .scanf input _ outputs result =>
+      SExpr.hasUnsupported input ||
+        (outputs ++ [result]).any (fun targets => targets.any (fun target => match target with
+          | .whole _ _ _ => false
+          | .selected _ _ _ _ _ index => SExpr.hasUnsupported index))
+  | .ifStmt cond thenBranch elseBranch =>
+      SExpr.hasUnsupported cond || SStmt.hasUnsupported thenBranch ||
+        (elseBranch.map SStmt.hasUnsupported |>.getD false)
+  | .block body => body.toList.any SStmt.hasUnsupported
+  | .forLoop initializers condition steps body =>
+      initializers.toList.any SStmt.hasUnsupported || SExpr.hasUnsupported condition ||
+        steps.toList.any SStmt.hasUnsupported || SStmt.hasUnsupported body
+  | .forAfterInit condition steps body | .forHeader condition steps body
+  | .forAfterBody condition steps body | .forAfterStep condition steps body =>
+      SExpr.hasUnsupported condition || steps.toList.any SStmt.hasUnsupported ||
+        SStmt.hasUnsupported body
+  | .repeatLoop count _ body | .doWhileLoop count body =>
+      SExpr.hasUnsupported count || SStmt.hasUnsupported body
+  | .repeatBody _ body | .repeatAfterBody _ body => SStmt.hasUnsupported body
+  | .localDecl _ _ _ init => init.map SExpr.hasUnsupported |>.getD false
+  | .sysCall _ _ args | .strobe _ args | .monitor _ args | .severity args | .fatal args =>
+      args.toList.any fun (arg, _) => SExpr.hasUnsupported arg
+  | .breakLoop | .continueLoop | .finish | .skip | .delay _ | .waitEvent _ _
+  | .triggerEvent _ => false
+  | .waitCond cond | .waitExpr cond _ => SExpr.hasUnsupported cond
+
+def SelfCheck.SProc.hasUnsupported : SProc → Bool
+  | .initial body | .alwaysBody body | .alwaysPosedge _ body | .alwaysNegedge _ body
+  | .alwaysFF _ body | .alwaysFFNegedge _ body | .alwaysImplicit body | .alwaysComb body
+  | .alwaysLatch body | .alwaysNamedEvent _ body => SStmt.hasUnsupported body
+  | .alwaysFFGuarded _ _ guard body | .alwaysFFResetGuarded _ _ guard body
+  | .alwaysFFResetGuardedReset _ _ guard body | .alwaysFFResetHighGuarded _ _ guard body
+  | .alwaysFFResetHighGuardedReset _ _ guard body =>
+      SExpr.hasUnsupported guard || SStmt.hasUnsupported body
+  | .alwaysFFResetDualGuarded _ _ clockGuard resetGuard body
+  | .alwaysFFResetHighDualGuarded _ _ clockGuard resetGuard body =>
+      SExpr.hasUnsupported clockGuard || SExpr.hasUnsupported resetGuard ||
+        SStmt.hasUnsupported body
+  | .alwaysFFReset _ _ body | .alwaysFFResetHigh _ _ body => SStmt.hasUnsupported body
+  | .alwaysFFExprReset clock _ reset _ body =>
+      SExpr.hasUnsupported clock || SExpr.hasUnsupported reset || SStmt.hasUnsupported body
+  | .alwaysFFExprEvents events body =>
+      events.any (fun (event, _) => SExpr.hasUnsupported event) || SStmt.hasUnsupported body
+  | .alwaysFFExprEvent event _ body => SExpr.hasUnsupported event || SStmt.hasUnsupported body
+  | .alwaysEvent events body =>
+      events.any (fun (_, _, guard) => guard.map SExpr.hasUnsupported |>.getD false) ||
+        SStmt.hasUnsupported body
+  | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
+      events.any (fun (_, _, guard) => guard.map SExpr.hasUnsupported |>.getD false) ||
+        SStmt.hasUnsupported body
+  | .assign _ value => SExpr.hasUnsupported value
+  | .assignSelected _ _ _ _ _ index value =>
+      SExpr.hasUnsupported index || SExpr.hasUnsupported value
+  | .other _ _ => false
+
+def hasUnsupportedTimedNode (d : SelfCheck.Design) : Bool :=
+  d.decls.toList.any (fun decl => decl.init.map SExpr.hasUnsupported |>.getD false) ||
+    d.procs.toList.any SelfCheck.SProc.hasUnsupported
+
+def hasMixedCombAndEdgeProcess (d : SelfCheck.Design) : Bool :=
+  let combs := d.procs.toList.filterMap (fun proc =>
+    match proc with
+    | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body =>
+        some (SStmt.readNames body, SStmt.writeNames body)
+    | _ => none)
+  let edges := d.procs.toList.filterMap (fun proc =>
+    match proc with
+    | .alwaysPosedge clock body | .alwaysNegedge clock body
+    | .alwaysFF clock body | .alwaysFFNegedge clock body =>
+        some ([clock] ++ SStmt.readNames body, SStmt.writeNames body)
+    | .alwaysFFGuarded clock _ guard body =>
+        some ([clock] ++ SExpr.readNames guard ++ SStmt.readNames body,
+          SStmt.writeNames body)
+    | .alwaysEvent events body =>
+        some (events.flatMap fun (name, _, guard) =>
+          [name] ++ (guard.map SExpr.readNames |>.getD []) ++ SStmt.readNames body,
+          SStmt.writeNames body)
+    | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
+        some (events.flatMap fun (event, _, guard) =>
+          SExpr.readNames event ++ (guard.map SExpr.readNames |>.getD []) ++ SStmt.readNames body,
+          SStmt.writeNames body)
+    | _ => none)
+  combs.any fun (combReads, combWrites) => edges.any fun (edgeReads, edgeWrites) =>
+    combWrites.any (edgeReads.contains ·) || edgeWrites.any (combReads.contains ·)
+
+def hasPeriodicAndEdgeProcess (d : SelfCheck.Design) : Bool :=
+  let hasPeriodic := d.procs.toList.any (fun proc =>
+    match proc with
+    | .alwaysBody _ => true
+    | _ => false)
+  let hasEdge := d.procs.toList.any (fun proc =>
+    match proc with
+    | .alwaysPosedge _ _ | .alwaysNegedge _ _ | .alwaysFF _ _
+    | .alwaysFFNegedge _ _ | .alwaysFFGuarded _ _ _ _
+    | .alwaysEvent _ _ | .alwaysExprEvent _ _ | .alwaysMixedEvent _ _ => true
+    | _ => false)
+  hasPeriodic && hasEdge
+
+def hasExplicitBothEdge (d : SelfCheck.Design) : Bool :=
+  d.procs.toList.any (fun proc =>
+    match proc with
+    | .alwaysFFGuarded _ edge _ _ => edge == .both
+    | .alwaysFFExprReset _ clockEdge _ resetEdge _ =>
+        clockEdge == .both || resetEdge == .both
+    | .alwaysFFExprEvents events _ => events.any (fun (_, edge) => edge == .both)
+    | .alwaysFFExprEvent _ edge _ => edge == .both
+    | .alwaysEvent events _ | .alwaysExprEvent events _ | .alwaysMixedEvent events _ =>
+        events.any (fun (_, edge, _) => edge == .both)
+    | _ => false)
+
 private def mergePostponedKinds (left right : Bool × Bool) : Bool × Bool :=
   (left.1 || right.1, left.2 || right.2)
 
@@ -664,6 +806,14 @@ module's time-unit ticks; physical unit conversion is not inferred.
 def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld := do
   if d.requiresTimeZero then
     throw "timed design rejects time-zero-only $time lowering"
+  if hasUnsupportedTimedNode d then
+    throw "timed design rejects parser-unsupported syntax"
+  if hasMixedCombAndEdgeProcess d then
+    throw "timed design refuses mixed combinational and edge-triggered processes until their publication order is modelled"
+  if hasPeriodicAndEdgeProcess d then
+    throw "timed design refuses mixed periodic and edge-triggered processes until their publication order is modelled"
+  if hasExplicitBothEdge d then
+    throw "timed design refuses explicit both-edge controls until IEEE 1800-2023 §9.4.2 edge publication is modelled"
   if hasDuplicateContinuousTarget d then
     throw "timed design refuses multiple continuous drivers (IEEE 1800-2023 §6.5 net resolution is not modelled)"
   if hasContinuousStartupRead d then
