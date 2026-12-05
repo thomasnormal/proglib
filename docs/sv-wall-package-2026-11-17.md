@@ -1804,3 +1804,12 @@ On 2026-12-05 at public head `f09c11550`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `0,0,0,0,x,x,1,1`; no new
 negedge semantics or REAL-BLOCKS transition is claimed.
+
+## Always-latch process current-head remeasurement
+
+On 2026-12-05 at public head `528f2af8b`, the unchanged clean-room
+`always_latch_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only always_latch_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `x,1,1,1,1,1,0,0`; no new
+latch semantics or REAL-BLOCKS transition is claimed.
