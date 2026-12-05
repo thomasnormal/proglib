@@ -388,6 +388,10 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("clocked_reset_guard_timeout.sv", "clocked_reset_guard_timeout",
             (Port("clk", 1, clock=True), Port("rst_n", 1, reset_active_low=True), Port("d", 1)),
             (Port("q", 1),), retain_proc_rewrites=True),
+    Fixture("fuji_delay_manual_repro.sv", "fuji_delay_manual_repro",
+            (Port("clk", 1, clock=True), Port("d", 4)), (Port("q", 4),),
+            points=(Point("W4", (4,)), Point("W8", (8,))),
+            retain_proc_rewrites=True),
     Fixture("ff_only_control.sv", "ff_only_control",
             (Port("clk", 1, clock=True), Port("data", 1)), (Port("q", 1),),
             retain_proc_rewrites=True),
@@ -905,6 +909,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
     if fixture.top == "generated_array_nested" and point.args \
             and port.name in ("x", "taps"):
         return point.args[0]
+    if fixture.top == "fuji_delay_manual_repro" and port.name in ("d", "q") and point.args:
+        return point.args[0]
     if fixture.top == "cell_genvar_lfsr" and point.args:
         return point.args[0]
     if fixture.top == "package_child_parameter_e" and point.args:
@@ -1006,6 +1012,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "generate_typed_localparam": ("W",),
             "generate_typed_localparam_param_e": ("W",),
             "generated_packed_select": ("W", "N"),
+            "fuji_delay_manual_repro": ("WIDTH",),
             "package_child_parameter_e": ("W",),
             "package_localparam_child_e2": ("W",),
             "package_child_parameter_generate_e": ("USE",),

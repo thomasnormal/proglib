@@ -1718,6 +1718,16 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Fuji manual delay chain current-head remeasurement
+
+On 2026-12-05 at public head `5bbbe56a2`, the unmanifested
+`fuji_delay_manual_repro.sv` fixture was added to the ordinary batch receipt
+at `WIDTH=4` and `WIDTH=8`. The command was
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only fuji_delay_manual_repro`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+rows at each width, including x/z inputs. No new clocked-memory semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Parameterized constant cast current-head remeasurement
 
 On 2026-12-05 at public head `c34683430`, the unchanged clean-room
