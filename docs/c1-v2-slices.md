@@ -1,6 +1,6 @@
 # C1 v2 slice plan
 
-Base for this plan is public master `ffb0540115` (2026-12-04). The held lane branch is 147 commits ahead and 207 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
+Base for this plan is public master `cba81393a` (2026-12-05). The held lane branch is 147 commits ahead and 262 commits behind that base. Historical C1 commits are evidence for the cut only. They are not a landing order because the held branch is not a valid base for a new slice.
 
 Every slice below is recut on the current base, contains at most ten commits and at most 600 changed semantic lines, and carries its own differential rows. A slice is audit-ready only after every C phase in `tools/ci.sh`, the three standing C batteries, and the slice rows pass. A refusal-only containment may land without the semantic audit when its rows are wrong on public master and no defined row becomes refused.
 
