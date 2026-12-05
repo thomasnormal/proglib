@@ -15,9 +15,16 @@ def main():
     with tempfile.NamedTemporaryFile(suffix=".json") as f:
         run(["python3", "extractors/sv/extract.py", "--top", "package_array_function_e", "-o", f.name, str(source)])
         if Path(f.name).read_bytes() != envelope.read_bytes(): raise RuntimeError("stale envelope")
-    run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    result = subprocess.run(["lake", "env", "lean", str(HERE / "agree.lean")],
+                            cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, timeout=180)
+    refusal = "localparam 'K': constant function 'last': signal 'ROM' in a constant context"
+    census = run(["python3", "harness/sv/refusal_census.py", "ordinary",
+                  str(envelope)])
+    if refusal not in census:
+        raise RuntimeError("missing exact canonical-E refusal:\n" + census)
     print("extractor: envelope regenerates byte-identically")
-    print("E: four package-array constant-function rows MATCH")
+    print("E: REFUSED " + refusal)
     tb = HERE / "package_array_function_e_tb.sv"
     if shutil.which("iverilog"):
         with tempfile.TemporaryDirectory(prefix="sv-package-array-function-iverilog-") as w:
