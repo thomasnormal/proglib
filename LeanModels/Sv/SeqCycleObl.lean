@@ -3791,81 +3791,105 @@ their first round, and its source order of the edge processes does not change th
 `step` is every legal schedule of a scheduler of §4 is the semantics lane's U3. -/
 def CoreMemDesign.seqOblI (E : CoreMemDesign) : Bool :=
   E.oblDrivers && !E.hasComb && E.topoC && E.oblInputsUndriven && E.oblSources && E.oblNoSourceRead &&
-    E.oblEdgeOrder && E.oblConverted
+    E.oblEdgeOrder && E.oblConverted && !E.regionOrderGuard
 
 /-! Successor obligation for the source-shaped memory NBA rung.  It shares the
     ordinary profile's scalar/source discipline and replaces only the edge
     order bit with the memory-aware admission predicate. -/
 def CoreMemDesign.seqOblIM (E : CoreMemDesign) : Bool :=
   E.oblDrivers && !E.hasComb && E.topoC && E.oblInputsUndriven && E.oblSources && E.oblNoSourceRead &&
-    E.oblEdgeOrderMemory && E.oblConverted
+    E.oblEdgeOrderMemory && E.oblConverted && !E.regionOrderGuard
 
 /-! Comb-aware successors.  The conservative predicates above remain the
 compatibility profile; these predicates only admit a procedural comb process
 when its source-shaped certificate is present. -/
 def CoreMemDesign.seqOblIC (E : CoreMemDesign) : Bool :=
   E.oblDrivers && E.oblComb && E.topoC && E.oblInputsUndriven && E.oblSources && E.oblNoSourceRead &&
-    E.oblEdgeOrder && E.oblConverted
+    E.oblEdgeOrder && E.oblConverted && !E.regionOrderGuard
 
 def CoreMemDesign.seqOblIMC (E : CoreMemDesign) : Bool :=
   E.oblDrivers && E.oblComb && E.topoC && E.oblInputsUndriven && E.oblSources && E.oblNoSourceRead &&
-    E.oblEdgeOrderMemory && E.oblConverted
+    E.oblEdgeOrderMemory && E.oblConverted && !E.regionOrderGuard
 
 theorem CoreMemDesign.seqOblIC_spec {E : CoreMemDesign} (h : E.seqOblIC = true) :
     E.oblDrivers = true ∧ E.oblComb = true ∧ E.topoC = true ∧ E.oblInputsUndriven = true ∧
       E.oblSources = true ∧ E.oblNoSourceRead = true ∧ E.oblEdgeOrder = true ∧ E.oblConverted = true := by
-  simp only [CoreMemDesign.seqOblIC, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
+  simp [CoreMemDesign.seqOblIC, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h.1
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+
+theorem CoreMemDesign.seqOblIC_regionOrderGuard {E : CoreMemDesign}
+    (h : E.seqOblIC = true) : E.regionOrderGuard = false := by
+  simp [CoreMemDesign.seqOblIC, Bool.and_eq_true] at h
+  simpa using h.2
 
 theorem CoreMemDesign.seqOblIMC_spec {E : CoreMemDesign} (h : E.seqOblIMC = true) :
     E.oblDrivers = true ∧ E.oblComb = true ∧ E.topoC = true ∧ E.oblInputsUndriven = true ∧
       E.oblSources = true ∧ E.oblNoSourceRead = true ∧ E.oblEdgeOrderMemory = true ∧
       E.oblConverted = true := by
-  simp only [CoreMemDesign.seqOblIMC, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
+  simp [CoreMemDesign.seqOblIMC, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h.1
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+
+theorem CoreMemDesign.seqOblIMC_regionOrderGuard {E : CoreMemDesign}
+    (h : E.seqOblIMC = true) : E.regionOrderGuard = false := by
+  simp [CoreMemDesign.seqOblIMC, Bool.and_eq_true] at h
+  simpa using h.2
 
 theorem CoreMemDesign.seqOblIM_spec {E : CoreMemDesign} (h : E.seqOblIM = true) :
     E.oblDrivers = true ∧ E.topoC = true ∧ E.oblInputsUndriven = true ∧ E.oblSources = true ∧
       E.oblNoSourceRead = true ∧ E.oblEdgeOrderMemory = true ∧ E.oblConverted = true := by
-  simp only [CoreMemDesign.seqOblIM, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hcomb⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
+  simp [CoreMemDesign.seqOblIM, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hcomb⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h.1
   exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
+
+theorem CoreMemDesign.seqOblIM_regionOrderGuard {E : CoreMemDesign}
+    (h : E.seqOblIM = true) : E.regionOrderGuard = false := by
+  simp [CoreMemDesign.seqOblIM, Bool.and_eq_true] at h
+  simpa using h.2
 
 theorem CoreMemDesign.seqOblIM_noComb {E : CoreMemDesign} (h : E.seqOblIM = true) :
     E.hasComb = false := by
-  simp only [CoreMemDesign.seqOblIM, Bool.and_eq_true] at h
-  simpa using h.1.1.1.1.1.1.2
+  simp [CoreMemDesign.seqOblIM, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨_, hcomb⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h.1
+  simpa using hcomb
 
 /-- The obligations, one by one. -/
 theorem CoreMemDesign.seqOblI_spec {E : CoreMemDesign} (h : E.seqOblI = true) :
     E.oblDrivers = true ∧ E.topoC = true ∧ E.oblInputsUndriven = true ∧ E.oblSources = true ∧
       E.oblNoSourceRead = true ∧ E.oblEdgeOrder = true ∧ E.oblConverted = true := by
-  simp only [CoreMemDesign.seqOblI, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hcomb⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
+  simp [CoreMemDesign.seqOblI, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hcomb⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h.1
   exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
+
+theorem CoreMemDesign.seqOblI_regionOrderGuard {E : CoreMemDesign}
+    (h : E.seqOblI = true) : E.regionOrderGuard = false := by
+  simp [CoreMemDesign.seqOblI, Bool.and_eq_true] at h
+  simpa using h.2
 
 theorem CoreMemDesign.seqOblI_noComb {E : CoreMemDesign} (h : E.seqOblI = true) :
     E.hasComb = false := by
-  simp only [CoreMemDesign.seqOblI, Bool.and_eq_true] at h
-  simpa using h.1.1.1.1.1.1.2
+  simp [CoreMemDesign.seqOblI, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨_, hcomb⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h.1
+  simpa using hcomb
 
 theorem CoreMemDesign.seqOblI_to_seqOblIC {E : CoreMemDesign}
     (h : E.seqOblI = true) : E.seqOblIC = true := by
   have hs := CoreMemDesign.seqOblI_spec h
+  have hguard := CoreMemDesign.seqOblI_regionOrderGuard h
   rcases hs with ⟨hdr, htopo, hin, hsrc, hnread, hedge, hconv⟩
   have hconverted := CoreMemDesign.oblConverted_noUnsupported hconv
   have hcomb := CoreMemDesign.oblComb_of_noComb (CoreMemDesign.seqOblI_noComb h) hconverted
-  simp [CoreMemDesign.seqOblIC, hcomb, hdr, htopo, hin, hsrc, hnread, hedge, hconv]
+  simp [CoreMemDesign.seqOblIC, hcomb, hdr, htopo, hin, hsrc, hnread, hedge, hconv, hguard]
 
 theorem CoreMemDesign.seqOblIM_to_seqOblIMC {E : CoreMemDesign}
     (h : E.seqOblIM = true) : E.seqOblIMC = true := by
   have hs := CoreMemDesign.seqOblIM_spec h
+  have hguard := CoreMemDesign.seqOblIM_regionOrderGuard h
   rcases hs with ⟨hdr, htopo, hin, hsrc, hnread, hedge, hconv⟩
   have hconverted := CoreMemDesign.oblConverted_noUnsupported hconv
   have hcomb := CoreMemDesign.oblComb_of_noComb (CoreMemDesign.seqOblIM_noComb h) hconverted
-  simp [CoreMemDesign.seqOblIMC, hcomb, hdr, htopo, hin, hsrc, hnread, hedge, hconv]
+  simp [CoreMemDesign.seqOblIMC, hcomb, hdr, htopo, hin, hsrc, hnread, hedge, hconv, hguard]
 
 theorem CoreMemDesign.hasComb_eq_false_of_noComb {E : CoreMemDesign}
     (hno : ∀ p ∈ E.processes.toList, ∀ body, p ≠ .comb body ∧ p ≠ .latch body) :
@@ -3880,18 +3904,20 @@ theorem CoreMemDesign.seqOblIC_to_seqOblI_of_noComb {E : CoreMemDesign}
     (hno : ∀ p ∈ E.processes.toList, ∀ body, p ≠ .comb body ∧ p ≠ .latch body) :
     E.seqOblI = true := by
   have hs := CoreMemDesign.seqOblIC_spec h
+  have hguard := CoreMemDesign.seqOblIC_regionOrderGuard h
   have hhas := CoreMemDesign.hasComb_eq_false_of_noComb hno
   simp [CoreMemDesign.seqOblI, hhas, hs.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1,
-    hs.2.2.2.2.2.1, hs.2.2.2.2.2.2]
+    hs.2.2.2.2.2.1, hs.2.2.2.2.2.2, hguard]
 
 theorem CoreMemDesign.seqOblIMC_to_seqOblIM_of_noComb {E : CoreMemDesign}
     (h : E.seqOblIMC = true)
     (hno : ∀ p ∈ E.processes.toList, ∀ body, p ≠ .comb body ∧ p ≠ .latch body) :
     E.seqOblIM = true := by
   have hs := CoreMemDesign.seqOblIMC_spec h
+  have hguard := CoreMemDesign.seqOblIMC_regionOrderGuard h
   have hhas := CoreMemDesign.hasComb_eq_false_of_noComb hno
   simp [CoreMemDesign.seqOblIM, hhas, hs.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1,
-    hs.2.2.2.2.2.1, hs.2.2.2.2.2.2]
+    hs.2.2.2.2.2.1, hs.2.2.2.2.2.2, hguard]
 
 theorem CoreMemDesign.SeqProfileI.combProcOkI_of_mem {E : CoreMemDesign}
     (hP : E.SeqProfileI) {body : PStmt} (hp : .comb body ∈ E.processes.toList) :
@@ -6776,7 +6802,8 @@ theorem CoreMemDesign.step_seqI {E : CoreMemDesign} (hP : E.SeqProfileI)
   -- no follow-up event: the step is its first round
   have hnf := CoreMemDesign.slot_noFollowup hP hO (CoreMemDesign.matV_settleV hP.names hP.four h1) hq h2 h3
   have hcomb := CoreMemDesign.seqOblI_noComb hO
-  exact CoreMemDesign.step_of_onePass hcomb hP.hasImplicit hs0 hs1 hedge hcm hs3 hs4
+  exact CoreMemDesign.step_of_onePass hcomb hP.hasImplicit
+    (CoreMemDesign.seqOblI_regionOrderGuard hO) hs0 hs1 hedge hcm hs3 hs4
     (by rw [hv1, hv4]; exact hnf)
 
 theorem CoreMemDesign.step_seqIM {E : CoreMemDesign} (hP : E.SeqProfileI)
@@ -6840,7 +6867,8 @@ theorem CoreMemDesign.step_seqIM {E : CoreMemDesign} (hP : E.SeqProfileI)
   -- no follow-up event: the step is its first round
   have hnf := CoreMemDesign.slot_noFollowup_seqOblIM hP hO (CoreMemDesign.matV_settleV hP.names hP.four h1) hq h2 h3
   have hcomb := CoreMemDesign.seqOblIM_noComb hO
-  exact CoreMemDesign.step_of_onePass hcomb hP.hasImplicit hs0 hs1 hedge hcm hs3 hs4
+  exact CoreMemDesign.step_of_onePass hcomb hP.hasImplicit
+    (CoreMemDesign.seqOblIM_regionOrderGuard hO) hs0 hs1 hedge hcm hs3 hs4
     (by rw [hv1, hv4]; exact hnf)
 
 #print axioms CoreMemDesign.step_seqI
@@ -6969,6 +6997,7 @@ theorem CoreMemDesign.edge_schedule_refines_step_guarded {E : CoreMemDesign}
     (hinputs : E.oblInputsUndriven = true) (hsources : E.oblSources = true)
     (hreads : E.oblNoSourceRead = true) (hedge : E.oblEdgeOrder = true)
     (hconverted : E.oblConverted = true) (hcomb : E.hasComb = false)
+    (hguard : E.regionOrderGuard = false)
     {st : CoreMemState} (hc : E.Coherent st) (hmc : E.MemCoherent st.memory)
     {entry : SvState} (hty : EntryTyped E.scalar.toDesign2 entry)
     {v' : SvState} {mv' : MemV}
@@ -6981,7 +7010,8 @@ theorem CoreMemDesign.edge_schedule_refines_step_guarded {E : CoreMemDesign}
       E.step st entry = .ok st' ∧ E.scalar.view st'.scalar = v' ∧
       E.memOf st'.memory = mv' := by
   have hO : E.seqOblI = true := by
-    simp [CoreMemDesign.seqOblI, hdrivers, htopo, hinputs, hsources, hreads, hedge, hconverted, hcomb]
+    simp [CoreMemDesign.seqOblI, hdrivers, htopo, hinputs, hsources, hreads, hedge, hconverted, hcomb,
+      hguard]
   exact CoreMemDesign.edge_schedule_refines_step hP hO hc hmc hty hslot hσ
 
 #print axioms CoreMemDesign.edge_schedule_refines_step_guarded

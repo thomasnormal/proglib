@@ -90,7 +90,8 @@ theorem E_nbaClocked : E.NbaClocked :=
   { admitted := E_admitted
     bodies := by decide
     fourState := by decide
-    edgeBase := by rfl }
+    edgeBase := by rfl
+    regionOrderGuard := by rfl }
 
 theorem E_base : E.scalarEdge.base = E.scalar := E_nbaClocked.edgeBase
 

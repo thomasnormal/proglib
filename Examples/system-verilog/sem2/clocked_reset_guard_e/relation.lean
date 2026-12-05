@@ -45,7 +45,8 @@ theorem E_nbaClocked : E.NbaClocked :=
   { admitted := by decide
     bodies := by decide
     fourState := by decide
-    edgeBase := by rfl }
+    edgeBase := by rfl
+    regionOrderGuard := by rfl }
 
 /-- The design also passes the design-level non-interference test
 (`CoreMemDesign.NdFootprint`, `NdFootprint.lean`): a body with an `if` and an

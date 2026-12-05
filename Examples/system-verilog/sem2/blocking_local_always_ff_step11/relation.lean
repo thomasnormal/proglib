@@ -59,7 +59,8 @@ theorem E_nbaClocked : E.NbaClocked :=
   { admitted := by decide
     bodies := by decide
     fourState := by decide
-    edgeBase := by rfl }
+    edgeBase := by rfl
+    regionOrderGuard := by rfl }
 
 /-- `step_sound` on this design: from a typed store with `clk` known, an
 executor result with `clk` known is the end of a settled run of the relation

@@ -59,7 +59,7 @@ theorem shreg_bridge (N : Nat) (h1 : 1 ≤ N) (h2 : N < 2 ^ 30) {E : CoreMemDesi
   rw [hE] at hE'
   cases hE'
   exact CoreMemDesign.edge_schedule_refines_step_guarded hP hdrivers htopo hinputs hsources hreads hedge hconverted
-    hcomb hc hmc hty hslot hσ
+    hcomb (CoreMemDesign.seqOblI_regionOrderGuard hO) hc hmc hty hslot hσ
 
 theorem cnt_bridge (N : Nat) (h1 : 1 ≤ N) (h2 : N < 2 ^ 30) {E : CoreMemDesign}
     (hE : cnt.e N = .ok E) {st : CoreMemState} (hc : E.Coherent st)
@@ -89,7 +89,7 @@ theorem cnt_bridge (N : Nat) (h1 : 1 ≤ N) (h2 : N < 2 ^ 30) {E : CoreMemDesign
   rw [hE] at hE'
   cases hE'
   exact CoreMemDesign.edge_schedule_refines_step_guarded hP hdrivers htopo hinputs hsources hreads hedge hconverted
-    hcomb hc hmc hty hslot hσ
+    hcomb (CoreMemDesign.seqOblI_regionOrderGuard hO) hc hmc hty hslot hσ
 
 theorem case_bridge {E : CoreMemDesign} (hE : caseF.e = .ok E) {st : CoreMemState}
     (hc : E.Coherent st) (hmc : E.MemCoherent st.memory) {entry : SvState}
@@ -118,7 +118,7 @@ theorem case_bridge {E : CoreMemDesign} (hE : caseF.e = .ok E) {st : CoreMemStat
   rw [hE] at hE'
   cases hE'
   exact CoreMemDesign.edge_schedule_refines_step_guarded hP hdrivers htopo hinputs hsources hreads hedge hconverted
-    hcomb hc hmc hty hslot hσ
+    hcomb (CoreMemDesign.seqOblI_regionOrderGuard hO) hc hmc hty hslot hσ
 
 /-! Concrete scheduler-path receipts for the three source-shaped envelopes.
     The queue, disjointness, and evaluator receipts remain explicit premises.

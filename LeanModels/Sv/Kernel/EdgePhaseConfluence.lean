@@ -862,6 +862,7 @@ refinement used by the canonical executor. -/
 theorem CoreMemDesign.edge_phase_commit_refines_step
     {E : CoreMemDesign} {st : CoreMemState} {entry : SvState}
     (hcomb : E.hasComb = false) (himp : E.hasImplicit = false)
+    (hguard : E.regionOrderGuard = false)
     {pre0 pre s3 next : CoreMemState} {edge : CoreMemExecResult} {m : MemState}
     (h0 : E.settleCanonical E.env E.elems (E.inputState st entry) E.processes.toList = .ok pre0)
     (h1 : E.settleCanonical E.env E.elems pre0 E.processes.toList = .ok pre)
@@ -872,7 +873,7 @@ theorem CoreMemDesign.edge_phase_commit_refines_step
     (h4 : E.settleCanonical E.env E.elems s3 E.processes.toList = .ok next)
     (hq : E.firesAny (E.scalar.view pre.scalar) (E.scalar.view next.scalar) = false) :
     E.step st entry = .ok next := by
-  exact CoreMemDesign.step_of_onePass hcomb himp h0 h1 he hm h3 h4 hq
+  exact CoreMemDesign.step_of_onePass hcomb himp hguard h0 h1 he hm h3 h4 hq
 
 #print axioms CoreMemDesign.edge_phase_commit_refines_step
 
@@ -886,6 +887,9 @@ open LeanModels.Sv
 one stable scalar-NBA action.  The facts are stated on `EdgePhaseStep`'s own
 cursor and result types, so no source order is selected. -/
 structure EdgePhaseNbaAdmission (E : CoreMemDesign) (s : EdgePhaseState) where
+  /-- This admission describes the legacy edge pass.  The region-order
+      executor has a separate active-before-NBA definition. -/
+  regionOrderGuard : E.regionOrderGuard = false
   resume_ok : ∀ cursor, cursor ∈ s.active →
     ∃ result next, cursor.resume E s.state = .ok (result, next)
   continuation_empty : ∀ cursor result next, cursor ∈ s.active →
@@ -900,6 +904,9 @@ continuation obligations but records the issue-time memory queue instead of
 requiring it to be empty.  The scalar admission above remains the narrow
 scalar-only profile. -/
 structure EdgePhaseMemoryAdmission (E : CoreMemDesign) (s : EdgePhaseState) where
+  /-- This admission describes the legacy edge pass.  The region-order
+      executor has a separate active-before-NBA definition. -/
+  regionOrderGuard : E.regionOrderGuard = false
   resume_ok : ∀ cursor, cursor ∈ s.active →
     ∃ result next, cursor.resume E s.state = .ok (result, next)
   continuation_empty : ∀ cursor result next, cursor ∈ s.active →
@@ -996,6 +1003,7 @@ private theorem EdgePhaseNbaAdmission.restrict
     (hsub : ∀ cursor, cursor ∈ s'.active → cursor ∈ s.active) :
     EdgePhaseNbaAdmission E s' := by
   constructor
+  · exact ad.regionOrderGuard
   · intro cursor hmem
     obtain ⟨result, next, hresume⟩ := ad.resume_ok cursor (hsub cursor hmem)
     exact ⟨result, next, by simpa [hstate] using hresume⟩
@@ -1017,6 +1025,7 @@ private theorem EdgePhaseMemoryAdmission.restrict
     (hsub : ∀ cursor, cursor ∈ s'.active → cursor ∈ s.active) :
     EdgePhaseMemoryAdmission E s' := by
   constructor
+  · exact ad.regionOrderGuard
   · intro cursor hmem
     obtain ⟨result, next, hresume⟩ := ad.resume_ok cursor (hsub cursor hmem)
     exact ⟨result, next, by simpa [hstate] using hresume⟩
@@ -1267,7 +1276,7 @@ theorem EdgePhaseTerminalPath.executor_result
   exact CoreMemDesign.edge_phase_commit_refines_step
     (pre := s.state)
     (edge := { state := s.state, scalarQ := t.scalarQ, memoryQ := t.memoryQ, locals := [] })
-    hcomb himp h0 h1 he hm h3 h4 hq
+    hcomb himp ad.regionOrderGuard h0 h1 he hm h3 h4 hq
 
 #print axioms EdgePhaseTerminalPath.executor_result
 
@@ -1581,7 +1590,7 @@ theorem EdgePhaseTerminalPath.executor_result_memory
   exact CoreMemDesign.edge_phase_commit_refines_step
     (pre := s.state)
     (edge := { state := s.state, scalarQ := t.scalarQ, memoryQ := t.memoryQ, locals := [] })
-    hcomb himp h0 h1 he hm h3 h4 hq
+    hcomb himp ad.regionOrderGuard h0 h1 he hm h3 h4 hq
 
 #print axioms EdgePhaseTerminalPath.executor_result_memory
 

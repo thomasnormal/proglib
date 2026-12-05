@@ -144,6 +144,10 @@ structure CoreMemDesign.NbaClocked (E : CoreMemDesign) : Prop where
   bodies : E.processes.toList.all (CoreMemProc.nbaBody E.ndEventSources) = true
   fourState : E.scalar.decls.toList.all (fun dc => !dc.twoState) = true
   edgeBase : E.scalarEdge.base = E.scalar
+  /-- The nondeterministic relation models the legacy edge pass.  Designs
+      requiring the Active-before-NBA region-order executor are outside this
+      fragment until that relation is extended. -/
+  regionOrderGuard : E.regionOrderGuard = false
 
 theorem CoreMemDesign.NbaClocked.allFour {E : CoreMemDesign} (hE : E.NbaClocked) :
     AllFour E.scalar := by
@@ -1088,7 +1092,8 @@ theorem CoreMemDesign.step_decompose {E : CoreMemDesign} (hE : E.NbaClocked)
   unfold CoreMemDesign.step at h
   rw [CoreMemDesign.prepareStep_clocked hA] at h
   simp only [Res.ok_bind] at h
-  rw [show (4096 : Nat) = 4095 + 1 from rfl, CoreMemDesign.edgeQuiesce] at h
+  rw [show (4096 : Nat) = 4095 + 1 from rfl, CoreMemDesign.edgeQuiesce,
+    hE.regionOrderGuard] at h
   obtain ⟨nx, hpass, h⟩ := Res.bind_eq_ok.mp h
   obtain ⟨edge, m, he, hm, rfl⟩ := CoreMemDesign.edgePass_clocked hA hpass
   obtain ⟨hec, hea, hq, hrun⟩ := runEdges_runs hA (E.scalar.view st.scalar)
@@ -1123,6 +1128,7 @@ theorem CoreMemDesign.step_eq_of_runEdges {E : CoreMemDesign} (hE : E.NbaClocked
   unfold CoreMemDesign.step
   rw [CoreMemDesign.prepareStep_clocked hA]
   simp only [Res.ok_bind]
+  rw [hE.regionOrderGuard]
   apply CoreMemDesign.edgeQuiesce_eq_edgePass_of_no_followup
     (CoreMemDesign.edgePass_clocked_ok hA he hm)
   exact CoreMemDesign.any_firesIn_agree (hea.trans
