@@ -30,6 +30,11 @@ checked-in fixture and its receipt was rerun with
 The ordinary route loaded it with `WIDTH=7`, and both pinned simulators
 matched the two before/after-clock rows.
 
+On 2026-12-05 at public head `c068ed715`, the same receipt was rerun with
+the lane-local temporary directory and pinned Icarus executable on `PATH`.
+The parser envelope remained fresh, the ordinary route loaded `WIDTH=7`, and
+Icarus Verilog 13.0 and Xcelium 24.03-s004 again matched both rows.
+
 The sixth fixture covers package declaration-order binding in a minimal
 source-shaped form. `KEY` keeps `[WIDTH-1:0]` in the envelope, and the ordinary
 binder resolves `WIDTH` before evaluating the qualified value under §6.20.2.
