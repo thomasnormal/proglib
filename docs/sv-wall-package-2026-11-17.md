@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Package localparam child current-head remeasurement
+
+On 2026-12-05 at public head `7e60c1936`, the unchanged
+`package_localparam_child_e2.sv` fixture was rerun at W=4. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only package_localparam_child_e2`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+rows `0110,1100,0010,1110,xxxx,zzzz,1101,0111`. No package-default semantics
+or REAL-BLOCKS transition is claimed.
+
 ## Fuji procedural delay loop current-head remeasurement
 
 On 2026-12-05 at public head `e9b1a0bf6`, the unmeasured
