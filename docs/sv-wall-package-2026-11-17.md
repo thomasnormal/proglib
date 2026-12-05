@@ -1833,3 +1833,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `1101,1101,0010,0010,0010,0010,0010,xxxx`; no new latch-casez semantics or
 REAL-BLOCKS transition is claimed.
+
+## Latch-casex process current-head remeasurement
+
+On 2026-12-05 at public head `64cb188ac`, the unchanged clean-room
+`latch_casex_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_casex_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`0100,1110,1110,1100,1100,1100,0000,0000`; no new latch-casex semantics or
+REAL-BLOCKS transition is claimed.
