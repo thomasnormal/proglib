@@ -12836,7 +12836,8 @@
           "a": "100",
           "e": "x"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized child hierarchy with named and ordered parameter overrides and port connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_params_n2",
@@ -12893,7 +12894,8 @@
           "a": "00",
           "e": "x"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized child hierarchy with named and ordered parameter overrides and port connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_params_n5",
@@ -13078,7 +13080,8 @@
           "a": "01010",
           "e": "x"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized child hierarchy with named and ordered parameter overrides and port connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_width",
