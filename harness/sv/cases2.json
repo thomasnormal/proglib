@@ -15389,7 +15389,8 @@
         {
           "a": "01"
         }
-      ]
+      ],
+      "measured": "2026-12-05: child output wire logic yn is undriven, so the parent output on exposes the simulator-dependent four-state result while o follows the driven y. Icarus Verilog 13.0 (s20250103-64-gdad78d525) reports on=zz,o=01; Xcelium 24.03-s004 reports on=xx,o=01. Canonical E retains the loud PortSymbol:net-z refusal rather than choosing one simulator's value. IEEE 1800-2023 6.6 requires the undriven net value to be resolved by the net kind, and this row remains refused pending that net-resolution model."
     },
     {
       "name": "net_z_scalar",
