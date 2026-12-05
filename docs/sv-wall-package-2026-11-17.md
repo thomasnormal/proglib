@@ -2011,3 +2011,12 @@ On 2026-12-05 at public head `0c0263a7c`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `1,0,0,1,x,z,0,0`; no new
 signed-select semantics or REAL-BLOCKS transition is claimed.
+
+## Signed comparison process current-head remeasurement
+
+On 2026-12-05 at public head `b20c1c1c0`, the unchanged clean-room
+`signed_decl.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only signed_comparison`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `0,0,0,0,x,x,0,0`; no new
+signed-comparison semantics or REAL-BLOCKS transition is claimed.
