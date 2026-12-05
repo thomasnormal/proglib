@@ -14341,7 +14341,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized hierarchy with constant, signed, sized, genvar, and packed-pair child connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_intact_n2",
@@ -14380,7 +14381,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized hierarchy with constant, signed, sized, genvar, and packed-pair child connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_intact_n7",
@@ -14419,7 +14421,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized hierarchy with constant, signed, sized, genvar, and packed-pair child connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_intact_n8",
@@ -14458,7 +14461,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized hierarchy with constant, signed, sized, genvar, and packed-pair child connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "hier_intact_n30",
@@ -14497,7 +14501,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized hierarchy with constant, signed, sized, genvar, and packed-pair child connections. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "concat_undriven",
