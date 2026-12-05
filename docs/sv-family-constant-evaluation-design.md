@@ -48,6 +48,11 @@ operand and converts the one-bit result at the localparam's context width,
 following IEEE 1800-2023 §§11.4.7 and 6.20. Icarus Verilog 13.0 and Xcelium
 24.03-s004 both report `y=1`.
 
+On 2026-12-05, the package-scoped child-default receipt was also rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom-dir> --ordinary-timeout 180 --lean-group-size 1 --only package_localparam_child_e2`.
+At W=4, canonical E matched all eight rows against Icarus Verilog 13.0 and
+Xcelium 24.03-s004, including `xxxx` and `zzzz` inputs.
+
 ## Test inventory
 
 Every family row needs a parser-preserving envelope, an ordinary-route
