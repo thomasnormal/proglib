@@ -36,7 +36,13 @@ def main():
              str(SOURCE.relative_to(ROOT))])
         if fresh.read() != ENVELOPE.read_bytes():
             raise RuntimeError("checked-in envelope differs from Slang extraction")
+    refusal = "decl 'a': unpacked array storage outside E (UnpackedDecl:memory)"
+    census = run(["python3", "harness/sv/refusal_census.py", "ordinary",
+                  str(ENVELOPE)])
+    if refusal not in census:
+        raise RuntimeError("missing exact ordinary refusal:\n" + census)
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    print("E: REFUSED " + refusal)
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-vector-child-array-") as directory:
             directory = Path(directory); tb = directory / "tb.sv"; tb.write_text(TB)
