@@ -1963,3 +1963,13 @@ Ordinary E retained `decl 'mem': unpacked array storage outside E
 (UnpackedDecl:memory)` at N=2 and N=4. Icarus Verilog 13.0 and Xcelium
 24.03-s004 again matched every recorded source row at both parameter
 points. No E value or REAL-BLOCKS transition is claimed.
+
+## Child memory-triple-read current-head remeasurement
+
+On 2026-12-05 at public head `9f47f0006`, the unchanged clean-room
+`memory_child_triple_read_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only memory_child_triple_read_e`.
+Ordinary E retained `decl 'mem': unpacked array storage outside E
+(UnpackedDecl:memory)` at N=2 and N=4. Icarus Verilog 13.0 and Xcelium
+24.03-s004 matched every three-output source row at both parameter points;
+no E value or REAL-BLOCKS transition is claimed.
