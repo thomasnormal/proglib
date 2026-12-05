@@ -6,16 +6,16 @@
     "family": "pyslang-11"
   },
   "source_file": "Examples/system-verilog/sem2/event_on_interface_member/event_on_interface_member.sv",
-  "source_sha256": "9b9c76e7c30dfa6923b1cf118f074b1a2aac16415141877ba54824b90b102768",
+  "source_sha256": "2b1821ef1647be4f34e33bc06d485ee27a46890a0fb297dc620dca0fae0333cb",
   "design": {
     "kind": "Design",
     "modules": [
       {
         "kind": "Module",
         "span": {
-          "line": 15,
+          "line": 14,
           "col": 1,
-          "end_line": 25,
+          "end_line": 24,
           "end_col": 10
         },
         "name": "m",
@@ -24,9 +24,9 @@
           {
             "kind": "Var",
             "span": {
-              "line": 16,
+              "line": 15,
               "col": 9,
-              "end_line": 16,
+              "end_line": 15,
               "end_col": 19
             },
             "name": "clk",
@@ -34,9 +34,9 @@
             "init": {
               "kind": "Literal",
               "span": {
-                "line": 16,
+                "line": 15,
                 "col": 15,
-                "end_line": 16,
+                "end_line": 15,
                 "end_col": 19
               },
               "width": 1,
@@ -46,9 +46,9 @@
           {
             "kind": "Var",
             "span": {
-              "line": 17,
+              "line": 16,
               "col": 7,
-              "end_line": 17,
+              "end_line": 16,
               "end_col": 12
             },
             "name": "n",
@@ -60,9 +60,9 @@
               "operand": {
                 "kind": "Literal",
                 "span": {
-                  "line": 17,
+                  "line": 16,
                   "col": 11,
-                  "end_line": 17,
+                  "end_line": 16,
                   "end_col": 12
                 },
                 "width": 32,
@@ -76,9 +76,9 @@
           {
             "kind": "Unsupported",
             "span": {
-              "line": 19,
+              "line": 18,
               "col": 3,
-              "end_line": 19,
+              "end_line": 18,
               "end_col": 37
             },
             "sv_kind": "SignalEventControl:clock",
@@ -87,43 +87,43 @@
           {
             "kind": "Initial",
             "span": {
-              "line": 20,
+              "line": 19,
               "col": 3,
-              "end_line": 24,
+              "end_line": 23,
               "end_col": 6
             },
             "body": {
               "kind": "Block",
               "span": {
-                "line": 20,
+                "line": 19,
                 "col": 11,
-                "end_line": 24,
+                "end_line": 23,
                 "end_col": 6
               },
               "stmts": [
                 {
                   "kind": "Delay",
                   "span": {
-                    "line": 21,
+                    "line": 20,
                     "col": 5,
-                    "end_line": 21,
+                    "end_line": 20,
                     "end_col": 19
                   },
                   "amount": 1,
                   "body": {
                     "kind": "BlockingAssign",
                     "span": {
-                      "line": 21,
+                      "line": 20,
                       "col": 8,
-                      "end_line": 21,
+                      "end_line": 20,
                       "end_col": 19
                     },
                     "target": {
                       "kind": "Ident",
                       "span": {
-                        "line": 21,
+                        "line": 20,
                         "col": 8,
-                        "end_line": 21,
+                        "end_line": 20,
                         "end_col": 11
                       },
                       "width": 1,
@@ -132,9 +132,9 @@
                     "value": {
                       "kind": "Literal",
                       "span": {
-                        "line": 21,
+                        "line": 20,
                         "col": 14,
-                        "end_line": 21,
+                        "end_line": 20,
                         "end_col": 18
                       },
                       "width": 1,
@@ -145,18 +145,18 @@
                 {
                   "kind": "Delay",
                   "span": {
-                    "line": 22,
+                    "line": 21,
                     "col": 5,
-                    "end_line": 22,
+                    "end_line": 21,
                     "end_col": 29
                   },
                   "amount": 1,
                   "body": {
                     "kind": "SysCall",
                     "span": {
-                      "line": 22,
+                      "line": 21,
                       "col": 8,
-                      "end_line": 22,
+                      "end_line": 21,
                       "end_col": 29
                     },
                     "name": "$display",
@@ -165,9 +165,9 @@
                       {
                         "kind": "Ident",
                         "span": {
-                          "line": 22,
+                          "line": 21,
                           "col": 26,
-                          "end_line": 22,
+                          "end_line": 21,
                           "end_col": 27
                         },
                         "width": 32,
@@ -183,9 +183,9 @@
                 {
                   "kind": "SysCall",
                   "span": {
-                    "line": 23,
+                    "line": 22,
                     "col": 5,
-                    "end_line": 23,
+                    "end_line": 22,
                     "end_col": 13
                   },
                   "name": "$finish",
@@ -201,9 +201,9 @@
           {
             "kind": "Unsupported",
             "span": {
-              "line": 18,
+              "line": 17,
               "col": 10,
-              "end_line": 18,
+              "end_line": 17,
               "end_col": 16
             },
             "sv_kind": "Hierarchy:module-kind",

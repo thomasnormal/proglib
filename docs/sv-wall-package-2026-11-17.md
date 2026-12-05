@@ -2344,3 +2344,14 @@ shape, while canonical E reports `HierarchicalValueExpression` and
 produce `ROW 1111` on the source testbench. No ordinary load is claimed. This
 keeps IEEE 1800-2023 §§27.4 and 23.3 hierarchical generated-name semantics
 loud until the parser-native value relation is modeled.
+
+## Interface-member event diagnostic current-head receipt
+
+On 2026-12-05 at public head `c068ed715`, the handoff fixture
+`event_on_interface_member.sv` was checked through the ordinary and symbolic
+extractor paths. The ordinary envelope names the unsupported event
+`SignalEventControl:clock`; the symbolic envelope retains `AlwaysEvent` with
+`posedge b.clk`. Neither path emits `ExtractorInternal:KeyError`. The ordinary
+loader then reports its existing `InstanceSymbol:interface` boundary. Icarus
+Verilog 13.0 and Xcelium 24.03-s004 both execute the source row `n=1`. No
+interface-instance semantics or REAL-BLOCKS transition is claimed.

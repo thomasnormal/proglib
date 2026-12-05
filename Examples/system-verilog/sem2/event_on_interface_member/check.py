@@ -38,6 +38,16 @@ def rows(output):
             if line.startswith("n=")]
 
 
+def find_nodes(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from find_nodes(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from find_nodes(child)
+
+
 def main():
     run(["python3", "extractors/sv/extract.py", str(SOURCE)])
     if ENVELOPE.read_bytes() != Path(str(SOURCE) + ".json").read_bytes():
@@ -50,6 +60,26 @@ def main():
             r.get("sv_kind") == "ExtractorInternal:KeyError" for r in refusals):
         raise RuntimeError(f"unexpected refusal rows: {refusals}")
     print("extractor: SignalEventControl:clock (no internal error)")
+
+    # The conformance loader uses the symbolic extractor path.  Exercise that
+    # path as well, since the historical KeyError escaped only after the
+    # parser-native event had been converted to an intermediate refusal.
+    with tempfile.TemporaryDirectory(prefix="sv-event-interface-symbolic-") as work:
+        symbolic = Path(work) / "event_on_interface_member.json"
+        run(["python3", "extractors/sv/extract.py", "--top", "m",
+             "-o", str(symbolic), str(SOURCE)])
+        symbolic_design = json.loads(symbolic.read_text())
+    symbolic_processes = [node for node in find_nodes(symbolic_design)
+                          if node.get("kind") == "AlwaysEvent"]
+    if not any(
+            event.get("signal") == "b.clk"
+            for process in symbolic_processes
+            for event in process.get("events", [])):
+        raise RuntimeError("symbolic extractor lost the interface-member event")
+    if any(node.get("sv_kind", "").startswith("ExtractorInternal:")
+           for node in find_nodes(symbolic_design)):
+        raise RuntimeError("symbolic extractor leaked an internal error")
+    print("symbolic extractor: AlwaysEvent b.clk (no internal error)")
 
     with tempfile.TemporaryDirectory(prefix="sv-event-interface-") as work:
         work = Path(work)

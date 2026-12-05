@@ -26,9 +26,15 @@ Slang's parser invocation and does not parse include text separately.
 The package-function constant-context fixture is part of the related
 constant-evaluation family in
 `Examples/system-verilog/sem2/wall_function_constant_context/`. The
-interface-member event reproducer remains the next concrete loader item. The
-hierarchy and task/function rows are planned together with the existing
-function-call admission and the constant-evaluation family.
+interface-member event reproducer is now covered by
+`Examples/system-verilog/sem2/event_on_interface_member/`. Its ordinary
+envelope names the unsupported event as `SignalEventControl:clock`, while the
+symbolic envelope retains `AlwaysEvent` with `b.clk`; neither path emits the
+former `ExtractorInternal:KeyError`. Icarus Verilog 13.0 and Xcelium
+24.03-s004 both produce `n=1`. The ordinary loader still refuses the separate
+interface-instance node, so no interface semantics are claimed. The hierarchy
+and task/function rows are planned together with the existing function-call
+admission and the constant-evaluation family.
 
 The measurement's parser identity is pyslang 11.x (`pyslang-11`). The
 language version is IEEE 1800-2023. Include roots are derived from the
@@ -89,3 +95,15 @@ missing generated header. Extraction fails loudly with the parser diagnostic
 include cannot be opened. No ordinary-route load or simulator match is
 claimed. This confirms that source-derived `-I` roots are explicit search
 inputs, not an implicit fallback for absent generated files.
+
+## Interface-member event diagnostic
+
+On 2026-12-05 at public head `c068ed715`, the handoff fixture
+`event_on_interface_member.sv` was checked through both extractor entry
+points. The ordinary envelope reports the named `SignalEventControl:clock`
+refusal. The symbolic envelope retains the parser-native `AlwaysEvent` and its
+`posedge b.clk` event before the ordinary loader reports
+`InstanceSymbol:interface`. No `ExtractorInternal:KeyError` appears. Both
+pinned simulators execute the source as `n=1`, Icarus Verilog 13.0 and Xcelium
+24.03-s004. This closes the diagnostic wall while preserving the loud
+interface-admission boundary.

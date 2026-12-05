@@ -1,13 +1,12 @@
 // Clean-room reproducer (loader / extractor loudness).  Area: extractors/sv/extract.py, the
 // single-file conversion of a plain `always @(posedge <expr>)` (the `"expr" in
 // event_process["events"][0]` test after `_single_event_process`).
-// MEASURED 2026-12-03 (library master 33abd123a, pyslang 11.0.0): the envelope carries
-// {"kind": "Unsupported", "sv_kind": "ExtractorInternal:KeyError", "text": "'events'"} for the
-// always process: `_single_event_process` returned a dict without an "events" key (an
-// Unsupported node) and the caller indexes it.  The refusal is loud but names an internal
-// error instead of the construct (an event control on an interface member), so wall rankings
-// count it under the wrong name.  Expected: the refusal names the construct, e.g.
-// "SignalEventControl:clock" or the hierarchical/interface reference.
+// MEASURED 2026-12-05 (public master c068ed7158f64bc537eff9c17b681cd0dc5360d7,
+// pyslang 11.0.0): the ordinary envelope refuses the event as
+// "SignalEventControl:clock", while the symbolic envelope retains
+// {"kind": "AlwaysEvent", "events": [{"edge": "posedge", "signal": "b.clk"}]}.
+// Neither path emits ExtractorInternal:KeyError. The ordinary loader then names
+// the remaining interface-instance boundary.
 // Admissible output (IEEE 1800-2023 9.4.2, 25.3): [["n=1"]]
 interface bus_if(input logic clk);
   logic v;
