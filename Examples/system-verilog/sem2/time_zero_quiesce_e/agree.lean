@@ -44,10 +44,24 @@ def firstRows (r : Res CoreMemDesign) : Res (List String) := do
 #guard match coreMemTimeZeroEventSourceViol gclk.pdesign [] with
   | some (_, msg) => msg.contains "4.7/9.4.2"
   | none => false
+/-! Issue 13 (2026-11-30): a design-internal event source written at time zero
+is an open schedule obligation (status "not established"), no longer a
+load-time refusal.  Restated pins: before the change `instantiateCoreMem`
+refused both edge-source designs with the `4.7/9.4.2` message; the retained
+pre-change route still does. -/
 #guard match PDesign.instantiateCoreMem gclk.pdesign [] with
-  | .unsupported msg => msg.contains "4.7/9.4.2"
+  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) == [("Event:time-zero", "g")]
   | _ => false
 #guard match PDesign.instantiateCoreMem gclk2.pdesign [] with
+  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) ==
+      [("Event:time-zero", "g"), ("Schedule:time-zero-order", "b")]
+  | _ => false
+#guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
+    gclk.pdesign [] with
+  | .unsupported msg => msg.contains "4.7/9.4.2"
+  | _ => false
+#guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
+    gclk2.pdesign [] with
   | .unsupported msg => msg.contains "4.7/9.4.2"
   | _ => false
 

@@ -1,5 +1,115 @@
 # [unreleased] — 2026-11-04 (an Sv landing builds the comb chain above it)
 
+## Schedule races as obligations in canonical E (issue 13) — 2026-12-02
+
+Owner ruling 2026-11-29: a scheduling race is a proof obligation plus a loud
+status, never a load-time refusal. Canonical E (`X.e`) no longer refuses on
+three of its scheduling checks (the input-edge and design-internal
+`Event:time-zero` checks and `Schedule:preemptive`); the loader's other
+scheduling refusals (`Event:edge-blocking-race`, `Event:multiple-write`, ...)
+are unchanged.  `CoreMemDesign.scheduleObligations` comes from ONE definition
+(rounds 5 and 6, 2026-12-03), whose approximations may only add pairs:
+over the executor's own process list (`CoreMemDesign.processes`: procedural
+blocks, continuous assignments and port connections, gate primitives) each
+process has a read set, an Active-region write set (blocking and continuous
+writes), an NBA write set and a trigger; for each time step of the stimulus
+contract (time zero; the data action, every data input at once; each edge input
+in its own action) `coreMemStepRounds` computes which processes can run in
+which round (round 0 is the Active region the step opens, round k+1 the one the
+NBA updates of round k open, §§4.4-4.6); every two processes that can be pending
+in one round, one writing what the other reads or writes (or what its trigger
+reads, where it can fire with the reader already pending), and every NBA writer
+against the readers of the next round, is an obligation naming the two
+processes, the signal and the region -- unless an exemption applies: E1, orders
+the standard fixes (an Active-region read before the NBA update of the same
+step; always_comb/always_latch run at time zero after every procedure started),
+not applied where canonical E's step does not implement it (a clock made by a
+blocking write of a clocked process keeps `Schedule:region-order`); E2,
+stateless acyclic cones (continuous assignments, primitives, always_comb,
+always @*) whose output no process with memory in the same round reads; E3,
+never in one round.  The earlier kind names (edge-level, level-level,
+time-zero, time-zero-order, implicit-start, preemptive, suspension,
+multiple-write, and the new edge-edge, region-order) are labels computed from a
+pair's shape, `Schedule:order-open` the fallback.  Round 6: read and write
+locations and write kinds are per bit, element, row or field where the select
+is constant (an INT-class index decided by the loader's own evaluator; else the
+constant prefix of the select path); two locations overlap when one is a path
+prefix of the other or their selects part with different kinds at any depth;
+E2's statefulness is computed (every root assigned on every path) and its
+cones (cycle, observer) are over processes and locations, to their fixpoint
+(round 5 cut them at 64 layers); the rounds of a step are iterated to their
+fixpoint (a cap adds every pair among the processes still pending, as
+`Schedule:order-open`, and the status says so); a process the loader keeps
+unsupported is paired with every other process; a retained call to an
+automatic function reads what the function's body reads (transitively), and a
+member path's runtime index signals are reads; every time-zero writer but
+always_comb/always_latch leaves the waiting question open.  The analysis is
+computed with indexes over location ids (one exact overlap table), so its cost
+is near linear: corpus load time 1.1x master's.  Admission is not
+widened: a design with the W4 family (a process woken, through any cone, by a
+blocking write of a clocked process, reading what a clocked process writes by
+NBA: canonical E's step runs it after the NBA update, the standard before it)
+keeps the three gated refusals, and so does a design where an always_comb
+or always_latch calls a user function (canonical E does not wake it on what
+the function's body reads, §9.2.2.2); a design with an always @* loads only if
+master's view of it (the always @* as an always_comb) loads, and each always @*
+body is executed once at time zero for admission (an `iff` guard on an event
+refuses on master since its iff containment).  Over-reporting is expected and
+measured; an empty list is not proof of race-freedom (the exemptions are
+argued, not yet theorems), and the list may miss pairs.  `CoreMemDesign.scheduleStatus` is "not established"
+for every design and bounded: counts by label and the first pairs of each, or
+"no obligation"; `scheduleStatusFull` and the runner's `ECANON_OBLIGATIONS=all`
+give every entry.
+
+Time zero runs the event loop to quiescence (§§4.4-4.5, 9.2.2.2, 9.2.2.2.2,
+9.4.2.2, 10.3): every `always_comb` and `always_latch` runs, the continuous
+assignments settle, every `always @*` whose reads changed since the processes
+started runs, until nothing changes; then those updates wake the waiting edge
+and event controls through the slot machinery (`timeZeroEvents`; §§9.2.2.2,
+9.2.2.3: `always_comb v = 1; always @(v) y = v;` gives y = 1, as both
+simulators). The previous one-pass time zero is
+retained as `CoreMemDesign.initialStateOnePass`;
+`CoreMemDesign.initialState_eq_onePass` proves them equal on every design
+without `always @*` whose post-comb settle changes nothing (`always_comb v = 1;
+assign w = v; always_comb y = w;` gave y = x; it is now 1, as in Icarus and
+Xcelium). Two time-zero theorems in `SeqCycleStep.lean` are restated, each with
+its counterexample, and their previous statements are kept about
+`initialStateOnePass` (`initialStateOnePass_of_quiet_comb`,
+`initialStateOnePass_of_quiet`).
+
+`edge` (§9.4.2) is its own event qualifier (`PEventEdge.both`): the extractor
+keeps it instead of encoding it like `@(x)`, canonical E and the timed route
+fire it on either edge of the LSB, and an `edge` input needs a declared start
+level. The 23 explicit-edge fixture envelopes change only in that field; 12 of
+those fixtures declared a PASS both simulators contradict, and their harness
+oracles are now the simulators' transcript. The canonical-E runner prints the
+row protocol's edge-input list (`EDGE` lines) and diff_test2 builds the
+testbench from it.
+
+`always @*` keeps its source kind: the extractor's E1 lowering marks the node
+`always_star_lowered`, and ingestion now reads the marker and builds
+`PProcess.alwaysImplicit` instead of an always_comb, so it gets no time-zero run
+and no function-content sensitivity (§9.2.2.2.2); routes without an implicit
+process refuse it loudly (`ProceduralBlockSymbol:Always`).
+
+A run starts at `CoreMemDesign.startState`: time zero, then every edge input
+(an input with a `posedge`/`negedge` qualifier in some event control) driven to
+the level its edge departs from, over every control naming it, one action each.
+An input named with both polarities has no inactive level: the row must
+declare it (`start_levels`), else the preamble refuses naming it. Inputs named
+only in level controls are data. `gen_tb2` follows the same rule.
+
+Harness: `runner_ecanon` prints `STATUS`/`OBLIGATION` lines; on `--backend
+ecanon` diff_test2 counts NO row as verified (a match is "MATCH (executor
+order; schedule not established)", with the detector rows counted
+separately) and prints each simulator's own version line. The pre-change
+instantiation is retained as `PDesign.instantiateCoreMemFromRefusing`;
+`PDesign.instantiateCoreMemFrom_eq_or_gated` proves the new instantiation equals
+it except where it refused at one of the three gated checks. Receipt
+`sem2/issue13_schedule_status_e`: the reporter's module and four variants, rows
+matching Icarus Verilog 13.0 and Xcelium 26.09-s001; re-pinned receipts get
+simulator rows in `cases2.json` (`issue13_*`).
+
 ## Continuous assignments to elements of packed arrays — 2026-12-01
 
 Canonical E, `X.e` and `PDesign.instantiateCoreMem` wrote a continuous

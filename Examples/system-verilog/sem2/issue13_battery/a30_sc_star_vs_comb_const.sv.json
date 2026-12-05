@@ -1,0 +1,217 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "a30_sc_star_vs_comb_const",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/a30_sc_star_vs_comb_const.sv",
+      "sha256": "ef9ccbf58cbb9ca46d815eb28ee2bb3dcd28f95d0ed2cf96361c021f36ecef6d"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 5,
+          "end_col": 10
+        },
+        "name": "a30_sc_star_vs_comb_const",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 46,
+              "end_line": 2,
+              "end_col": 47
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 62,
+              "end_line": 2,
+              "end_col": 64
+            },
+            "name": "y1",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 66,
+              "end_line": 2,
+              "end_col": 68
+            },
+            "name": "y2",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 3,
+              "end_col": 27
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 3,
+                "col": 13,
+                "end_line": 3,
+                "end_col": 27
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 13,
+                  "end_line": 3,
+                  "end_col": 15
+                },
+                "width": 1,
+                "name": "y1"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 3,
+                  "col": 18,
+                  "end_line": 3,
+                  "end_col": 26
+                },
+                "width": 1,
+                "op": "|",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 18,
+                    "end_line": 3,
+                    "end_col": 19
+                  },
+                  "width": 1,
+                  "name": "a"
+                },
+                "right": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 3,
+                    "col": 22,
+                    "end_line": 3,
+                    "end_col": 26
+                  },
+                  "width": 1,
+                  "bits": "1"
+                }
+              }
+            },
+            "always_star_lowered": "implicit"
+          },
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 29
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 4,
+                "col": 15,
+                "end_line": 4,
+                "end_col": 29
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 15,
+                  "end_line": 4,
+                  "end_col": 17
+                },
+                "width": 1,
+                "name": "y2"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 4,
+                  "col": 20,
+                  "end_line": 4,
+                  "end_col": 28
+                },
+                "width": 1,
+                "op": "|",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 20,
+                    "end_line": 4,
+                    "end_col": 21
+                  },
+                  "width": 1,
+                  "name": "a"
+                },
+                "right": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 4,
+                    "col": 24,
+                    "end_line": 4,
+                    "end_col": 28
+                  },
+                  "width": 1,
+                  "bits": "1"
+                }
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

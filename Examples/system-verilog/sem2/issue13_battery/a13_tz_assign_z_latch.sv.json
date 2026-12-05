@@ -1,0 +1,185 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "a13_tz_assign_z_latch",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/a13_tz_assign_z_latch.sv",
+      "sha256": "4496b42325cbcb73926447cd03022d2af0ce631d625f9737b7ee60080199432f"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "a13_tz_assign_z_latch",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 42,
+              "end_line": 2,
+              "end_col": 43
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 58,
+              "end_line": 2,
+              "end_col": 59
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 11
+            },
+            "name": "en",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 4,
+              "col": 10,
+              "end_line": 4,
+              "end_col": 19
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 4,
+                "col": 10,
+                "end_line": 4,
+                "end_col": 12
+              },
+              "width": 1,
+              "name": "en"
+            },
+            "value": {
+              "kind": "Literal",
+              "span": {
+                "line": 4,
+                "col": 15,
+                "end_line": 4,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "z"
+            }
+          },
+          {
+            "kind": "AlwaysLatch",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 33
+            },
+            "body": {
+              "kind": "If",
+              "span": {
+                "line": 5,
+                "col": 16,
+                "end_line": 5,
+                "end_col": 33
+              },
+              "cond": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 20,
+                  "end_line": 5,
+                  "end_col": 22
+                },
+                "width": 1,
+                "name": "en"
+              },
+              "then": {
+                "kind": "BlockingAssign",
+                "span": {
+                  "line": 5,
+                  "col": 24,
+                  "end_line": 5,
+                  "end_col": 33
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 24,
+                    "end_line": 5,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "name": "y"
+                },
+                "value": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 5,
+                    "col": 28,
+                    "end_line": 5,
+                    "end_col": 32
+                  },
+                  "width": 1,
+                  "bits": "1"
+                }
+              },
+              "else": null
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

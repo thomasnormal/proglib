@@ -56,7 +56,7 @@ def main():
                 raise RuntimeError(f"{sim}: {actual} != {EXPECTED}")
             print(f"{sim}: 10 x/z rows MATCH")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("ordinary loader: REFUSED Clock:source; canonical E: REFUSED Event:time-zero when the internal clock is driven before the settled start state")
+    print("ordinary loader: REFUSED Clock:source; canonical E: loads with the open schedule obligation Event:time-zero on the internal clock written at time zero (issue 13)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,621 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "e15_hier2_flop_clock_out",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/e15_hier2_flop_clock_out.sv",
+      "sha256": "291ffd1c4aa503d78133f505d8b9f9589355e99c40bc64096a0c9d03f8d36cc1"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 12,
+          "col": 1,
+          "end_line": 17,
+          "end_col": 10
+        },
+        "name": "e15_hier2_flop_clock_out",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 45,
+              "end_line": 12,
+              "end_col": 48
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 50,
+              "end_line": 12,
+              "end_col": 51
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 66,
+              "end_line": 12,
+              "end_col": 67
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 69,
+              "end_line": 12,
+              "end_col": 70
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 9,
+              "end_line": 13,
+              "end_col": 11
+            },
+            "name": "dc",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 15,
+              "col": 3,
+              "end_line": 15,
+              "end_col": 24
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 15,
+                "col": 13,
+                "end_line": 15,
+                "end_col": 24
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 15,
+                  "col": 13,
+                  "end_line": 15,
+                  "end_col": 14
+                },
+                "width": 1,
+                "name": "y"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 15,
+                  "col": 17,
+                  "end_line": 15,
+                  "end_col": 23
+                },
+                "width": 1,
+                "op": "^",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 15,
+                    "col": 17,
+                    "end_line": 15,
+                    "end_col": 19
+                  },
+                  "width": 1,
+                  "name": "dc"
+                },
+                "right": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 15,
+                    "col": 22,
+                    "end_line": 15,
+                    "end_col": 23
+                  },
+                  "width": 1,
+                  "name": "d"
+                }
+              }
+            },
+            "always_star_lowered": "implicit"
+          },
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 16,
+              "col": 3,
+              "end_line": 16,
+              "end_col": 31
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "dc"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 16,
+                "col": 24,
+                "end_line": 16,
+                "end_col": 31
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 16,
+                  "col": 24,
+                  "end_line": 16,
+                  "end_col": 25
+                },
+                "width": 1,
+                "name": "q"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 16,
+                  "col": 29,
+                  "end_line": 16,
+                  "end_col": 30
+                },
+                "width": 1,
+                "name": "y"
+              }
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 14,
+              "col": 11,
+              "end_line": 14,
+              "end_col": 29
+            },
+            "name": "u",
+            "module": "e15_mid",
+            "path": [],
+            "params": [],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 14,
+                  "col": 16,
+                  "end_line": 14,
+                  "end_col": 19
+                },
+                "port": "c",
+                "dir": "in",
+                "expr": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 14,
+                    "col": 16,
+                    "end_line": 14,
+                    "end_col": 19
+                  },
+                  "width": 1,
+                  "name": "clk"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 14,
+                  "col": 25,
+                  "end_line": 14,
+                  "end_col": 27
+                },
+                "port": "o",
+                "dir": "out",
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 14,
+                    "col": 25,
+                    "end_line": 14,
+                    "end_col": 27
+                  },
+                  "width": 1,
+                  "name": "dc"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 7,
+          "col": 1,
+          "end_line": 11,
+          "end_col": 10
+        },
+        "name": "e15_mid",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 28,
+              "end_line": 7,
+              "end_col": 29
+            },
+            "name": "c",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 44,
+              "end_line": 7,
+              "end_col": 45
+            },
+            "name": "o",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 8,
+              "col": 9,
+              "end_line": 8,
+              "end_col": 10
+            },
+            "name": "m",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 10,
+              "col": 10,
+              "end_line": 10,
+              "end_col": 15
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 10,
+                "col": 10,
+                "end_line": 10,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "o"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 10,
+                "col": 14,
+                "end_line": 10,
+                "end_col": 15
+              },
+              "width": 1,
+              "name": "m"
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 9,
+              "col": 11,
+              "end_line": 9,
+              "end_col": 26
+            },
+            "name": "u",
+            "module": "e15_tog",
+            "path": [],
+            "params": [],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 9,
+                  "col": 16,
+                  "end_line": 9,
+                  "end_col": 17
+                },
+                "port": "c",
+                "dir": "in",
+                "expr": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 9,
+                    "col": 16,
+                    "end_line": 9,
+                    "end_col": 17
+                  },
+                  "width": 1,
+                  "name": "c"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 9,
+                  "col": 23,
+                  "end_line": 9,
+                  "end_col": 24
+                },
+                "port": "o",
+                "dir": "out",
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 9,
+                    "col": 23,
+                    "end_line": 9,
+                    "end_col": 24
+                  },
+                  "width": 1,
+                  "name": "m"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "e15_tog",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 28,
+              "end_line": 2,
+              "end_col": 29
+            },
+            "name": "c",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 44,
+              "end_line": 2,
+              "end_col": 45
+            },
+            "name": "o",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 17
+            },
+            "name": "t",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 3,
+                "col": 13,
+                "end_line": 3,
+                "end_col": 17
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 31
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "c"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 4,
+                "col": 23,
+                "end_line": 4,
+                "end_col": 31
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 23,
+                  "end_line": 4,
+                  "end_col": 24
+                },
+                "width": 1,
+                "name": "t"
+              },
+              "value": {
+                "kind": "Unary",
+                "span": {
+                  "line": 4,
+                  "col": 28,
+                  "end_line": 4,
+                  "end_col": 30
+                },
+                "width": 1,
+                "op": "~",
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 29,
+                    "end_line": 4,
+                    "end_col": 30
+                  },
+                  "width": 1,
+                  "name": "t"
+                }
+              }
+            }
+          },
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 5,
+              "col": 10,
+              "end_line": 5,
+              "end_col": 15
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 10,
+                "end_line": 5,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "o"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 14,
+                "end_line": 5,
+                "end_col": 15
+              },
+              "width": 1,
+              "name": "t"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

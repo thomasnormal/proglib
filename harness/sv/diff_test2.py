@@ -38,7 +38,28 @@ traces and all bound inputs, and counted separately from verified matches.
 Changed or resolved disagreements require review and remain hard failures.
 Source-bound tool limitations are reported separately as unavailable coverage.
 With a requested simulator available, exit 0 requires no failed cases and at
-least one verified case, exact documented disagreement or loud refusal.
+least one verified case, exact documented disagreement, loud refusal or
+schedule-obligation row.
+
+SCHEDULE STATUS (issue 13, decided 2026-11-30/12-01): "verified" needs a
+discharged schedule status, and no canonical-E status can be discharged yet, so
+on `--backend ecanon` NO row is verified.  The runner prints `STATUS` and one
+`OBLIGATION <label> <signal>` line per schedule obligation (one per open-order pair
+of processes outside the exemptions E1-E3, issue 13 round 5); a row whose
+trace matches every simulator is printed `MATCH (executor order; schedule not
+established; ...)`, and the summary counts these rows and, separately, the ones
+with an obligation.  A row may name `ecanon_obligation`: on `--backend ecanon`
+it is then a simulator row that must report that obligation.  Rows follow the
+row protocol of gen_tb2.py (a row's data action is one update; see the comment
+there for what the generated testbench does and does not claim).
+
+RACE ROWS (issue 13 round 4): a row with `schedule_race` is a design whose order
+the standard leaves open (§4.7).  It pins the obligations that name the race
+(kind and signal, which the runner must report) and the executor's own trace;
+a simulator taking another order is printed OPEN RACE and is neither a match nor
+a failure.  An empty obligation list is not proof of race-freedom.  The
+canonical-E schedule battery (`--cases harness/sv/schedule_battery.json
+--backend ecanon`) is made of such rows and of ordinary rows.
 
 THE MULTI-POINT CROSS-CHECK (`--xcheck`, DEFAULT ON; round 3 CX,
 `LeanModels/Sv/Probe2.lean`): every row with parameter overrides is also
@@ -147,10 +168,51 @@ def xcheck_lines(text):
     return [ln.rstrip() for ln in text.splitlines() if ln.startswith("XCHECK ")]
 
 
-def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER):
+def obligation_lines(text):
+    return [ln.rstrip() for ln in text.splitlines() if ln.startswith("OBLIGATION ")]
+
+
+def edge_lines(text):
+    """The canonical-E runner's `EDGE <name> <start level>` lines: the kernel's
+    edge-input list of the row protocol, in preamble order (issue 13 round 3)."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith("EDGE "):
+            parts = ln.split()
+            if len(parts) == 3:
+                out.append((parts[1], "level:" + parts[2]))
+    return out
+
+
+def check_race_row(case, race, backend, obligations, model_trace):
+    """A canonical-E race row (issue 13 round 4): a design whose order the
+    standard leaves open (IEEE 1800-2023 §4.7).  The row pins the schedule
+    obligations that name the race (`obligations`: [[kind, signal], ...], each
+    of which the runner must report) and the executor's own trace
+    (`model_trace`, its CYCLE lines), so a change of either is reviewed.  The
+    simulators then run as usual; one that takes another order is recorded as
+    OPEN RACE, never as a match and never as a failure.  Raises HarnessError."""
+    if backend != "ecanon":
+        raise HarnessError("schedule_race rows are canonical-E rows: use --backend ecanon")
+    if not isinstance(race, dict) or not race.get("obligations") or not race.get("reason"):
+        raise HarnessError("schedule_race needs `obligations` and `reason`")
+    got = {tuple(ln.split()[1:3]) for ln in obligations}
+    missing = [tuple(o) for o in race["obligations"] if tuple(o) not in got]
+    if missing:
+        raise HarnessError("race row: expected schedule obligation(s) %s, got %s"
+                           % (missing, obligations or "none"))
+    if race.get("model_trace") != model_trace:
+        raise HarnessError("race row: the executor trace changed; review the row\n  pinned: %s\n  now:    %s"
+                           % (race.get("model_trace"), model_trace))
+
+
+def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER,
+             obligations=None, edges=None):
     """`probes`: a probe sidecar path — the runner then prints the
     case point's `XCHECK` lines first, which are appended to `xout` (a
-    list) even when the run itself fails."""
+    list) even when the run itself fails.  `obligations`: a list that
+    receives the canonical-E runner's `OBLIGATION <kind> <signal>` lines
+    (open schedule obligations, issue 13)."""
     cmd = ["lake", "env", "lean", "--run", runner, envelope,
            CASES_JSON, case_name, sigma]
     if probes is not None:
@@ -158,6 +220,10 @@ def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER):
     p = run_cmd(cmd, cwd=REPO, timeout=900)
     if xout is not None:
         xout.extend(xcheck_lines(p.stdout))
+    if obligations is not None and p.returncode == 0:
+        obligations.extend(obligation_lines(p.stdout))
+    if edges is not None and p.returncode == 0:
+        edges.extend(edge_lines(p.stdout))
     if p.returncode != 0:
         raise HarnessError("runner2 failed (%d):\n%s\n%s"
                            % (p.returncode, p.stdout[-2000:], p.stderr[-2000:]))
@@ -542,6 +608,9 @@ def main():
                     help="Lean semantics backend (run2, E-core-0, E-core-1, or canonical E)")
     ap.add_argument("--case", action="append", default=None,
                     help="restrict to one or more case names (repeat the option)")
+    ap.add_argument("--cases", default=None, metavar="PATH",
+                    help="the case file (default: harness/sv/cases2.json); "
+                    "harness/sv/schedule_battery.json holds the canonical-E schedule battery")
     ap.add_argument("--workdir", default=None)
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--verbose", action="store_true")
@@ -554,6 +623,9 @@ def main():
     ap.add_argument("--golden-strict", action="store_true",
                     help="with --golden: XREF-DIFF rows make the exit code nonzero")
     args = ap.parse_args()
+    global CASES_JSON
+    if args.cases is not None:
+        CASES_JSON = os.path.abspath(args.cases)
 
     with open(CASES_JSON) as f:
         spec = json.load(f)
@@ -607,6 +679,10 @@ def main():
     disagreements = 0
     unavailable_backends = 0
     refusals = 0
+    match_rows = 0
+    detector_rows = 0
+    race_rows = 0
+    race_open = 0
     xchecked = 0
     xunconfirmed = 0
     xunavailable = 0
@@ -623,7 +699,16 @@ def main():
         try:
             dut_sv, default_envelope = resolve_case_files(example, fbase, top)
             envelope = retained_envelopes.get(name, default_envelope)
-            case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(envelope)
+            # An input with both edge polarities needs a row-declared start
+            # level (`start_levels`); without one the protocol is undefined.
+            # The error is raised when a testbench is generated, so a refusal
+            # row that compares no simulator trace is unaffected.
+            try:
+                case["_edge_inputs"] = gen_tb2.edge_inputs_from_envelope(
+                    envelope, case.get("start_levels"))
+            except gen_tb2.TbError as exc:
+                case["_edge_inputs"] = []
+                case["_edge_inputs_error"] = str(exc)
         except (HarnessError, OSError, ValueError) as exc:
             failures += 1
             print("%-24s ERROR: %s" % (name, exc))
@@ -677,9 +762,11 @@ def main():
         # canonical-E execution.  The ordinary `canonical_e` marker keeps
         # existing run2-refusal rows on their trace path, while the explicit
         # `canonical_e_refusal` marker makes a containment check the selected
-        # runner's loud error.
+        # runner's loud error.  Issue-13 obligation rows are also executable
+        # on canonical E and must report their named obligation.
         is_refusal = "refusal" in case and not (
-            args.backend == "ecanon" and case.get("canonical_e")
+            args.backend == "ecanon" and
+            (case.get("canonical_e") or case.get("ecanon_obligation"))
             and not case.get("canonical_e_refusal"))
         if is_refusal:
             ok, detail = check_refusal(case, envelope, sigmas[0], xprobe, xout, runner)
@@ -713,10 +800,27 @@ def main():
         try:
             lean = {}
             ports = None
+            obligations = []
+            kernel_edges = []
             for i, sg in enumerate(sigmas):
                 ports, lines = run_lean(envelope, name, sg,
-                                        xprobe if i == 0 else None, xout, runner)
+                                        xprobe if i == 0 else None, xout, runner,
+                                        obligations if i == 0 else None,
+                                        kernel_edges if i == 0 else None)
                 lean[sg] = lines
+            if args.backend == "ecanon":
+                # One protocol: the testbench uses the kernel's edge-input list
+                # (names, start levels, preamble order), not a second walk of the
+                # envelope (issue 13 round 3, audit finding 5).
+                case["_edge_inputs"] = kernel_edges
+                case.pop("_edge_inputs_error", None)
+            want = case.get("ecanon_obligation") if args.backend == "ecanon" else None
+            if want and not any(ln.split()[1:2] == [want] for ln in obligations):
+                raise HarnessError("expected canonical-E schedule obligation %s, got %s"
+                                   % (want, obligations or "none"))
+            race = case.get("schedule_race")
+            if race is not None:
+                check_race_row(case, race, args.backend, obligations, lean[sigmas[0]])
             # The cross-check verdict: `FAIL` lines (a silent difference, a
             # refusal, slang's metadata or errors at the point) fail the
             # case outright; `UNCONFIRMED` lines (the designs are equal
@@ -817,7 +921,16 @@ def main():
                     if sim_lines == lean[sg]:
                         matched = sg
                         break
-                if matched is None:
+                if matched is None and race is not None:
+                    # A race row: the standard leaves this order open, and the
+                    # row's pinned obligation says so; a simulator taking the
+                    # other order is recorded, never counted as a match.
+                    race_open += 1
+                    results.append("%s:OTHER ORDER" % sim)
+                    print("%-24s OPEN RACE vs %s: the simulator takes another order the "
+                          "standard allows (obligation open, not a match)" % (name, sim))
+                    print(diff_traces(sim_lines, lean[sigmas[0]]))
+                elif matched is None:
                     ok = False
                     results.append("%s:MISMATCH" % sim)
                     print("%-24s FAIL vs %s" % (name, sim))
@@ -850,16 +963,39 @@ def main():
                     else:
                         xchecked += 1
                         results.append("xcheck:agree")
+                # Canonical E: "verified" needs a discharged schedule
+                # status, and no status can be discharged today, so a
+                # matching row is never verified: it is a MATCH of the
+                # executor's order.  Rows of a design on which a schedule
+                # obligation are counted separately as well.
+                ecanon_match = args.backend == "ecanon" and compared and not declared_case
                 if declared_case:
                     disagreements += 1
+                elif race is not None:
+                    race_rows += 1
+                elif ecanon_match:
+                    match_rows += 1
+                    if obligations:
+                        detector_rows += 1
                 elif compared:
                     verified += 1
                 else:
                     skipped += 1
+                if not compared and not declared_case:
+                    verdict = "SKIP"
+                elif declared_case or unavailable_case:
+                    verdict = "CHECKED"
+                elif race is not None:
+                    verdict = "RACE ROW (open obligations pinned: %s; executor trace pinned; not a match)" % (
+                        "; ".join("%s %s" % (k, s) for k, s in race["obligations"]))
+                elif ecanon_match:
+                    verdict = "MATCH (executor order; schedule not established%s)" % (
+                        "; obligations: " + "; ".join(ln[len("OBLIGATION "):] for ln in obligations)
+                        if obligations else "; no obligation")
+                else:
+                    verdict = "PASS"
                 print("%-24s %s  [%s]  (%d cycles)"
-                      % (name, "SKIP" if not compared and not declared_case else
-                         "CHECKED" if declared_case or unavailable_case else "PASS",
-                         ", ".join(results), len(lean[sigmas[0]])))
+                      % (name, verdict, ", ".join(results), len(lean[sigmas[0]])))
             else:
                 failures += 1
             if xref is not None:
@@ -887,8 +1023,11 @@ def main():
     if failures:
         print("%d case(s) failed" % failures)
         return 1
-    print("%d case(s) verified, %d skipped, %d declared simulator disagreement(s), %d unavailable backend(s), %d loud refusal(s)"
-          % (verified, skipped, disagreements, unavailable_backends, refusals))
+    print("%d case(s) verified, %d skipped, %d declared simulator disagreement(s), %d unavailable backend(s), %d loud refusal(s), %d MATCH row(s) of the executor order (schedule not established), %d of them with an obligation"
+          % (verified, skipped, disagreements, unavailable_backends, refusals, match_rows, detector_rows))
+    if race_rows:
+        print("%d race row(s) (open schedule obligations pinned; not matches), %d simulator run(s) "
+              "taking another order the standard allows" % (race_rows, race_open))
     if args.xcheck:
         print("multi-point cross-check: %d row point(s) agree, %d unconfirmed but "
               "simulator-verified, %d unavailable (sources off-machine)"
@@ -896,7 +1035,7 @@ def main():
     if xref is not None and args.golden_strict and xref.counts["diff"]:
         print("--golden-strict: %d XREF-DIFF row(s)" % xref.counts["diff"])
         return 1
-    return 0 if (verified or disagreements or refusals
+    return 0 if (verified or disagreements or refusals or match_rows or race_rows
                  or (xref is not None and xref.counts["match"] + xref.counts["declared"]
                      + xref.counts["diff"])) else 1
 

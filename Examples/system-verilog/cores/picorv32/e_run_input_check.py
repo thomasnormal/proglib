@@ -21,10 +21,11 @@ SOURCE_SHA256 = "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb062
 ENVELOPE_SHA256 = "176eaf947f8cc13cae34359976de7bae99b6f86fd1fb31ebe73b48f098bdf0e3"
 TESTBENCH_SHA256 = "9c9ab2cd5f91849bcc19b8cb81ab828da1082ce55d14b3716b24ea012a83e87a"
 TRANSCRIPT_SHA256 = "7eaef1b04e2fa561b6de06cca91a96d3148a1ab9858cf10a3f07dcf259c31721"
+# Issue 13 (2026-11-30): the always_comb time-zero ordering is a schedule
+# obligation, no longer a load-time refusal; the first wall at this point is now
+# the module member SubroutineSymbol:kind (message prefix; the task text follows).
 EXPECTED_LOAD_REFUSAL = (
-    "Event:time-zero: 4.7/9.2.2.2.2: input edge 'clk' can race the mandatory "
-    "always_comb time-zero activation; canonical E refuses the unresolved "
-    "startup ordering"
+    "E memory route does not yet admit module member 'SubroutineSymbol:kind'"
 )
 RESET_CYCLES = 4
 CASE_CYCLES = {"program": 300, "counters": 23}
@@ -162,7 +163,7 @@ def simulate(work: Path, args: list[str]) -> list[str]:
 def replay(files: list[Path], counts: list[int], output_count: int) -> bool:
     run(["lake", "build", "Examples.«system-verilog».cores.picorv32.input_drive_core"], ROOT)
     result = run(["lake", "env", "lean", "--run", REPLAY, *files], ROOT, timeout=None).strip()
-    if result == "load refusal: " + EXPECTED_LOAD_REFUSAL:
+    if result.startswith("load refusal: " + EXPECTED_LOAD_REFUSAL):
         print(f"canonical E: 0/{sum(counts)} samples; {result}")
         return False
     if result.splitlines() != [f"{n} samples, {output_count} outputs agree" for n in counts]:

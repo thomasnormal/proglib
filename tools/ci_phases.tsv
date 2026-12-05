@@ -79,6 +79,7 @@ sv2-harness	long	sv
 sv2-ecanon-harness	long	sv
 sv2-round1-xcelium-golden	long	sv
 sv2-ecanon-elemwrite	long	sv
+sv2-ecanon-schedule-battery	long	sv
 sv2-picorv32-e-run	long	sv
 sv2-picorv32-input-e-run	long	sv
 sv2-darkriscv-sim	long	sv

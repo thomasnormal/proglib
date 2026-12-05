@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential receipt for continuous-assign time-zero event-source refusal."""
+"""Differential receipt for a continuous-assign time-zero event source (an open schedule obligation in canonical E)."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -52,7 +52,7 @@ def main():
                               "-top", "tb", *source_paths, str(tb)], work)
             actual = rows(output)
             print(f"{simulator}: delta {actual[0]} settled {actual[-1]} (race rows recorded)")
-    print("E: both continuous-assign-driven event sources refused at time zero")
+    print("E: both continuous-assign-driven event sources load with the open obligation Event:time-zero on g (issue 13)")
 
 if __name__ == "__main__":
     main()

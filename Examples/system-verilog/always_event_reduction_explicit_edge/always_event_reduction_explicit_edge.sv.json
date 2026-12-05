@@ -83,7 +83,7 @@
             },
             "events": [
               {
-                "edge": "any",
+                "edge": "edge",
                 "expr": {
                   "kind": "Reduce",
                   "span": {

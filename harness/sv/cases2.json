@@ -992,7 +992,7 @@
           "a": "10101010"
         }
       ],
-      "measured": "2026-12-02: at W=8,P=3 the child port windows leave parent output bit 3 undriven. The model, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on CYCLE 0 a=10101010 y=1010z010. Probe2 reports XCHECK UNCONFIRMED because the point extraction retains PortSymbol:net-z for y, while the simulator-verified model still computes the exact z-valued hole under IEEE 1800-2023 §6.6.1."
+      "measured": "2026-12-02: at W=8,P=3 the child port windows leave parent output bit 3 undriven. The model, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on CYCLE 0 a=10101010 y=1010z010. Probe2 reports XCHECK UNCONFIRMED because the point extraction retains PortSymbol:net-z for y, while the simulator-verified model still computes the exact z-valued hole under IEEE 1800-2023 \u00a76.6.1."
     },
     {
       "name": "hierarchy_parameterized_output_wire_w4",
@@ -77869,8 +77869,7 @@
       ],
       "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8: a signed source assigned to a widened four-state signed target is sign-extended. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows. The current width bridge refuses parameter points where W differs from the default 8. W=70.",
       "refusal": "Resize:signed-width"
-    }
-,
+    },
     {
       "name": "w1_d22_memff_nocast",
       "example": "sem2/w1_case_memory_width",
@@ -77992,8 +77991,7 @@
         }
       ],
       "measured": "IEEE 1800-2023 \u00a712.5: canonical E sizes a case subject and every item at the widest self-determined operand width, including source-shaped memory reads. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all rows."
-    }
-,
+    },
     {
       "name": "w4_c13_ssys_expr__W4",
       "example": "sem2/w4_signed_expr",
@@ -78177,318 +78175,358 @@
       ],
       "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the signed expression extension to survive the $signed conversion. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all four known and unknown stimulus rows. The current width bridge refuses W=40 and W=70, where the target width exceeds both the default target width and the expression width.",
       "refusal": "Resize:signed-expression-width"
-    }
-,
-    {
-        "name": "w5_function_return_b5",
-        "example": "sem2/w5_function_return",
-        "top": "w5_function_return",
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a": "10110101"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h000000B5. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
-        "refusal": "FunctionReturn:signed-operand-width"
     },
     {
-        "name": "w5_function_return_65",
-        "example": "sem2/w5_function_return",
-        "top": "w5_function_return",
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a": "01100101"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h00000065. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
-        "refusal": "FunctionReturn:signed-operand-width"
+      "name": "w5_function_return_b5",
+      "example": "sem2/w5_function_return",
+      "top": "w5_function_return",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "10110101"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h000000B5. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
+      "refusal": "FunctionReturn:signed-operand-width"
     },
     {
-        "name": "w5_function_return_xx",
-        "example": "sem2/w5_function_return",
-        "top": "w5_function_return",
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a": "xxxxxxxx"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
-        "refusal": "FunctionReturn:signed-operand-width"
+      "name": "w5_function_return_65",
+      "example": "sem2/w5_function_return",
+      "top": "w5_function_return",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "01100101"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h00000065. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
+      "refusal": "FunctionReturn:signed-operand-width"
     },
     {
-        "name": "w5_function_return_zz",
-        "example": "sem2/w5_function_return",
-        "top": "w5_function_return",
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a": "zzzzzzzz"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
-        "refusal": "FunctionReturn:signed-operand-width"
+      "name": "w5_function_return_xx",
+      "example": "sem2/w5_function_return",
+      "top": "w5_function_return",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "xxxxxxxx"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
+      "refusal": "FunctionReturn:signed-operand-width"
     },
     {
-        "name": "w6_q18_param_target_xor__W16",
-        "example": "sem2/w6_param_target",
-        "top": "q18_param_target_xor",
-        "params": {
-            "W": 16
+      "name": "w5_function_return_zz",
+      "example": "sem2/w5_function_return",
+      "top": "w5_function_return",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "zzzzzzzz"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
+      "refusal": "FunctionReturn:signed-operand-width"
+    },
+    {
+      "name": "w6_q18_param_target_xor__W16",
+      "example": "sem2/w6_param_target",
+      "top": "q18_param_target_xor",
+      "params": {
+        "W": 16
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hbe at W=16. The target width is not narrower than the default expression width, so this control row remains admitted."
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hbe at W=16. The target width is not narrower than the default expression width, so this control row remains admitted."
     },
     {
-        "name": "w6_q18_param_target_xor__W8",
-        "example": "sem2/w6_param_target",
-        "top": "q18_param_target_xor",
-        "params": {
-            "W": 8
+      "name": "w6_q18_param_target_xor__W8",
+      "example": "sem2/w6_param_target",
+      "top": "q18_param_target_xor",
+      "params": {
+        "W": 8
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the function result to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hbe at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
-        "refusal": "Resize:target-narrower-than-expression"
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the function result to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hbe at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
+      "refusal": "Resize:target-narrower-than-expression"
     },
     {
-        "name": "w6_q18_param_target_xor__W32",
-        "example": "sem2/w6_param_target",
-        "top": "q18_param_target_xor",
-        "params": {
-            "W": 32
+      "name": "w6_q18_param_target_xor__W32",
+      "example": "sem2/w6_param_target",
+      "top": "q18_param_target_xor",
+      "params": {
+        "W": 32
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hbe at W=32. The target width is not narrower than the default expression width, so this control row remains admitted."
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hbe at W=32. The target width is not narrower than the default expression width, so this control row remains admitted."
     },
     {
-        "name": "w6_q36_param_target_sig__W16",
-        "example": "sem2/w6_param_target",
-        "top": "q36_param_target_sig",
-        "params": {
-            "W": 16
+      "name": "w6_q36_param_target_sig__W16",
+      "example": "sem2/w6_param_target",
+      "top": "q36_param_target_sig",
+      "params": {
+        "W": 16
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hb5 at W=16. The target width is not narrower than the default expression width, so this control row remains admitted."
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hb5 at W=16. The target width is not narrower than the default expression width, so this control row remains admitted."
     },
     {
-        "name": "w6_q36_param_target_sig__W8",
-        "example": "sem2/w6_param_target",
-        "top": "q36_param_target_sig",
-        "params": {
-            "W": 8
+      "name": "w6_q36_param_target_sig__W8",
+      "example": "sem2/w6_param_target",
+      "top": "q36_param_target_sig",
+      "params": {
+        "W": 8
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the plain signal to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hb5 at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
-        "refusal": "Resize:target-narrower-than-expression"
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the plain signal to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hb5 at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
+      "refusal": "Resize:target-narrower-than-expression"
     },
     {
-        "name": "w6_q36_param_target_sig__W32",
-        "example": "sem2/w6_param_target",
-        "top": "q36_param_target_sig",
-        "params": {
-            "W": 32
+      "name": "w6_q36_param_target_sig__W32",
+      "example": "sem2/w6_param_target",
+      "top": "q36_param_target_sig",
+      "params": {
+        "W": 32
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a16": "1111111111111111",
+          "b16": "0000000000000001"
         },
-        "signals": [
-            "y"
-        ],
-        "stimulus": [
-            {
-                "a16": "1111111111111111",
-                "b16": "0000000000000001"
-            },
-            {
-                "a16": "1000000000000001",
-                "b16": "1111111111111111"
-            },
-            {
-                "a16": "1x0z010110110101",
-                "b16": "00000000000z0000"
-            },
-            {
-                "a16": "0111111111111111",
-                "b16": "1000000000000000"
-            },
-            {
-                "a16": "0000000000000000",
-                "b16": "0000000000000000"
-            },
-            {
-                "a16": "1010010110100101",
-                "b16": "0101101001011010"
-            }
-        ],
-        "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hb5 at W=32. The target width is not narrower than the default expression width, so this control row remains admitted."
+        {
+          "a16": "1000000000000001",
+          "b16": "1111111111111111"
+        },
+        {
+          "a16": "1x0z010110110101",
+          "b16": "00000000000z0000"
+        },
+        {
+          "a16": "0111111111111111",
+          "b16": "1000000000000000"
+        },
+        {
+          "a16": "0000000000000000",
+          "b16": "0000000000000000"
+        },
+        {
+          "a16": "1010010110100101",
+          "b16": "0101101001011010"
+        }
+      ],
+      "measured": "Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the output 64'hb5 at W=32. The target width is not narrower than the default expression width, so this control row remains admitted."
     },
     {
       "name": "derived_clock_w8_containment",
       "example": "sem2/derived_clock_w8",
       "top": "derived_clock_w8",
-      "signals": ["clk", "d", "q", "x"],
+      "signals": [
+        "clk",
+        "d",
+        "q",
+        "x"
+      ],
       "canonical_e": true,
       "canonical_e_refusal": true,
       "stimulus": [
-        {"clk": "0", "d": "1"},
-        {"clk": "1", "d": "1"},
-        {"clk": "0", "d": "0"},
-        {"clk": "1", "d": "0"},
-        {"clk": "0", "d": "1"},
-        {"clk": "1", "d": "1"},
-        {"clk": "0", "d": "1"},
-        {"clk": "1", "d": "1"},
-        {"clk": "0", "d": "0"},
-        {"clk": "1", "d": "0"},
-        {"clk": "0", "d": "1"},
-        {"clk": "1", "d": "1"}
+        {
+          "clk": "0",
+          "d": "1"
+        },
+        {
+          "clk": "1",
+          "d": "1"
+        },
+        {
+          "clk": "0",
+          "d": "0"
+        },
+        {
+          "clk": "1",
+          "d": "0"
+        },
+        {
+          "clk": "0",
+          "d": "1"
+        },
+        {
+          "clk": "1",
+          "d": "1"
+        },
+        {
+          "clk": "0",
+          "d": "1"
+        },
+        {
+          "clk": "1",
+          "d": "1"
+        },
+        {
+          "clk": "0",
+          "d": "0"
+        },
+        {
+          "clk": "1",
+          "d": "0"
+        },
+        {
+          "clk": "0",
+          "d": "1"
+        },
+        {
+          "clk": "1",
+          "d": "1"
+        }
       ],
       "refusal": "Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race",
       "measured": "Containment W8: a blocking write to the derived clock div wakes its edge process in Active before the sibling NBA update of x. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q/x rows x/1, x/0, 0/1, 0/1, 1/0, 1/1, so canonical E refuses the source-shaped race pending the scheduler repair."
@@ -78497,17 +78535,43 @@
       "name": "primitive_gate_w7_containment",
       "example": "sem2/primitive_gate_w7",
       "top": "primitive_gate_w7",
-      "signals": ["a", "b", "y", "z"],
+      "signals": [
+        "a",
+        "b",
+        "y",
+        "z"
+      ],
       "canonical_e": true,
       "canonical_e_refusal": true,
       "stimulus": [
-        {"a": "0", "b": "0"},
-        {"a": "0", "b": "1"},
-        {"a": "1", "b": "0"},
-        {"a": "1", "b": "1"},
-        {"a": "x", "b": "0"},
-        {"a": "z", "b": "1"},
-        {"a": "x", "b": "z"}
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        },
+        {
+          "a": "z",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "z"
+        }
       ],
       "refusal": "28: primitive 'nand' truth table is not admitted",
       "measured": "Containment W7: the retained nand/nor source nodes refuse before evaluation. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the IEEE 1800-2023 clause 28 truth tables for all seven two-input rows, so this row records a loud model refusal pending the table-based repair."
@@ -78539,21 +78603,49 @@
       "top": "p05_output_port",
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "signals": ["s", "y"],
-      "stimulus": [{"s": "10000000"}, {"s": "01111111"}, {"s": "1x0z0101"}],
+      "signals": [
+        "s",
+        "y"
+      ],
+      "stimulus": [
+        {
+          "s": "10000000"
+        },
+        {
+          "s": "01111111"
+        },
+        {
+          "s": "1x0z0101"
+        }
+      ],
       "refusal": "PortConn:signed-width",
-      "measured": "W9 containment: p05 connects a signed 8-bit child output to a signed parent net at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
+      "measured": "W9 containment: p05 connects a signed 8-bit child output to a signed parent net at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 \u00a7\u00a723.3.3 and 10.7 assignment fix."
     },
     {
       "name": "w9_p09_signed_input_port_w4",
       "example": "sem2/w9_signed_port",
       "file": "p09_wire_port_sc",
       "top": "p09_wire_port_sc",
-      "params": {"W": 4},
+      "params": {
+        "W": 4
+      },
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "signals": ["a", "b", "y"],
-      "stimulus": [{"a": "11111111", "b": "00000001"}, {"a": "1x0z0101", "b": "00000000"}],
+      "signals": [
+        "a",
+        "b",
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "11111111",
+          "b": "00000001"
+        },
+        {
+          "a": "1x0z0101",
+          "b": "00000000"
+        }
+      ],
       "refusal": "PortConn:signed-width",
       "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
     },
@@ -78616,16 +78708,481 @@
       "top": "h45_array_index_alias",
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "signals": ["i", "j", "a", "b", "y0", "y1"],
+      "signals": [
+        "i",
+        "j",
+        "a",
+        "b",
+        "y0",
+        "y1"
+      ],
       "stimulus": [
-        {"i": "0", "j": "1", "a": "1", "b": "0"},
-        {"i": "1", "j": "0", "a": "1", "b": "0"},
-        {"i": "0", "j": "0", "a": "1", "b": "0"},
-        {"i": "1", "j": "1", "a": "1", "b": "0"},
-        {"i": "x", "j": "0", "a": "1", "b": "0"}
+        {
+          "i": "0",
+          "j": "1",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "i": "1",
+          "j": "0",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "i": "0",
+          "j": "0",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "i": "1",
+          "j": "1",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "i": "x",
+          "j": "0",
+          "a": "1",
+          "b": "0"
+        }
       ],
       "refusal": "AssignmentExpression:target",
       "measured": "H45 containment 2026-12-03: canonical E refuses runtime unpacked-array assignment targets instead of returning x. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on distinct-index rows (0,1,1,0) -> (1,0), (1,0,1,0) -> (0,1), and (0,0,1,0) -> (1,1); the same-index row remains a declared simulator disagreement."
+    },
+    {
+      "name": "issue13_staged_e",
+      "example": "sem2/issue13_schedule_status_e",
+      "top": "staged",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "Issue 13 (2026-11-30): canonical E loads this design and records the open schedule obligation Schedule:preemptive on u; it is no longer a load-time refusal, and a run starts at CoreMemDesign.startState, where no input changes at time zero. The run2 route keeps its own preemption-profile refusal. Rows follow the decided row protocol (data, settle, then the clock edge, sample). Icarus Verilog 13.0 (devel) and Xcelium 26.09-s001 give q = 1 0 0 1 x. Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row.",
+      "canonical_e": true
+    },
+    {
+      "name": "issue13_s2_exposed_e",
+      "example": "sem2/issue13_schedule_status_e",
+      "top": "s2_exposed",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "Issue 13 (2026-11-30): canonical E loads this design and records the open schedule obligation Schedule:preemptive on u; it is no longer a load-time refusal, and a run starts at CoreMemDesign.startState, where no input changes at time zero. The run2 route keeps its own preemption-profile refusal. Rows follow the decided row protocol (data, settle, then the clock edge, sample). Icarus Verilog 13.0 (devel) and Xcelium 26.09-s001 give q = 1 0 0 1 x. Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row.",
+      "canonical_e": true
+    },
+    {
+      "name": "issue13_s3_default_e",
+      "example": "sem2/issue13_schedule_status_e",
+      "top": "s3_default",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "Issue 13 (2026-11-30): canonical E loads this design and records the open schedule obligation Schedule:preemptive on u; it is no longer a load-time refusal, and a run starts at CoreMemDesign.startState, where no input changes at time zero. The run2 route keeps its own preemption-profile refusal. Rows follow the decided row protocol (data, settle, then the clock edge, sample). Icarus Verilog 13.0 (devel) and Xcelium 26.09-s001 give q = 1 0 0 1 1. Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row.",
+      "canonical_e": true
+    },
+    {
+      "name": "issue13_s5_local_e",
+      "example": "sem2/issue13_schedule_status_e",
+      "top": "s5_local",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "refusal": "Schedule:preemptive",
+      "measured": "Issue 13 (2026-11-30): canonical E loads this design and records the open schedule obligation Schedule:preemptive on u; it is no longer a load-time refusal, and a run starts at CoreMemDesign.startState, where no input changes at time zero. The run2 route keeps its own preemption-profile refusal. Rows follow the decided row protocol (data, settle, then the clock edge, sample). Icarus Verilog 13.0 (devel) and Xcelium 26.09-s001 give q = 1 0 0 1 x. Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row.",
+      "canonical_e": true
+    },
+    {
+      "name": "issue13_s4_assign_e",
+      "example": "sem2/issue13_schedule_status_e",
+      "top": "s4_assign",
+      "clock": "clk",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "a": "0",
+          "b": "0"
+        },
+        {
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "canonical_e": true,
+      "measured": "Issue 13 (2026-11-30): the same logic as two continuous assignments loads on every route with no recorded schedule obligation. Icarus Verilog 13.0 (devel) and Xcelium 26.09-s001 give q = 1 0 0 1 x."
+    },
+    {
+      "name": "issue13_comb_default_override_e",
+      "example": "sem2/comb_default_override_e",
+      "top": "w11_mod",
+      "refusal": "Schedule:preemptive",
+      "file": "comb_default_override",
+      "signals": [
+        "q"
+      ],
+      "clock": "clk",
+      "stimulus": [
+        {
+          "en": "0",
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "en": "0",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "en": "1",
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "en": "1",
+          "a": "1",
+          "b": "0"
+        },
+        {
+          "en": "x",
+          "a": "1",
+          "b": "1"
+        },
+        {
+          "en": "x",
+          "a": "0",
+          "b": "1"
+        },
+        {
+          "en": "0",
+          "a": "x",
+          "b": "0"
+        }
+      ],
+      "canonical_e": true,
+      "measured": " Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row."
+    },
+    {
+      "name": "issue13_time_zero_input_comb_e",
+      "example": "sem2/time_zero_input_comb_e",
+      "top": "time_zero_input_comb_e",
+      "refusal": "Schedule:preemptive",
+      "signals": [
+        "q"
+      ],
+      "clock": "clk",
+      "stimulus": [
+        {
+          "en": "0",
+          "a": "01",
+          "b": "10"
+        },
+        {
+          "en": "1",
+          "a": "01",
+          "b": "10"
+        },
+        {
+          "en": "1",
+          "a": "11",
+          "b": "x0"
+        },
+        {
+          "en": "x",
+          "a": "00",
+          "b": "00"
+        },
+        {
+          "en": "x",
+          "a": "01",
+          "b": "11"
+        },
+        {
+          "en": "0",
+          "a": "1x",
+          "b": "00"
+        }
+      ],
+      "canonical_e": true,
+      "measured": " Round 5 (2026-12-03): no canonical-E obligation under the one definition (the write window is read only by a flop on the clock's own step, exemption E3, or only by level-sensitive readers that re-run, E2); a plain canonical-E simulator row."
+    },
+    {
+      "name": "issue13_legacy_event_writer_race_e",
+      "example": "sem2/legacy_event_writer_race_e",
+      "top": "legacy_event_writer_race_e",
+      "refusal": "Clock:source",
+      "signals": [
+        "q",
+        "div"
+      ],
+      "clock": "clk",
+      "stimulus": [
+        {
+          "rst": "1",
+          "en": "0",
+          "din": "0",
+          "b": "0"
+        },
+        {
+          "rst": "0",
+          "en": "0",
+          "din": "1",
+          "b": "0"
+        },
+        {
+          "rst": "0",
+          "en": "1",
+          "din": "0",
+          "b": "1"
+        },
+        {
+          "rst": "0",
+          "en": "0",
+          "din": "1",
+          "b": "0"
+        },
+        {
+          "rst": "0",
+          "en": "1",
+          "din": "1",
+          "b": "0"
+        },
+        {
+          "rst": "0",
+          "en": "x",
+          "din": "0",
+          "b": "0"
+        },
+        {
+          "rst": "0",
+          "en": "0",
+          "din": "0",
+          "b": "1"
+        },
+        {
+          "rst": "0",
+          "en": "0",
+          "din": "1",
+          "b": "1"
+        }
+      ],
+      "ecanon_obligation": "Schedule:preemptive"
+    },
+    {
+      "name": "issue13_time_zero_quiesce_gclk",
+      "example": "sem2/time_zero_quiesce_e",
+      "top": "time_zero_quiesce_gclk",
+      "refusal": "Clock:source",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        }
+      ],
+      "ecanon_obligation": "Event:time-zero"
+    },
+    {
+      "name": "issue13_time_zero_quiesce_gclk2",
+      "example": "sem2/time_zero_quiesce_e",
+      "top": "time_zero_quiesce_gclk2",
+      "refusal": "Clock:source",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        }
+      ],
+      "ecanon_obligation": "Event:time-zero"
+    },
+    {
+      "name": "issue13_event_assign_gclk",
+      "example": "sem2/time_zero_event_assign_e",
+      "top": "event_assign_gclk",
+      "refusal": "Clock:source",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        }
+      ],
+      "ecanon_obligation": "Event:time-zero"
+    },
+    {
+      "name": "issue13_event_assign_gclk2",
+      "example": "sem2/time_zero_event_assign_e",
+      "top": "event_assign_gclk2",
+      "refusal": "Clock:source",
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        }
+      ],
+      "ecanon_obligation": "Event:time-zero"
     }
   ]
 }

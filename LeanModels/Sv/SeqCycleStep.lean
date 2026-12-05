@@ -21,8 +21,8 @@ The statements (each proved once, below; nothing else in the clocked files unfol
   start view and the settled view run in source order, the nonblocking commit of their scalar and memory updates, the
   region settled twice) causes no further edge event (§4.4, §4.5) IS that round.
 * `runCoreMemRows_cons`: the route's run of a nonempty row is the step on that row, then the run of the rest.
-* `CoreMemDesign.initialState_of_quiet`: on a design with no `initial`, `always_comb` or `always_latch` process and no
-  `$readmemh`, the route's time-zero state is one source-order pass of its continuous assigns (`settleAssign`, §10.3)
+* `CoreMemDesign.initialState_of_quiet`: on a design with no `initial`, `always_comb`, `always_latch` or `always @*`
+  process and no `$readmemh`, the route's time-zero state is one source-order pass of its continuous assigns (`settleAssign`, §10.3)
   from its declaration-initialized state `CoreMemDesign.initial` (no process body runs at time zero; the drivers are
   evaluated, §4.5). It is not `CoreMemDesign.initial` itself as soon as a continuous assign drives a value other than
   the target's x/z start (`assign y = 1'b1;`, the semantics lane's receipt `sem2/initial_quiet_assign`).
@@ -178,14 +178,51 @@ theorem CoreMemDesign.comb_settle_post {E : CoreMemDesign} {st : CoreMemState}
   simp [CoreMemDesign.edgePass, hcomb, himp]
   rfl
 
-/-- Exact time-zero equation for a design with a retained combinational
-region.  The declaration/continuous settle is followed by comb activation and
-one final continuous settle; no fixed result is selected when the executor
-refuses to quiesce. -/
+/-- Exact time-zero equation for a design with a retained reactive region.  The
+declaration/continuous settle is followed by the time-zero loop
+(`timeZeroQuiesce`: always_comb/always_latch activation, continuous settle,
+`always @*` activation, until nothing changes) and then by the delivery of those
+updates to the waiting edge and event controls (`timeZeroEvents`, IEEE 1800-2023
+§§9.2.2.2, 9.2.2.3, 9.4.2); no fixed result is selected when the executor refuses
+to quiesce.
+
+Restated (issue 13, audit finding 1): the previous statement ended with ONE
+final continuous settle after the comb activation.  That statement is false for
+the new time zero: counterexample t27 (`always_comb v = 1'b1; assign w = v;
+always_comb y = w;`), where one pass leaves y = x and IEEE 1800-2023 time zero
+(and Icarus and Xcelium) give y = 1.  The previous statement holds verbatim for
+the retained previous definition (`initialStateOnePass_of_quiet_comb`), and
+`CoreMemDesign.initialState_eq_onePass` states where the two agree.  (Round 3:
+the right-hand side gained the event phase; without it, n01 `always_comb v = 1;
+always @(v) y = v;` would leave y = x where §9.2.2.2 and both simulators give 1.) -/
 theorem CoreMemDesign.initialState_of_quiet_comb {E : CoreMemDesign}
     (hni : ∀ p ∈ E.processes.toList, ∀ b, p ≠ .initial b)
     (hrm : E.readmemh = []) :
     E.initialState = (do
+      let declared ← E.execDeclInitializers E.initial E.declInitializers
+      let settled ← E.settleCanonical E.env E.elems declared E.processes.toList
+      if !(E.hasComb || E.hasImplicit) then
+        .ok settled
+      else
+        let (settled, _) ←
+          E.settleAssignWithView E.env E.elems settled (E.scalar.view settled.scalar) E.processes.toList
+        let quiet ← E.timeZeroQuiesce declared 4096 settled
+        E.timeZeroEvents settled quiet) := by
+  unfold CoreMemDesign.initialState CoreMemDesign.initialStateWith
+  rw [List.filterMap_eq_nil_iff.mpr (fun p hp => ?_)]
+  · simp [hrm, CoreMemDesign.settleCanonical]
+  · cases p with
+    | initial b => exact absurd rfl (hni _ hp b)
+    | _ => rfl
+
+#print axioms CoreMemDesign.initialState_of_quiet_comb
+
+/-- The previous statement of `initialState_of_quiet_comb`, verbatim, about the
+retained previous time zero `initialStateOnePass`. -/
+theorem CoreMemDesign.initialStateOnePass_of_quiet_comb {E : CoreMemDesign}
+    (hni : ∀ p ∈ E.processes.toList, ∀ b, p ≠ .initial b)
+    (hrm : E.readmemh = []) :
+    E.initialStateOnePass = (do
       let declared ← E.execDeclInitializers E.initial E.declInitializers
       let settled ← E.settleCanonical E.env E.elems declared E.processes.toList
       if !E.hasComb then
@@ -197,12 +234,14 @@ theorem CoreMemDesign.initialState_of_quiet_comb {E : CoreMemDesign}
         let combedView := E.scalar.view combed.scalar
         let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
         .ok final) := by
-  unfold CoreMemDesign.initialState
+  unfold CoreMemDesign.initialStateOnePass CoreMemDesign.initialStateWith
   rw [List.filterMap_eq_nil_iff.mpr (fun p hp => ?_)]
-  · simp [hrm, CoreMemDesign.settleCanonical, CoreMemDesign.initialState]
+  · simp [hrm, CoreMemDesign.settleCanonical]
   · cases p with
     | initial b => exact absurd rfl (hni _ hp b)
     | _ => rfl
+
+#print axioms CoreMemDesign.initialStateOnePass_of_quiet_comb
 
 /-- **The route's run of a nonempty row** is the step on it, then the run of the rest. -/
 theorem runCoreMemRows_cons {E : CoreMemDesign} {st : CoreMemState} {row : SvState} {rest : List SvState}
@@ -215,16 +254,49 @@ theorem runCoreMemRows_cons {E : CoreMemDesign} {st : CoreMemState} {row : SvSta
 
 #print axioms runCoreMemRows_cons
 
-/-- **The route's time-zero state** on a design with no `initial`, `always_comb` or `always_latch` process and no
-`$readmemh` is the canonical quiescent settle of its continuous assigns
+/-- **The route's time-zero state** on a design with no `initial`, `always_comb`, `always_latch` or `always @*` process
+and no `$readmemh` is the canonical quiescent settle of its continuous assigns
 (`settleCanonical`, §§4.5 and 10.3) from its declaration-initialized state
-`CoreMemDesign.initial`. -/
+`CoreMemDesign.initial`.
+
+Restated (issue 13, audit finding 4): the `always @*` exclusion (`himp`) is new.
+Without it the statement is false: time zero now wakes an `always @*` whose reads
+a time-zero activation changed (IEEE 1800-2023 §9.4.2.2), counterexample t10d
+`assign w = 1'b1; always @* y = w;` (initialState gives y = 1; the previous
+right-hand side leaves y = x).  The previous statement holds verbatim for the
+retained previous time zero, whose comb gate never looked at `always @*`:
+`initialStateOnePass_of_quiet` below. -/
 theorem CoreMemDesign.initialState_of_quiet {E : CoreMemDesign}
-    (hni : ∀ p ∈ E.processes.toList, ∀ b, p ≠ .initial b) (hcomb : E.hasComb = false) (hrm : E.readmemh = []) :
+    (hni : ∀ p ∈ E.processes.toList, ∀ b, p ≠ .initial b) (hcomb : E.hasComb = false)
+    (himp : E.hasImplicit = false) (hrm : E.readmemh = []) :
     E.initialState = (do
       let declared ← E.execDeclInitializers E.initial E.declInitializers
       E.settleCanonical E.env E.elems declared E.processes.toList) := by
-  unfold CoreMemDesign.initialState
+  unfold CoreMemDesign.initialState CoreMemDesign.initialStateWith
+  rw [List.filterMap_eq_nil_iff.mpr (fun p hp => ?_)]
+  · simp [hrm, hcomb, himp, CoreMemDesign.settleCanonical]
+    cases hdecl : E.execDeclInitializers E.initial E.declInitializers with
+    | timeout => simp [hdecl]
+    | unsupported msg => simp [hdecl]
+    | ok declared =>
+        cases hsettle : E.settleAssignQuiesce 4096 E.env E.elems declared E.processes.toList with
+        | timeout => simp [hdecl, hsettle]
+        | unsupported msg => simp [hdecl, hsettle]
+        | ok settled => simp [hdecl, hsettle]
+  · cases p with
+    | initial b => exact absurd rfl (hni _ hp b)
+    | _ => rfl
+
+#print axioms CoreMemDesign.initialState_of_quiet
+
+/-- The previous statement of `initialState_of_quiet`, verbatim, about the retained
+previous time zero `initialStateOnePass`. -/
+theorem CoreMemDesign.initialStateOnePass_of_quiet {E : CoreMemDesign}
+    (hni : ∀ p ∈ E.processes.toList, ∀ b, p ≠ .initial b) (hcomb : E.hasComb = false) (hrm : E.readmemh = []) :
+    E.initialStateOnePass = (do
+      let declared ← E.execDeclInitializers E.initial E.declInitializers
+      E.settleCanonical E.env E.elems declared E.processes.toList) := by
+  unfold CoreMemDesign.initialStateOnePass CoreMemDesign.initialStateWith
   rw [List.filterMap_eq_nil_iff.mpr (fun p hp => ?_)]
   · simp [hrm, hcomb, CoreMemDesign.settleCanonical]
     cases hdecl : E.execDeclInitializers E.initial E.declInitializers with
@@ -239,7 +311,7 @@ theorem CoreMemDesign.initialState_of_quiet {E : CoreMemDesign}
     | initial b => exact absurd rfl (hni _ hp b)
     | _ => rfl
 
-#print axioms CoreMemDesign.initialState_of_quiet
+#print axioms CoreMemDesign.initialStateOnePass_of_quiet
 
 /-- **The route's clock and reset source check admits every design**: the route iterates NBA-caused events in the slot
 (§4.4, §4.5); the clocked obligations exclude an internally driven clock or reset. -/

@@ -114,13 +114,16 @@ class PlainAlways(unittest.TestCase):
         self.assertEqual(process["kind"], "AlwaysEvent")
         self.assertEqual(process["events"], [{"signal": "trigger", "edge": "any"}])
 
-    def test_plain_explicit_edge_event_uses_any_change_registration(self):
+    def test_plain_explicit_edge_event_keeps_the_edge_qualifier(self):
+        # `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2),
+        # not a level event: the envelope keeps the parser's qualifier (issue 13
+        # round 3; it used to be encoded like `@(bus)`).
         design = lower(
             "module top; logic [1:0] bus; logic seen; "
             "always @(edge bus) seen = 1; endmodule")
         process, = design["modules"][0]["processes"]
         self.assertEqual(process["kind"], "AlwaysEvent")
-        self.assertEqual(process["events"][0]["edge"], "any")
+        self.assertEqual(process["events"][0]["edge"], "edge")
         self.assertEqual(process["events"][0]["expr"]["kind"], "Ident")
 
     def test_constant_bit_select_event_is_retained(self):

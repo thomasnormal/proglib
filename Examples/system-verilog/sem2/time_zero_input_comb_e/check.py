@@ -16,6 +16,12 @@ module tb;
   end
 endmodule'''
 def rows(s): return [x.split()[1] for x in s.splitlines() if x.startswith('ROW ')]
+def version(cmd, marks):
+  # The simulator's own version line, never a hard-coded label.
+  try: out=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120).stdout
+  except (OSError, subprocess.SubprocessError) as e: return f'version query failed: {e}'
+  lines=[l.strip() for l in out.splitlines() if l.strip()]
+  return next((l for l in lines if l.startswith(marks)), lines[0] if lines else 'no version output')
 def run(c,w): return subprocess.run(c,cwd=w,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True,timeout=180).stdout
 def main():
   with tempfile.TemporaryDirectory(prefix='sv-time-zero-input-') as td:
@@ -23,9 +29,9 @@ def main():
     run(['iverilog','-g2012','-s','tb','-o',str(exe),str(SOURCE),str(tb)],w)
     got=rows(run(['vvp',str(exe)],w))
     if got != EXPECTED: raise RuntimeError(f'Icarus rows {got} != {EXPECTED}')
-    print('Icarus Verilog 13.0: three rows MATCH')
+    print(version(['iverilog','-V'],('Icarus Verilog version',))+': three rows MATCH')
     if shutil.which('xrun'):
       got=rows(run(['xrun','-sv','-q','-timescale','1ns/1ps','-top','tb',str(SOURCE),str(tb)],w))
-      print('Xcelium Verilog 24.03-s004: '+('three rows MATCH' if got==EXPECTED else f'rows {got}'))
-    else: print('Xcelium Verilog 24.03-s004: no result, xrun unavailable')
+      print(version(['xrun','-version'],('TOOL:',))+': '+('three rows MATCH' if got==EXPECTED else f'rows {got}'))
+    else: print('Xcelium: no result, xrun unavailable')
 if __name__=='__main__': main()

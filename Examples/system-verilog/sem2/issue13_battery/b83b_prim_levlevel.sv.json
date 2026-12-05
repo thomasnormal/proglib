@@ -1,0 +1,322 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "b83b_prim_levlevel",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/b83b_prim_levlevel.sv",
+      "sha256": "82bb82626b82c8cd07c06f85cb4aacded058056f6756c365dab955c34f74f4e7"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "b83b_prim_levlevel",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 39,
+              "end_line": 2,
+              "end_col": 42
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 44,
+              "end_line": 2,
+              "end_col": 45
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 47,
+              "end_line": 2,
+              "end_col": 48
+            },
+            "name": "b",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 62,
+              "end_line": 2,
+              "end_col": 63
+            },
+            "sv_kind": "PortSymbol:net-z",
+            "text": "t",
+            "metadata": {
+              "name": "t",
+              "width": {
+                "kind": "PackedType",
+                "packed": [],
+                "resolved": 1
+              },
+              "net_kind": "Wire",
+              "signed": false,
+              "four_state": true,
+              "is_net": true,
+              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
+              "driver_records": [
+                {
+                  "bounds": [
+                    0,
+                    0
+                  ],
+                  "owner_kind": "PrimitiveInstanceSymbol",
+                  "owner_name": "g1",
+                  "generated": true,
+                  "source": "t"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 78,
+              "end_line": 2,
+              "end_col": 79
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 81,
+              "end_line": 2,
+              "end_col": 82
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 30
+            },
+            "events": [
+              {
+                "signal": "t",
+                "edge": "any"
+              },
+              {
+                "signal": "a",
+                "edge": "any"
+              }
+            ],
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 4,
+                "col": 20,
+                "end_line": 4,
+                "end_col": 30
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 20,
+                  "end_line": 4,
+                  "end_col": 21
+                },
+                "width": 1,
+                "name": "y"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 4,
+                  "col": 24,
+                  "end_line": 4,
+                  "end_col": 29
+                },
+                "width": 1,
+                "op": "^",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 24,
+                    "end_line": 4,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "name": "t"
+                },
+                "right": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 28,
+                    "end_line": 4,
+                    "end_col": 29
+                  },
+                  "width": 1,
+                  "name": "a"
+                }
+              }
+            }
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 35
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 5,
+                "col": 28,
+                "end_line": 5,
+                "end_col": 35
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 28,
+                  "end_line": 5,
+                  "end_col": 29
+                },
+                "width": 1,
+                "name": "q"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 33,
+                  "end_line": 5,
+                  "end_col": 34
+                },
+                "width": 1,
+                "name": "y"
+              }
+            }
+          }
+        ],
+        "primitives": [
+          {
+            "kind": "Primitive",
+            "span": {
+              "line": 3,
+              "col": 7,
+              "end_line": 3,
+              "end_col": 18
+            },
+            "name": "g1",
+            "op": "and",
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 10,
+                "end_line": 3,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "t"
+            },
+            "inputs": [
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 13,
+                  "end_line": 3,
+                  "end_col": 14
+                },
+                "width": 1,
+                "name": "a"
+              },
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 16,
+                  "end_line": 3,
+                  "end_col": 17
+                },
+                "width": 1,
+                "name": "b"
+              }
+            ]
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

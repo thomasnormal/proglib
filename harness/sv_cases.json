@@ -5651,8 +5651,9 @@
       "file": "Examples/system-verilog/always_event_explicit_edge/always_event_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT EXPLICIT EDGE PASS"
+        "ALWAYS EVENT EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 and Icarus 13.0 print 'ALWAYS EVENT EXPLICIT EDGE FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -5717,8 +5718,9 @@
       "file": "Examples/system-verilog/always_event_binary_explicit_edge_iff/always_event_binary_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT BINARY EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT BINARY EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT BINARY EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -5728,8 +5730,9 @@
       "file": "Examples/system-verilog/always_event_ternary_explicit_edge_iff/always_event_ternary_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT TERNARY EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT TERNARY EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT TERNARY EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -5739,8 +5742,9 @@
       "file": "Examples/system-verilog/always_event_concat_explicit_edge_iff/always_event_concat_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT CONCAT EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT CONCAT EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT CONCAT EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -5772,8 +5776,9 @@
       "file": "Examples/system-verilog/always_event_bitwise_not_explicit_edge_iff/always_event_bitwise_not_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT BITWISE NOT EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT BITWISE NOT EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT BITWISE NOT EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -5849,8 +5854,9 @@
       "file": "Examples/system-verilog/always_event_dynamic_part_select_explicit_edge/always_event_dynamic_part_select_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE PASS"
+        "ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 and Icarus 13.0 print 'ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 7
@@ -5860,8 +5866,9 @@
       "file": "Examples/system-verilog/always_event_dynamic_part_select_explicit_edge_iff/always_event_dynamic_part_select_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT DYNAMIC PART SELECT EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 7
@@ -5871,8 +5878,9 @@
       "file": "Examples/system-verilog/always_event_dynamic_part_select_desc_explicit_edge_iff/always_event_dynamic_part_select_desc_explicit_edge_iff.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT DYNAMIC DESC EXPLICIT EDGE IFF PASS"
+        "ALWAYS EVENT DYNAMIC DESC EXPLICIT EDGE IFF FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 print 'ALWAYS EVENT DYNAMIC DESC EXPLICIT EDGE IFF FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 7
@@ -5979,8 +5987,9 @@
       "file": "Examples/system-verilog/always_event_binary_explicit_edge/always_event_binary_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT BINARY EXPLICIT EDGE PASS"
+        "ALWAYS EVENT BINARY EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 and Icarus 13.0 print 'ALWAYS EVENT BINARY EXPLICIT EDGE FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -6001,8 +6010,9 @@
       "file": "Examples/system-verilog/always_event_ternary_explicit_edge/always_event_ternary_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT TERNARY EXPLICIT EDGE PASS"
+        "ALWAYS EVENT TERNARY EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 and Icarus 13.0 print 'ALWAYS EVENT TERNARY EXPLICIT EDGE FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -6023,8 +6033,9 @@
       "file": "Examples/system-verilog/always_event_concat_explicit_edge/always_event_concat_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT CONCAT EXPLICIT EDGE PASS"
+        "ALWAYS EVENT CONCAT EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2). The simulators split on this fixture: Icarus 13.0 prints 'ALWAYS EVENT CONCAT EXPLICIT EDGE FAIL', Xcelium 26.09 'ALWAYS EVENT CONCAT EXPLICIT EDGE PASS'; the oracle is Icarus's line (the LSB reading).",
       "expect": "match",
       "mode": "timed",
       "ticks": 6
@@ -6078,8 +6089,9 @@
       "file": "Examples/system-verilog/always_event_bitwise_not_explicit_edge/always_event_bitwise_not_explicit_edge.sv",
       "module": "top",
       "oracle": [
-        "ALWAYS EVENT BITWISE NOT EXPLICIT EDGE PASS"
+        "ALWAYS EVENT BITWISE NOT EXPLICIT EDGE FAIL"
       ],
+      "measured": "2026-12-02 (issue 13 round 3): `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2), no longer encoded like a level event. This fixture's declared self-check counted every value change; Xcelium 26.09 and Icarus 13.0 print 'ALWAYS EVENT BITWISE NOT EXPLICIT EDGE FAIL', which is now the oracle.",
       "expect": "match",
       "mode": "timed",
       "ticks": 6

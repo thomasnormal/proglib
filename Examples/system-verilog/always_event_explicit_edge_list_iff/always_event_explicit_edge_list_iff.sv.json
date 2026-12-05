@@ -128,7 +128,7 @@
             "events": [
               {
                 "signal": "a",
-                "edge": "any",
+                "edge": "edge",
                 "iff": {
                   "kind": "Ident",
                   "span": {
@@ -143,7 +143,7 @@
               },
               {
                 "signal": "b",
-                "edge": "any",
+                "edge": "edge",
                 "iff": {
                   "kind": "Ident",
                   "span": {

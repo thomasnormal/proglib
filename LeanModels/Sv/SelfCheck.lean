@@ -263,6 +263,8 @@ NEW type rather than a new constructor of an existing one, and nothing
 existing matches on it. -/
 inductive Edge where
   | pos | neg | any
+  /-- `edge`: a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2). -/
+  | both
 deriving Repr, BEq, DecidableEq, Inhabited
 
 inductive PackedTarget where
@@ -1939,6 +1941,7 @@ def parseSProc (j : Json) : Except String SProc := do
                     | .pos => return .alwaysFF clock body
                     | .neg => return .alwaysFFNegedge clock body
                     | .any => throw "AlwaysPosedge: any edge is not an always_ff clock"
+                    | .both => throw "AlwaysPosedge: an `edge` event is not an always_ff clock"
       else
         let clock ← getStrF j "clock"
         match (getStrF j "edge").toOption.getD "pos" with
@@ -1986,6 +1989,7 @@ def parseSProc (j : Json) : Except String SProc := do
           | "posedge" => pure Edge.pos
           | "negedge" => pure Edge.neg
           | "any" => pure Edge.any
+          | "edge" => pure Edge.both
           | other => throw s!"AlwaysEvent: unknown edge '{other}'"
         let iff ← match getFOpt event "iff" with
           | none => pure none

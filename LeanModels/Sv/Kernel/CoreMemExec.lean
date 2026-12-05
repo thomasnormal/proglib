@@ -3,6 +3,8 @@ import LeanModels.Sv.Kernel.AggregateBridge
 import LeanModels.Sv.Kernel.MemElab
 import LeanModels.Sv.Loop2
 import LeanModels.Sv.Plusargs
+import Std.Data.HashMap
+import Std.Data.HashSet
 
 /-!
 # Source-shaped one-rank memories in canonical E
@@ -78,6 +80,21 @@ inductive CoreMemProc where
   | unsupported (kind text : String)
 deriving Repr, Inhabited
 
+/-- One open scheduling proof obligation of an instantiated canonical-E design
+(owner ruling 2026-11-29: a scheduling race is a proof obligation plus a loud
+status, never a load-time refusal).  `kind` is the retained check's refusal
+kind, `signal` the offending signal, `message` the clause-bearing explanation. -/
+structure CoreMemScheduleObligation where
+  kind : String
+  signal : String
+  message : String
+  /-- The two processes (indices in `CoreMemDesign.processes`) and the region of the
+  pair (issue 13 round 5). -/
+  first : Nat := 0
+  second : Nat := 0
+  region : String := ""
+deriving Repr, BEq, DecidableEq, Inhabited
+
 structure CoreMemDesign where
   name : String
   env : IEnv
@@ -122,7 +139,52 @@ structure CoreMemDesign where
   /-- The instantiated design has a clock in the parser-tree driver closure
       of a blocking write.  Such designs use the Active-before-NBA pass. -/
   regionOrderGuard : Bool := false
+  /-- Open scheduling obligations recorded at instantiation
+      (`coreMemScheduleObligations`: one per open-order pair outside the
+      exemptions E1-E3).  An empty list does NOT claim schedule independence:
+      the exemptions are argued, not yet theorems.
+      `CoreMemDesign.scheduleStatus` renders the status. -/
+  scheduleObligations : List CoreMemScheduleObligation := []
 deriving Inhabited
+
+def CoreMemScheduleObligation.render (o : CoreMemScheduleObligation) : String :=
+  s!"{o.kind}, {o.signal} ({o.message})"
+
+/-- The schedule-independence status of an instantiated design.  It is never
+"established": no theorem in this library proves schedule independence of a
+whole instantiated canonical-E design yet, so every value says "not
+established" and names what is known.  Results computed by the executor are
+about the executor's order until the obligation is discharged. -/
+def CoreMemDesign.scheduleStatus (E : CoreMemDesign) : String :=
+  match E.scheduleObligations with
+  | [] =>
+      "schedule independence: not established: no obligation (no open-order pair outside the exemptions E1-E3; not a proof); results follow canonical E's order"
+  | os =>
+      -- Bounded: counts by label and the first three pairs of each (signal and the two
+      -- process indices); the full list is `scheduleStatusFull` (runner: --obligations).
+      let kinds := (os.map (·.kind)).eraseDups
+      let part := fun (k : String) =>
+        let ks := os.filter (·.kind == k)
+        let shown := (ks.take 3).map fun o => s!"{o.signal} {o.first}/{o.second}"
+        s!"{k} x{ks.length} ({", ".intercalate shown}{if ks.length > 3 then ", ..." else ""})"
+      "schedule independence: not established: " ++ "; ".intercalate (kinds.map part) ++
+        s!"; {os.length} obligations in all" ++
+        (if os.any (·.region == "cap") then
+          "; the round cap was hit: every pair among the processes still pending is listed as Schedule:order-open"
+         else "") ++
+        (if os.any (·.region == "unread") then
+          "; a process the analyser cannot read is paired with every other process as Schedule:order-open"
+         else "") ++ "; results follow canonical E's order"
+
+/-- The full status: every obligation with its message (unbounded; the runner
+prints it only on request). -/
+def CoreMemDesign.scheduleStatusFull (E : CoreMemDesign) : String :=
+  match E.scheduleObligations with
+  | [] =>
+      "schedule independence: not established: no obligation (no open-order pair outside the exemptions E1-E3; not a proof); results follow canonical E's order"
+  | os =>
+      "schedule independence: not established: " ++
+        "; ".intercalate (os.map CoreMemScheduleObligation.render)
 
 /-- Install the simulator's explicit plus-argument environment on a design.
     This keeps `$test$plusargs` dependent on an input chosen by the caller,
@@ -516,12 +578,16 @@ def coreMemEventEdge : PEventEdge → ClockEdge → Bool
   | .any, _ => true
   | .posedge, _ => true
   | .negedge, _ => true
+  | .both, _ => true
 
 def coreMemEventFires (old new : SvState) (e : CoreMemEvent) : Bool :=
   match e.edge with
   | .any => SvState.lookup old e.signal != SvState.lookup new e.signal
   | .posedge => isPosedge (SvState.bit0 old e.signal) (SvState.bit0 new e.signal)
   | .negedge => isNegedge (SvState.bit0 old e.signal) (SvState.bit0 new e.signal)
+  -- `edge`: a posedge or a negedge of the LSB (IEEE 1800-2023 §9.4.2, Table 9-2).
+  | .both => isPosedge (SvState.bit0 old e.signal) (SvState.bit0 new e.signal) ||
+      isNegedge (SvState.bit0 old e.signal) (SvState.bit0 new e.signal)
 
 def coreMemEventsFire (old new : SvState) : List CoreMemEvent → Bool
   | [] => false
@@ -1589,6 +1655,7 @@ def coreMemPProcessEdgeEvents : PProcess → List (String × PEventEdge)
 
 def coreMemEventEdgesOverlap : PEventEdge → PEventEdge → Bool
   | .any, _ | _, .any => true
+  | .both, _ | _, .both => true
   | .posedge, .posedge | .negedge, .negedge => true
   | .posedge, .negedge | .negedge, .posedge => false
 
@@ -1878,7 +1945,9 @@ def coreMemPrimitiveDerivedStartupViol
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
-  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses then
+  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
+      coreMemDerivedClockBlockingRace allProcesses ||
+      coreMemBlockingDerivedClockViol d generated then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none
@@ -2199,8 +2268,1361 @@ def coreMemCombDependencyViol (d : PDesign) (generated : List PProcess) :
         s!"9.2.2.2/9.4.2.2: reactive process reads '{name}' from itself or a later reactive process; canonical E has no fixed-point scheduler")
 
 
-def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
-    (iterFuel : Nat := 4096) : Res CoreMemDesign := do
+/-! ## Schedule obligations (issue 13)
+
+The offending signal of the two gated scheduling checks, and the obligation
+list an admitted design carries.  The obligation is present exactly when the
+retained check fires (it is built from the retained report function); the
+signal functions only name it. -/
+
+/-- The shared signal that makes `coreMemPreemptiveBlockingPair p q` true: the
+first blocking write of the exposing reactive process that the other process
+reads.  It is `some` exactly when the retained pair check fires
+(`coreMemPreemptiveBlockingPairSignal_isSome`); `"?"` would only appear if the
+search disagreed with the check, which `#guard`s below rule out on the issue's
+designs. -/
+def coreMemPreemptiveBlockingPairSignal (p q : PProcess) : Option String :=
+  if coreMemPreemptiveBlockingPair p q then
+    let pWrites := coreMemProcBlockingWrites p
+    let qWrites := coreMemProcBlockingWrites q
+    let pExposes := coreMemPProcessReactive p && pWrites.length > 1
+    let fromP := if pExposes then
+        pWrites.find? (fun name => (coreMemPProcessAllReadNames q).contains name)
+      else none
+    some <| match fromP with
+      | some name => name
+      | none =>
+          (qWrites.find? (fun name => (coreMemPProcessAllReadNames p).contains name)).getD "?"
+  else none
+
+def coreMemPreemptiveBlockingSignalAt (p : PProcess) : List PProcess → Option String
+  | [] => none
+  | q :: rest =>
+      match coreMemPreemptiveBlockingPairSignal p q with
+      | some name => some name
+      | none => coreMemPreemptiveBlockingSignalAt p rest
+
+/-- The offending signal of the first pair `coreMemPreemptiveBlockingViol` finds. -/
+def coreMemPreemptiveBlockingSignal : List PProcess → Option String
+  | [] | [_] => none
+  | p :: rest =>
+      match coreMemPreemptiveBlockingSignalAt p rest with
+      | some name => some name
+      | none => coreMemPreemptiveBlockingSignal rest
+
+theorem coreMemPreemptiveBlockingPairSignal_isSome (p q : PProcess) :
+    (coreMemPreemptiveBlockingPairSignal p q).isSome = coreMemPreemptiveBlockingPair p q := by
+  unfold coreMemPreemptiveBlockingPairSignal
+  cases coreMemPreemptiveBlockingPair p q <;> rfl
+
+theorem coreMemPreemptiveBlockingSignalAt_isSome (p : PProcess) (qs : List PProcess) :
+    (coreMemPreemptiveBlockingSignalAt p qs).isSome = coreMemPreemptiveBlockingViolAt p qs := by
+  induction qs with
+  | nil => rfl
+  | cons q rest ih =>
+      unfold coreMemPreemptiveBlockingSignalAt coreMemPreemptiveBlockingViolAt
+      rw [← coreMemPreemptiveBlockingPairSignal_isSome, ← ih]
+      cases coreMemPreemptiveBlockingPairSignal p q <;> rfl
+
+/-- The signal is named exactly when the retained check fires. -/
+theorem coreMemPreemptiveBlockingSignal_isSome (ps : List PProcess) :
+    (coreMemPreemptiveBlockingSignal ps).isSome = coreMemPreemptiveBlockingViol ps := by
+  induction ps with
+  | nil => rfl
+  | cons p rest ih =>
+      cases rest with
+      | nil => rfl
+      | cons q rest' =>
+          unfold coreMemPreemptiveBlockingSignal coreMemPreemptiveBlockingViol
+          rw [← coreMemPreemptiveBlockingSignalAt_isSome, ← ih]
+          cases coreMemPreemptiveBlockingSignalAt p (q :: rest') <;> rfl
+
+/-- The design-internal event source `coreMemTimeZeroEventSourceViol` names. -/
+def coreMemTimeZeroEventSourceSignal (d : PDesign) (generated : List PProcess) :
+    Option String :=
+  let processes := d.processes ++ generated
+  match coreMemFirstRepeatedEventSource (coreMemEventSources processes) processes with
+  | some source => some source
+  | none => coreMemFirstTimeZeroEventSourceFor d (coreMemEventSources processes) processes
+
+/-! ### Process read/write/trigger sets (issue 13; the helpers of the obligation definition below)
+
+What a process of the executor's list reads, writes and waits on, and the
+combinational cone closures; `coreMemScheduleObligations` below is defined over these. -/
+
+/-- A process paired with its index in the instantiated process list. -/
+def coreMemIndexed {α : Type} : List α → Nat → List (Nat × α)
+  | [], _ => []
+  | x :: xs, i => (i, x) :: coreMemIndexed xs (i + 1)
+
+mutual
+/-- Every root a target writes; a concatenation target writes each part's root
+(continuous concatenation targets are admitted, IEEE 1800-2023 §10.3). -/
+def coreMemLhsRootsAll : PLhs → List String
+  | .concat parts => coreMemLhsRootsList parts
+  | lhs => [coreMemLhsRoot lhs]
+
+def coreMemLhsRootsList : List PLhs → List String
+  | [] => []
+  | lhs :: rest => coreMemLhsRootsAll lhs ++ coreMemLhsRootsList rest
+end
+
+/-- The names a statement body writes, every root of every target. -/
+def coreMemBodyWriteNames (body : PStmt) : List String :=
+  (coreMemStmtWrites body ++ (coreMemStmtWriteLhss body).flatMap coreMemLhsRootsAll).filter
+    (· != "")
+
+/-- What a process reads: its body's reads, an assignment's or a primitive's
+operands and target selects (the event controls are `eventList`). -/
+def CoreMemProc.readNames : CoreMemProc → List String
+  | .edge p => coreMemStmtReadNames p.body
+  | .assign target value => coreMemLhsReadNames target ++ coreMemSignalNames value
+  | .primitive _ target inputs => coreMemLhsReadNames target ++ coreMemSignalNamesList inputs
+  | .initial body | .comb body | .implicit body | .latch body | .event _ body =>
+      coreMemStmtReadNames body
+  | .unsupported _ _ => []
+
+/-- What a process writes (every root of every target). -/
+def CoreMemProc.writeNames : CoreMemProc → List String
+  | .edge p => coreMemBodyWriteNames p.body
+  | .assign target _ | .primitive _ target _ => (coreMemLhsRootsAll target).filter (· != "")
+  | .initial body | .comb body | .implicit body | .latch body | .event _ body =>
+      coreMemBodyWriteNames body
+  | .unsupported _ _ => []
+
+/-- The blocking writes of a procedural body (a continuous driver has none). -/
+def CoreMemProc.blockingWrites : CoreMemProc → List String
+  | .edge p => coreMemStmtBlockingWrites p.body
+  | .initial body | .comb body | .implicit body | .latch body | .event _ body =>
+      coreMemStmtBlockingWrites body
+  | _ => []
+
+/-- The event controls of a process: (signal, edge), an edge process's clock and
+asynchronous reset included. -/
+def CoreMemProc.eventList : CoreMemProc → List (String × PEventEdge)
+  | .edge p =>
+      (p.clock, match p.edge with | .negedge => PEventEdge.negedge | _ => PEventEdge.posedge) ::
+        match p.reset with
+        | none => []
+        | some r => [(r, if p.resetHigh then PEventEdge.posedge else PEventEdge.negedge)]
+  | .event events _ => events.map fun e => (e.signal, e.edge)
+  | _ => []
+
+/-- The edge-qualified events (posedge, negedge, `edge`). -/
+def CoreMemProc.qualifiedEdges (p : CoreMemProc) : List (String × PEventEdge) :=
+  p.eventList.filter (·.2 != .any)
+
+/-- Reactive processes (woken by a change of what they read or of a level event):
+the `Schedule:preemptive` label's notion. -/
+def CoreMemProc.reactive : CoreMemProc → Bool
+  | .comb _ | .latch _ | .implicit _ => true
+  | .event events _ => events.any (fun e => e.edge == .any)
+  | _ => false
+
+/-- Level-sensitive processes: reactive ones and the continuous drivers
+(continuous assignments, gate primitives: clause 28 re-evaluates a gate on an
+input change). -/
+def CoreMemProc.level (p : CoreMemProc) : Bool :=
+  p.reactive || match p with
+    | .assign _ _ | .primitive _ _ _ => true
+    | _ => false
+
+/-- Processes that run once at time zero after every always procedure has started
+(§§9.2.2.2, 9.2.2.3). -/
+def CoreMemProc.combLike : CoreMemProc → Bool
+  | .comb _ | .latch _ => true
+  | _ => false
+
+/-- What can wake a process, coarsely: what it reads, plus its event signals. -/
+def CoreMemProc.wakeNames (p : CoreMemProc) : List String :=
+  p.readNames ++ p.eventList.map (·.1)
+
+/-- What the level-sensitive processes that write `target` read: one step of the
+combinational cone (continuous assignments, primitives, always_comb, always_latch,
+`always @*`, level event lists). -/
+def coreMemLevelSourcesOf (ps : List CoreMemProc) (target : String) : List String :=
+  ps.flatMap fun p => if p.level && p.writeNames.contains target then p.wakeNames else []
+
+/-- `names` closed backward through the combinational cone (bounded). -/
+def coreMemConeBack (ps : List CoreMemProc) : Nat → List String → List String
+  | 0, names => names
+  | fuel + 1, names =>
+      let expanded := (names ++ names.flatMap (coreMemLevelSourcesOf ps)).eraseDups
+      if expanded == names then names else coreMemConeBack ps fuel expanded
+
+/-- What the level-sensitive processes that read `source` write: one step forward. -/
+def coreMemLevelTargetsOf (ps : List CoreMemProc) (source : String) : List String :=
+  ps.flatMap fun p => if p.level && p.wakeNames.contains source then p.writeNames else []
+
+/-- `names` closed forward through the combinational cone (bounded). -/
+def coreMemConeFwd (ps : List CoreMemProc) : Nat → List String → List String
+  | 0, names => names
+  | fuel + 1, names =>
+      let expanded := (names ++ names.flatMap (coreMemLevelTargetsOf ps)).eraseDups
+      if expanded == names then names else coreMemConeFwd ps fuel expanded
+
+
+/-- The top-level inputs and the child ports connected to them, through any number
+of hierarchy levels: a port connection `assign u.c = c` whose source is an input
+or such a port.  None of them changes at time zero (an input stays x until the
+environment drives it). -/
+def coreMemInputAliases (d : PDesign) (ps : List CoreMemProc) : Nat → List String → List String
+  | 0, names => names
+  | fuel + 1, names =>
+      let step := ps.filterMap fun p => match p with
+        | .assign (.ident target) (.ident source) =>
+            if (coreMemInputPortB d source || names.contains source) &&
+                !names.contains target then some target else none
+        | _ => none
+      if step.isEmpty then names else coreMemInputAliases d ps fuel (names ++ step.eraseDups)
+
+/-- A continuous assignment that only copies an input (or a name that copies one: a
+port connection, an alias) is not a time-zero write: the input is still x at time zero,
+so the copy does not change. -/
+def coreMemProcPortAlias (d : PDesign) (aliases : List String) : CoreMemProc → Bool
+  | .assign (.ident _) (.ident source) => coreMemInputPortB d source || aliases.contains source
+  | _ => false
+
+/-- The names a process writes at time zero in an order that is OPEN against an
+always procedure reaching its event control (§§4.7, 9.4.2, 10.3): initial
+procedures, continuous assignments and gate primitives (port aliases excluded).
+always_comb and always_latch are not here: they run after every always procedure
+has started, so their updates wake the waiting controls (`timeZeroEvents`). -/
+def coreMemOpenTimeZeroWrites (d : PDesign) (aliases : List String) (p : CoreMemProc) :
+    List String :=
+  if coreMemProcPortAlias d aliases p then [] else
+  match p with
+  | .initial _ | .assign _ _ | .primitive _ _ _ => p.writeNames
+  | _ => []
+
+/-! ### Schedule obligations: one definition (issue 13, rounds 5 and 6)
+
+Over the executor's own process list (`CoreMemDesign.processes`) each process has read
+locations, Active-region and NBA write locations (per bit, element or field where the
+select is constant, else the whole object) and a trigger.  For each time step of the
+stimulus contract -- time zero, the data action, each edge input alone -- the rounds of
+the step are computed to their fixpoint: round 0 is the Active region the step opens,
+round k + 1 the Active region the NBA updates of round k open (IEEE 1800-2023 §§4.4-4.6).
+Every two processes that can be pending in one round, one writing a location the other
+reads or writes (or what its trigger reads, where the trigger can fire with it pending),
+and every NBA writer against the readers of the next round, is an obligation, unless an
+exemption applies:
+
+* E1, orders the standard fixes and canonical E's step implements: an Active-region read
+  before the NBA update of its own step (§§4.4, 4.5) where the reader is woken by the
+  step's action or by a continuous/combinational update of it -- not where it is woken
+  (through any cone) by a blocking write of a clocked process, which the step runs after
+  the NBA commit (that family keeps `Schedule:region-order`); and always_comb /
+  always_latch running at time zero after every procedure started (§§9.2.2.2, 9.2.2.3).
+* E2, stateless acyclic cones, statefulness COMPUTED: a continuous assignment, a gate
+  primitive, or an always_comb / always @* that assigns every root it writes on every path
+  (no inferred storage), not on a combinational cycle, whose output no process with memory
+  in the same round reads.
+* E3, never in one round of a step.
+
+Every approximation adds pairs (the table is in the issue-13 report): reads of procedural
+bodies are whole objects; triggers ignore polarity; cones are per root; a step whose rounds
+do not reach a fixpoint within the cap gets every pair among the processes that ran
+(`Schedule:order-open`, and the status says the cap was hit).  An empty list is not proof
+of race-freedom: the exemptions are argued, not theorems. -/
+
+/-- A location's root (before the first select). -/
+def coreMemLocRoot (l : String) : String :=
+  (l.splitOn "[").headD l |>.splitOn "." |>.headD l
+
+/-- Walk two locations' characters together: they overlap when one ends where the other
+starts a select (a path prefix), or when they part where both start a select of different
+kinds (an index against a field: pessimistically overlapping).  Parting anywhere else is a
+different name, index or field. -/
+def coreMemLocOverlapChars : List Char → List Char → Bool
+  | [], [] => true
+  | [], c :: _ | c :: _, [] => c == '[' || c == '.'
+  | c :: xs, d :: ys =>
+      if c == d then coreMemLocOverlapChars xs ys
+      else (c == '[' || c == '.') && (d == '[' || d == '.')
+
+/-- Two locations overlap: one is the other or a path prefix of it (the root included), or
+after a common path prefix their selects are of different kinds (pessimistic: a field
+against an index may share bits).  Round 6 extends the different-kinds rule from the first
+select to every depth. -/
+def coreMemLocOverlap (a b : String) : Bool :=
+  coreMemLocOverlapChars a.toList b.toList
+
+def coreMemLocsMeet (xs ys : List String) : Bool := xs.any fun x => ys.any (coreMemLocOverlap x)
+
+/-- The bits of a constant part select (at most 64; wider ones are the whole object). -/
+def coreMemPartLocs (n : String) (a b : Int) : List String :=
+  let lo := min a b
+  let hi := max a b
+  if hi - lo < 64 && lo ≥ 0 then
+    (List.range (hi - lo + 1).toNat).map fun (k : Nat) => s!"{n}[{lo + (k : Int)}]"
+  else [n]
+
+/-- A constant index: an INT-class expression (`PExpr.isInt`) that the loader's own constant
+evaluator decides (`evalIntTarget`, 32-bit signed as an index is); anything else is not
+constant, and its select is then the whole object or the constant prefix of its path. -/
+def coreMemConstIdx (env : IEnv) (e : PExpr) : Option Int :=
+  if e.isInt env then (evalIntTarget env e).toOption else none
+
+/-- A select path's location: the name with each index while they are constant (the
+constant prefix: a write through a non-constant index covers everything under it). -/
+def coreMemIdxPath (ci : PExpr → Option Int) (n : String) : List PExpr → String × Bool
+  | [] => (n, true)
+  | i :: rest => match ci i with
+    | some k => coreMemIdxPath ci s!"{n}[{k}]" rest
+    | none => (n, false)
+
+/-- The bits of a part select over location `pre` (`[a:b]`, `[a +: w]`, `[a -: w]`). -/
+def coreMemPartModeLocs (ci : PExpr → Option Int) (pre : String) (mode : PartMode)
+    (a b : PExpr) : List String :=
+  match mode, ci a, ci b with
+  | .range, some x, some y => coreMemPartLocs pre x y
+  | .up, some x, some w => if w ≥ 1 then coreMemPartLocs pre x (x + w - 1) else [pre]
+  | .down, some x, some w => if w ≥ 1 then coreMemPartLocs pre (x - w + 1) x else [pre]
+  | _, _, _ => [pre]
+
+/-- The locations a target writes (per bit, element or field where the select is constant;
+else the constant prefix of the path, or the whole object). -/
+def coreMemLhsLocs (ci : PExpr → Option Int) : PLhs → List String
+  | .ident n => [n]
+  | .bitSel n i => match ci i with
+    | some k => [s!"{n}[{k}]"]
+    | none => [n]
+  | .partSel n a b => coreMemPartModeLocs ci n .range a b
+  | .arrayElem n idx => [(coreMemIdxPath ci n idx).1]
+  | .arrayBitSel n idx bit =>
+      let (pre, full) := coreMemIdxPath ci n idx
+      if full then (match ci bit with | some k => [s!"{pre}[{k}]"] | none => [pre]) else [pre]
+  | .arrayPart n idx mode a b =>
+      let (pre, full) := coreMemIdxPath ci n idx
+      if full then coreMemPartModeLocs ci pre mode a b else [pre]
+  | .aggregateMember n path =>
+      [(path.foldl (fun (acc : String × Bool) st =>
+        if !acc.2 then acc else
+        match st with
+        | (some f, none) => (acc.1 ++ "." ++ f, true)
+        | (none, some e) => (match ci e with
+          | some k => (acc.1 ++ s!"[{k}]", true)
+          | none => (acc.1, false))
+        | _ => (acc.1, false)) (n, true)).1]
+  | .concat parts => parts.attach.flatMap fun ⟨p, _⟩ => coreMemLhsLocs ci p
+
+mutual
+/-- Write locations of a statement with their kind (`true` = blocking, Active region). -/
+def coreMemStmtWriteLocs (ci : PExpr → Option Int) : PStmt → List (String × Bool)
+  | .blockingAssign n _ | .localDecl n _ _ => [(n, true)]
+  | .nbaAssign n _ => [(n, false)]
+  | .blockingAssignL t _ => (coreMemLhsLocs ci t).map (·, true)
+  | .nbaAssignL t _ => (coreMemLhsLocs ci t).map (·, false)
+  | .ifStmt _ t none => coreMemStmtWriteLocs ci t
+  | .ifStmt _ t (some e) => coreMemStmtWriteLocs ci t ++ coreMemStmtWriteLocs ci e
+  | .block body => coreMemStmtWriteLocsList ci body
+  | .forLoop _ _ _ _ body => coreMemStmtWriteLocs ci body
+  | .caseStmt _ items none _ _ => coreMemCaseWriteLocs ci items
+  | .caseStmt _ items (some dflt) _ _ => coreMemCaseWriteLocs ci items ++ coreMemStmtWriteLocs ci dflt
+  | _ => []
+
+def coreMemStmtWriteLocsList (ci : PExpr → Option Int) : List PStmt → List (String × Bool)
+  | [] => []
+  | s :: rest => coreMemStmtWriteLocs ci s ++ coreMemStmtWriteLocsList ci rest
+
+def coreMemCaseWriteLocs (ci : PExpr → Option Int) : List (List PExpr × PStmt) → List (String × Bool)
+  | [] => []
+  | item :: rest => coreMemStmtWriteLocs ci item.2 ++ coreMemCaseWriteLocs ci rest
+end
+
+mutual
+/-- Roots a statement assigns WHOLE on every path (no inferred storage), for E2. -/
+def coreMemStmtAssignsAll : PStmt → List String
+  | .blockingAssign n _ | .localDecl n _ _ => [n]
+  | .blockingAssignL (.ident n) _ => [n]
+  | .ifStmt _ t (some e) =>
+      let a := coreMemStmtAssignsAll t
+      let b := coreMemStmtAssignsAll e
+      a.filter b.contains
+  | .block body => coreMemStmtAssignsAllList body
+  | .caseStmt _ items (some dflt) _ _ =>
+      let d := coreMemStmtAssignsAll dflt
+      d.filter fun n => coreMemCaseAssignsAll items n
+  | _ => []
+
+def coreMemStmtAssignsAllList : List PStmt → List String
+  | [] => []
+  | s :: rest => coreMemStmtAssignsAll s ++ coreMemStmtAssignsAllList rest
+
+def coreMemCaseAssignsAll : List (List PExpr × PStmt) → String → Bool
+  | [], _ => true
+  | item :: rest, n => (coreMemStmtAssignsAll item.2).contains n && coreMemCaseAssignsAll rest n
+end
+
+/-- The location an expression denotes when it is a variable or a constant select path. -/
+def coreMemExprLoc? (ci : PExpr → Option Int) : PExpr → Option String
+  | .ident n => some n
+  | .bitSel b i => match coreMemExprLoc? ci b, ci i with
+    | some l, some k => some s!"{l}[{k}]"
+    | _, _ => none
+  | .arrayElem n idx =>
+      let (pre, full) := coreMemIdxPath ci n idx
+      if full then some pre else none
+  | _ => none
+
+mutual
+/-- Read locations of a continuous driver's expression: constant selects per bit, element
+or row; a select with a non-constant index reads the constant prefix of its path (and the
+index's signals); every other construct its whole signals (`coreMemSignalNames`). -/
+def coreMemExprLocs (ci : PExpr → Option Int) : PExpr → List String
+  | .bitSel b i => match coreMemExprLoc? ci b with
+    | some l => (match ci i with
+      | some k => [s!"{l}[{k}]"]
+      | none => l :: coreMemExprLocs ci i)
+    | none => coreMemSignalNames (.bitSel b i)
+  | .partSel b x y => match coreMemExprLoc? ci b with
+    | some l => coreMemPartModeLocs ci l .range x y ++ coreMemSignalNames x ++ coreMemSignalNames y
+    | none => coreMemSignalNames (.partSel b x y)
+  | .arrayElem n idx =>
+      (coreMemIdxPath ci n idx).1 :: coreMemExprLocsList ci idx
+  | .arrayPart n idx mode a b =>
+      let (pre, full) := coreMemIdxPath ci n idx
+      (if full then coreMemPartModeLocs ci pre mode a b else [pre]) ++
+        coreMemExprLocsList ci idx ++ coreMemSignalNames a ++ coreMemSignalNames b
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a | .reduce _ a =>
+      coreMemExprLocs ci a
+  | .binary _ a b => coreMemExprLocs ci a ++ coreMemExprLocs ci b
+  | .ternary c a b => coreMemExprLocs ci c ++ coreMemExprLocs ci a ++ coreMemExprLocs ci b
+  | .concat ps => coreMemExprLocsList ci ps
+  | e => coreMemSignalNames e
+
+def coreMemExprLocsList (ci : PExpr → Option Int) : List PExpr → List String
+  | [] => []
+  | e :: rest => coreMemExprLocs ci e ++ coreMemExprLocsList ci rest
+end
+
+/-- Read locations (procedural bodies: whole objects). -/
+def CoreMemProc.readLocs (ci : PExpr → Option Int) (p : CoreMemProc) : List String :=
+  match p with
+  | .assign target value => coreMemLhsReadNames target ++ coreMemExprLocs ci value
+  | .primitive _ target inputs => coreMemLhsReadNames target ++ coreMemExprLocsList ci inputs
+  | _ => p.readNames
+
+def CoreMemProc.writeLocs (ci : PExpr → Option Int) (p : CoreMemProc) : List (String × Bool) :=
+  match p with
+  | .assign target _ | .primitive _ target _ => (coreMemLhsLocs ci target).map (·, true)
+  | .edge q => coreMemStmtWriteLocs ci q.body
+  | .initial b | .comb b | .implicit b | .latch b | .event _ b => coreMemStmtWriteLocs ci b
+  | .unsupported _ _ => []
+
+/-- Active-region write locations (blocking, continuous). -/
+def CoreMemProc.activeLocs (ci : PExpr → Option Int) (p : CoreMemProc) : List String :=
+  ((p.writeLocs ci |>.filter (·.2)).map (·.1)).eraseDups
+
+/-- NBA write locations, per location (a root written both ways keeps both kinds). -/
+def CoreMemProc.nbaLocs (ci : PExpr → Option Int) (p : CoreMemProc) : List String :=
+  ((p.writeLocs ci |>.filter (!·.2)).map (·.1)).eraseDups
+
+/-- Trigger locations: event controls (whole signals), or a level process's reads. -/
+def CoreMemProc.triggerLocs (ci : PExpr → Option Int) (p : CoreMemProc) : List String :=
+  match p with
+  | .edge _ | .event _ _ => p.eventList.map (·.1)
+  | .comb _ | .latch _ | .implicit _ | .assign _ _ | .primitive _ _ _ => p.readLocs ci
+  | _ => []
+
+/-- E2's stateless processes, computed: a continuous driver, or an always_comb / always @*
+that assigns every root it writes on every path.  (System functions admitted by the
+loader -- $clog2, $bits, $high, $size, $test$plusargs -- are pure; user functions are not
+admitted.) -/
+def CoreMemProc.stateless (p : CoreMemProc) : Bool :=
+  match p with
+  | .assign _ _ | .primitive _ _ _ => true
+  | .comb b | .implicit b =>
+      let all := coreMemStmtAssignsAll b
+      (p.writeNames.eraseDups).all all.contains
+  | _ => false
+
+def CoreMemProc.clocked : CoreMemProc → Bool
+  | .edge _ | .event _ _ => true
+  | _ => false
+
+def CoreMemProc.describe (p : CoreMemProc) : String :=
+  let kind := match p with
+    | .edge _ => "edge" | .event _ _ => "event" | .assign _ _ => "assign"
+    | .primitive op _ _ => s!"primitive {op}" | .initial _ => "initial" | .comb _ => "always_comb"
+    | .implicit _ => "always @*" | .latch _ => "always_latch" | .unsupported k _ => k
+  let ev := p.eventList.map (fun (s, e) => match e with
+    | .posedge => s!"posedge {s}" | .negedge => s!"negedge {s}" | .both => s!"edge {s}" | .any => s)
+  let w := (p.writeNames.eraseDups.take 4)
+  s!"{kind}{if ev.isEmpty then "" else " @(" ++ ", ".intercalate ev ++ ")"} writes {w}"
+
+structure CoreMemStepAction where
+  name : String
+  changes : List String
+  timeZero : Bool := false
+
+/-- The steps of the stimulus contract (decision 2026-12-01). -/
+def coreMemStepActions (d : PDesign) (ps : List CoreMemProc) : List CoreMemStepAction :=
+  let inputs := (d.decls.filter (·.isInput)).map (·.name)
+  let edgeIns := (ps.flatMap fun p => p.qualifiedEdges.map (·.1)).eraseDups.filter inputs.contains
+  let dataIns := inputs.filter fun n => !edgeIns.contains n
+  { name := "data", changes := dataIns } ::
+    (edgeIns.map fun e => { name := s!"edge input {e}", changes := [e] }) ++
+      [{ name := "time zero", changes := [], timeZero := true }]
+
+/-! ### Reads through user functions and member-path indices (round 6)
+
+`coreMemSignalNames` lists a member path's base, not the signals of its runtime index steps;
+those are added here.  An automatic function's body may read module variables (the executor evaluates it against
+the design's state, `CoreMemDesign.evalRuntimeFnExpr`; it may write only its locals).  So a
+process that calls a function reads every name of the design's state the function's body
+reads (not its formals, locals or result variable), and those of the functions it calls,
+transitively (whole objects). -/
+
+def coreMemCallsOf (ds : List ConstDep) : List String :=
+  ds.filterMap fun d => match d with
+    | .call n => some n
+    | _ => none
+
+mutual
+/-- Every expression of a statement, target index expressions included. -/
+def coreMemStmtExprs : PStmt → List PExpr
+  | .blockingAssign _ v | .nbaAssign _ v => [v]
+  | .blockingAssignL t v | .nbaAssignL t v => v :: coreMemLhsExprs t
+  | .localDecl _ _ init | .automaticDecl _ _ init => init.toList
+  | .ifStmt c t el =>
+      c :: coreMemStmtExprs t ++
+        (match el with
+         | some s => coreMemStmtExprs s
+         | none => [])
+  | .block body => coreMemStmtExprsList body
+  | .forLoop _ i c s body => i :: c :: s :: coreMemStmtExprs body
+  | .caseStmt subj items dflt _ _ =>
+      subj :: coreMemCaseExprs items ++
+        (match dflt with
+         | some s => coreMemStmtExprs s
+         | none => [])
+  | .unsupported .. => []
+
+def coreMemStmtExprsList : List PStmt → List PExpr
+  | [] => []
+  | s :: rest => coreMemStmtExprs s ++ coreMemStmtExprsList rest
+
+def coreMemCaseExprs : List (List PExpr × PStmt) → List PExpr
+  | [] => []
+  | (es, s) :: rest => es ++ coreMemStmtExprs s ++ coreMemCaseExprs rest
+
+def coreMemLhsExprs : PLhs → List PExpr
+  | .ident _ => []
+  | .bitSel _ i => [i]
+  | .partSel _ a b => [a, b]
+  | .concat parts => coreMemLhsExprsList parts
+  | .arrayElem _ idx => idx
+  | .arrayBitSel _ idx bit => bit :: idx
+  | .arrayPart _ idx _ a b => a :: b :: idx
+  | .aggregateMember _ path => path.filterMap (·.2)
+
+def coreMemLhsExprsList : List PLhs → List PExpr
+  | [] => []
+  | t :: rest => coreMemLhsExprs t ++ coreMemLhsExprsList rest
+end
+
+/-- Every expression of a process. -/
+def CoreMemProc.exprs : CoreMemProc → List PExpr
+  | .edge q => coreMemStmtExprs q.body
+  | .initial b | .comb b | .implicit b | .latch b | .event _ b => coreMemStmtExprs b
+  | .assign t v => v :: coreMemLhsExprs t
+  | .primitive _ t ins => ins ++ coreMemLhsExprs t
+  | .unsupported _ _ => []
+
+mutual
+/-- Signals read by the runtime index steps of aggregate member paths inside an expression
+(`coreMemSignalNames` lists a member path's base only). -/
+def coreMemPathIdxNames : PExpr → List String
+  | .aggregateMember _ path => coreMemPathIdxNamesPath path
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => coreMemPathIdxNames a
+  | .binary _ a b | .bitSel a b | .repl a b => coreMemPathIdxNames a ++ coreMemPathIdxNames b
+  | .partSel a b c | .ternary a b c =>
+      coreMemPathIdxNames a ++ coreMemPathIdxNames b ++ coreMemPathIdxNames c
+  | .concat xs | .functionCall _ xs | .arrayElem _ xs => coreMemPathIdxNamesList xs
+  | .arrayPart _ xs _ a b =>
+      coreMemPathIdxNamesList xs ++ coreMemPathIdxNames a ++ coreMemPathIdxNames b
+  | .packageAggElem _ _ i => coreMemPathIdxNames i
+  | _ => []
+
+def coreMemPathIdxNamesList : List PExpr → List String
+  | [] => []
+  | e :: rest => coreMemPathIdxNames e ++ coreMemPathIdxNamesList rest
+
+def coreMemPathIdxNamesPath : List (Option String × Option PExpr) → List String
+  | [] => []
+  | (_, none) :: rest => coreMemPathIdxNamesPath rest
+  | (_, some e) :: rest =>
+      coreMemSignalNames e ++ coreMemPathIdxNames e ++ coreMemPathIdxNamesPath rest
+end
+
+mutual
+/-- The names a function-body statement reads (locals included). -/
+def coreMemFnStmtNames : PFnStmt → List String
+  | .decl _ _ _ _ init =>
+      match init with
+      | some e => coreMemSignalNames e
+      | none => []
+  | .assign t v => coreMemLhsReadNames t ++ coreMemSignalNames v
+  | .incDec n _ => [n]
+  | .ifStmt c t el =>
+      coreMemSignalNames c ++ coreMemFnStmtNames t ++
+        (match el with
+         | some s => coreMemFnStmtNames s
+         | none => [])
+  | .caseStmt subj items dflt =>
+      coreMemSignalNames subj ++ coreMemFnItemNames items ++
+        (match dflt with
+         | some s => coreMemFnStmtNames s
+         | none => [])
+  | .forLoop init c step body =>
+      coreMemFnStmtNamesList init ++ coreMemSignalNames c ++ coreMemFnStmtNamesList step ++
+        coreMemFnStmtNames body
+  | .block ss => coreMemFnStmtNamesList ss
+  | .ret (some e) => coreMemSignalNames e
+  | .ret none => []
+  | .unsupported .. => []
+
+def coreMemFnStmtNamesList : List PFnStmt → List String
+  | [] => []
+  | s :: rest => coreMemFnStmtNames s ++ coreMemFnStmtNamesList rest
+
+def coreMemFnItemNames : List (List PExpr × PFnStmt) → List String
+  | [] => []
+  | (es, s) :: rest => coreMemSignalNamesList es ++ coreMemFnStmtNames s ++ coreMemFnItemNames rest
+end
+
+mutual
+/-- The names a function-body statement declares (its locals, loop variables included). -/
+def coreMemFnStmtDecls : PFnStmt → List String
+  | .decl n _ _ _ _ => [n]
+  | .ifStmt _ t el =>
+      coreMemFnStmtDecls t ++
+        (match el with
+         | some s => coreMemFnStmtDecls s
+         | none => [])
+  | .caseStmt _ items dflt =>
+      coreMemFnItemDecls items ++
+        (match dflt with
+         | some s => coreMemFnStmtDecls s
+         | none => [])
+  | .forLoop init _ step body =>
+      coreMemFnStmtDeclsList init ++ coreMemFnStmtDeclsList step ++ coreMemFnStmtDecls body
+  | .block ss => coreMemFnStmtDeclsList ss
+  | _ => []
+
+def coreMemFnStmtDeclsList : List PFnStmt → List String
+  | [] => []
+  | s :: rest => coreMemFnStmtDecls s ++ coreMemFnStmtDeclsList rest
+
+def coreMemFnItemDecls : List (List PExpr × PFnStmt) → List String
+  | [] => []
+  | (_, s) :: rest => coreMemFnStmtDecls s ++ coreMemFnItemDecls rest
+end
+
+/-- A function's own free reads (what its body reads that is not a formal, a local or its
+result variable: the design's state) and the functions it calls. -/
+def coreMemFnOwn (f : PFunction) : List String × List String :=
+  let bound := f.name :: f.formals.map (·.name)
+  match f.stmts with
+  | some ss =>
+      let bound := bound ++ coreMemFnStmtDeclsList ss
+      ((coreMemFnStmtNamesList ss).filter (!bound.contains ·),
+       coreMemCallsOf (PFnStmt.constDepsList ss))
+  | none => ((coreMemSignalNames f.body).filter (!bound.contains ·), coreMemCallsOf f.body.constDeps)
+
+/-- The names read by the functions in `pending` and by every function they call, each
+function visited once (`fuel` exceeds every entry that can be pending).  A name that is not
+a declared function contributes nothing: the executor refuses such a call. -/
+def coreMemFnReadsClose (fns : List PFunction) :
+    Nat → List String → List String → List String → List String
+  | 0, _, _, acc => acc
+  | f + 1, pending, seen, acc =>
+      match pending with
+      | [] => acc
+      | n :: rest =>
+          if seen.contains n then coreMemFnReadsClose fns f rest seen acc else
+          match fns.find? (·.name == n) with
+          | none => coreMemFnReadsClose fns f rest (n :: seen) acc
+          | some fn =>
+              let (r, c) := coreMemFnOwn fn
+              coreMemFnReadsClose fns f (c ++ rest) (n :: seen) (acc ++ r)
+
+/-- What a process reads through the functions it calls (the design's state their bodies
+read, transitively). -/
+def coreMemProcFnStateReads (fns : List PFunction) (p : CoreMemProc) : List String :=
+  let c := p.exprs.flatMap fun e => coreMemCallsOf e.constDeps
+  if c.isEmpty || fns.isEmpty then [] else
+  let fuel := c.length + fns.length +
+    fns.foldl (fun n f => n + (coreMemFnOwn f).2.length) 0 + 2
+  coreMemFnReadsClose fns fuel c [] []
+
+/-- What a process reads beyond `CoreMemProc.readNames`: through the functions it calls,
+and in the runtime index steps of aggregate member paths it reads. -/
+def coreMemProcFnReads (fns : List PFunction) (p : CoreMemProc) : List String :=
+  p.exprs.flatMap coreMemPathIdxNames ++ coreMemProcFnStateReads fns p
+
+/-! ### The analysis, computed with indexes (round 6, F8)
+
+The definition is the one stated above (steps, rounds to their fixpoint, the pair rules,
+E1-E3); this section computes it without the quadratic scans of round 5.  The indexes only
+FIND candidates: every test is still the exact one (`coreMemLocOverlap`, name membership),
+so an index changes the cost, never a pair.  The location index is used once, to build the
+analysis' table of locations with their exact overlap relation (`CoreMemLocTable`); the
+steps then work on location ids.
+
+A location is filed under itself, under each of its path prefixes (the text before each
+`[` or `.`), and under each proper path prefix with the kind of the select that follows.
+Two locations overlap (`coreMemLocOverlap`) only when one is a path prefix of the other or
+they part after a common path prefix with selects of different kinds; `lookup` returns
+every entry in one of these relations to the probe, a superset of the overlapping ones.
+
+E2's cones are over processes and locations (level-sensitive `j` to every `k` reading or
+waiting on a location overlapping one `j` writes); the W4 family's are over names (an edge
+from `s` to `t` when a level-sensitive process wakes on `s` and writes `t`: coarser, so it
+finds the family more often, which only keeps more of master's refusals).  Both are closed
+to their fixpoint (round 5 cut them at 64 layers, which could hide a cycle or an observer
+and so drop a pair). -/
+
+/-- Remove duplicates, keeping first occurrences (linear). -/
+def coreMemDedup (xs : List String) : List String :=
+  (xs.foldl (fun (acc : Std.HashSet String × List String) x =>
+    if acc.1.contains x then acc else (acc.1.insert x, x :: acc.2)) ({}, [])).2.reverse
+
+/-- The name part of a location: the text before its first `[`. -/
+def coreMemNameKey (l : String) : String := (l.splitOn "[").headD l
+
+/-- Every dot-prefix of a name part, shortest first, the name part itself last. -/
+def coreMemDotPrefixes (k : String) : List String :=
+  let segs := k.splitOn "."
+  (List.range segs.length).map fun n => ".".intercalate (segs.take (n + 1))
+
+/-- One pass over a location: `(the text before a select, the select's first character)`
+for each `[` or `.` after the first character, in order. -/
+def coreMemPathCuts (l : String) : List (String × String) :=
+  let (_, acc, _) := l.foldl (fun (st : String × List (String × String) × Bool) c =>
+    let (cur, acc, first) := st
+    if !first && (c == '[' || c == '.') then (cur.push c, (cur, c.toString) :: acc, false)
+    else (cur.push c, acc, false)) ("", [], true)
+  acc.reverse
+
+/-- The path prefixes of a location: the text before each `[` or `.` it contains (after the
+first character), and the location itself last.  `s[3][4]` has `s`, `s[3]`, `s[3][4]`. -/
+def coreMemPathPrefixes (l : String) : List String :=
+  (coreMemPathCuts l).map (·.1) ++ [l]
+
+/-- A location index.  `exact` files a location under itself, `pref` under each of its path
+prefixes, `kind` under each proper path prefix with the kind of the select that follows it. -/
+structure CoreMemLocIx (α : Type) where
+  exact : Std.HashMap String (Array α) := {}
+  pref : Std.HashMap String (Array α) := {}
+  kind : Std.HashMap String (Array α) := {}
+deriving Inhabited
+
+/-- `(p, the select kind after p)` for each proper path prefix `p` of `l`. -/
+def coreMemSelectKinds (l : String) : List (String × String) := coreMemPathCuts l
+
+def CoreMemLocIx.insert {α : Type} (ix : CoreMemLocIx α) (l : String) (x : α) :
+    CoreMemLocIx α :=
+  { exact := ix.exact.insert l ((ix.exact.getD l #[]).push x),
+    pref := (coreMemPathPrefixes l).foldl (fun m p => m.insert p ((m.getD p #[]).push x)) ix.pref,
+    kind := (coreMemSelectKinds l).foldl (fun m (p, k) =>
+      let key := p ++ "|" ++ k
+      m.insert key ((m.getD key #[]).push x)) ix.kind }
+
+/-- Every entry filed under a location that may overlap `l`: those `l` is a path prefix of,
+those filed exactly under a proper path prefix of `l`, and those that part from `l` after a
+common path prefix with a select of the other kind.  By `coreMemLocOverlap`'s definition
+this is a superset of the overlapping ones. -/
+def CoreMemLocIx.lookup {α : Type} (ix : CoreMemLocIx α) (l : String) : Array α :=
+  (coreMemSelectKinds l).foldl (fun acc (p, k) =>
+    let other := if k == "[" then "." else "["
+    acc ++ ix.exact.getD p #[] ++ ix.kind.getD (p ++ "|" ++ other) #[]) (ix.pref.getD l #[])
+
+/-- File process `i` under each of `locs`. -/
+def CoreMemLocIx.addProc (ix : CoreMemLocIx Nat) (locs : Array String) (i : Nat) :
+    CoreMemLocIx Nat :=
+  (coreMemDedup locs.toList).foldl (fun ix l => ix.insert l i) ix
+
+/-- Sorted ascending, without duplicates. -/
+def coreMemSortNats (xs : Array Nat) : Array Nat :=
+  (xs.qsort (· < ·)).foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
+
+abbrev CoreMemNameIx := Std.HashMap String (Array Nat)
+
+def coreMemNameIxAdd (m : CoreMemNameIx) (names : List String) (i : Nat) : CoreMemNameIx :=
+  names.foldl (fun m n => m.insert n ((m.getD n #[]).push i)) m
+
+/-- The combinational graph over names (the relation of `coreMemConeFwd` and
+`coreMemConeBack`): `levelWake` / `levelWrite` index the level-sensitive processes by the
+names they wake on / write. -/
+structure CoreMemNameGraph where
+  wakeN : Array (List String)
+  writeN : Array (List String)
+  level : Array Bool
+  levelWake : CoreMemNameIx
+  levelWrite : CoreMemNameIx
+  fuel : Nat
+deriving Inhabited
+
+def CoreMemNameGraph.ofProcs (fr : CoreMemProc → List String) (ps : Array CoreMemProc) :
+    CoreMemNameGraph :=
+  let wakeN := ps.map fun p => coreMemDedup (p.wakeNames ++ fr p)
+  let writeN := ps.map fun p => coreMemDedup p.writeNames
+  let level := ps.map (·.level)
+  let (lw, lr) := (List.range ps.size).foldl (fun (acc : CoreMemNameIx × CoreMemNameIx) i =>
+      if level[i]! then (coreMemNameIxAdd acc.1 wakeN[i]! i, coreMemNameIxAdd acc.2 writeN[i]! i)
+      else acc) ({}, {})
+  { wakeN, writeN, level, levelWake := lw, levelWrite := lr,
+    fuel := wakeN.foldl (fun n xs => n + xs.length) 0 + writeN.foldl (fun n xs => n + xs.length) 0 + 2 }
+
+/-- Breadth-first closure of `frontier` along `step`.  Every layer adds a name or the walk
+stops, and the graph's `fuel` exceeds the number of names, so this is the fixpoint. -/
+def coreMemNameClose (step : String → List String) : Nat → Std.HashSet String → List String →
+    Std.HashSet String
+  | 0, seen, _ => seen
+  | f + 1, seen, frontier =>
+      let (seen', new) := frontier.foldl (fun (acc : Std.HashSet String × List String) n =>
+        (step n).foldl (fun (acc : Std.HashSet String × List String) t =>
+          if acc.1.contains t then acc else (acc.1.insert t, t :: acc.2)) acc) (seen, [])
+      if new.isEmpty then seen' else coreMemNameClose step f seen' new
+
+/-- The forward cone of `start` (itself included). -/
+def CoreMemNameGraph.fwd (g : CoreMemNameGraph) (start : List String) : Std.HashSet String :=
+  coreMemNameClose (fun n => (g.levelWake.getD n #[]).toList.flatMap fun j => g.writeN[j]!)
+    g.fuel (start.foldl (fun s n => s.insert n) {}) start
+
+/-- The backward cone of `start` (itself included). -/
+def CoreMemNameGraph.back (g : CoreMemNameGraph) (start : List String) : Std.HashSet String :=
+  coreMemNameClose (fun n => (g.levelWrite.getD n #[]).toList.flatMap fun j => g.wakeN[j]!)
+    g.fuel (start.foldl (fun s n => s.insert n) {}) start
+
+/-- One depth-first walk with an explicit stack; `post` collects the nodes in post-order.
+`none` only if `fuel` runs out (callers give more than nodes + edges, so it does not; a
+`none` is treated pessimistically). -/
+def coreMemDfs (adj : Array (Array Nat)) : Nat → Array Bool → List (Nat × Nat) → Array Nat →
+    Option (Array Bool × Array Nat)
+  | 0, _, _, _ => none
+  | fuel + 1, vis, stack, post =>
+      match stack with
+      | [] => some (vis, post)
+      | (u, k) :: rest =>
+          let nb := adj[u]!
+          if k < nb.size then
+            let w := nb[k]!
+            if vis[w]! then coreMemDfs adj fuel vis ((u, k + 1) :: rest) post
+            else coreMemDfs adj fuel (vis.set! w true) ((w, 0) :: (u, k + 1) :: rest) post
+          else coreMemDfs adj fuel vis rest (post.push u)
+
+/-- Strongly connected components (Kosaraju): `comp[v]` names v's component. -/
+def coreMemSccs (adj : Array (Array Nat)) : Option (Array Nat) :=
+  let n := adj.size
+  let fuel := n + adj.foldl (fun m a => m + a.size) 0 + 2
+  let none0 := (List.replicate n false).toArray
+  let pass1 := (List.range n).foldlM (fun (acc : Array Bool × Array Nat) v =>
+    if acc.1[v]! then some acc else coreMemDfs adj fuel (acc.1.set! v true) [(v, 0)] acc.2)
+    (none0, #[])
+  match pass1 with
+  | none => none
+  | some (_, post) =>
+      let radj := (List.range n).foldl (fun (r : Array (Array Nat)) u =>
+        adj[u]!.foldl (fun r w => r.modify w (·.push u)) r) (List.replicate n #[]).toArray
+      let pass2 := post.reverse.toList.foldlM
+        (fun (acc : Array Bool × Array Nat × Nat) v =>
+          if acc.1[v]! then some acc else
+          match coreMemDfs radj fuel (acc.1.set! v true) [(v, 0)] #[] with
+          | none => none
+          | some (vis, members) =>
+              some (vis, members.foldl (fun c u => c.set! u acc.2.2) acc.2.1, acc.2.2 + 1))
+        (none0, (List.replicate n 0).toArray, 0)
+      pass2.map (·.2.1)
+
+/-- The analysis' location table: every location a process reads, waits on or writes (and
+every input a step changes), by id, with the ids it overlaps (`coreMemLocOverlap`, itself
+included).  The overlaps are found through a `CoreMemLocIx` and then checked one by one, so
+`over` is exactly the overlap relation on the table; everything below works on ids. -/
+structure CoreMemLocTable where
+  locs : Array String
+  ids : Std.HashMap String Nat
+  over : Array (Array Nat)
+deriving Inhabited
+
+def CoreMemLocTable.build (all : List String) : CoreMemLocTable :=
+  let locs := (coreMemDedup all).toArray
+  let ids := (List.range locs.size).foldl
+    (fun (m : Std.HashMap String Nat) i => m.insert locs[i]! i) {}
+  let ix := (List.range locs.size).foldl
+    (fun (ix : CoreMemLocIx Nat) i => ix.insert locs[i]! i) {}
+  let over := locs.map fun l =>
+    coreMemSortNats ((ix.lookup l).filter fun k => coreMemLocOverlap l locs[k]!)
+  { locs, ids, over }
+
+/-- A location's id (every location the analysis meets is in the table). -/
+def CoreMemLocTable.id (t : CoreMemLocTable) (l : String) : Nat := t.ids.getD l 0
+
+/-- Whether location `s` overlaps a member of `set`. -/
+def CoreMemLocTable.meets (t : CoreMemLocTable) (set : Std.HashSet Nat) (s : Nat) : Bool :=
+  t.over[s]!.any set.contains
+
+/-- Whether locations `a` and `b` overlap. -/
+def CoreMemLocTable.overlaps (t : CoreMemLocTable) (a b : Nat) : Bool :=
+  t.over[a]!.contains b
+
+/-- The processes filed (in `by`) under a location overlapping `s`, in index order. -/
+def CoreMemLocTable.touching (t : CoreMemLocTable) (byLoc : Array (Array Nat)) (s : Nat) :
+    Array Nat :=
+  coreMemSortNats (t.over[s]!.foldl (fun acc l => acc ++ byLoc[l]!) #[])
+
+def coreMemNatSet (xs : Array Nat) : Std.HashSet Nat :=
+  xs.foldl (fun s x => s.insert x) {}
+
+/-- One process's sets, computed once (location ids). -/
+structure CoreMemPInfo where
+  p : CoreMemProc
+  reads : Array Nat
+  trig : Array Nat
+  act : Array Nat
+  nba : Array Nat
+  /-- one entry per write statement: (location, blocking) -/
+  writes : Array (Nat × Bool)
+  readSet : Std.HashSet Nat
+  trigSet : Std.HashSet Nat
+  writeSet : Std.HashSet Nat
+  actSet : Std.HashSet Nat
+  stateless : Bool
+  clocked : Bool
+  combLike : Bool
+  reactive : Bool
+  level : Bool
+  isImplicit : Bool
+  portAlias : Bool
+deriving Inhabited
+
+structure CoreMemAn where
+  table : CoreMemLocTable
+  info : Array CoreMemPInfo
+  /-- the name graph (for the W4 family) -/
+  graph : CoreMemNameGraph
+  /-- processes by location: waiting on it / reading or waiting on it / writing it in the
+  Active region / by NBA / any of these -/
+  trigBy : Array (Array Nat)
+  wakeBy : Array (Array Nat)
+  actBy : Array (Array Nat)
+  nbaBy : Array (Array Nat)
+  anyBy : Array (Array Nat)
+  /-- combinational successors: `j → k` when level-sensitive `j` writes a location
+  overlapping one `k` reads or waits on -/
+  succ : Array (Array Nat)
+  /-- the reverse of `succ` -/
+  pred : Array (Array Nat)
+  e2static : Array Bool
+
+/-- E2's static premise per process: stateless, level-sensitive and on no combinational
+cycle -- its strongly connected component among the level-sensitive processes is itself
+alone and it does not read what it writes (round 5's name cone test, now over locations
+and to the fixpoint). -/
+def coreMemE2Static (info : Array CoreMemPInfo) (succ : Array (Array Nat)) : Array Bool :=
+  let lvl := info.map (·.level)
+  let adj := (List.range info.size).toArray.map fun j =>
+    if lvl[j]! then succ[j]!.filter (lvl[·]!) else #[]
+  match coreMemSccs adj with
+  | none => info.map fun _ => false
+  | some comp =>
+      let size := comp.foldl (fun (m : Std.HashMap Nat Nat) c => m.insert c (m.getD c 0 + 1)) {}
+      (List.range info.size).toArray.map fun j =>
+        info[j]!.stateless && lvl[j]! && size.getD comp[j]! 0 == 1 && !(adj[j]!.contains j)
+
+def coreMemAnalyse (ci : PExpr → Option Int) (fr : CoreMemProc → List String) (d : PDesign)
+    (aliases : List String) (ps : List CoreMemProc) (extra : List String) : CoreMemAn :=
+  let arr := ps.toArray
+  let raw := arr.map fun p =>
+    let f := fr p
+    (coreMemDedup (p.readLocs ci ++ f),
+     coreMemDedup (p.triggerLocs ci ++ (if p.level then f else [])), p.writeLocs ci)
+  let t := CoreMemLocTable.build
+    (raw.toList.flatMap (fun (r, g, w) => r ++ g ++ w.map (·.1)) ++ extra)
+  let toIds := fun (ls : List String) => (ls.map t.id).toArray
+  let info := (List.range arr.size).toArray.map fun i =>
+    let p := arr[i]!
+    let (r, g, w) := raw[i]!
+    let act := toIds (coreMemDedup ((w.filter (·.2)).map (·.1)))
+    let nba := toIds (coreMemDedup ((w.filter (!·.2)).map (·.1)))
+    let reads := toIds r
+    let trig := toIds g
+    ({ p, reads, trig, act, nba, writes := (w.map fun (l, b) => (t.id l, b)).toArray,
+       readSet := coreMemNatSet reads, trigSet := coreMemNatSet trig,
+       writeSet := coreMemNatSet (act ++ nba), actSet := coreMemNatSet act,
+       stateless := p.stateless, clocked := p.clocked, combLike := p.combLike,
+       reactive := p.reactive, level := p.level,
+       isImplicit := (match p with | .implicit _ => true | _ => false),
+       portAlias := coreMemProcPortAlias d aliases p } : CoreMemPInfo)
+  let empty := (List.replicate t.locs.size (#[] : Array Nat)).toArray
+  let add := fun (m : Array (Array Nat)) (xs : Array Nat) (i : Nat) =>
+    xs.foldl (fun m x => m.modify x (·.push i)) m
+  let trigBy := (List.range info.size).foldl (fun m i => add m info[i]!.trig i) empty
+  let wakeBy := (List.range info.size).foldl (fun m i =>
+    add m (coreMemSortNats (info[i]!.reads ++ info[i]!.trig)) i) empty
+  let actBy := (List.range info.size).foldl (fun m i => add m info[i]!.act i) empty
+  let nbaBy := (List.range info.size).foldl (fun m i => add m info[i]!.nba i) empty
+  let anyBy := (List.range info.size).foldl (fun m i =>
+    add m (coreMemSortNats (info[i]!.reads ++ info[i]!.trig ++ info[i]!.act ++ info[i]!.nba)) i)
+    empty
+  let succ := (List.range info.size).toArray.map fun j =>
+    let x := info[j]!
+    if !x.level then #[] else
+    coreMemSortNats ((x.act ++ x.nba).foldl (fun acc w => acc ++ t.touching wakeBy w) #[])
+  let pred := (List.range info.size).foldl (fun (r : Array (Array Nat)) j =>
+    succ[j]!.foldl (fun r k => r.modify k (·.push j)) r) (info.map fun _ => #[])
+  { table := t, info, graph := CoreMemNameGraph.ofProcs fr arr, trigBy, wakeBy, actBy, nbaBy,
+    anyBy, succ, pred, e2static := coreMemE2Static info succ }
+
+structure CoreMemRound where
+  run : Array Bool
+  changed : Std.HashSet Nat
+  nba : List Nat
+deriving Inhabited
+
+/-- Close a round to its fixpoint with a worklist: a changed location wakes every process
+waiting on an overlapping location; a woken process's Active writes are new changes.  Each
+location enters the queue once, so `fuel` (more than every location that can enter) is
+never exhausted; `none` if it were (the caller then takes the cap: no pair dropped). -/
+def coreMemRoundCloseW (an : CoreMemAn) : Nat → Array Bool → Std.HashSet Nat → List Nat →
+    Option (Array Bool × Std.HashSet Nat)
+  | 0, _, _, _ => none
+  | fuel + 1, run, changed, queue =>
+      match queue with
+      | [] => some (run, changed)
+      | l :: rest =>
+          let (run', changed', q') := (an.table.touching an.trigBy l).foldl
+            (fun (acc : Array Bool × Std.HashSet Nat × List Nat) j =>
+              if acc.1[j]! then acc else
+              let (ch', newLocs) := an.info[j]!.act.foldl
+                (fun (a : Std.HashSet Nat × List Nat) w =>
+                  if a.1.contains w then a else (a.1.insert w, w :: a.2)) (acc.2.1, [])
+              (acc.1.set! j true, ch', newLocs ++ acc.2.2)) (run, changed, rest)
+          coreMemRoundCloseW an fuel run' changed' q'
+
+/-- The absorbing round of the cap: every process, every write. -/
+def coreMemCapRound (an : CoreMemAn) : CoreMemRound :=
+  { run := an.info.map fun _ => true,
+    changed := coreMemNatSet (an.info.foldl (fun acc x => acc ++ x.act ++ x.nba) #[]),
+    nba := an.info.toList.flatMap fun x => x.nba.toList }
+
+/-- The rounds of a step, to the fixpoint: until the NBA set is empty or repeats an earlier
+round's.  `(rounds, capHit)`; on the cap the last round holds every process. -/
+def coreMemStepRoundsW (an : CoreMemAn) :
+    Nat → List (List Nat) → Array Bool → List Nat → List CoreMemRound × Bool
+  | 0, _, _, _ => ([coreMemCapRound an], true)
+  | fuel + 1, seen, run0, changes =>
+      -- processes already running (time zero) contribute their Active writes
+      let ch1 := (List.range run0.size).foldl (fun ch i =>
+        if run0[i]! then an.info[i]!.act.foldl (fun ch w => ch.insert w) ch else ch)
+        (changes.foldl (fun (s : Std.HashSet Nat) x => s.insert x) {})
+      -- every location enters the queue once: the initial changes, then Active writes
+      let closeFuel := ch1.size + an.info.foldl (fun n x => n + x.act.size) 0 + 2
+      match coreMemRoundCloseW an closeFuel run0 ch1 ch1.toList with
+      | none => ([coreMemCapRound an], true)
+      | some (run, ch) =>
+          let nba := (coreMemSortNats (((List.range run.size).filter (run[·]!)).foldl
+            (fun acc i => acc ++ an.info[i]!.nba) #[])).toList
+          let rd : CoreMemRound := { run, changed := ch, nba }
+          if nba.isEmpty || seen.contains nba then ([rd], false) else
+          let (rest, cap) := coreMemStepRoundsW an fuel (nba :: seen)
+            (an.info.map fun _ => false) nba
+          (rd :: rest, cap)
+
+def coreMemStepRoundsFor (an : CoreMemAn) (a : CoreMemStepAction) : List CoreMemRound × Bool :=
+  let none0 := an.info.map fun _ => false
+  if a.timeZero then
+    let start := an.info.map fun x => match x.p with
+      | .initial _ | .comb _ | .latch _ | .assign _ _ | .primitive _ _ _ => true
+      | _ => false
+    coreMemStepRoundsW an 256 [] start []
+  else coreMemStepRoundsW an 256 [] none0 (a.changes.map an.table.id)
+
+/-- Reverse breadth-first walk through level-sensitive predecessors (to the fixpoint: every
+layer marks a process or the walk stops, and `fuel` exceeds the number of processes). -/
+def coreMemReachBack (an : CoreMemAn) : Nat → Array Bool → List Nat → Array Bool
+  | 0, vis, _ => vis
+  | f + 1, vis, frontier =>
+      let (vis', new) := frontier.foldl (fun (acc : Array Bool × List Nat) u =>
+        an.pred[u]!.foldl (fun (acc : Array Bool × List Nat) v =>
+          if acc.1[v]! || !an.info[v]!.level then acc else (acc.1.set! v true, v :: acc.2))
+          acc) (vis, [])
+      if new.isEmpty then vis' else coreMemReachBack an f vis' new
+
+/-- The processes in round `rd` whose writes a process with memory in the round may observe
+through level-sensitive processes (E2's third premise): they reach, along `succ`, a
+stateful process that runs in the round. -/
+def coreMemObserved (an : CoreMemAn) (rd : CoreMemRound) : Array Bool :=
+  let start := (List.range an.info.size).filter fun k => rd.run[k]! && !an.info[k]!.stateless
+  coreMemReachBack an (an.info.size + 1) (an.info.map fun _ => false) start
+
+def coreMemE2At (an : CoreMemAn) (obs : Array Bool) (j : Nat) : Bool :=
+  an.e2static[j]! && !obs[j]!
+
+def coreMemPairLabelI (t : CoreMemLocTable) (p q : CoreMemPInfo) (s : Nat) (region : String)
+    (timeZero : Bool) : String :=
+  if region == "region-order" then "Schedule:region-order"
+  else if region == "cap" then "Schedule:order-open"
+  else if timeZero && q.clocked && t.meets q.trigSet s then "Event:time-zero"
+  else if timeZero && q.isImplicit then "Schedule:implicit-start"
+  else if timeZero then "Schedule:time-zero-order"
+  else if (p.writes.filter fun w => w.2 && t.overlaps s w.1).size ≥ 2 then
+    (if p.reactive then "Schedule:preemptive" else "Schedule:suspension")
+  else if t.meets p.actSet s && t.meets q.writeSet s then "Schedule:multiple-write"
+  else if p.clocked && q.clocked then "Schedule:edge-edge"
+  else if p.clocked || q.clocked then "Schedule:edge-level"
+  else "Schedule:level-level"
+
+structure CoreMemPair where
+  first : Nat
+  second : Nat
+  signal : String
+  region : String
+  step : String
+  label : String
+deriving Inhabited, BEq
+
+/-- The pairs of one step (and whether its rounds hit the cap). -/
+def coreMemStepPairsW (an : CoreMemAn) (a : CoreMemStepAction) : List CoreMemPair × Bool :=
+  let t := an.table
+  let (rounds, capHit) := coreMemStepRoundsFor an a
+  let rs := rounds.toArray
+  let pairs := (List.range rs.size).flatMap fun k =>
+    let rd := rs[k]!
+    let next := rs[k + 1]?
+    let changedMeets := fun (x : Nat) => t.meets rd.changed x
+    let obs := Thunk.mk fun _ => coreMemObserved an rd
+    let obsNext := Thunk.mk fun _ => match next with
+      | some nr => coreMemObserved an nr
+      | none => an.info.map fun _ => false
+    ((List.range rd.run.size).filter (rd.run[·]!)).flatMap fun i =>
+      let p := an.info[i]!
+      let twoTrig := !p.clocked && (p.trig.filter changedMeets).size ≥ 2
+      let active := p.act.toList.flatMap fun s =>
+        let twiceP := (p.writes.filter fun w => w.2 && t.overlaps s w.1).size ≥ 2
+        let writersS := (t.touching an.actBy s).filter fun r => r != i && rd.run[r]!
+        (t.touching an.anyBy s).toList.filterMap fun j =>
+          if i == j || !rd.run[j]! then none else
+          let q := an.info[j]!
+          let readC := t.meets q.readSet s
+          let writeC := t.meets q.writeSet s
+          let trig := t.meets q.trigSet s
+          let twice := twiceP || twoTrig || writersS.any (· != j)
+          let other := q.trig.any fun x => !t.overlaps s x && changedMeets x
+          -- Time zero: whether q already waits is open against every time-zero writer
+          -- but always_comb / always_latch (E1, §§9.2.2.2, 9.2.2.3); port copies of an
+          -- input do not change at time zero.
+          let tzWait := a.timeZero && q.clocked && trig && !p.combLike && !p.portAlias
+          let tzStart := a.timeZero && trig && !p.combLike && q.isImplicit && !p.portAlias
+          if (readC && !coreMemE2At an obs.get j) || writeC ||
+              (trig && !readC && !q.stateless && (twice || other)) || tzWait || tzStart then
+            some { first := i, second := j, signal := t.locs[s]!, region := "Active",
+                   step := a.name, label := coreMemPairLabelI t p q s "Active" a.timeZero }
+          else none
+      let nbaNext := match next with
+        | none => []
+        | some nr => p.nba.toList.flatMap fun s =>
+            let nextMeets := fun (x : Nat) => t.meets nr.changed x
+            (t.touching an.anyBy s).toList.filterMap fun j =>
+              if i == j || !nr.run[j]! then none else
+              let q := an.info[j]!
+              let twoTriggers := q.clocked && t.meets q.trigSet s &&
+                q.trig.any (fun x => !t.overlaps s x && nextMeets x)
+              let wokenOnlyByS := q.trig.all fun x => t.overlaps s x || !nextMeets x
+              if (t.meets q.readSet s && !wokenOnlyByS && !coreMemE2At an obsNext.get j) ||
+                  t.meets q.writeSet s || twoTriggers then
+                some { first := i, second := j, signal := t.locs[s]!, region := "NBA",
+                       step := a.name, label := coreMemPairLabelI t p q s "NBA" false }
+              else none
+      let nbaSame := p.nba.toList.flatMap fun s =>
+        (t.touching an.nbaBy s).toList.filterMap fun j =>
+          if i < j && rd.run[j]! then
+            some { first := i, second := j, signal := t.locs[s]!, region := "NBA", step := a.name,
+                   label := "Schedule:multiple-write" }
+          else none
+      active ++ nbaNext ++ nbaSame
+  -- The cap: every pair among the processes of the absorbing round (all of them) where one
+  -- writes what the other reads, waits on or writes.
+  let capPairs := if !capHit then [] else
+    (List.range an.info.size).flatMap fun i =>
+      let p := an.info[i]!
+      ((p.act ++ p.nba).toList.flatMap fun s => (t.touching an.anyBy s).toList.filterMap fun j =>
+        if i != j then some (min i j, max i j) else none)
+      |>.map fun (x, y) =>
+        { first := x, second := y, signal := "*", region := "cap", step := a.name,
+          label := "Schedule:order-open" }
+  (pairs ++ capPairs, capHit)
+
+/-! A level-sensitive writer and an edge-sensitive reader need not be pending in
+one of the same Active rounds for their order to matter.  The writer may settle
+in the preceding input step and the edge process may sample that value in the
+following edge step; IEEE 1800-2023 §§4.4-4.7 leave the relative activation
+order open when both activations are enabled by the environment.  The round
+walk above is intentionally local to one step, so add this computed cross-step
+pair separately rather than letting E2/E3 erase it.  This is a dependency pair,
+not a blanket refusal: the retained process/location sets decide both sides. -/
+def coreMemCrossStepPairs (an : CoreMemAn) : List CoreMemPair :=
+  (List.range an.info.size).flatMap fun i =>
+    let p := an.info[i]!
+    if !p.level then [] else
+    (List.range an.info.size).filterMap fun j =>
+      if i == j || !an.info[j]!.clocked then none else
+      let q := an.info[j]!
+      let hits := p.writeSet.toList.filter fun s => an.table.meets q.readSet s
+      match hits.head? with
+      | none => none
+      | some s => some
+          { first := min i j, second := max i j, signal := an.table.locs[s]!,
+            region := "cross-step", step := "any", label := "Schedule:cross-step" }
+
+/-- The W4 family (canonical E runs a process woken by a blocking write of a clocked process
+after the NBA commit, IEEE 1800-2023 §§4.4, 4.5, 10.4.1 put it before): some clocked `q`
+whose trigger's backward cone meets a name a clocked process writes by blocking assignment,
+and whose reads' backward cone meets what a clocked process writes by NBA.  Cones to their
+fixpoint; an NBA location meets the read cone when a name in the cone is a dot-prefix of
+its name part or extends it (every overlap is one of these). -/
+def coreMemW4PairsG (ci : PExpr → Option Int) (fr : CoreMemProc → List String)
+    (ps : Array CoreMemProc) (g : CoreMemNameGraph) : List (Nat × Nat × String) :=
+  let clocked := (List.range ps.size).filter fun i => ps[i]!.clocked
+  let blk := coreMemDedup (clocked.flatMap fun i => ps[i]!.blockingWrites)
+  if blk.isEmpty then [] else
+  let nbaW := clocked.map fun i => (i, coreMemDedup (ps[i]!.nbaLocs ci))
+  clocked.flatMap fun j =>
+    let q := ps[j]!
+    let trigCone := g.back (q.eventList.map (·.1))
+    if !(blk.any trigCone.contains) then [] else
+    let readCone := g.back (q.readNames ++ fr q)
+    let ext := readCone.toList.foldl (fun (s : Std.HashSet String) n =>
+      (coreMemDotPrefixes (coreMemNameKey n)).foldl (fun s x => s.insert x) s) {}
+    nbaW.flatMap fun (i, locs) =>
+      if i == j then [] else
+      locs.filterMap fun l =>
+        let k := coreMemNameKey l
+        let hits := (coreMemDotPrefixes k).filter readCone.contains
+        if !hits.isEmpty then some (i, j, hits.getLast!)
+        else if ext.contains k then some (i, j, k) else none
+
+def coreMemW4Pairs (ci : PExpr → Option Int) (fr : CoreMemProc → List String)
+    (ps : List CoreMemProc) : List (Nat × Nat × String) :=
+  let arr := ps.toArray
+  coreMemW4PairsG ci fr arr (CoreMemNameGraph.ofProcs fr arr)
+
+/-- Every pair of every step, without duplicates (the first occurrence kept: a pair found
+in a run step keeps that step's label; time zero last), and whether a step hit the round
+cap. -/
+def coreMemSchedulePairsCap (ci : PExpr → Option Int) (fr : CoreMemProc → List String)
+    (d : PDesign) (ps : List CoreMemProc) : List CoreMemPair × Bool :=
+  let aliases := coreMemInputAliases d ps 32 []
+  let acts := coreMemStepActions d ps
+  let an := coreMemAnalyse ci fr d aliases ps (acts.flatMap (·.changes))
+  let steps := acts.map (coreMemStepPairsW an)
+  let w4 := (coreMemW4PairsG ci fr ps.toArray an.graph).map fun (i, j, s) =>
+    ({ first := i, second := j, signal := s, region := "region-order", step := "any",
+       label := "Schedule:region-order" } : CoreMemPair)
+  -- A process the loader keeps as unsupported (canonical E refuses it when the design
+  -- starts) is not read by the analyser: it is paired with every other process.
+  let arr := ps.toArray
+  let unread := (List.range arr.size).filter fun u =>
+    match arr[u]! with | .unsupported _ _ => true | _ => false
+  let unreadPairs := unread.flatMap fun u => (List.range arr.size).filterMap fun j =>
+    if j == u then none else
+    some ({ first := min u j, second := max u j, signal := "*", region := "unread", step := "any",
+            label := "Schedule:order-open" } : CoreMemPair)
+  let all := w4 ++ coreMemCrossStepPairs an ++ steps.flatMap (·.1) ++ unreadPairs
+  let key := fun (x : CoreMemPair) => s!"{x.first}|{x.second}|{x.signal}|{x.region}"
+  let kept := (all.foldl (fun (acc : Std.HashSet String × List CoreMemPair) x =>
+    let k := key x
+    if acc.1.contains k then acc else (acc.1.insert k, x :: acc.2)) ({}, [])).2.reverse
+  (kept, steps.any (·.2))
+
+def coreMemSchedulePairs (ci : PExpr → Option Int) (fr : CoreMemProc → List String)
+    (d : PDesign) (ps : List CoreMemProc) : List CoreMemPair :=
+  (coreMemSchedulePairsCap ci fr d ps).1
+
+/-- The schedule obligations of a design: one entry per pair. -/
+def coreMemScheduleObligations (env : IEnv) (d : PDesign) (ps : List CoreMemProc) :
+    List CoreMemScheduleObligation :=
+  let arr := ps.toArray
+  let desc := fun (i : Nat) => match arr[i]? with
+    | some p => p.describe
+    | none => "?"
+  (coreMemSchedulePairs (coreMemConstIdx env) (coreMemProcFnReads env.functions) d ps).map fun pr =>
+    { kind := pr.label, signal := pr.signal, first := pr.first, second := pr.second,
+      region := pr.region,
+      message := match pr.region with
+        | "cap" => s!"processes {pr.first} ({desc pr.first}) and {pr.second} ({desc pr.second}) are still pending when the round cap is hit in a step ({pr.step}), one writing what the other reads, waits on or writes: the order is treated as open (IEEE 1800-2023 §§4.4-4.7)"
+        | "unread" => s!"processes {pr.first} ({desc pr.first}) and {pr.second} ({desc pr.second}): one of them is a process the analyser cannot read (canonical E refuses it at start), so the order is treated as open"
+        | "region-order" => s!"processes {pr.first} ({desc pr.first}) and {pr.second} ({desc pr.second}): the second is woken through a blocking write of a clocked process and reads '{pr.signal}', which the first writes by NBA; the standard runs it before the NBA update (§§4.4, 4.5, 10.4.1), canonical E after it: the order is open and E1 is not applied"
+        | _ => s!"processes {pr.first} ({desc pr.first}) and {pr.second} ({desc pr.second}) can both be pending in the {pr.region} region of a step ({pr.step}); one writes '{pr.signal}' and the other reads or writes it, and no exemption (E1 fixed and implemented order, E2 computed stateless cone, E3 never co-enabled) applies: the order is open (IEEE 1800-2023 §§4.4-4.7)" }
+
+/-- Where the three gated scheduling checks keep refusing, as on master, because canonical
+E's answer is not known to be one the standard allows (issue 13 round 6, decisions Q1 and
+F6): the W4 family on the loader's process list (see `coreMemW4Pairs`), or an always_comb /
+always_latch that calls a user function. -/
+def coreMemW4FamilyB (env : IEnv) (d : PDesign) (generated : List PProcess) : Bool :=
+  let ps := (d.processes.map (CoreMemProc.ofPProcessAt env)) ++
+    (d.primitives.map CoreMemProc.ofPPrimitive) ++ (generated.map (CoreMemProc.ofPProcessAt env))
+  !(coreMemW4Pairs (coreMemConstIdx env) (coreMemProcFnReads env.functions) ps).isEmpty ||
+    -- An always_comb / always_latch that calls a user function reading the design's state:
+    -- canonical E's executor does not wake it on what the function's body reads (IEEE
+    -- 1800-2023 §9.2.2.2 does), so its answer is not known to be right there either (issue 13
+    -- round 6, F6; case i44).
+    ps.any fun p => match p with
+      | .comb _ | .latch _ => !(coreMemProcFnStateReads env.functions p).isEmpty
+      | _ => false
+
+/-! ## Instantiation (issue 13)
+
+Owner ruling 2026-11-29: a scheduling race is a proof obligation plus a loud
+status, never a load-time refusal.  Three of canonical E's scheduling refusals
+are therefore GATED in the instantiation below, which is master's single body
+with `coreMemScheduleGate refuseSchedule` around three checks:
+
+* `Event:time-zero` for an input edge beside the always_comb time-zero
+  activation (`coreMemInputEdgeWithCombTimeZeroViol`, IEEE 1800-2023 §§4.7,
+  9.2.2.2.2).  Its own race does not arise in a run (a run starts with
+  `CoreMemDesign.startState`, where no input changes at time zero);
+* `Schedule:preemptive` (`coreMemPreemptiveBlockingViolReport`, §4.7);
+* `Event:time-zero` for an event source written inside the design at time zero
+  (`coreMemTimeZeroEventSourceViol`, §§4.7, 9.4.2).
+
+What the three checks guarded is covered by the one obligation definition
+(`coreMemScheduleObligations`): every pair of processes whose order the standard
+leaves open in some step is an obligation unless an exemption (E1-E3) proves the
+order does not matter.  The other scheduling refusals of the loader (same-edge
+blocking reads, `Event:edge-blocking-race`; same-event multiple writes,
+`Event:multiple-write`; ...) are unchanged and still refuse.
+
+With `refuseSchedule := true` the instantiation is the pre-change one
+(`PDesign.instantiateCoreMemFromRefusing`, retained).  With `false` it is the
+current `PDesign.instantiateCoreMemFrom`: the design loads and the recorded
+conditions are in `CoreMemDesign.scheduleObligations`.  Every other check, the
+other scheduling ones included, is unchanged.
+`PDesign.instantiateCoreMemFrom_eq_or_gated` states exactly what changed. -/
+
+/-- A gate on one scheduling check: `true` keeps the check as a refusal.  It matches the
+check first, so a check that passes (`none`) needs no evaluation of the gate (the loader
+tactics normalize the instantiation by unfolding, and the gate's predicate is not one they
+can evaluate). -/
+def coreMemScheduleGate (refuse : Bool) : Option (String × String) → Option (String × String)
+  | none => none
+  | some r =>
+      match refuse with
+      | true => some r
+      | false => none
+
+theorem coreMemScheduleGate_none (refuse : Bool) :
+    coreMemScheduleGate refuse none = none := by
+  cases refuse <;> rfl
+
+/-- Canonical E's instantiation with the three gated scheduling checks as refusals
+(`true`) or as recorded conditions (`false`). -/
+def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d : PDesign)
+    (args : List Int) (iterFuel : Nat := 4096) : Res CoreMemDesign := do
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
   else
@@ -2257,11 +3679,11 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none => match coreMemLevelEventReactiveViolReport d generated with
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
-          | none => match coreMemInputEdgeWithCombTimeZeroViol d generated with
+          | none => match coreMemScheduleGate (refuseSchedule || coreMemW4FamilyB envP d generated) (coreMemInputEdgeWithCombTimeZeroViol d generated) with
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
-          | none => match coreMemPreemptiveBlockingViolReport d generated with
+          | none => match coreMemScheduleGate (refuseSchedule || coreMemW4FamilyB envP d generated) (coreMemPreemptiveBlockingViolReport d generated) with
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
-          | none => match coreMemTimeZeroEventSourceViol d generated with
+          | none => match coreMemScheduleGate (refuseSchedule || coreMemW4FamilyB envP d generated) (coreMemTimeZeroEventSourceViol d generated) with
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none =>
             let allProcesses := d.processes ++ generated
@@ -2328,8 +3750,168 @@ def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
                       processes := processes.toArray,
                       readmemh := d.readmemh, resolvedNets := resolvedNets,
                       declInitializers := declInitializers,
-                      regionOrderGuard := coreMemBlockingDerivedClockViol d generated }
+                      regionOrderGuard := coreMemBlockingDerivedClockViol d generated,
+                      scheduleObligations := coreMemScheduleObligations envP d processes }
                 .ok { result with compiledAssigns := result.compileAssigns }
+
+/-- Canonical E's instantiation.  The three gated scheduling conditions load; two
+are recorded as obligations (`CoreMemDesign.scheduleObligations`). -/
+def PDesign.instantiateCoreMemFrom (envI : IEnv) (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : Res CoreMemDesign :=
+  PDesign.instantiateCoreMemFromGated false envI d args iterFuel
+
+/-- The pre-2026-11-30 instantiation, retained: the three gated scheduling
+conditions are refusals (`Event:time-zero` twice, `Schedule:preemptive`). -/
+def PDesign.instantiateCoreMemFromRefusing (envI : IEnv) (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : Res CoreMemDesign :=
+  PDesign.instantiateCoreMemFromGated true envI d args iterFuel
+
+/-- `new` agrees with `old`, except where `old` refuses at one of the three gated
+checks on some process list, with that check's message. -/
+def CoreMemGatedAgree (d : PDesign) (new old : Res CoreMemDesign) : Prop :=
+  new = old ∨
+    ∃ g r, (coreMemInputEdgeWithCombTimeZeroViol d g = some r ∨
+        coreMemPreemptiveBlockingViolReport d g = some r ∨
+        coreMemTimeZeroEventSourceViol d g = some r) ∧
+      old = .unsupported s!"{r.1}: {r.2}"
+
+theorem CoreMemGatedAgree.refl (d : PDesign) (x : Res CoreMemDesign) :
+    CoreMemGatedAgree d x x := Or.inl rfl
+
+theorem CoreMemGatedAgree.bind {α : Type} (d : PDesign) (m : Res α)
+    {f g : α → Res CoreMemDesign} (h : ∀ a, CoreMemGatedAgree d (f a) (g a)) :
+    CoreMemGatedAgree d (m >>= f) (m >>= g) := by
+  cases m with
+  | ok a => exact h a
+  | timeout => exact Or.inl rfl
+  | unsupported msg => exact Or.inl rfl
+
+/-- The walk: the gated body with `false` agrees with the body with `true`. -/
+theorem PDesign.instantiateCoreMemFromGated_agree (envI : IEnv) (d : PDesign)
+    (args : List Int) (iterFuel : Nat) :
+    CoreMemGatedAgree d (PDesign.instantiateCoreMemFromGated false envI d args iterFuel)
+      (PDesign.instantiateCoreMemFromGated true envI d args iterFuel) := by
+  unfold PDesign.instantiateCoreMemFromGated
+  split
+  · exact .refl _ _
+  · dsimp only
+    refine CoreMemGatedAgree.bind d _ fun envP => ?_
+    refine CoreMemGatedAgree.bind d _ fun envP' => ?_
+    refine CoreMemGatedAgree.bind d _ fun env0 => ?_
+    refine CoreMemGatedAgree.bind d _ fun env1 => ?_
+    refine CoreMemGatedAgree.bind d _ fun env2 => ?_
+    refine CoreMemGatedAgree.bind d _ fun pws => ?_
+    -- Master's containment check `twoStateSignedWidthRefusal` (8cce16cb4) sits
+    -- between the dimension table and the generated declarations; it is not
+    -- gated, so both sides take the same arm.
+    split
+    · exact .refl _ _
+    split
+    · exact .refl _ _
+    · simp only [Res.ok_bind, Res.pure_eq]
+      refine CoreMemGatedAgree.bind d _ fun gdx => ?_
+      rcases gdx with ⟨generatedDecls, _⟩
+      dsimp only
+      split
+      · exact .refl _ _
+      · refine CoreMemGatedAgree.bind d _ fun grx => ?_
+        rcases grx with ⟨generatedRaw, _⟩
+        dsimp only
+        split
+        · exact .refl _ _
+        · generalize coreMemDropGeneratedNetMarkers d generatedRaw = generated
+          cases hprim : coreMemPrimitiveDerivedStartupViol d generated with
+          | true => exact .refl _ _
+          | false =>
+            cases h1 : coreMemEventSourceMultiWriteViol d generated with
+            | some r => exact .refl _ _
+            | none =>
+            dsimp only
+            cases h2 : coreMemEdgeMultipleWriteViol d generated with
+            | some r => exact .refl _ _
+            | none =>
+            dsimp only
+            cases h3 : coreMemEdgeBlockingReadRaceViol d generated with
+            | some r => exact .refl _ _
+            | none =>
+            dsimp only
+            cases h4 : coreMemLevelEventReactiveViolReport d generated with
+            | some r => exact .refl _ _
+            | none =>
+            dsimp only
+            cases hz : coreMemInputEdgeWithCombTimeZeroViol d generated with
+            | some r =>
+                rcases r with ⟨k, m⟩
+                exact Or.inr ⟨generated, (k, m), Or.inl hz, rfl⟩
+            | none =>
+            simp only [coreMemScheduleGate_none]
+            cases hp : coreMemPreemptiveBlockingViolReport d generated with
+            | some r =>
+                rcases r with ⟨k, m⟩
+                exact Or.inr ⟨generated, (k, m), Or.inr (Or.inl hp), rfl⟩
+            | none =>
+            simp only [coreMemScheduleGate_none]
+            cases ht : coreMemTimeZeroEventSourceViol d generated with
+            | some r =>
+                rcases r with ⟨k, m⟩
+                exact Or.inr ⟨generated, (k, m), Or.inr (Or.inr ht), rfl⟩
+            | none =>
+            simp only [coreMemScheduleGate_none]
+            exact .refl _ _
+
+/-- **What changed (issue 13).**  The current instantiation equals the retained
+pre-change one, except where the retained one refuses at one of the three gated
+checks (input-edge `Event:time-zero`, `Schedule:preemptive`, design-internal
+`Event:time-zero`) on the instantiated process list `g`: there it refuses with
+that check's message `r`, and the current one goes on to the remaining
+(unchanged) checks and, if they pass, loads the design with the recorded
+conditions in `scheduleObligations`. -/
+theorem PDesign.instantiateCoreMemFrom_eq_or_gated (envI : IEnv) (d : PDesign)
+    (args : List Int) (iterFuel : Nat) :
+    PDesign.instantiateCoreMemFrom envI d args iterFuel =
+        PDesign.instantiateCoreMemFromRefusing envI d args iterFuel ∨
+      ∃ g r, (coreMemInputEdgeWithCombTimeZeroViol d g = some r ∨
+          coreMemPreemptiveBlockingViolReport d g = some r ∨
+          coreMemTimeZeroEventSourceViol d g = some r) ∧
+        PDesign.instantiateCoreMemFromRefusing envI d args iterFuel =
+          .unsupported s!"{r.1}: {r.2}" :=
+  PDesign.instantiateCoreMemFromGated_agree envI d args iterFuel
+
+
+theorem PDesign.instantiateCoreMemFrom_of_refusing_ok {envI : IEnv} {d : PDesign}
+    {args : List Int} {iterFuel : Nat} {E : CoreMemDesign}
+    (h : PDesign.instantiateCoreMemFromRefusing envI d args iterFuel = .ok E) :
+    PDesign.instantiateCoreMemFrom envI d args iterFuel = .ok E := by
+  rcases PDesign.instantiateCoreMemFrom_eq_or_gated envI d args iterFuel with h' | ⟨_, _, _, h'⟩
+  · exact h'.trans h
+  · rw [h] at h'; cases h'
+
+/-- The gated preemption check's kind. -/
+theorem coreMemPreemptiveBlockingViolReport_kind {d : PDesign} {g : List PProcess}
+    {r : String × String} (h : coreMemPreemptiveBlockingViolReport d g = some r) :
+    r.1 = "Schedule:preemptive" := by
+  unfold coreMemPreemptiveBlockingViolReport at h
+  split at h
+  · cases h; rfl
+  · cases h
+
+/-- The gated time-zero check's kind. -/
+theorem coreMemInputEdgeWithCombTimeZeroViol_kind {d : PDesign} {g : List PProcess}
+    {r : String × String} (h : coreMemInputEdgeWithCombTimeZeroViol d g = some r) :
+    r.1 = "Event:time-zero" := by
+  unfold coreMemInputEdgeWithCombTimeZeroViol at h
+  dsimp only at h
+  repeat' split at h
+  all_goals first | (cases h; rfl) | cases h
+
+/-- The gated design-internal time-zero check's kind. -/
+theorem coreMemTimeZeroEventSourceViol_kind {d : PDesign} {g : List PProcess}
+    {r : String × String} (h : coreMemTimeZeroEventSourceViol d g = some r) :
+    r.1 = "Event:time-zero" := by
+  unfold coreMemTimeZeroEventSourceViol at h
+  dsimp only at h
+  repeat' split at h
+  all_goals first | (cases h; rfl) | cases h
 
 /-! ## Expressions -/
 
@@ -2799,9 +4381,33 @@ view.  The old scalar-only elaboration remains available explicitly as
 `instantiateE2Scalar`; this name is the user-facing route for both fixed and
 parameter-sized one-rank memories (IEEE 1800-2023 §7.4.2). -/
 
+/-- Master's view of a process: an always @* is an always_comb, as master's ingestion
+lowered it (issue 13 round 6, no admission widening). -/
+def PProcess.masterView : PProcess → PProcess
+  | .alwaysImplicit b => .alwaysComb b
+  | p => p
+
+/-- Whether a process list holds an always @* (structural, for the loader tactics). -/
+def PDesign.hasImplicitProcess : List PProcess → Bool
+  | [] => false
+  | .alwaysImplicit _ :: _ => true
+  | _ :: rest => PDesign.hasImplicitProcess rest
+
+/-- Master's view of a design (see `PProcess.masterView`). -/
+def PDesign.masterView (d : PDesign) : PDesign :=
+  { d with processes := d.processes.map PProcess.masterView }
+
+/-- Canonical E's instantiation.  A design with an always @* is admitted only if master's view
+of it (the always @* as the always_comb master's ingestion made it) is admitted too: the
+always @* semantics of issue 13 changes what a design computes, never what loads (round 6,
+F6).  Designs without one are instantiated directly. -/
 def PDesign.instantiateE2 (d : PDesign) (args : List Int) (iterFuel : Nat := 4096) :
     Res CoreMemDesign :=
-  PDesign.instantiateCoreMem d args iterFuel
+  match PDesign.hasImplicitProcess d.processes with
+  | true => do
+      let _ ← PDesign.instantiateCoreMem (PDesign.masterView d) args iterFuel
+      PDesign.instantiateCoreMem d args iterFuel
+  | false => PDesign.instantiateCoreMem d args iterFuel
 
 def evalMemUnary (op : SymUnaryOp) (v : LVec) : Res LVec :=
   match op with
@@ -5799,7 +7405,40 @@ def CoreMemDesign.execDeclInitializers (E : CoreMemDesign) (st : CoreMemState) :
       let st' := E.setScalarState st name value
       E.execDeclInitializers st' rest
 
-def CoreMemDesign.initialState (E : CoreMemDesign) : Res CoreMemState := do
+/-- The time-zero active region run to quiescence (IEEE 1800-2023 §§4.4-4.5,
+9.2.2.2, 9.2.2.2.2, 9.4.2.2, 10.3), like any later time slot: every always_comb
+and always_latch runs, the continuous assignments settle, every `always @*`
+whose reads differ from their values when the processes started (`start`: after
+the declaration initializers, §6.8) runs, and this repeats until a pass changes
+nothing, so an update re-activates every process that reads it.  An `always @*`
+does not run merely because time zero began (§9.2.2.2.2); it was waiting when
+the always_comb processes ran ("after all initial and always procedures have
+been started", §9.2.2.2), so their updates wake it.  Whether it was already
+waiting when an initial procedure or a continuous assignment wrote at time zero
+is open (§4.7): canonical E takes "waiting", and `Schedule:implicit-start`
+records the race.  Re-running a process whose reads did not change is
+idempotent (always_comb self-reads are refused; a latch or an implicit process
+with unchanged reads writes what it wrote), so the full-pass fixed point is the
+event loop's result.  For a design without `always @*`, a first pass whose
+settle changes nothing returns exactly the previous initialState's state. -/
+def CoreMemDesign.timeZeroQuiesce (E : CoreMemDesign) (start : CoreMemState) (limit : Nat)
+    (st : CoreMemState) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: the time-zero region did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let combed ← E.runCombInitialQuiesce 4096 st E.processes.toList
+      let combedView := E.scalar.view combed.scalar
+      let (settled, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
+      let activated ← if E.hasImplicit then E.runImplicit start settled E.processes.toList
+        else .ok settled
+      if E.scalar.view activated.scalar == combedView then .ok activated
+      else E.timeZeroQuiesce start n activated
+
+/-- The time-zero computation up to the reactive region: declaration initializers,
+the initial process, the continuous-assignment settle; then, when `active`, one
+more settle and `tail declared settled`. -/
+def CoreMemDesign.initialStateWith (E : CoreMemDesign) (active : Bool)
+    (tail : CoreMemState → CoreMemState → Res CoreMemState) : Res CoreMemState := do
   let bodies := E.processes.toList.filterMap fun p =>
     match p with
     | .initial body => some body
@@ -5823,15 +7462,12 @@ def CoreMemDesign.initialState (E : CoreMemDesign) : Res CoreMemState := do
   -- 1800-2023 §§4.5 and 10.3 permit a driver to update a later assignment,
   -- which can then update an earlier one in the same time slot.
   let settled ← E.settleCanonical E.env E.elems base E.processes.toList
-  if !E.hasComb then
+  if !active then
     .ok settled
   else
-    let (settled, settledView) ←
+    let (settled, _) ←
       E.settleAssignWithView E.env E.elems settled (E.scalar.view settled.scalar) E.processes.toList
-    let combed ← E.runCombInitialQuiesce 4096 settled E.processes.toList
-    let combedView := E.scalar.view combed.scalar
-    let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
-    .ok final
+    tail declared settled
 
 def CoreMemDesign.runEdges (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (before after : SvState) : List CoreMemProc → CoreMemExec
@@ -6015,6 +7651,28 @@ def CoreMemDesign.applyMemoryInputs (E : CoreMemDesign) (entry : SvState)
         | none => m
         | some v => (m.writeId md.shape.id i (md.shape.convert v)).getD m) mem) memory
 
+/-- The data step's `always @*` activation, iterated with the always_comb
+processes until the comb pass changes nothing (IEEE 1800-2023 §§4.4-4.5): an
+`always @*` update re-activates an always_comb that reads it, exactly as the
+time-zero loop does (issue 13, audit finding 4: with `always @*` kept as its own
+process, `always @* t = a | 1'b1; always_comb y = t;` left y = x after `a`
+changed), and an always_comb update re-activates an `always @*` that reads it.
+The implicit processes are re-armed against `implBefore` and the comb processes
+against `combBefore`, as in the single passes this replaces; re-running a
+process whose reads did not change is idempotent.  When the comb pass changes
+nothing the implicit pass's own state is returned, which is the previous single
+implicit pass. -/
+def CoreMemDesign.implicitCombQuiesce (E : CoreMemDesign) (implBefore combBefore : CoreMemState)
+    (limit : Nat) (cur : CoreMemState) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: implicit and always_comb region did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let activated ← E.runImplicit implBefore cur E.processes.toList
+      if !E.hasComb then .ok activated else
+      let combed ← E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
+      if E.scalar.view combed.scalar == E.scalar.view activated.scalar then .ok activated
+      else E.implicitCombQuiesce implBefore combBefore n combed
+
 /-- One edge/NBA/settle pass.  `edgeQuiesce` iterates this source-shaped pass
 when its committed view causes another event in the same slot. -/
 def CoreMemDesign.edgePassLegacy (E : CoreMemDesign)
@@ -6027,7 +7685,7 @@ def CoreMemDesign.edgePassLegacy (E : CoreMemDesign)
   let committed := E.normalizeScalar edge.state committedStore
   let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
   let activated ← if E.hasImplicit then
-      E.runImplicit st settled E.processes.toList
+      E.implicitCombQuiesce st combBefore 4096 settled
     else .ok settled
   let combed ← if E.hasComb then
       E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
@@ -6044,7 +7702,7 @@ def CoreMemDesign.edgePass (E : CoreMemDesign)
   let committed := E.normalizeScalar edge.state committedStore
   let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
   let activated ← if E.hasImplicit then
-      E.runImplicit st settled E.processes.toList
+      E.implicitCombQuiesce st combBefore 4096 settled
     else .ok settled
   let combed ← if E.hasComb then
       E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
@@ -6063,7 +7721,7 @@ def CoreMemDesign.edgePassRegionWithOrder
   let committed := E.normalizeScalar edge.state committedStore
   let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
   let activated ← if E.hasImplicit then
-      E.runImplicit st settled E.processes.toList
+      E.implicitCombQuiesce st combBefore 4096 settled
     else .ok settled
   let combed ← if E.hasComb then
       E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
@@ -6129,6 +7787,123 @@ def CoreMemDesign.edgeQuiesce (E : CoreMemDesign) (limit : Nat)
       if caused then E.edgeQuiesce n next after nextView next
       else .ok next
 
+/-- Time zero's event phase (issue 13 round 3; IEEE 1800-2023 §§9.2.2.2, 9.2.2.3,
+9.4.2).  always_comb and always_latch run once at time zero "after all initial and
+always procedures have been started", so their updates -- and the continuous
+assignment and `always @*` updates those cause -- are events that wake every edge
+and event control already waiting, exactly as in a later slot: the edge/NBA slot
+machinery (`edgeQuiesce`) runs on them, to quiescence.  `pre` is the state before
+the always_comb pass (after the initial procedure and the continuous settle),
+`post` the reactive region's fixed point.  Updates made before `pre` by an initial
+procedure or a continuous assignment are not seen: whether the waiting process had
+reached its event control then is open (§4.7), recorded as `Event:time-zero`. -/
+def CoreMemDesign.timeZeroEvents (E : CoreMemDesign) (pre post : CoreMemState) :
+    Res CoreMemState :=
+  let before := E.scalar.view pre.scalar
+  let after := E.scalar.view post.scalar
+  if E.processes.toList.any (CoreMemProc.firesIn before after) then
+    E.edgeQuiesce 4096 post before after post
+  else .ok post
+
+/-- Whether the design has an edge or event-list process (one that can be woken by
+an update at time zero). -/
+def CoreMemDesign.hasEventProc (E : CoreMemDesign) : Bool :=
+  E.processes.toList.any fun p =>
+    match p with
+    | .edge _ | .event _ _ => true
+    | _ => false
+
+theorem coreMemResBindOk {α : Type} (m : Res α) : (m >>= fun a => Res.ok a) = m := by
+  cases m <;> rfl
+
+theorem CoreMemDesign.timeZeroEvents_of_noEvent {E : CoreMemDesign}
+    (hev : E.hasEventProc = false) (pre post : CoreMemState) :
+    E.timeZeroEvents pre post = .ok post := by
+  have hno : E.processes.toList.any (CoreMemProc.firesIn (E.scalar.view pre.scalar)
+      (E.scalar.view post.scalar)) = false := by
+    simp only [CoreMemDesign.hasEventProc, List.any_eq_false] at hev
+    simp only [List.any_eq_false]
+    intro p hp
+    have := hev p hp
+    cases p <;> simp_all [CoreMemProc.firesIn]
+  simp [CoreMemDesign.timeZeroEvents, hno]
+
+/-- Time zero: the reactive region run to quiescence (`timeZeroQuiesce`), then its
+updates delivered to the waiting edge and event controls (`timeZeroEvents`).  A run
+starts at `CoreMemDesign.startState` (this state, then the edge-input preamble). -/
+def CoreMemDesign.initialState (E : CoreMemDesign) : Res CoreMemState :=
+  E.initialStateWith (E.hasComb || E.hasImplicit) fun declared settled => do
+    let quiet ← E.timeZeroQuiesce declared 4096 settled
+    E.timeZeroEvents settled quiet
+
+/-- The previous time zero, retained (issue 13, audit finding 1): one always_comb
+quiesce and ONE final continuous settle, with no `always @*` activation.  It is
+not the standard's time zero when that final settle changes a value an
+always_comb reads (t27: `always_comb v = 1; assign w = v; always_comb y = w;`
+leaves y = x here; Icarus and Xcelium give y = 1).  `initialState_eq_onePass`
+states where the two agree. -/
+def CoreMemDesign.initialStateOnePass (E : CoreMemDesign) : Res CoreMemState :=
+  E.initialStateWith E.hasComb fun _ settled => do
+    let combed ← E.runCombInitialQuiesce 4096 settled E.processes.toList
+    let combedView := E.scalar.view combed.scalar
+    let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
+    .ok final
+
+/-- One pass of the time-zero loop is the previous one-pass time zero when the
+design has no `always @*` and the settle after the always_comb pass changes no
+value. -/
+theorem CoreMemDesign.timeZeroQuiesce_succ_of_quiet {E : CoreMemDesign} {start st : CoreMemState}
+    {n : Nat} (himp : E.hasImplicit = false)
+    (hq : ∀ combed settled v, E.runCombInitialQuiesce 4096 st E.processes.toList = .ok combed →
+      E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
+          E.processes.toList = .ok (settled, v) →
+        (E.scalar.view settled.scalar == E.scalar.view combed.scalar) = true) :
+    E.timeZeroQuiesce start (n + 1) st = (do
+      let combed ← E.runCombInitialQuiesce 4096 st E.processes.toList
+      let combedView := E.scalar.view combed.scalar
+      let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
+      .ok final) := by
+  simp only [CoreMemDesign.timeZeroQuiesce]
+  cases hc : E.runCombInitialQuiesce 4096 st E.processes.toList with
+  | ok combed =>
+      cases hs : E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
+          E.processes.toList with
+      | ok p =>
+          obtain ⟨settled, v⟩ := p
+          have h : E.scalar.view settled.scalar = E.scalar.view combed.scalar := by
+            simpa using hq combed settled v hc hs
+          simp [himp, hs, h]
+      | timeout => simp [hs]
+      | unsupported m => simp [hs]
+  | timeout => first | rfl | simp
+  | unsupported m => first | rfl | simp
+
+/-- **New time zero = previous time zero outside a stated set** (issue 13): the
+two agree on every design without `always @*`, without an edge or event-list
+process, and on which the continuous settle after an always_comb quiesce never
+changes a value.  Outside that set the previous one is not the standard's time
+zero: t27 (`always_comb v = 1; assign w = v; always_comb y = w;`, one pass y = x,
+standard y = 1) and n01 (`always_comb v = 1; always @(v) y = v;`, one pass y = x,
+standard y = 1, §9.2.2.2). -/
+theorem CoreMemDesign.initialState_eq_onePass {E : CoreMemDesign} (himp : E.hasImplicit = false)
+    (hev : E.hasEventProc = false)
+    (hq : ∀ st combed settled v, E.runCombInitialQuiesce 4096 st E.processes.toList = .ok combed →
+      E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
+          E.processes.toList = .ok (settled, v) →
+        (E.scalar.view settled.scalar == E.scalar.view combed.scalar) = true) :
+    E.initialState = E.initialStateOnePass := by
+  unfold CoreMemDesign.initialState CoreMemDesign.initialStateOnePass
+  rw [himp, Bool.or_false]
+  congr 1
+  funext declared settled
+  rw [← CoreMemDesign.timeZeroQuiesce_succ_of_quiet (start := declared) (n := 4095) himp
+    (hq settled)]
+  simp only [CoreMemDesign.timeZeroEvents_of_noEvent hev]
+  rw [coreMemResBindOk]
+
+#print axioms CoreMemDesign.initialState_eq_onePass
+
+
 theorem CoreMemDesign.edgeQuiesce_succ_of_no_followup
     {E : CoreMemDesign} {n : Nat} {st next combBefore : CoreMemState} {before after : SvState}
     (hp : E.edgePass st before after combBefore = .ok next)
@@ -6163,7 +7938,7 @@ def CoreMemDesign.prepareStep (E : CoreMemDesign) (st : CoreMemState) (entry : S
       E.runCombSettleQuiesce 4096 st pre0 E.processes.toList
     else .ok pre0
   let pre ← if E.hasImplicit then
-      E.runImplicit st pre E.processes.toList
+      E.implicitCombQuiesce st st 4096 pre
     else .ok pre
   let pre ← E.settleCanonical E.env E.elems pre E.processes.toList
   .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar)
@@ -6250,7 +8025,8 @@ def CoreMemDesign.edgePassRoute (E : CoreMemDesign)
     | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
   let committed := E.normalizeScalar edge.state committedStore
   let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
-  let activated ← if E.hasImplicit then E.runImplicit st settled E.processes.toList else .ok settled
+  let activated ← if E.hasImplicit then E.implicitCombQuiesce st combBefore 4096 settled
+    else .ok settled
   let combed ← if E.hasComb then E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
     else E.settleCanonical E.env E.elems activated E.processes.toList
   .ok combed
@@ -6511,6 +8287,90 @@ private def auditEventMultipleWriteOppositeEdges : List PProcess :=
 #guard !(coreMemEdgeMultipleWrite auditEventMultipleWriteOppositeEdges)
 #guard !coreMemHasCommonEventSource
     auditEventMultipleWriteOppositeEdges[0]! auditEventMultipleWriteOppositeEdges[1]!
+
+/-! ## The start of a run (issue 13)
+
+IEEE 1800-2023 and the decided row protocol: at time zero every initial
+process, declaration initializer, continuous assignment and always_comb runs
+from the initial values (§§6.8, 9.2.2.2.2, 10.3; `initialState`), and every
+input is still x.  Clock and reset inputs (the input ports a process waits on
+with an edge or event control) stay x until a preamble drives each one, in its
+own action at a later time, to its inactive level: 0 for a `posedge` or level
+event, 1 for a `negedge` (§9.4.2; the first process naming the input decides).
+Each preamble change is an ordinary input change that `step` processes as an
+event (x->0 is itself a negedge).  So no input changes at time zero, and an
+input edge cannot coincide with the always_comb time-zero activation.  After the
+start, a row (harness/sv/runner_ecanon.lean) is one update of all data inputs
+(one `step`, decided 2026-11-30: the data action is a single update event),
+then each other edge input in its own action, then the clock.  `extra`
+names further edge inputs a caller drives (a row clock no process names). -/
+
+/-- The edge-qualified inputs a process waits on, with `true` for a negedge (the
+level it departs from is 1) and `false` for a posedge.  Level events (`@(a)`)
+are not edge inputs: such inputs are data and move in the row's data update. -/
+def CoreMemProc.edgeInputSpecs : CoreMemProc → List (String × Bool)
+  | .edge p =>
+      (p.clock, p.edge == .negedge) ::
+        match p.reset with
+        | none => []
+        | some r => [(r, !p.resetHigh)]
+  | .event events _ =>
+      -- An `edge` member names both polarities (§9.4.2), so it has no inactive level.
+      (events.filter (fun e => e.edge != .any)).flatMap fun e =>
+        if e.edge == .both then [(e.signal, false), (e.signal, true)]
+        else [(e.signal, e.edge == .negedge)]
+  | _ => []
+
+/-- The preamble (decision 2026-12-01): every input port that appears with an
+edge qualifier in some event control, once, in declaration order, at the level its
+edge departs from, taken over ALL event controls naming it (posedge 0, negedge 1).
+An input named with both polarities has no inactive level: its start level is an
+environment choice the stimulus must declare in `declared`; without a declaration
+the preamble refuses, naming the input.  `extra` adds edge inputs no process names
+(a row clock); `declared` overrides nothing else. -/
+def CoreMemDesign.edgeInputLevels (E : CoreMemDesign) (extra : List (String × Bool) := [])
+    (declared : List (String × LVec) := []) : Res (List (String × LVec)) := do
+  let discovered := E.processes.toList.flatMap CoreMemProc.edgeInputSpecs
+  let discovered := discovered ++ extra.filter (fun x => !discovered.any (·.1 == x.1))
+  let inputs := (E.scalar.decls.toList.filter (·.isInput)).map (·.name)
+  let names := (discovered.map (·.1)).eraseDups.filter inputs.contains
+  let declNames := E.scalar.decls.toList.map (·.name)
+  let rank := fun (name : String) => declNames.findIdx? (· == name) |>.getD declNames.length
+  let sorted := names.toArray.qsort (fun a b => rank a < rank b) |>.toList
+  sorted.mapM fun name =>
+    let pols := (discovered.filter (·.1 == name)).map (·.2)
+    if pols.all id then .ok (name, LVec.ofNat 1 1)
+    else if pols.all (· == false) then .ok (name, LVec.ofNat 1 0)
+    else match declared.find? (·.1 == name) with
+      | some (_, v) => .ok (name, v)
+      | none => .unsupported s!"Preamble:start-level: input '{name}' appears with both posedge and negedge (or with `edge`), so it has no inactive level; the stimulus must declare its start level"
+
+/-- Apply the preamble, one input per action. -/
+def CoreMemDesign.preamble (E : CoreMemDesign) :
+    CoreMemState → List (String × LVec) → Res CoreMemState
+  | st, [] => .ok st
+  | st, (name, value) :: rest => do
+      let st' ← E.step st (SvState.set [] name value)
+      E.preamble st' rest
+
+/-- Admission of the always @* bodies (issue 13 round 6, no admission widening): each body
+is executed once on the time-zero state and the result discarded, so a construct canonical E
+cannot evaluate refuses loudly where master, which ran the same body as an always_comb at
+time zero, refused.  Nothing else changes. -/
+def CoreMemDesign.implicitAdmission (E : CoreMemDesign) (st : CoreMemState) : Res Unit :=
+  E.processes.toList.foldlM (init := ()) fun _ p => match p with
+    | .implicit body => do
+        let _ ← E.execCombStmtAtView E.env E.elems st (E.scalar.view st.scalar) body
+        pure ()
+    | _ => pure ()
+
+/-- The state a run starts from: time zero, then the edge-input preamble. -/
+def CoreMemDesign.startState (E : CoreMemDesign) (extra : List (String × Bool) := [])
+    (declared : List (String × LVec) := []) : Res CoreMemState := do
+  let st ← E.initialState
+  E.implicitAdmission st
+  let levels ← E.edgeInputLevels extra declared
+  E.preamble st levels
 
 end LeanModels.Sv.Kernel
 

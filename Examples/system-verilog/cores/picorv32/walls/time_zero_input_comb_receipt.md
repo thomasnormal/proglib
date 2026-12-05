@@ -23,3 +23,12 @@ This is a `REQUEST ls-sv:` for the general lane.  The refusal should be
 narrowed to an environment that actually presents an input edge at time zero,
 or represented as a scheduling proof obligation, so ordinary clocked modules
 with an `always_comb` process can load without changing their RTL.
+
+## Issue 13 (2026-12-02)
+
+Canonical E now loads both modules: scheduling races are schedule detectors plus
+a status that is never "established", not load-time refusals.  The refusal's
+condition is kept as the coarse detector `Schedule:input-edge` (`clk`).  The two
+probes pin that list, the retained pre-change loader's refusal (the message
+above), and canonical E's value on this receipt's row (first = 1, second = x, as
+both simulators report).

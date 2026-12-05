@@ -613,6 +613,8 @@ inductive PEventEdge where
   | any
   | posedge
   | negedge
+  /-- `edge`: a posedge or a negedge (IEEE 1800-2023 §9.4.2). -/
+  | both
 deriving Repr, BEq, Inhabited
 
 /-! A parser-shaped scalar event-list member. Expression events, guards, and

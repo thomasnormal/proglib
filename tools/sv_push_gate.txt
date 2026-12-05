@@ -438,3 +438,4 @@ Examples/system-verilog/fixed_array_unpacked_union/proof.lean
 Examples/system-verilog/queue_empty_pop_struct_default/proof.lean
 Examples/system-verilog/struct_array_field_default/proof.lean
 Examples/system-verilog/struct_array_ordering_with_field/proof.lean
+Examples/system-verilog/sem2/issue13_schedule_status_e/agree.lean

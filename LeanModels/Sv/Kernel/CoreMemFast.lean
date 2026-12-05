@@ -703,7 +703,7 @@ def CoreMemDesign.edgePassFast (E : CoreMemDesign)
   let committed := { committed with memory }
   let settled ← E.settleCanonical E.env E.elems committed E.processes.toList
   let activated ← if E.hasImplicit then
-      E.runImplicit st settled E.processes.toList
+      E.implicitCombQuiesce st combBefore 4096 settled
     else .ok settled
   let combed ← if E.hasComb then
       E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList

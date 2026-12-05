@@ -29070,8 +29070,9 @@ def convert_procedural_block(sm, m, module_level=False):
 
     # Edge-qualified sampled expressions use the same retained registration;
     # the timed scheduler applies the edge to the sampled value's LSB.  The
-    # plain `edge` spelling is an any-change registration in this 2-state
-    # timed slice; always_ff remains on its narrower clock contract below.
+    # plain `edge` spelling keeps its own qualifier ("edge": a posedge or a
+    # negedge of the LSB, §9.4.2); always_ff remains on its narrower clock
+    # contract below.
     if (_SYM is None and pk == ProceduralBlockKind.Always
             and type(body).__name__ == "TimedStatement"
             and type(body.timing).__name__ == "SignalEventControl"
@@ -29441,8 +29442,12 @@ def _event_list_process(sm, m, body, timing, style):
             edge = "posedge"
         elif ev.edge == EdgeKind.NegEdge:
             edge = "negedge"
-        elif ev.edge in (EdgeKind.None_, EdgeKind.BothEdges):
+        elif ev.edge == EdgeKind.None_:
             edge = "any"
+        elif ev.edge == EdgeKind.BothEdges:
+            # `edge` is a posedge or a negedge of the LSB (IEEE 1800-2023
+            # §9.4.2), not a level event: keep the parser's qualifier.
+            edge = "edge"
         else:
             return None
         if signal.get("kind") == "Ident" and signal.get("width") == 1:
@@ -29493,8 +29498,10 @@ def _single_event_process_impl(sm, m, body, timing):
         edge = "posedge"
     elif timing.edge == EdgeKind.NegEdge:
         edge = "negedge"
-    elif timing.edge in (EdgeKind.None_, EdgeKind.BothEdges):
+    elif timing.edge == EdgeKind.None_:
         edge = "any"
+    elif timing.edge == EdgeKind.BothEdges:
+        edge = "edge"
     else:
         return unsupported(sm, m, "SignalEventControl:" + str(timing.edge).split(".")[-1])
     statement = body.stmt

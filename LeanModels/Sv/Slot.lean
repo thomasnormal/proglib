@@ -214,6 +214,7 @@ def edgeOn (e : Edge) (old new : Logic) : Bool :=
   | .pos => isPosedge old new
   | .neg => isNegedge old new
   | .any => old != new
+  | .both => isPosedge old new || isNegedge old new
 
 /-- Did `sig` see the given edge between `old` and `new`? -/
 def sawEdge (old new : SvState) (sig : String) (e : Edge) : Bool :=
@@ -256,7 +257,7 @@ def eventExprTriggered (old new : SvState)
       | .ok oldValue, .ok newValue =>
           match edge with
           | .any => oldValue != newValue
-          | .pos | .neg =>
+          | .pos | .neg | .both =>
               let oldBit := oldValue.bits[0]?.getD .lx
               let newBit := newValue.bits[0]?.getD .lx
               edgeOn edge oldBit newBit

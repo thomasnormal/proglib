@@ -120,7 +120,8 @@ def rows (d : CoreMemDesign) : String :=
   let memories := d.memories.toList.map (fun m => "MEM " ++ m.source.name)
   let decls := d.scalar.decls.toList.map (fun decl => "DECL " ++ decl.name)
   let processes := procRows 0 d.processes.toList
-  String.intercalate "\\n" (memories ++ decls ++ processes)
+  let schedule := d.scheduleObligations.map (fun o => "SCHED " ++ o.kind ++ " " ++ o.signal)
+  String.intercalate "\\n" (memories ++ decls ++ processes ++ schedule)
 #eval match core.e {literal_args} with
   | .ok d => "OK\\n" ++ rows d
   | .timeout => "TIMEOUT"
@@ -179,6 +180,14 @@ def census(path: Path) -> dict[str, Any]:
     elif output.startswith("OK\n"):
         for line in output.splitlines()[1:]:
             fields = line.split(" ", 2)
+            if fields[0] == "SCHED" and len(fields) == 3:
+                # An open schedule obligation (issue 13): the design is
+                # admitted, and its schedule independence is not established.
+                rows.append({"module": top, "category": "schedule_obligation",
+                             "kind": fields[1], "name": fields[2], "status": "ADMITTED",
+                             "requirement": "schedule independence not established: "
+                                            + fields[1] + ", " + fields[2]})
+                continue
             if len(fields) == 2:
                 kind, name = fields
                 detail = "memory" if kind == "MEM" else "declaration"
@@ -235,7 +244,7 @@ def self_test() -> None:
         ROOT / "Examples/system-verilog/ff_one/cv32e40p_ff_one.sv.json",
         ROOT / "Examples/system-verilog/seq_mem/range_ff/range_ff.sv.json",
         ROOT / "Examples/system-verilog/seq_neg/overlap.sv.json",
-        ROOT / "Examples/system-verilog/sem2/preempt_block_refuse/preempt_block_refuse.sv.json",
+        ROOT / "Examples/system-verilog/sem2/legacy_event_writer_race_e/legacy_event_writer_race_e.sv.json",
         ROOT / "Examples/system-verilog/seq_neg/untyped_child_override.sv.json",
         ROOT / "Examples/system-verilog/cores/darkriscv/darkriscv.sv.json",
     ]
@@ -283,17 +292,23 @@ def self_test() -> None:
     requirement = refusal_result["rows"][0]["requirement"]
     if "overlap" not in requirement and "written" not in requirement:
         raise AssertionError("loader self-test refusal lost its exact diagnostic")
+    # Issue 13 (2026-11-30): the §4.7 preemption condition is an open schedule
+    # obligation, no longer a load-time refusal; the census must report it.  Round 5:
+    # the fixture is a design with a real open order (preempt_block_refuse has none under
+    # the one obligation definition: its readers re-run, exemption E2).
     preemptive_result = results[3]
-    if preemptive_result["counts"] != {"ADMITTED": 0, "REFUSED": 1, "NOT REACHED": 0}:
+    if preemptive_result["counts"]["REFUSED"] != 0 or preemptive_result["counts"]["ADMITTED"] == 0:
         raise AssertionError(
             "loader self-test preemptive fixture changed: "
             + repr(preemptive_result["counts"])
         )
-    preemptive_requirement = preemptive_result["rows"][0]["requirement"]
-    if not preemptive_requirement.startswith("Schedule:preemptive:"):
+    preemptive_rows = [row for row in preemptive_result["rows"]
+                       if row["category"] == "schedule_obligation"]
+    if [(row["kind"], row["name"]) for row in preemptive_rows] != [
+            ("Schedule:preemptive", "nxt")]:
         raise AssertionError(
-            "loader self-test lost the exact Schedule:preemptive diagnostic: "
-            + repr(preemptive_requirement)
+            "loader self-test lost the Schedule:preemptive obligation: "
+            + repr(preemptive_rows)
         )
     untyped_result = results[4]
     if untyped_result["counts"] != {"ADMITTED": 0, "REFUSED": 1, "NOT REACHED": 0}:

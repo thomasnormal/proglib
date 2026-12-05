@@ -1,0 +1,263 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "b83d_prim_from_comb_evsrc",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/b83d_prim_from_comb_evsrc.sv",
+      "sha256": "f803412c7110ce1a19086b296c880b86d8d26da954175a5d9e87211e8da473ca"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "b83d_prim_from_comb_evsrc",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 46,
+              "end_line": 2,
+              "end_col": 47
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 61,
+              "end_line": 2,
+              "end_col": 62
+            },
+            "sv_kind": "PortSymbol:net-z",
+            "text": "g",
+            "metadata": {
+              "name": "g",
+              "width": {
+                "kind": "PackedType",
+                "packed": [],
+                "resolved": 1
+              },
+              "net_kind": "Wire",
+              "signed": false,
+              "four_state": true,
+              "is_net": true,
+              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
+              "driver_records": [
+                {
+                  "bounds": [
+                    0,
+                    0
+                  ],
+                  "owner_kind": "PrimitiveInstanceSymbol",
+                  "owner_name": "g1",
+                  "generated": true,
+                  "source": "g"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 77,
+              "end_line": 2,
+              "end_col": 78
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 12
+            },
+            "name": "one",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 26
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 4,
+                "col": 15,
+                "end_line": 4,
+                "end_col": 26
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 15,
+                  "end_line": 4,
+                  "end_col": 18
+                },
+                "width": 1,
+                "name": "one"
+              },
+              "value": {
+                "kind": "Literal",
+                "span": {
+                  "line": 4,
+                  "col": 21,
+                  "end_line": 4,
+                  "end_col": 25
+                },
+                "width": 1,
+                "bits": "1"
+              }
+            }
+          },
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 33
+            },
+            "events": [
+              {
+                "edge": "posedge",
+                "signal": "g"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 6,
+                "col": 23,
+                "end_line": 6,
+                "end_col": 33
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 23,
+                  "end_line": 6,
+                  "end_col": 24
+                },
+                "width": 1,
+                "name": "q"
+              },
+              "value": {
+                "kind": "Literal",
+                "span": {
+                  "line": 6,
+                  "col": 28,
+                  "end_line": 6,
+                  "end_col": 32
+                },
+                "width": 1,
+                "bits": "1"
+              }
+            }
+          }
+        ],
+        "primitives": [
+          {
+            "kind": "Primitive",
+            "span": {
+              "line": 5,
+              "col": 7,
+              "end_line": 5,
+              "end_col": 22
+            },
+            "name": "g1",
+            "op": "and",
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 10,
+                "end_line": 5,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "g"
+            },
+            "inputs": [
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 13,
+                  "end_line": 5,
+                  "end_col": 16
+                },
+                "width": 1,
+                "name": "one"
+              },
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 18,
+                  "end_line": 5,
+                  "end_col": 21
+                },
+                "width": 1,
+                "name": "one"
+              }
+            ]
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

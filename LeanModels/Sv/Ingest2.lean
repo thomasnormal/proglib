@@ -156,6 +156,7 @@ private def parsePEvent (j : Json) : Except String PEvent := do
     | none | some "any" => pure .any
     | some "posedge" | some "pos" => pure .posedge
     | some "negedge" | some "neg" => pure .negedge
+    | some "edge" => pure .both
     | some e => throw s!"unknown event edge {e.quote}"
   pure { signal, edge }
 
@@ -867,7 +868,21 @@ def parsePProcess (j : Json) : Except String PProcess := do
             | "always_ff" => return .alwaysFF clock body
             | "always" => return .alwaysPlain clock body
             | s => throw s!"unknown AlwaysPosedge style {s.quote}"
-    | "AlwaysComb" => return .alwaysComb (← parsePStmt (← getField j "body"))
+    | "AlwaysComb" =>
+        -- The extractor's E1 lowering (extractors/sv/lower_proc.py) emits an
+        -- `always @*`, or a level event list naming every read (its R2), as an
+        -- `AlwaysComb` node marked `always_star_lowered`.  The source process
+        -- kind is the marker's, not always_comb: it has no time-zero run and
+        -- is not sensitive to function contents (IEEE 1800-2023 §§9.2.2.2.2,
+        -- 9.4.2.2).  So the node becomes the implicit process it was written
+        -- as.  A level list is the same process: R2 makes the list contain
+        -- every read, and R5 makes every target a function of the reads, so a
+        -- wake on a listed name the body does not read recomputes the same
+        -- values (issue 13, audit finding 4).
+        match getOptStr j "always_star_lowered" with
+        | none => return .alwaysComb (← parsePStmt (← getField j "body"))
+        | some "implicit" | some "list" => return .alwaysImplicit (← parsePStmt (← getField j "body"))
+        | some other => throw s!"AlwaysComb:always_star_lowered — unknown lowering form {other.quote}"
     | "AlwaysLatch" => return .alwaysLatch (← parsePStmt (← getField j "body"))
     | "AlwaysEvent" =>
         if getOptStr j "event_kind" == some "ImplicitEventControl" then
@@ -2165,6 +2180,18 @@ private def unsupMemberText : String := r#"{
 #guard match (Json.parse r#"{"kind":"AlwaysEvent","event_kind":"ImplicitEventControl",
     "body":{"kind":"Empty"}}"# >>= parseGenItem).toOption with
   | some (.process (.alwaysImplicit (.block []))) => true
+  | _ => false
+-- A lowered `always @*` (or complete level list) keeps its source kind.
+#guard match (Json.parse r#"{"kind":"AlwaysComb","always_star_lowered":"implicit",
+    "body":{"kind":"Empty"}}"# >>= parseGenItem).toOption with
+  | some (.process (.alwaysImplicit (.block []))) => true
+  | _ => false
+#guard match (Json.parse r#"{"kind":"AlwaysComb","always_star_lowered":"list",
+    "body":{"kind":"Empty"}}"# >>= parseGenItem).toOption with
+  | some (.process (.alwaysImplicit (.block []))) => true
+  | _ => false
+#guard match (Json.parse r#"{"kind":"AlwaysComb","body":{"kind":"Empty"}}"# >>= parseGenItem).toOption with
+  | some (.process (.alwaysComb (.block []))) => true
   | _ => false
 -- Generate regions retain parser-native latch processes as process nodes.  The
 -- canonical E route may refuse the latch profile later, but ingestion must

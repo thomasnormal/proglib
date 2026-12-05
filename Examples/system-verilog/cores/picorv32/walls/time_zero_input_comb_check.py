@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the canonical-E time-zero refusal against both pinned simulators."""
+"""Check the canonical-E time-zero wall (an obligation since issue 13) against both pinned simulators."""
 
 from pathlib import Path
 import hashlib
@@ -58,7 +58,7 @@ def main() -> int:
     e_output = run(["lake", "env", "lean", str(HERE / "time_zero_comb_no_input_probe.lean")], ROOT)
     if e_output.strip():
         raise RuntimeError("canonical-E no-input probe emitted unexpected output:\n" + e_output)
-    print("canonical E: exact Event:time-zero refusal for both bodies")
+    print("canonical E: both bodies load with Schedule:input-edge; the retained loader keeps the exact Event:time-zero refusal")
 
     if shutil.which("iverilog") is None or shutil.which("vvp") is None:
         raise RuntimeError("Icarus Verilog 13.0 is required")
@@ -84,7 +84,7 @@ def main() -> int:
     print("source SHA-256: " + sha256(SOURCE))
     print("envelope SHA-256: " + sha256(ENVELOPE))
     print("no-input envelope SHA-256: " + sha256(NO_INPUT_ENVELOPE))
-    print("wall: canonical-E startup refusal is broader than this no-edge-at-time-zero environment")
+    print("wall: closed by issue 13 (the startup refusal is a schedule detector; status not established)")
     return 0
 
 

@@ -1082,6 +1082,8 @@ def CoreMemEvent.clockEdge? (e : CoreMemEvent) : Option ClockEdge :=
   | .posedge => some .posedge
   | .negedge => some .negedge
   | .any => none
+  -- `edge` (both polarities, §9.4.2) is not one clock edge: outside the clocked profile.
+  | .both => none
 
 /-- **The edge process a plain `always` event list stands for**: exactly one clock edge, with an optional second edge
 (the asynchronous reset: active-high for `posedge`, active-low for `negedge`). -/

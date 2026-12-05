@@ -948,6 +948,7 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.Kernel.coreMemStmtReadBeforeWritesFrom,
       LeanModels.Sv.Kernel.coreMemStmtReadBeforeWritesListFrom,
       LeanModels.Sv.Kernel.coreMemPreemptiveBlockingViolReport,
+      LeanModels.Sv.Kernel.coreMemScheduleGate,
       LeanModels.Sv.Kernel.coreMemPreemptiveBlockingViol,
       LeanModels.Sv.Kernel.coreMemPreemptiveBlockingViolAt,
       LeanModels.Sv.Kernel.coreMemPreemptiveBlockingPair,
@@ -1059,8 +1060,10 @@ elab "sv_seq_inst_done " h:ident : tactic => withMainContext do
 /-- **`sv_seq_inst [X.e, X.pdesign] at hE`**: `hE : X.e P… = .ok E` becomes `hE : <normal form> = E`. -/
 macro "sv_seq_inst" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
-    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
+    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFromGated,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked,
       LeanModels.Sv.PDesign.twoStateSignedWidthRefusal,
       LeanModels.Sv.PDesign.hasSignedTargetDecl,
@@ -1086,8 +1089,10 @@ the expensive `simp` decision procedure in the first pass; the follow-up pass re
 conditional generate arms. -/
 macro "sv_seq_inst_fast" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
-    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
+    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
+      LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFromGated,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemUnchecked,
       LeanModels.Sv.PDesign.twoStateSignedWidthRefusal,
       LeanModels.Sv.PDesign.hasSignedTargetDecl,

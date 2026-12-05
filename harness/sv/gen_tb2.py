@@ -26,16 +26,37 @@ class TbError(Exception):
     pass
 
 
-def edge_inputs_from_envelope(path):
-    """Return parser-retained edge inputs in event-control order.
+def edge_inputs_from_envelope(path, start_levels=None):
+    """Return the edge inputs of the row protocol, in port order.
+
+    Decided 2026-12-01 (issue 13): an EDGE INPUT is a signal that appears with
+    an edge qualifier (posedge/negedge) in some event control; a signal named
+    only in level event controls, `iff` guards or wait events is data and moves
+    in the row's data update.  Its inactive level is the level its edge departs
+    from (posedge 0, negedge 1), taken over ALL event controls naming it.  A
+    signal named with both polarities has no inactive level: the row must
+    declare its start level in `start_levels` ({"x": "0"}), else TbError.
+    Each entry is (name, "posedge" | "negedge" | "level:0" | "level:1").  The
+    definition is the kernel's (`CoreMemDesign.edgeInputLevels`, which the
+    canonical-E runner prints as `EDGE` lines and diff_test2 passes to the
+    testbench on that backend); this walk implements the same definition for
+    the other backends: event signals of child instances are resolved through
+    plain port connections to the top module's names, as the kernel's
+    flattening does, and the order is the top module's port order.
 
     The envelope is the Slang AST output.  This walk deliberately examines
     only retained process nodes and never re-parses the source file.
     """
+    start_levels = start_levels or {}
     with open(path, encoding="utf-8") as handle:
         envelope = json.load(handle)
     found = []
     port_order = []
+    # The top module's input ports (None: not known for this envelope shape).
+    # Only inputs are edge inputs: an internal signal under `edge` or both
+    # polarities is driven inside the design and has no preamble (issue 13
+    # round 4, the kernel's edgeInputLevels filters the same way).
+    input_ports = set()
 
     def collect_ports(node):
         if isinstance(node, dict):
@@ -50,8 +71,8 @@ def edge_inputs_from_envelope(path):
                 collect_ports(value)
 
     def add(name, edge):
-        if isinstance(name, str) and name and not any(item[0] == name for item in found):
-            found.append((name, edge))
+        if isinstance(name, str) and name:
+            found.append((name, {"pos": "posedge", "neg": "negedge"}.get(edge, edge)))
 
     def expression_signals(node):
         """Return input signals named by an event-control expression.
@@ -145,10 +166,75 @@ def edge_inputs_from_envelope(path):
                 walk(value)
 
     design = envelope.get("design", envelope)
-    collect_ports(design)
-    walk(design)
+    modules = design.get("modules") if isinstance(design, dict) else None
+    if isinstance(modules, list) and modules:
+        by_name = {m.get("name"): m for m in modules if isinstance(m, dict)}
+        top = by_name.get(envelope.get("top")) or modules[0]
+        for port in top.get("ports", []):
+            if isinstance(port, dict) and isinstance(port.get("name"), str):
+                port_order.append(port["name"])
+                if port.get("dir") == "in":
+                    input_ports.add(port["name"])
+
+        def instances(node, acc):
+            if isinstance(node, dict):
+                if node.get("kind") == "Instance":
+                    acc.append(node)
+                for value in node.values():
+                    instances(value, acc)
+            elif isinstance(node, list):
+                for value in node:
+                    instances(value, acc)
+            return acc
+
+        def visit(module, rename, depth):
+            # rename: child-local name -> top-level name (None: the top itself).
+            if depth > 32 or not isinstance(module, dict):
+                return
+            start = len(found)
+            walk(module)
+            local = found[start:]
+            del found[start:]
+            for name, edge in local:
+                mapped = name if rename is None else rename.get(name)
+                if mapped:
+                    found.append((mapped, edge))
+            for inst in instances(module, []):
+                child_rename = {}
+                for conn in inst.get("ports", []):
+                    expr = conn.get("expr") if isinstance(conn, dict) else None
+                    if isinstance(expr, dict) and expr.get("kind") == "Ident":
+                        parent = expr.get("name")
+                        mapped = parent if rename is None else rename.get(parent)
+                        if mapped and isinstance(conn.get("port"), str):
+                            child_rename[conn["port"]] = mapped
+                visit(by_name.get(inst.get("module")), child_rename, depth + 1)
+
+        visit(top, None, 0)
+    else:
+        collect_ports(design)
+        walk(design)
+    names = []
+    for name, _edge in found:
+        if name not in names and (not input_ports or name in input_ports):
+            names.append(name)
+    specs = []
+    for name in names:
+        # Every qualified event naming it; an `edge` (both) qualifier counts as
+        # both polarities.
+        pols = {edge for n, edge in found if n == name and edge != "any"}
+        if not pols:
+            continue  # level-only: data
+        if pols in ({"posedge"}, {"negedge"}):
+            specs.append((name, pols.pop()))
+        elif name in start_levels and str(start_levels[name]) in ("0", "1"):
+            specs.append((name, "level:%s" % start_levels[name]))
+        else:
+            raise TbError("edge input %r appears with both posedge and negedge (or with "
+                          "`edge`), so it has no inactive level; the row must declare "
+                          "start_levels" % name)
     order = {name: i for i, name in enumerate(port_order)}
-    return sorted(found, key=lambda item: (order.get(item[0], len(order)), found.index(item)))
+    return sorted(specs, key=lambda item: (order.get(item[0], len(order)), names.index(item[0])))
 
 
 def _port4(port):
@@ -272,11 +358,17 @@ def generate_tb2(mod_name, ports, case):
 
     signals = case["signals"]
     stimulus = stimulus_for_case(case)
+    if case.get("_edge_inputs_error"):
+        raise TbError(case["_edge_inputs_error"])
     edge_specs = list(case.get("_edge_inputs", []))
     # The row clock is always driven by the testbench.  It is added here only
     # when the retained envelope did not contain an edge process for it.
     if not any(name == clock for name, _edge in edge_specs):
         edge_specs.append((clock, edge))
+    # Preamble order = declaration (port) order, the kernel's order, also for a
+    # row clock that no process names (issue 13 round 3, audit finding 5).
+    port_rank = {_port4(p)[0]: i for i, p in enumerate(ports)}
+    edge_specs.sort(key=lambda item: port_rank.get(item[0], len(port_rank)))
     edge_names = {name for name, _edge in edge_specs if name in in_names}
 
     for k, entry in enumerate(stimulus):
@@ -335,11 +427,24 @@ def generate_tb2(mod_name, ports, case):
     for name, event_edge in edge_specs:
         if name not in in_names:
             continue
-        inactive = "1'b1" if event_edge in ("negedge", "neg") else "1'b0"
+        if event_edge.startswith("level:"):
+            inactive = "1'b" + event_edge[len("level:"):]
+        else:
+            inactive = "1'b1" if event_edge in ("negedge", "neg") else "1'b0"
         lines.append("    %s = %s;" % (name, inactive))
         lines.append("    #1;")
     for k, entry in enumerate(stimulus):
         lines.append("    // cycle %d" % k)
+        # The row protocol (decided 2026-11-30): a row's data action is ONE
+        # update -- the environment gives every data input its new value in a
+        # single update event, then the design settles; clock and reset inputs
+        # then move one at a time.  The consecutive blocking assignments below,
+        # in one process with no delay between them, realise that single update
+        # only because both pinned simulators run a process to its next timing
+        # control without suspending it.  IEEE 1800-2023 §4.7 permits that but
+        # does not require it; no oracle claim is made for a simulator that
+        # would suspend between them (a woken always_comb could then see a
+        # partial update).
         for name, bits in entry.items():
             if name in edge_names:
                 continue

@@ -1224,7 +1224,8 @@ maybe "rvfi-conformance" harness/rv/picorv32_rvfi_conformance.py \
 # Their guards are NOT indented: harness/sv/test_ci_oracle_admission.py reads
 # the admission block verbatim, from its first line to its own `fi`.
 SV_SIM_PHASES="xcelium-probe xcelium-oracle sv-harness sv2-harness sv2-ecanon-harness
-  sv2-round1-xcelium-golden sv2-ecanon-elemwrite sv2-picorv32-e-run sv2-picorv32-input-e-run
+  sv2-round1-xcelium-golden sv2-ecanon-elemwrite sv2-ecanon-schedule-battery
+  sv2-picorv32-e-run sv2-picorv32-input-e-run
   sv2-darkriscv-sim sv2-darkriscv-e-run sv2-serv-sim sv2-serv-e-run sv2-quark-sim
   sv2-quark-e-run sv-signed-harness"
 # shellcheck disable=SC2086
@@ -1277,7 +1278,13 @@ if [ "$xcelium_ready" -eq 1 ] || { command -v iverilog >/dev/null 2>&1 && comman
     --case async_reset_ff_profile --case async_reset_comb_profile \
     --case negedge_e --case event_control_repro_ecanon \
     --case n1m_neg_pmix_ecanon --case n1m_neg_pmix_ecanon_posedge \
-    --case o3_param_f3 --case o3_lparam_f3 --case o3_gen_f3
+    --case o3_param_f3 --case o3_lparam_f3 --case o3_gen_f3 \
+    --case timed_event_loop_e --case preemptive_profile_blocking_refuse --case internal_clock_e \
+    --case issue13_staged_e --case issue13_s2_exposed_e --case issue13_s3_default_e \
+    --case issue13_s4_assign_e --case issue13_s5_local_e --case issue13_comb_default_override_e \
+    --case issue13_time_zero_input_comb_e --case issue13_legacy_event_writer_race_e \
+    --case issue13_time_zero_quiesce_gclk --case issue13_time_zero_quiesce_gclk2 \
+    --case issue13_event_assign_gclk --case issue13_event_assign_gclk2
   maybe "sv2-round1-xcelium-golden" harness/sv/diff_test2.py python3 harness/sv/diff_test2.py \
     --sim "${SV_SIM:-iverilog}" --golden --golden-strict --no-xcheck \
     --case package_signed_struct_elem_e --case mixed_array_edge_e \
@@ -1293,10 +1300,16 @@ if [ "$xcelium_ready" -eq 1 ] || { command -v iverilog >/dev/null 2>&1 && comman
     --case pea_param_nz_lo5w2 --case pea_param_nz_lo0w4 --case pea_oor_bits --case pea_oor_param \
     --case pea_oor_lit --case pea_oor_comb \
     --case pea_oor_ff --case pea_oor_read --case pea_oor_read_neg
+  # Issue 13: the canonical-E schedule battery (sem2/issue13_battery).  Race rows
+  # pin the obligations of the race's own kind and the executor's trace; a
+  # simulator taking another order the standard allows is OPEN RACE, not a match.
+  maybe "sv2-ecanon-schedule-battery" harness/sv/schedule_battery.json python3 harness/sv/diff_test2.py \
+    --sim "${SV_SIM:-iverilog}" --backend ecanon --no-xcheck --cases harness/sv/schedule_battery.json
 else
   echo "=== [sv2-ecanon-harness] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-harness")
   echo "=== [sv2-round1-xcelium-golden] SKIP (no admitted simulator)"; skip+=("sv2-round1-xcelium-golden")
   echo "=== [sv2-ecanon-elemwrite] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-elemwrite")
+  echo "=== [sv2-ecanon-schedule-battery] SKIP (no admitted simulator)"; skip+=("sv2-ecanon-schedule-battery")
 fi
 if [ "$xcelium_ready" -eq 1 ] && command -v iverilog >/dev/null 2>&1 && command -v vvp >/dev/null 2>&1; then
   maybe "sv2-picorv32-e-run" Examples/system-verilog/cores/picorv32/e_run_check.py python3 Examples/system-verilog/cores/picorv32/e_run_check.py

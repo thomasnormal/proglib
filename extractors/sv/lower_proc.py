@@ -407,8 +407,12 @@ def hoist_local(ex, sm, stmt):
 # IEEE 1800-2023 9.2.2.2.2 lists exactly three differences between `always_comb` and `always @*`: `always_comb`
 # runs once at time zero, is sensitive to the contents of the functions it calls, and forbids every other process to
 # write its targets. The three rules R3, R4 and R6 below are those; R1, R2 and R5 are the shape of the block. A block
-# that satisfies all six computes, after every settle, what `always_comb` computes, and is converted as an
-# `AlwaysComb`. Every rule is decided on the CONVERTED body (what the Lean loader reads: unrolled loops, inlined
+# that satisfies all six is converted as an `AlwaysComb` node marked `always_star_lowered` (`implicit` or `list`).
+# The node is NOT an always_comb: until a read changes it has not run (R3 does not make that unobservable: an input
+# that stays x, or a constant read, leaves the simulators' targets x while an always_comb computes them), so the
+# Lean ingestion (LeanModels/Sv/Ingest2.lean, `AlwaysComb`) reads the marker and gives the process its source kind,
+# `PProcess.alwaysImplicit` (issue 13, audit finding 4).  The converted body (inlined functions, unrolled loops,
+# hoisted locals) is what that process runs. Every rule is decided on the CONVERTED body (what the Lean loader reads: unrolled loops, inlined
 # functions, hoisted locals) and on slang's own symbols, and a failure keeps the process-level `Unsupported` it always
 # had (same `sv_kind`, so the register row and the census still count it), with the rule in its text.  The narrow
 # plain implicit `@*` case-without-`default` R5 shape is retained as an `AlwaysEvent` source node for E instead.

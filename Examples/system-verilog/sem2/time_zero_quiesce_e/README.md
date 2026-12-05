@@ -7,10 +7,11 @@ edge-source probes also expose the §4.7 ordering boundary at time zero.
 
 Before the fix, the route took one source-order pass. The non-topological chain
 then had `a=x,b=1`, and the two edge-source designs differed by assignment
-order. The quiesced route has `a=1,b=1`. The edge-source designs are now refused before
-execution because a continuous assignment and the first edge wait share time zero
-(IEEE 1800-2023 §§4.7 and 9.4.2). This keeps both possible scheduling resolutions
-out of canonical E until the event queue is modeled. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the settled row. Their
+order. The quiesced route has `a=1,b=1`. A continuous assignment and the first edge wait of the edge-source designs
+share time zero (IEEE 1800-2023 §§4.7 and 9.4.2). Canonical E refused them until
+issue 13 (2026-11-30); it now loads them and records the open schedule obligation
+`Event:time-zero` on `g` (status "not established"). Its start completes the
+time-zero activations before the edge process waits, one legal order of several. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the settled row. Their
 delta-cycle observations differ for the non-topological chain (`1,1` versus
 `x,x`), so those active observations are recorded but not treated as an
 oracle.

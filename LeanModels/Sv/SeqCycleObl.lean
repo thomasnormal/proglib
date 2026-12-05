@@ -7127,7 +7127,7 @@ theorem CoreMemDesign.SeqProfileI.initialState {E : CoreMemDesign} (hP : E.SeqPr
   refine ⟨st, ?_, hvs, hm, hc, by rw [hm]; exact hmc⟩
   rw [CoreMemDesign.initialState_of_quiet (fun p hp b h => by
     subst h; exact absurd (hP.shapes _ hp) (by simp [CoreMemDesign.ProcShapeI]))
-      (hP.hasComb_of_noComb hno) hrm]
+      (hP.hasComb_of_noComb hno) hP.hasImplicit hrm]
   simp only [hdi, CoreMemDesign.execDeclInitializers, Res.ok_bind]
   exact hs
 

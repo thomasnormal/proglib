@@ -75,42 +75,11 @@ def addClock : List SvState → List SvState
   | row :: rest =>
       row :: addClock rest
 
-def edgeSpecsProc : CoreMemProc → List (String × String)
-  | .edge p =>
-      (p.clock, if p.edge == .negedge then "negedge" else "posedge") ::
-        match p.reset with
-        | none => []
-        | some r => [(r, if p.resetHigh then "posedge" else "negedge")]
-  | .event events _ => events.map fun e =>
-      (e.signal, match e.edge with
-        | .posedge => "posedge"
-        | .negedge => "negedge"
-        | .any => "any")
-  | _ => []
-
-def edgeSpecs (d : CoreMemDesign) (clock edge : String) : List (String × String) :=
-  let discovered := d.processes.toList.flatMap edgeSpecsProc
-  let discovered := if discovered.any (fun x => x.1 == clock) then discovered
-    else discovered ++ [(clock, edge)]
-  let inputs := d.scalar.decls.toList.filter (fun dc => dc.isInput) |>.map (·.name)
-  let rec keep (seen : List String) : List (String × String) → List (String × String)
-    | [] => []
-    | (name, polarity) :: rest =>
-        if !inputs.contains name || seen.contains name then keep seen rest
-        else (name, polarity) :: keep (name :: seen) rest
-  let kept := keep [] discovered
-  let names := d.scalar.decls.toList.map (·.name)
-  let rank := fun name => names.findIdx? (· == name) |>.getD names.length
-  kept.toArray.qsort (fun a b => rank a.1 < rank b.1) |>.toList
-
 def rowWithout (names : List String) (row : SvState) : SvState :=
   row.filter fun (name, _value) => !names.contains name
 
 def rowValue? (name : String) (row : SvState) : Option LVec :=
   row.find? (fun (n, _value) => n == name) |>.map (·.2)
-
-def edgeInactive (polarity : String) : LVec :=
-  if polarity == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
 
 def applySteps (d : CoreMemDesign) : CoreMemState → List SvState → Res CoreMemState
   | st, [] => .ok st
@@ -130,7 +99,8 @@ def main (argv : List String) : IO UInt32 := do
   | [envPath, casesPath, caseName, _sigma] => do
       let envText ← IO.FS.readFile ⟨envPath⟩
       let casesText ← IO.FS.readFile ⟨casesPath⟩
-      let r : Except String (CoreMemDesign × List SvState × List String × Nat × String × String) := do
+      let r : Except String (CoreMemDesign × List SvState × List String × Nat × String × String ×
+          List (String × LVec)) := do
         let (pd, lib) ← loadHierString envText
         let cj ← Json.parse casesText
         let case ← findCase (← getArr cj "cases") caseName
@@ -145,35 +115,76 @@ def main (argv : List String) : IO UInt32 := do
         let fuel := (getOpt cj "fuel").bind (·.getNat?.toOption) |>.getD 4096
         let clock := (getOpt case "clock").bind (·.getStr?.toOption) |>.getD "clk"
         let edge := (getOpt case "clock_edge").bind (·.getStr?.toOption) |>.getD "posedge"
-        pure (d, addClock stim0, signals, fuel, clock, edge)
+        -- A stimulus-declared start level, for an edge input named with both
+        -- polarities (it has no inactive level): {"start_levels": {"x": "0"}}.
+        let declared ← match getOpt case "start_levels" with
+          | none => pure []
+          | some obj => do
+              let fields ← match obj with
+                | .obj kvs => pure kvs.toArray.toList
+                | _ => throw "start_levels must be an object"
+              fields.mapM fun (name, v) => do
+                match v.getStr? with
+                | .ok "0" => pure (name, LVec.ofNat 1 0)
+                | .ok "1" => pure (name, LVec.ofNat 1 1)
+                | _ => throw s!"start_levels.{name} must be \"0\" or \"1\""
+        pure (d, addClock stim0, signals, fuel, clock, edge, declared)
       match r with
       | .error e => err e
-      | .ok (d, stim, signals, fuel, clock, edge) =>
+      | .ok (d, stim, signals, fuel, clock, edge, declared) =>
           let out ← IO.getStdout
+          -- The schedule status is printed for every loaded design (issue 13):
+          -- it is never "established" and it is bounded (counts by kind, the
+          -- first signals of each).  Machine-readable `OBLIGATION <kind> <signal>`
+          -- lines: the first eight of each kind, then `OBLIGATIONS-MORE <kind> <n>`;
+          -- every entry (with its message) when the environment sets
+          -- ECANON_OBLIGATIONS=all.
+          out.putStrLn s!"STATUS {d.scheduleStatus}"
+          let all := (← IO.getEnv "ECANON_OBLIGATIONS") == some "all"
+          if all then
+            for o in d.scheduleObligations do
+              out.putStrLn s!"OBLIGATION {o.kind} {o.signal} -- {o.message}"
+          else
+            let kinds := (d.scheduleObligations.map (·.kind)).eraseDups
+            for k in kinds do
+              let ks := d.scheduleObligations.filter (·.kind == k)
+              for o in ks.take 8 do
+                out.putStrLn s!"OBLIGATION {o.kind} {o.signal}"
+              if ks.length > 8 then
+                out.putStrLn s!"OBLIGATIONS-MORE {k} {ks.length - 8}"
           for dc in d.scalar.decls.toList do
             let sign := if dc.isSigned then "signed" else "unsigned"
             if dc.isInput then out.putStrLn s!"PORT {dc.name} in {dc.width} {sign}"
             else if dc.isOutput then out.putStrLn s!"PORT {dc.name} out {dc.width} {sign}"
-          match d.initialState with
-          | .timeout => err "canonical E initial: timeout"
-          | .unsupported m => err s!"canonical E initial: unsupported: {m}"
-          | .ok initial =>
-              let hasClock := d.scalar.decls.toList.any (fun dc => dc.name == clock)
-              let specs := edgeSpecs d clock edge
-              let edgeNames := specs.map (·.1)
-              let preamble := specs.map fun (name, polarity) =>
-                SvState.set [] name (edgeInactive polarity)
-              match applySteps d initial preamble with
-              | .timeout => err "canonical E preamble: timeout"
-              | .unsupported m => err s!"canonical E preamble: unsupported: {m}"
-              | .ok initial' =>
+          -- The run starts at `CoreMemDesign.startState`: time zero, then every
+          -- edge input (and the row clock) driven to its inactive level, one
+          -- action each, before the first row.
+          let hasClock := d.scalar.decls.toList.any (fun dc => dc.name == clock)
+          let extra := [(clock, edge == "negedge")]
+          let edgeNames := match d.edgeInputLevels extra declared with
+            | .ok levels => levels.map (·.1)
+            | _ => []
+          -- The ONE edge-input list of the row protocol (issue 13 round 3): the
+          -- harness builds the testbench preamble and the per-row edge actions
+          -- from these lines, in this order, so testbench and kernel agree.
+          match d.edgeInputLevels extra declared with
+          | .ok levels =>
+              for (name, v) in levels do
+                out.putStrLn s!"EDGE {name} {SvState.showSignal (SvState.set [] name v) name}"
+          | _ => pure ()
+          match d.startState extra declared with
+          | .timeout => err "canonical E start: timeout"
+          | .unsupported m => err s!"canonical E start: unsupported: {m}"
+          | .ok initial' =>
               let rec loop (k : Nat) (st : CoreMemState) : List SvState → IO UInt32
                 | [] => pure 0
                 | row :: rest => do
-                    -- Data settles first.  Every other edge input then gets
-                    -- its own action, followed by the active clock edge.
+                    -- The row protocol: the data action is ONE update of all
+                    -- data inputs (one `step`), and the design settles; every
+                    -- other edge input then gets its own action, followed by
+                    -- the active clock edge.
                     let dataRow := rowWithout edgeNames row
-                    let otherRows := specs.filterMap fun (name, _polarity) =>
+                    let otherRows := edgeNames.filterMap fun name =>
                       if name == clock then none else
                         rowValue? name row |>.map fun value => SvState.set [] name value
                     let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1

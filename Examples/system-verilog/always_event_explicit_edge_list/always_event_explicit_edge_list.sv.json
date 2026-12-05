@@ -106,11 +106,11 @@
             "events": [
               {
                 "signal": "a",
-                "edge": "any"
+                "edge": "edge"
               },
               {
                 "signal": "b",
-                "edge": "any"
+                "edge": "edge"
               }
             ],
             "body": {

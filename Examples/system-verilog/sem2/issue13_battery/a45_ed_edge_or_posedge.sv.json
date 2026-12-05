@@ -1,0 +1,304 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "a45_ed_edge_or_posedge",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/issue13_battery/a45_ed_edge_or_posedge.sv",
+      "sha256": "7d652b1751d5be9b719eff9ead39696d55c6a75b028470b3e1e115948e7b6cda"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "a45_ed_edge_or_posedge",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 43,
+              "end_line": 2,
+              "end_col": 44
+            },
+            "name": "t",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 46,
+              "end_line": 2,
+              "end_col": 47
+            },
+            "name": "r",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 68,
+              "end_line": 2,
+              "end_col": 69
+            },
+            "name": "c",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 63,
+                      "end_line": 2,
+                      "end_col": 64
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 65,
+                      "end_line": 2,
+                      "end_col": 66
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 15,
+              "end_line": 3,
+              "end_col": 25
+            },
+            "name": "cnt",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 10,
+                      "end_line": 3,
+                      "end_col": 11
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 12,
+                      "end_line": 3,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 3,
+                "col": 21,
+                "end_line": 3,
+                "end_col": 25
+              },
+              "width": 4,
+              "bits": "0000"
+            }
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 62
+            },
+            "events": [
+              {
+                "signal": "t",
+                "edge": "edge"
+              },
+              {
+                "signal": "r",
+                "edge": "posedge"
+              }
+            ],
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 4,
+                "col": 33,
+                "end_line": 4,
+                "end_col": 62
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 4,
+                  "col": 33,
+                  "end_line": 4,
+                  "end_col": 36
+                },
+                "width": 4,
+                "name": "cnt"
+              },
+              "value": {
+                "kind": "Ternary",
+                "span": {
+                  "line": 4,
+                  "col": 40,
+                  "end_line": 4,
+                  "end_col": 61
+                },
+                "width": 4,
+                "cond": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 40,
+                    "end_line": 4,
+                    "end_col": 41
+                  },
+                  "width": 1,
+                  "name": "r"
+                },
+                "then": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 4,
+                    "col": 44,
+                    "end_line": 4,
+                    "end_col": 48
+                  },
+                  "width": 4,
+                  "bits": "0000"
+                },
+                "else": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 4,
+                    "col": 51,
+                    "end_line": 4,
+                    "end_col": 61
+                  },
+                  "width": 4,
+                  "op": "+",
+                  "left": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 51,
+                      "end_line": 4,
+                      "end_col": 54
+                    },
+                    "width": 4,
+                    "name": "cnt"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 4,
+                      "col": 57,
+                      "end_line": 4,
+                      "end_col": 61
+                    },
+                    "width": 4,
+                    "bits": "0001"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 5,
+              "col": 10,
+              "end_line": 5,
+              "end_col": 17
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 10,
+                "end_line": 5,
+                "end_col": 11
+              },
+              "width": 4,
+              "name": "c"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 14,
+                "end_line": 5,
+                "end_col": 17
+              },
+              "width": 4,
+              "name": "cnt"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

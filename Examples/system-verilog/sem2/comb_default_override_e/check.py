@@ -16,5 +16,5 @@ def main():
     exe=str(Path(w)/'sim'); out=run(['iverilog','-g2012','-o',exe,str(HERE/'comb_default_override.sv'),str(tb)],Path(w)); out=run(['vvp',exe],Path(w))
    else: out=run(['xrun','-sv','-q','-timescale','1ns/1ps','-top','tb',str(HERE/'comb_default_override.sv'),str(tb)],Path(w))
    print(sim, [x for x in out.splitlines() if x.startswith('ROW ')])
- print('E: Event:time-zero refusal pinned')
+ print('E: loads with the open schedule obligation Schedule:preemptive (nxt) pinned')
 if __name__=='__main__': main()

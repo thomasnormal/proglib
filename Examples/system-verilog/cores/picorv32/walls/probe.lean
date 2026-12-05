@@ -62,8 +62,28 @@ def pairCount : List PProcess → Nat
 
 #guard picorv32_step_wall.pdesign.processes.length == 45
 #guard pairCount picorv32_step_wall.pdesign.processes == 14
+/-! Issue 13 (2026-11-30, 2026-12-02): the input-edge time-zero race and the §4.7
+preemption condition are schedule detectors, no longer load-time refusals, so the
+first refusal at this point is now the module member `SubroutineSymbol:kind`.
+Restated pins: before the change it was `Event:time-zero`.  The retained
+pre-change route now refuses one check later, at `Schedule:preemptive`: its
+input-edge check is about an always_comb's time-zero activation, and the ten
+`always @*` processes of this core are no longer ingested as always_comb
+(audit finding 4: they keep their source kind, which has no time-zero run). -/
+#guard (picorv32_step_wall.pdesign.processes.filter fun p =>
+    match p with | .alwaysImplicit _ => true | _ => false).length == 10
+#guard (picorv32_step_wall.pdesign.processes.filter fun p =>
+    match p with | .alwaysComb _ => true | _ => false).length == 0
 #guard match picorv32_step_wall.e 1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 4294967295 with
-  | .unsupported msg => msg.startsWith "Event:time-zero"
+  | .unsupported msg =>
+      msg.startsWith "E memory route does not yet admit module member 'SubroutineSymbol:kind'"
+  | _ => false
+#guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
+    picorv32_step_wall.pdesign [1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
+      4294967295, 0, 16, 4294967295]
+    (PDesign.surfaceFuel [1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
+      4294967295, 0, 16, 4294967295]) with
+  | .unsupported msg => msg.startsWith "Schedule:preemptive"
   | _ => false
 
 set_option maxRecDepth 100000 in
