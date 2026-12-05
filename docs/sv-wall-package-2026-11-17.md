@@ -2250,3 +2250,14 @@ Canonical E, Icarus Verilog 13.0 (`s20250103-64-gdad78d525`), and Xcelium
 24.03-s004 matched all eight rows, including x/z arguments. This extends the
 source-shaped procedural-function call receipt under IEEE 1800-2023 §13.4
 without inlining the function body.
+
+## Nested generated assignment storage refusal
+
+On 2026-12-05 at public head `523321b13`, the clean-room
+`nested_array_assign_20261119.sv` fixture was run through the ordinary batch
+harness at `W/R/C=8/2/2` and `8/3/2`. Canonical E retains the named
+`UnpackedDecl:rank` refusal for the two-rank generated storage target. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all
+16 source rows, including unknown startup. This records the source-shaped
+boundary under IEEE 1800-2023 §§7.4 and 27.4 without flattening generated
+storage.
