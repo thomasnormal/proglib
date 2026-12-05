@@ -1609,3 +1609,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `1100,1011,0101,0000,xxxx,zzzz,0111,1100`; no new typed-port semantics or
 REAL-BLOCKS transition is claimed.
+
+## Generated-array index current-head remeasurement
+
+On 2026-12-05 at public head `6d7e3c4e7`, the unchanged clean-room
+`generated_array_index.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generated_array_index`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`11000100,00010000,10000100,00001011,xxxxxxxx,zzzzzzzz,11100000,11001011`;
+no new generated-index semantics or REAL-BLOCKS transition is claimed.
