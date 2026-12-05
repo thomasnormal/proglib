@@ -71627,7 +71627,8 @@
         {
           "a": "zz"
         }
-      ]
+      ],
+      "measured": "2026-12-05: a fixed package enum parameter retains the source-shaped enum value path; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five source rows, including x/z inputs."
     },
     {
       "name": "packed_enum_package",
@@ -71654,7 +71655,8 @@
         {
           "mode": "zz"
         }
-      ]
+      ],
+      "measured": "2026-12-05: a packed enum imported from a package retains its source-shaped four-state enum expression; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five source rows, including x/z inputs."
     },
     {
       "name": "inside_fixed",
