@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import tempfile
@@ -47,7 +48,14 @@ def main():
         if fresh.read() != ENVELOPE.read_bytes():
             raise RuntimeError("checked-in envelope differs from Slang extraction")
 
+    refusal = "genvar 'k' of generate block 'lanes' is unbound"
+    census = run(["python3", "harness/sv/refusal_census.py", "ordinary",
+                  str(ENVELOPE)])
+    if not any(json.loads(line).get("message") == refusal
+               for line in census.splitlines()):
+        raise RuntimeError("missing exact ordinary refusal:\n" + census)
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    print("E: REFUSED " + refusal)
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-generated-child-") as directory:
             directory = Path(directory)

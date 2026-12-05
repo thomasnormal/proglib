@@ -18,8 +18,11 @@ def outputs : Res (List String) := do
   let rows ← runCoreMemRows d d.initial stimulus
   .ok (rows.map fun s => SvState.showSignal (CoreMemState.view d s) "q")
 
+def refusal : String := "genvar 'k' of generate block 'lanes' is unbound"
+
 #guard generatedInstance.pdesign.others == []
-#guard match generatedInstance.e 1 with | .ok _ => true | _ => false
-#guard outputs == .ok ["0", "0", "0", "1"]
+#guard match generatedInstance.e 1 with
+  | .unsupported msg => msg == refusal
+  | .ok _ | .timeout => false
 
 end Examples.«system-verilog».sem2.generated_instance_timeout_e
