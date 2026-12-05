@@ -1697,3 +1697,13 @@ context` at both N=1 and N=4. Icarus Verilog 13.0 and Xcelium 24.03-s004
 matched the N=1 source rows `0,1,1,0,x,z,1,1` and N=4 rows
 `10,00,11,00,xx,zz,01,01`; no E value or REAL-BLOCKS transition is
 claimed.
+
+## Packed package struct current-head remeasurement
+
+On 2026-12-05 at public head `09d245b50`, the unchanged clean-room
+`packed_struct_package_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_struct_pkg_e`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows
+`00111100,10000111,10010110,11010010,xxxxxxxx,xxxxxxxx,01001011,00011110`;
+no new package-struct semantics or REAL-BLOCKS transition is claimed.
