@@ -1718,6 +1718,17 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Packed generated-cell chain current-head remeasurement
+
+On 2026-12-05 at public head `1213b8f5d`, the unmanifested
+`packed_cell_chain.sv` fixture was added to the ordinary batch receipt at
+DEPTH=4 and DEPTH=12. The command was
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_cell_chain`.
+The ordinary route names its existing `PartSel:base` refusal at both points.
+Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all source rows, including
+x/z inputs. No generated-memory semantics or REAL-BLOCKS transition is
+claimed.
+
 ## Fuji manual delay chain current-head remeasurement
 
 On 2026-12-05 at public head `5bbbe56a2`, the unmanifested
