@@ -2261,3 +2261,14 @@ Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all
 16 source rows, including unknown startup. This records the source-shaped
 boundary under IEEE 1800-2023 §§7.4 and 27.4 without flattening generated
 storage.
+
+## Aggregate hierarchy member current-head remeasurement
+
+On 2026-12-05 at public head `523321b13`, the clean-room
+`aggregate_member_hierarchy_index.sv` fixture was rerun with the ordinary batch
+harness. Canonical E now reports the exact `unrecoverable packed dimensions`
+refusal on the unpacked struct declaration. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) retains its expected unpacked-struct parser refusal,
+while Xcelium 24.03-s004 produces eight identical `0011` source rows. No
+paired simulator match is claimed because Icarus cannot compile this source.
+The ordinary route remains loud under IEEE 1800-2023 §§7.2 and 11.8.
