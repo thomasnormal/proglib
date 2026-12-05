@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Automatic function local array current-head remeasurement
+
+On 2026-12-05 at public head `cbd3edb5c`, the unmeasured
+`function_local_array.sv` fixture was added to the ordinary batch receipt. The
+ordinary route retains the named `AssignmentExpression:function-local-target`
+refusal. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all eight source
+rows, including x/z inputs. No function-local storage semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Packed generated-cell targets current-head remeasurement
 
 On 2026-12-05 at public head `98cc8f765`, the unmanifested
