@@ -50,6 +50,13 @@ parser/include-root tests successfully under pyslang 11.0.0, and workflow
 `47402740074` completed the full fast phase table successfully. The private
 suite counts above remain the measured 2026-12-03 counts.
 
+On 2026-12-05, current public master `1e55f558c` was rechecked with the same
+parser boundary. `python3 harness/sv/test_oracle_admission.py` ran all 27
+focused parser/include-root tests successfully under pyslang 11.0.0. The
+extractor reports `LanguageVersion.v1800_2023`, and the include-root helper
+deduplicates source directories into explicit `-I` arguments in source-list
+order. The private suite counts above remain the measured 2026-12-03 values.
+
 ## Language-version measurement
 
 On 2026-12-04, the committed corpus was re-extracted with pyslang 11.0.0
