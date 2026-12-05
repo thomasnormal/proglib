@@ -109,3 +109,19 @@ and greater than zero`. Xcelium 24.03-s004 rejects elaboration with
 `Target width in static cast is non-positive (0)`. This is a negative receipt
 for an illegal source, not a simulator disagreement and not a candidate for
 ordinary-route admission.
+
+## Arithmetic frontend reconciliation
+
+The current public-head ordinary batch reran the existing
+`constant_width_conversion.sv` control at `E=8` and `E=4`. The approved
+extractor and canonical E admit both parameter points. Each point has eight
+source cycles, and the ordinary route matched Icarus Verilog 13.0 and Xcelium
+24.03-s004 on every cycle, including x/z inputs. The E=8 output rows are
+`0,0,0,1,x,x,0,1`. The E=4 rows are `0,1,1,1,x,x,0,1`.
+
+Together with the `division_expression.sv` four-state rows recorded above,
+this closes the new arithmetic fixture measurement as a current admission
+receipt. No division or width-conversion refusal remains on these clean-room
+shapes. Source-shaped remainder, shift, and wider arithmetic variants remain
+covered by existing arithmetic wall rows and are not reclassified from this
+control.
