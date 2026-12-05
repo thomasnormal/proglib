@@ -2322,3 +2322,13 @@ MATCH receipts, and 9 named refusal receipts. The remaining unrepresented
 source files are testbench wrappers or unpacked-port/inout shapes outside the
 batch manifest's faithful scalar driver model, so no simulator or ordinary
 route result is claimed for them.
+
+## Unconditional case-generate current-head remeasurement
+
+On 2026-12-05 at public head `010cf1106`, the clean-room
+`unconditional_case2.sv` fixture was rerun through the ordinary batch harness.
+Canonical E retains the named `CaseGenerate:unsupported` refusal for the
+parser-native case-generate arm. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all eight source
+rows, including x/z inputs. This preserves the loud IEEE 1800-2023 §27.5
+boundary without lowering the case-generate selector.
