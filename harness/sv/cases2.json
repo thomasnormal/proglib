@@ -18388,6 +18388,7 @@
       ],
       "canonical_e": true,
       "refusal": "Schedule:preemptive",
+      "ecanon_obligation": "Schedule:level-level",
       "measured": "2026-12-05: canonical E admits the hierarchical alias row and reports executor-order MATCH over 8 cycles, with obligations Schedule:level-level u.a, Schedule:level-level u.w, and Schedule:level-level u.t. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the source trace. The run2 route retains its Schedule:preemptive refusal for the shared blocking-write footprint."
     },
     {
