@@ -2020,3 +2020,12 @@ On 2026-12-05 at public head `b20c1c1c0`, the unchanged clean-room
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows `0,0,0,0,x,x,0,0`; no new
 signed-comparison semantics or REAL-BLOCKS transition is claimed.
+
+## Signed self-determined process current-head remeasurement
+
+On 2026-12-05 at public head `848446012`, the unchanged clean-room
+`signed_self_determined.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only signed_self_determined`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `0,0,0,0,x,x,0,0`; no new
+signed self-determined semantics or REAL-BLOCKS transition is claimed.
