@@ -2355,3 +2355,17 @@ extractor paths. The ordinary envelope names the unsupported event
 loader then reports its existing `InstanceSymbol:interface` boundary. Icarus
 Verilog 13.0 and Xcelium 24.03-s004 both execute the source row `n=1`. No
 interface-instance semantics or REAL-BLOCKS transition is claimed.
+
+## Clocked severity-task current-head receipt
+
+On 2026-12-05 at public head `7a6d6ada8`, the clean-room
+`wall_simulation_error.sv` fixture was rerun through the ordinary route. The
+literal-format `$error` remains a parser-shaped `SysCall` with the status
+`simulation-only severity checks present` under IEEE 1800-2023 §20.10, and its
+state-preserving execution is guarded by the canonical-E receipt. `$warning`
+and `$info` retain the same admitted treatment. `$fatal` remains the named
+termination refusal. A separate side-effecting `$error("%b", emit())` fixture
+is rejected as `SysCall:$error:arguments`, preserving evaluation of legal
+arguments until the executor models their effects. Icarus Verilog 13.0 and
+Xcelium 24.03-s004 accept the `$error`, `$warning`, and `$info` source forms.
+No REAL-BLOCKS transition is claimed by this containment and remeasurement.
