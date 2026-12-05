@@ -921,6 +921,13 @@ round 5. Refused by the scan `_sym_xz_literal_scan`
 `ux_pdep_child`, `ux_pdep_narrow*`, `ux_pdep_sized*`, `ux_pdep_case*`),
 except a declaration initializer `_sym_decl_init` decides from the literal.
 
+On 2026-12-05, a diagnostic run with the existing refusal removed from the
+case rows confirmed that the current canonical evaluator still computes the
+`case (b) 'hz1` family incorrectly at the wider points. For `N = 33`, 40,
+and 64 it returns `y = 2`, while Icarus Verilog 13.0 and Xcelium 24.03-s004
+both return `y = 1`. The checked-in rows therefore remain loud refusals and
+no simulator value is claimed for them.
+
 (A6) `$unsigned` of an unsized x/z-top literal widened by its context
 (`ex3`): `assign y1 = $unsigned('hz1)` into 40 bits is 8 zeros, 28 z,
 `0001` in Icarus 12.0 (the self-determined 32-bit value zero-extended),
