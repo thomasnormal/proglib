@@ -1737,3 +1737,13 @@ Ordinary E retained `ConversionExpression:parameter-dependent-width` at
 W=2 and W=12. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched source
 rows at W=2 (`11,10,00,00,xx,zz,10,00`) and W=12
 (`000001000110,000000100111,000000100011,000001100110,0000xxxxxxxx,0000zzzzzzzz,000001111010,000000100011`); no E value or REAL-BLOCKS transition is claimed.
+
+## Generate-parameter current-head remeasurement
+
+On 2026-12-05 at public head `4190997dd`, the unchanged clean-room
+`generate_parameter.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generate_parameter`.
+The ordinary route remained refusal-free at W=8 and W=3. Canonical E,
+Icarus Verilog 13.0, and Xcelium 24.03-s004 matched W=8
+`0,0,0,1,x,x,0,0` and W=3 `0,0,1,0,x,x,1,1`; no new generate-parameter
+semantics or REAL-BLOCKS transition is claimed.
