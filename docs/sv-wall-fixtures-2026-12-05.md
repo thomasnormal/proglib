@@ -71,3 +71,30 @@ source's signed 32-bit increment, so it remains a negative runtime receipt.
 The cast and generate-chain simulator rows are retained as Icarus-only current
 reruns because the pinned Xcelium invocations did not terminate. No Xcelium
 value is inferred from the Icarus output.
+
+## Parameter binding and loader metadata measurement
+
+The next grouped pass used fresh envelopes from the same approved extractor.
+`invalid_default.sv`, both non-integer-localparam sources, and both
+package-qualified-width sources have no refusal in the fresh ordinary census.
+The two package-width receipts describe a separate intentionally stale
+sidecar, so this pass does not treat the fresh-envelope result as a rerun of
+that stale-sidecar failure. The string-parameter fixtures retain the named
+ordinary refusal `unbound parameter 'MODE'` at the default point.
+
+| fixture family | ordinary result | Icarus 13.0 | Xcelium 24.03-s004 |
+|---|---|---|---|
+| `unbound_parameter.sv` | `decl 'y': unbound parameter 'MODE'`; generate guard also refuses | `00`, `01`, `0x`, `0z` | `z0`, `z1`, `zx`, `zz` |
+| `string_width_param.sv` | same `MODE` refusal | `00`, `01`, `0x`, `0z` | `00`, `01`, `0x`, `0z` |
+| `string_generate_guard.sv` | `generate if: unbound parameter 'MODE'` | `00`, `10`, `x0`, `z0` | `00`, `10`, `x0`, `z0` |
+| `invalid_default.sv` | no ordinary refusal in the fresh envelope | `1111` | `1111` |
+| `loader_nonint_localparam.sv` | no ordinary refusal; structural v1 refusal remains the recorded boundary | `0`, `1`, `x`, `x` | `0`, `1`, `x`, `x` |
+| `structural_nonint_localparam.sv` | no ordinary refusal; structural v1 refusal remains the recorded boundary | `0`, `1`, `x`, `x` | `0`, `1`, `x`, `x` |
+| `loader_unresolved_identifier.sv` | no refusal with a fresh resolved envelope | `0`, all-ones, all-x, all-z (17 bits) | same four rows |
+| `loader_unresolved_package_width.sv` | no refusal with a fresh resolved envelope | `0`, all-ones, all-x, all-z (17 bits) | same four rows |
+
+The `unbound_parameter.sv` result is a simulator disagreement. Icarus leaves
+the unused high output bit as zero after the connection, while Xcelium leaves
+it as high impedance. It was sent to the general SV lane, and no string
+parameter semantics will be selected from one simulator. The remaining
+terminating rows agree between the pinned simulators.
