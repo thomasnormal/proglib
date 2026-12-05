@@ -502,6 +502,16 @@ result is claimed for that divergent point, and the source remains outside the
 receipt manifest. No loop lowering, E-row admission, or real-design count
 transition is claimed.
 
+## Generated packed select current-head remeasurement
+
+On 2026-12-05 at public head `c88549b90`, the unmeasured
+`generated_packed_select_20261119.sv` fixture was rerun at W=8, N=2. The
+command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generated_packed_select`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+rows, including x/z and startup values. No generated packed-select semantics
+or REAL-BLOCKS transition is claimed.
+
 ## Inactive generate child cast current-head remeasurement
 
 On 2026-12-05 at public head `2b18f45ec`, the previously unmanifested
