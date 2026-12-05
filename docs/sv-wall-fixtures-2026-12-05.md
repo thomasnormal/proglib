@@ -156,3 +156,16 @@ That sidecar is refused by `load_design_sv2` during `PDesign.crossCheck` with
 the named resolved-metadata differential. This is a loader refinement check,
 not a source-language refusal. The stale-sidecar result is recorded from the
 provided receipt and is kept distinct from the fresh-envelope admission.
+
+## Recursive child hierarchy and unpacked-port wall
+
+At the current public head, the approved extractor retains the recursive
+`reduce_cell` child, generated child instances, and the unpacked input port in
+`recursive_hierarchy.sv`. The ordinary canonical-E census stops at
+`decl 'a': unpacked array storage outside E (UnpackedDecl:memory)`.
+
+The source itself is accepted by both pinned simulators. Icarus Verilog 13.0
+and Xcelium 24.03-s004 match the same eight rows for `N=8`, `W=4`, including
+unknown and high-impedance inputs: `f 8`, `0 0`, `e e`, `x X`, `x X`, `1 c`,
+`x X`, `1 0`. The receipt establishes the hierarchy wall behind the
+unpacked-port storage boundary and claims no ordinary load or E run.
