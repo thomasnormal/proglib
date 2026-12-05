@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Untyped localparam width current-head remeasurement
+
+On 2026-12-05 at public head `09798676c`, the unchanged
+`untyped_localparam_exact.sv` fixture was rerun at N=10000 and N=8. The
+ordinary route retains the named `Constant:untyped-width` refusal at both
+points. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all 16 source
+rows, including x/z inputs. No untyped-constant semantics or REAL-BLOCKS
+transition is claimed.
+
 ## Constant-function child current-head remeasurement
 
 On 2026-12-05 at public head `f1a96879d`, the unchanged
