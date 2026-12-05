@@ -14306,8 +14306,7 @@
           "CYCLE 34 a=01 b=10 s=x xor1=1110 or1=1111 tern1=xxx1 orx=xxx1 xorz=xxxx ternz=xxxx and11=1111 orb=1110 cxor=1111 ctern=xxxx",
           "CYCLE 35 a=10 b=01 s=z xor1=1101 or1=1111 tern1=xx1x orx=xx1x xorz=xxxx ternz=xxxx and11=1111 orb=1101 cxor=1111 ctern=xxxx"
         ]
-      },
-      "measured": "2026-12-05: context-determined hierarchy fill and expression connections, including x/z stimulus. Canonical run2 and Xcelium 24.03-s004 agree on the source row; Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared `iverilog-port-fill-self-determined` disagreement."
+      }
     },
     {
       "name": "hier_intact",
