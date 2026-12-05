@@ -513,6 +513,17 @@ and reports `zero=x`, `one=x`, `x=x`, and `z=x` because `state` is unassigned.
 No Xcelium 24.03 result is claimed on this host and no REAL-BLOCKS transition
 is claimed.
 
+## Derived continuous-clock edge current-head remeasurement
+
+On 2026-12-05 at public head `457323519`, the unmanifested
+`continuous_clock_edge_repro.sv` fixture was added to the ordinary batch
+receipt. The command was
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only continuous_clock_edge_repro`.
+The ordinary route retains the named `Clock:source` refusal for a clock driven
+inside the design by a continuous assignment. Icarus Verilog 13.0 and Xcelium
+24.03-s004 agree on all eight source rows, including x/z data. No clock
+scheduling semantics or REAL-BLOCKS transition is claimed.
+
 ## Typed nested aggregate current-head remeasurement — 2026-12-05
 
 The unchanged `typed_nested_repro.sv` fixture still reaches the named ordinary
