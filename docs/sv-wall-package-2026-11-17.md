@@ -2317,7 +2317,7 @@ classification for this exact source shape under IEEE 1800-2023 §§9.2.2.4 and
 ## Clean-room census current-head metadata
 
 The shared `CENSUS-ls-sv3.txt` was refreshed on 2026-12-05 at public head
-`694e03972`. It now records 100 admitted loads, 97 ordinary runs, 98 paired
+`1e2af2c27`. It now records 100 admitted loads, 97 ordinary runs, 98 paired
 MATCH receipts, and 9 named refusal receipts. The remaining unrepresented
 source files are testbench wrappers or unpacked-port/inout shapes outside the
 batch manifest's faithful scalar driver model, so no simulator or ordinary
