@@ -6379,7 +6379,8 @@
           "x": "x0z11001",
           "u": "0x10"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized array hierarchy with default labels. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
     },
     {
       "name": "array_param_labels_n4_l2",
@@ -6413,7 +6414,8 @@
           "x": "x0z11001",
           "u": "0x10x1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized array hierarchy at N=4,L=2. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "array_param_labels_n3_l5",
@@ -6447,7 +6449,8 @@
           "x": "x0z11001",
           "u": "0x1"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameterized array hierarchy at N=3,L=5. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row and x-check point."
     },
     {
       "name": "array_gvshadow",
