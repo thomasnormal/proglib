@@ -14978,7 +14978,9 @@
           "b": "11",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, and run2 independently refuses the open preemptive write order under IEEE 1800-2023 §4.7. For N=8, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o,ob) = (11,0), (00,1), (11,0) for the three source rows. The refusal is retained because the semantics has no fixed answer for the packed target boundary."
     },
     {
       "name": "label_k0_n4",
@@ -15004,7 +15006,9 @@
           "b": "11",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=4, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n5",
@@ -15030,7 +15034,9 @@
           "b": "11",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=5, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n3",
@@ -15056,7 +15062,9 @@
           "b": "11",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n2",
@@ -15082,7 +15090,9 @@
           "b": "11",
           "v": "1x0z1100"
         }
-      ]
+      ],
+      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=2, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_n0",
