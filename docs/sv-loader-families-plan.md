@@ -77,3 +77,15 @@ The four differences are the signed loop-boundary fixtures below.
 The 2023 setting is retained because the lane cites IEEE 1800-2023. The
 differences are recorded rather than hidden by regenerating envelopes under
 the older default.
+
+## Include-root refusal boundary
+
+On 2026-12-05 at public head `164159d72`, the clean-room
+`generated_source_closure.sv` fixture was checked with the approved Slang
+extractor under pyslang 11.0.0 and IEEE 1800-2023. It includes a deliberately
+missing generated header. Extraction fails loudly with the parser diagnostic
+`No such file or directory`, without producing an envelope. Icarus Verilog
+13.0 and Xcelium 24.03-s004 independently reject the same source because the
+include cannot be opened. No ordinary-route load or simulator match is
+claimed. This confirms that source-derived `-I` roots are explicit search
+inputs, not an implicit fallback for absent generated files.
