@@ -1638,3 +1638,12 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `00010110,01011111,11111110,00011111,xxxxxxxx,zzzzzzzz,01100101,01001100`;
 no new generated-storage semantics or REAL-BLOCKS transition is claimed.
+
+## Source-shaped function in edge body current-head remeasurement
+
+On 2026-12-05 at public head `b610ae0eb`, the unchanged clean-room
+`function_source_edge.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only function_source_edge`.
+The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 matched all eight rows `x,1,1,0,0,0,0,1`; no new
+function-call semantics or REAL-BLOCKS transition is claimed.
