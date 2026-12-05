@@ -2228,3 +2228,14 @@ edge-process child definition. Canonical E, Icarus Verilog 13.0
 The rows include unknown startup and the seeded edge updates. This receipt
 covers the source-shaped module-definition and child-instance boundary under
 IEEE 1800-2023 §§23.2 and 9.2.2.1, with no hierarchy lowering.
+
+## Nested unpacked memory rank refusal
+
+On 2026-12-05 at public head `e5293527b`, the clean-room
+`nested_memory_rank_param.sv` fixture was run through the ordinary batch
+harness at `WIDTH/LEVELS/LANES=4/2/2` and `8/3/2`. Canonical E retains the
+named `UnpackedDecl:rank` refusal for the two-rank unpacked memory. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on all
+16 source rows, including x/z rows. This records the current boundary under
+IEEE 1800-2023 §§7.4 and 7.8 without flattening the storage into a different
+construct.

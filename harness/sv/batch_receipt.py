@@ -773,6 +773,10 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("hierarchy_partial_defs.sv", "wrap_ff",
             (Port("clk", 1, clock=True), Port("d", 1)), (Port("q", 1),),
             retain_proc_rewrites=True),
+    Fixture("nested_memory_rank_param.sv", "nested_memory_rank_param",
+            (Port("a", 4),), (Port("y", 4),),
+            (Point("W4L2A2", (4, 2, 2)), Point("W8L3A2", (8, 3, 2))),
+            expected_ordinary_refusal="UnpackedDecl:rank"),
     Fixture("child_instance_two_clock.sv", "child_instance_parent",
             (Port("clk_a", 1, clock=True), Port("clk_b", 1, clock=True),
              Port("rst_n", 1, reset_active_low=True), Port("a", 1), Port("b", 1)),
@@ -931,6 +935,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
         return point.args[0]
     if fixture.top == "memory_edge_loop" and point.args:
         return point.args[0]
+    if fixture.top == "nested_memory_rank_param" and point.args:
+        return point.args[0]
     if fixture.top == "parameterized_size_cast_canonical_e" and point.args \
             and port.name == "y":
         return point.args[0]
@@ -1085,6 +1091,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "localparam_shift": ("E",),
             "memory_edge_loop": ("W", "N"),
             "parameterized_unpacked_storage": ("N",),
+            "nested_memory_rank_param": ("WIDTH", "LEVELS", "LANES"),
             "parameterized_size_cast_canonical_e": ("W",),
             "parameterized_constant_cast_e": ("N",),
             "packed_shift_register_canonical_e": ("N",),
