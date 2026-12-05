@@ -22,6 +22,10 @@ def rows (w : Int) : Res (List String) := do
   "11100110101000101100010010000000",
   "11100110101000101100010010000000",
   "00000000000000000000000000000000"]
-#guard rows 8 == .ok ["xxxxxxxx", "00000000", "00000000", "00000000"]
+def narrowRefusal : String := "Resize:target-narrower-than-expression"
+
+#guard match rows 8 with
+  | .unsupported msg => msg == narrowRefusal
+  | _ => false
 
 end Examples.«system-verilog».sem2.automatic_function_call_clocked_e

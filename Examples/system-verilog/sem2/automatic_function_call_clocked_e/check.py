@@ -70,7 +70,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("ordinary route: automatic clocked function call admitted; W=32 and W=8 rows MATCH")
+    print("ordinary route: W=32 admitted; W=8 REFUSED Resize:target-narrower-than-expression")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     for width in (32, 8):
