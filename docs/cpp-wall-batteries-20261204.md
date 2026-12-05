@@ -26,7 +26,8 @@ agreed for its row.
 | constexpr/type-trait wall | 4 | 1 | 2 | 1 |
 | namespace/linkage wall | 6 | 0 | 6 | 0 |
 | bool/enum wall | 4 | 2 | 2 | 0 |
-| **battery rows** | **84** | **24** | **57** | **3** |
+| control-flow wall | 4 | 2 | 2 | 0 |
+| **battery rows** | **88** | **26** | **59** | **3** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
