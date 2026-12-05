@@ -50238,7 +50238,8 @@
       ],
       "stimulus": [
         {}
-      ]
+      ],
+      "measured": "2026-12-05: a pure literal-return automatic function is evaluated through the source-shaped function call; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the empty-stimulus row."
     },
     {
       "name": "symbolic_constant_function",
@@ -50249,7 +50250,8 @@
       ],
       "stimulus": [
         {}
-      ]
+      ],
+      "measured": "2026-12-05: a pure constant-expression function return is evaluated through the source-shaped function call; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the empty-stimulus row."
     },
     {
       "name": "symbolic_parameter_function",
@@ -50263,7 +50265,8 @@
       ],
       "stimulus": [
         {}
-      ]
+      ],
+      "measured": "2026-12-05: a pure parameter-return function preserves the parameter value through the source-shaped call; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the empty-stimulus row for P=5, and the x-check point agrees."
     },
     {
       "name": "symbolic_inline_function",
