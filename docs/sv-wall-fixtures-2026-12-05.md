@@ -98,3 +98,14 @@ the unused high output bit as zero after the connection, while Xcelium leaves
 it as high impedance. It was sent to the general SV lane, and no string
 parameter semantics will be selected from one simulator. The remaining
 terminating rows agree between the pinned simulators.
+
+## Zero-width cast boundary
+
+The current-head rerun of `cast_w0.sv` is a parser-level refusal under
+IEEE 1800-2023 §6.24.1. The approved extractor reports `value must be
+positive` for the zero-width static cast and produces no envelope. Icarus
+Verilog 13.0 rejects elaboration with `Cast size expression must be constant
+and greater than zero`. Xcelium 24.03-s004 rejects elaboration with
+`Target width in static cast is non-positive (0)`. This is a negative receipt
+for an illegal source, not a simulator disagreement and not a candidate for
+ordinary-route admission.
