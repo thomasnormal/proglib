@@ -2302,3 +2302,14 @@ one-rank unpacked array remain admitted. Canonical E, Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows,
 including x/z inputs. This records the source-shaped memory target under IEEE
 1800-2023 §§10.3 and 7.4.
+
+## Implicit event-control current-head remeasurement
+
+On 2026-12-05 at public head `e70d15c74`, the clean-room
+`implicit_event.sv` fixture was run through the ordinary batch harness with
+`--only signal_event_control_e`. The current route admits the source-shaped
+`always_ff @(clk)` process. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows,
+including x/z inputs. This current-head result supersedes the older refusal
+classification for this exact source shape under IEEE 1800-2023 §§9.2.2.4 and
+9.4.2.
