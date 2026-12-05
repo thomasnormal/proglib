@@ -18,7 +18,8 @@ agreed for its row.
 | two-dimensional-array wall | 5 | 4 | 1 | 0 |
 | temporary-materialization wall | 4 | 0 | 4 | 0 |
 | class-field wall | 4 | 3 | 1 | 0 |
-| **battery rows** | **53** | **18** | **34** | **1** |
+| aggregate-layout wall | 4 | 3 | 0 | 1 |
+| **battery rows** | **57** | **21** | **34** | **2** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
