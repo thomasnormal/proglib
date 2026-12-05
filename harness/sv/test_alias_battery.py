@@ -128,7 +128,12 @@ class AliasBattery(unittest.TestCase):
     def test_admitted_rows_are_simulated_and_undeclared(self):
         for name in ADMITTED:
             case = self.cases[name]
-            self.assertNotIn("refusal", case, name)
+            # A canonical-E row may retain the run2 route's refusal while its
+            # canonical execution is admitted.  Keep that route distinction
+            # explicit instead of treating it as an unadmitted alias row.
+            if "refusal" in case:
+                self.assertTrue(case.get("canonical_e"), name)
+                self.assertEqual(case["refusal"], "Schedule:preemptive", name)
             self.assertNotIn("oracle_disagreement", case, name)
             self.assertNotIn("icarus_unavailable", case, name)
             self.assertTrue(case["stimulus"], name)
