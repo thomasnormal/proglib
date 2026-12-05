@@ -469,6 +469,10 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("internal_clock_edge_repro.sv", "internal_clock_edge_repro",
             (Port("enable", 1), Port("data", 1), Port("rstn", 1, reset_active_low=True)),
             (Port("result", 1),), expected_loader_refusal="Clock:source"),
+    Fixture("prng_generate_register_bank.sv", "prng_generate_repro",
+            (Port("clk", 1, clock=True), Port("d", 3)), (Port("q", 3),),
+            points=(Point("N3", (3,)), Point("N5", (5,))),
+            retain_proc_rewrites=True),
     Fixture("hierarchy_parameterized.sv", "hierarchy_parameterized",
             (Port("a", 8),), (Port("y", 8),),
             (Point("W8", (8,)),)),
@@ -953,6 +957,8 @@ def port_width(fixture: Fixture, point: Point, port: Port) -> int:
         return point.args[0]
     if fixture.top == "fuji_delay_for_repro" and port.name in ("d", "q") and point.args:
         return point.args[0]
+    if fixture.top == "prng_generate_repro" and port.name in ("d", "q") and point.args:
+        return point.args[0]
     if fixture.top == "cell_genvar_lfsr" and point.args:
         return point.args[0]
     if fixture.top == "package_child_parameter_e" and point.args:
@@ -1056,6 +1062,7 @@ def testbench(fixture: Fixture, point: Point, rows: list[dict[str, int | str]]) 
             "generated_packed_select": ("W", "N"),
             "fuji_delay_manual_repro": ("WIDTH",),
             "fuji_delay_for_repro": ("WIDTH", "DEPTH"),
+            "prng_generate_repro": ("N",),
             "packed_cell_chain": ("DEPTH",),
             "packed_cell_slice": ("BASE", "CELLS"),
             "packed_cell_targets": ("BASE", "CELLS"),

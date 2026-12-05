@@ -1760,6 +1760,16 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Generated register-bank current-head remeasurement
+
+On 2026-12-05 at public head `8a118858d`, the unmeasured
+`prng_generate_register_bank.sv` fixture was added to the ordinary batch
+receipt at N=3 and N=5. The command was
+`TMPDIR=<lane>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only prng_generate_repro`.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all 16 rows,
+including startup and x/z inputs. No generated-register semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Internal clock edge current-head remeasurement
 
 On 2026-12-05 at public head `49a9580c2`, the unmeasured
