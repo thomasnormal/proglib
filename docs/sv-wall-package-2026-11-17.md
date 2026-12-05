@@ -524,6 +524,17 @@ and reports `zero=0`, `one=1`, `x=x`, and `z=z` for the selected member. No
 Xcelium 24.03 result is claimed on this host and no REAL-BLOCKS transition is
 claimed.
 
+## Packed generated-cell slice current-head remeasurement
+
+On 2026-12-05 at public head `f99c99799`, the unmanifested
+`packed_cell_slice.sv` fixture was added to the ordinary batch receipt at
+BASE/CELLS 4/2 and 6/3. The command was
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_cell_slice`.
+The ordinary route names its existing `PartSel:base` refusal at both points.
+Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all 16 source rows,
+including x/z inputs. No generated-memory semantics or REAL-BLOCKS transition
+is claimed.
+
 ## Typed named-unpacked current-head remeasurement — 2026-12-04
 
 At public master `ec7ebef56`, the unchanged clean-room source still extracts
