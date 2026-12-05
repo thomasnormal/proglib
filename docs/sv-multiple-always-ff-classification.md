@@ -33,3 +33,14 @@ when both clocks occur in one time slot, preserve the IEEE active/NBA regions,
 and prove that every permitted order satisfies the specification. Picking the
 last source-order write would be an unsupported scheduler choice. This item
 is classified, not admitted.
+
+## Current-head remeasurement
+
+On 2026-12-05 at public head `f472ec2d4`, the approved extractor required
+`--allow-diagnostics` for the illegal source and retained the parser analysis
+diagnostic `SlangAnalysis:MultipleAlwaysAssigns`. The ordinary census also
+reported the independent `Clock:multiple` boundary. A testbench that toggles
+both clocks produced `ROW q=1` on Icarus Verilog 13.0. Xcelium 24.03-s004
+rejected elaboration with `*E,MULAXX` for the second `always_ff` writer. These
+observations preserve the §9.2.2.4 refusal and do not admit a scheduler
+deviation.
