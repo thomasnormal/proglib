@@ -1760,6 +1760,15 @@ Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
 `0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
 semantics or REAL-BLOCKS transition is claimed.
 
+## Internal clock edge current-head remeasurement
+
+On 2026-12-05 at public head `49a9580c2`, the unmeasured
+`internal_clock_edge_repro.sv` fixture was added to the ordinary batch receipt.
+The ordinary route retains the named `Clock:source` refusal for the internally
+driven clock. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all eight
+source rows, including x/z inputs. No generated-clock semantics or REAL-BLOCKS
+transition is claimed.
+
 ## Package assignment-pattern storage current-head remeasurement
 
 On 2026-12-05 at public head `de1fc6eb0`, the unmeasured
