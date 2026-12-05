@@ -60574,7 +60574,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_initializer_function",
@@ -60597,7 +60598,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_initializer_implicit_function",
@@ -60640,7 +60642,8 @@
           }
         ]
       },
-      "_edge_inputs": []
+      "_edge_inputs": [],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_function_implicit",
@@ -60663,7 +60666,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_local_chain_function",
