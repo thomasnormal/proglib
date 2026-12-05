@@ -21,7 +21,8 @@ agreed for its row.
 | aggregate-layout wall | 4 | 3 | 0 | 1 |
 | reference-next wall | 3 | 0 | 3 | 0 |
 | rvalue-reference wall | 3 | 0 | 3 | 0 |
-| **battery rows** | **63** | **21** | **40** | **2** |
+| call wall | 4 | 0 | 4 | 0 |
+| **battery rows** | **67** | **21** | **44** | **2** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
