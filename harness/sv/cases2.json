@@ -50290,7 +50290,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "symbolic_statement_function",
@@ -50310,7 +50311,8 @@
         {
           "a": "xxxx"
         }
-      ]
+      ],
+      "measured": "2026-12-05: a discarded pure input-only function call is an empty source-shaped statement and the following assignment remains observable; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all three source rows, including the X input."
     },
     {
       "name": "symbolic_conditional_function",
@@ -50343,7 +50345,8 @@
           "a": "xxxx",
           "b": "0101"
         }
-      ]
+      ],
+      "refusal": "CallExpression"
     },
     {
       "name": "wl_cat_add_n1",
