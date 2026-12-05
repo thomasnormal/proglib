@@ -50227,7 +50227,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: literal-bounded procedural loop rows, including X/Z input, agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows."
     },
     {
       "name": "symbolic_literal_function",
@@ -60551,7 +60552,8 @@
         {
           "a": "1111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=3 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input; its checked parameter point also agrees."
     },
     {
       "name": "symbolic_local_function",
@@ -70123,7 +70125,8 @@
         {
           "a": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=5 compound-step loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input; its checked parameter point also agrees."
     },
     {
       "name": "symbolic_parameter_for_header_shapes",
@@ -70149,7 +70152,8 @@
         {
           "a": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=5 loop-header-shape rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input."
     },
     {
       "name": "symbolic_casez_casex",
@@ -70206,7 +70210,8 @@
         {
           "a": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameters N=5 and S=2 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input; its checked parameter point also agrees."
     },
     {
       "name": "symbolic_nested_parameter_for",
@@ -70357,7 +70362,8 @@
         {
           "a": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: external-parameter N=5 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input."
     },
     {
       "name": "countones_fixed",
@@ -70427,7 +70433,8 @@
         {
           "a": "01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=0 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on the one source row."
     },
     {
       "name": "symbolic_parameter_for_n1",
@@ -70444,7 +70451,8 @@
         {
           "a": "01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=1 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on the one source row."
     },
     {
       "name": "symbolic_parameter_for_n126",
@@ -70461,7 +70469,8 @@
         {
           "a": "01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=126 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on the one source row."
     },
     {
       "name": "symbolic_parameter_for_n127",
@@ -71891,7 +71900,8 @@
         {
           "a": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-05: parameter N=4 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input; its checked parameter point also agrees."
     },
     {
       "name": "symbolic_for_signal_bound_refuse",
