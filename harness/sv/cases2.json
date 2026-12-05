@@ -71470,7 +71470,8 @@
         {
           "a": "zzzz"
         }
-      ]
+      ],
+      "measured": "2026-12-05: fixed-width packed package parameter remains a qualified source-shaped parameter reference; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all four source rows, including x/z inputs."
     },
     {
       "name": "signed_member_fixed",
@@ -71598,7 +71599,8 @@
             "a": "zzzz"
           }
         ]
-      }
+      },
+      "measured": "2026-12-05: untyped package parameters retain signed 32-bit elaboration-constant semantics through the imported package; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five source rows for N=0, 1, and 3, including x/z inputs, and the x-check point agrees."
     },
     {
       "name": "package_enum_param_fixed",
