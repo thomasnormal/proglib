@@ -1727,3 +1727,13 @@ The ordinary route remained refusal-free at N=1 and N=4. Canonical E,
 Icarus Verilog 13.0, and Xcelium 24.03-s004 matched eight rows of `1` at
 N=1 and eight rows of `0100` at N=4; no new cast semantics or REAL-BLOCKS
 transition is claimed.
+
+## Parameterized size cast current-head remeasurement
+
+On 2026-12-05 at public head `98fd789ca`, the unchanged clean-room
+`parameterized_size_cast.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only parameterized_size_cast_canonical_e`.
+Ordinary E retained `ConversionExpression:parameter-dependent-width` at
+W=2 and W=12. Icarus Verilog 13.0 and Xcelium 24.03-s004 matched source
+rows at W=2 (`11,10,00,00,xx,zz,10,00`) and W=12
+(`000001000110,000000100111,000000100011,000001100110,0000xxxxxxxx,0000zzzzzzzz,000001111010,000000100011`); no E value or REAL-BLOCKS transition is claimed.
