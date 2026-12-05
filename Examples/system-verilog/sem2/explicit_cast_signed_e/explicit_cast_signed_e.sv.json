@@ -315,15 +315,50 @@
               "name": "ys"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "FunctionCall",
               "span": {
                 "line": 2,
                 "col": 15,
                 "end_line": 2,
                 "end_col": 20
               },
-              "sv_kind": "ConversionExpression:parameter-dependent-width",
-              "text": "W'(x)"
+              "name": "<size cast>",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 2,
+                    "col": 15,
+                    "end_line": 2,
+                    "end_col": 16
+                  },
+                  "name": "W"
+                },
+                {
+                  "kind": "Cast",
+                  "span": {
+                    "line": 2,
+                    "col": 15,
+                    "end_line": 2,
+                    "end_col": 20
+                  },
+                  "width": 4,
+                  "signed": true,
+                  "operand": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 2,
+                      "col": 18,
+                      "end_line": 2,
+                      "end_col": 19
+                    },
+                    "width": 4,
+                    "name": "x",
+                    "signed": true
+                  }
+                }
+              ],
+              "width": 8
             }
           },
           {
@@ -346,15 +381,49 @@
               "name": "yb"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "FunctionCall",
               "span": {
                 "line": 3,
                 "col": 15,
                 "end_line": 3,
                 "end_col": 20
               },
-              "sv_kind": "ConversionExpression:parameter-dependent-width",
-              "text": "W'(b)"
+              "name": "<size cast>",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 3,
+                    "col": 15,
+                    "end_line": 3,
+                    "end_col": 16
+                  },
+                  "name": "W"
+                },
+                {
+                  "kind": "Cast",
+                  "span": {
+                    "line": 3,
+                    "col": 15,
+                    "end_line": 3,
+                    "end_col": 20
+                  },
+                  "width": 4,
+                  "signed": false,
+                  "operand": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 3,
+                      "col": 18,
+                      "end_line": 3,
+                      "end_col": 19
+                    },
+                    "width": 4,
+                    "name": "b"
+                  }
+                }
+              ],
+              "width": 8
             }
           }
         ],

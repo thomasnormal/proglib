@@ -917,6 +917,11 @@ widths from `elems`). -/
 def selfWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Nat
   | .lit v => some v.width
   | .ident n => env.widths.lookup n
+  | .functionCall n [widthExpr, operand] =>
+      if n == sizeCastName then
+        (evalInt env widthExpr).toOption.map Int.toNat
+      else
+        env.functions.find? (fun f => f.name == n) |>.map (fun f => f.returnType.width env) |>.bind (·.toOption)
   | .functionCall n _ => env.functions.find? (fun f => f.name == n) |>.map (fun f => f.returnType.width env) |>.bind (·.toOption)
   | .paramRef n none => some ((env.pwidths.lookup n).getD (paramNWidth env n))
   | .paramRef n (some pkg) => (env.packageConstType pkg n).map Prod.fst
@@ -1370,18 +1375,23 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
   | .ident n => .ident n
   | .functionCall name [widthExpr, operand] =>
       if name == sizeCastName then
-        match widthExpr with
-        | .int width =>
+        let widthResult : Except String Int := match widthExpr with
+          | .int width => Except.ok width
+          | _ => evalInt env widthExpr
+        match widthResult with
+        | .ok width =>
             let signed? := operand.constSigned? env |>.orElse (fun _ =>
               (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
             match signed? with
             | some signed =>
-                if signed then
+                if width ≤ 0 then
+                  .unsupported "ConversionExpression:Explicit" "size cast width must be positive"
+                else if signed then
                   .resizeSigned width.toNat (instExpr2 env elems (selfWidth2 env elems operand) operand)
                 else
                   .resize width.toNat (instExpr2 env elems (selfWidth2 env elems operand) operand)
             | none => .unsupported "ConversionExpression:Explicit" "cannot determine operand signedness"
-        | _ => .unsupported "ConversionExpression:Explicit" "size cast width is not an integer literal"
+        | .error message => .unsupported "ConversionExpression:Explicit" message
       else
         .unsupported "CallExpression:user-function"
           s!"source-shaped function '{name}' awaits the E function-body evaluator"

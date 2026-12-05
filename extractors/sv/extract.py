@@ -9125,6 +9125,59 @@ def _convert_integral_cast_node(sm, expr):
     are measured."""
     source_width, _, source_reason = type_width_2s(expr.operand.type)
     target_width, two_state, target_reason = type_width_2s(expr.type)
+
+    # An explicit size cast whose width is a module parameter is elaborated
+    # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
+    # source-shaped width expression instead of retaining Slang's default
+    # point width.  The envelope has no dedicated cast-to-size constructor,
+    # so the reserved FunctionCall form is the parser-owned representation
+    # consumed by Param2.  A Cast wrapper records the self-determined
+    # signedness of the operand; Param2 removes that marker when evaluating
+    # the value and uses it only for the size cast's extension rule.
+    cast_parent = getattr(getattr(expr, "syntax", None), "parent", None)
+    direct_assignment = str(getattr(cast_parent, "operatorToken", "")).strip() == "="
+    fixed_width_name = False
+    try:
+        width_name = str(expr.syntax.left).strip()
+        width_symbol = _SYM.scope.lookupName(width_name)
+        fixed_width_name = bool(getattr(width_symbol, "isLocalParam", False))
+    except Exception:
+        pass
+    aggregate_source = False
+    try:
+        source = expr.operand
+        while type(source).__name__ in (
+                "MemberAccessExpression", "ElementSelectExpression",
+                "RangeSelectExpression"):
+            source = source.value
+        aggregate_source = type(source.type.canonicalType).__name__ in (
+            "FixedSizeUnpackedArrayType", "UnpackedArrayType")
+    except Exception:
+        aggregate_source = True
+    if (_SYM is not None
+            and direct_assignment
+            and not aggregate_source
+            and type(getattr(expr, "syntax", None)).__name__ == "CastExpressionSyntax"):
+        try:
+            left = expr.syntax.left
+            width_expr = _syntax_expr(sm, left, getattr(expr, "parentScope", None) or _SYM.scope)
+            if (width_expr is not None and width_expr.get("kind") != "Unsupported"
+                    and source_width is not None and source_width > 0
+                    and expr.type.isIntegral
+                    and not (_cast_size_is_fixed(expr) or fixed_width_name)):
+                operand = _convert_expr(sm, expr.operand)
+                if (operand is not None and operand.get("kind") != "Unsupported"
+                        and width_of(operand) in (None, source_width)):
+                    operand = {"kind": "Cast", "span": node_span(sm, expr),
+                               "width": source_width,
+                               "signed": bool(expr.operand.type.isSigned),
+                               "operand": operand}
+                    return {"kind": "FunctionCall", "span": node_span(sm, expr),
+                            "name": "<size cast>",
+                            "args": [width_expr, operand],
+                            "width": target_width}
+        except Exception:
+            pass
     if (source_width is not None and target_width is not None
             and source_width > 0 and target_width > 0
             and expr.type.isIntegral and expr.operand.type.isSigned

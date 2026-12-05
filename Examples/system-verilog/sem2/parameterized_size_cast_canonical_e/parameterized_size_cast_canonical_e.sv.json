@@ -210,15 +210,49 @@
               "name": "y"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "FunctionCall",
               "span": {
                 "line": 8,
                 "col": 14,
                 "end_line": 8,
                 "end_col": 19
               },
-              "sv_kind": "ConversionExpression:parameter-dependent-width",
-              "text": "W'(x)"
+              "name": "<size cast>",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 8,
+                    "col": 14,
+                    "end_line": 8,
+                    "end_col": 15
+                  },
+                  "name": "W"
+                },
+                {
+                  "kind": "Cast",
+                  "span": {
+                    "line": 8,
+                    "col": 14,
+                    "end_line": 8,
+                    "end_col": 19
+                  },
+                  "width": 8,
+                  "signed": false,
+                  "operand": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 8,
+                      "col": 17,
+                      "end_line": 8,
+                      "end_col": 18
+                    },
+                    "width": 8,
+                    "name": "x"
+                  }
+                }
+              ],
+              "width": 2
             }
           }
         ],

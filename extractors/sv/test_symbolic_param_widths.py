@@ -105,6 +105,16 @@ class SymbolicParamWidths(unittest.TestCase):
             n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
             for n in refused), refused)
 
+    def test_explicit_size_cast_of_signal_with_parameter_width_is_source_shaped(self):
+        module = self.extract(
+            "module top #(parameter int unsigned P = 5)"
+            " (input logic [7:0] x, output logic [P-1:0] y);"
+            " assign y = P'(x); endmodule")
+        casts = find(module, lambda n: n.get("kind") == "FunctionCall"
+                     and n.get("name") == "<size cast>")
+        self.assertEqual(len(casts), 1)
+        self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
+
     def test_scalar_package_parameters_stay_qualified(self):
         module = self.extract(
             "package pk; parameter int W = 4; endpackage "

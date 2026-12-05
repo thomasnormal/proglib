@@ -76,13 +76,14 @@ class LogicalImplication(unittest.TestCase):
         self.assertFalse(any(n.get("sv_kind") == "ConversionExpression:Explicit"
                              for n in nodes(design)))
 
-    def test_symbolic_parameter_cast_stays_loud(self):
+    def test_symbolic_parameter_cast_in_assignment_retains_width_expression(self):
         design = symbolic(
             "module divider #(parameter N=8)(input logic [3:0] a, output logic [7:0] y); "
             "always_comb y = N'(a); endmodule")
-        self.assertTrue(any(
-            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
-            for n in nodes(design)))
+        casts = [n for n in nodes(design)
+                 if n.get("kind") == "FunctionCall" and n.get("name") == "<size cast>"]
+        self.assertTrue(casts)
+        self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
 
     def test_symbolic_fixed_width_signed_type_cast_keeps_bits(self):
         design = symbolic(
@@ -144,12 +145,10 @@ class LogicalImplication(unittest.TestCase):
             "always_comb begin "
             "for (int i=0; i<N; i++) result[i] = N'(unsigned'(i)); "
             "end endmodule")
-        # The cast width depends on N and the current symbolic envelope does
-        # not retain that width expression. It must refuse loudly rather than
-        # freeze the default-point width (§6.24.1).
-        self.assertTrue(any(
-            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
-            for n in nodes(design)))
+        casts = [n for n in nodes(design)
+                 if n.get("kind") == "FunctionCall" and n.get("name") == "<size cast>"]
+        self.assertTrue(casts)
+        self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
 
     def test_frontend_error_barrier_in_both_modes(self):
         body = "logic a, b, result; int unrelated = missing; initial result = a -> b; endmodule"
