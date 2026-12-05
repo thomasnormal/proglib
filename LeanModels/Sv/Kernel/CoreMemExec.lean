@@ -5406,97 +5406,119 @@ def CoreMemDesign.readChangedImplicitAt (E : CoreMemDesign)
 mutual
 
 def CoreMemDesign.execImplicitLoopValuesFuel (E : CoreMemDesign) (env : IEnv)
-    (elems : List (String × Nat)) (st : CoreMemState) : Nat → List Int → PStmt → String → Res CoreMemState
+    (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState) :
+    Nat → List Int → PStmt → String → Res (CoreMemState × SvState)
   | 0, _, _, _ => .timeout
-  | fuel + 1, [], _, _ => .ok st
+  | fuel + 1, [], _, _ => .ok (st, locals)
   | fuel + 1, i :: rest, body, iterator => do
-      let st' ← E.execImplicitStmtFuel (env.bindVal iterator i) elems st fuel body
-      E.execImplicitLoopValuesFuel env elems st' fuel rest body iterator
+      let (st', locals') ← E.execImplicitStmtFuel (env.bindVal iterator i) elems st locals fuel body
+      E.execImplicitLoopValuesFuel env elems st' locals' fuel rest body iterator
 
 def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
-    (elems : List (String × Nat)) (st : CoreMemState) : Nat → PStmt → Res CoreMemState
+    (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState) :
+    Nat → PStmt → Res (CoreMemState × SvState)
   | 0, _ => .timeout
-  | fuel + 1, .localDecl _ _ _ => .ok st
-  | fuel + 1, .automaticDecl .. =>
-      .unsupported "E implicit body does not admit automatic procedural declarations"
+  | fuel + 1, .localDecl _ _ _ => .ok (st, locals)
+  | fuel + 1, .automaticDecl name width init => do
+      let locals' ← E.execAutomaticDecl env elems st locals name width init
+      .ok (st, locals')
   | fuel + 1, .blockingAssign name value =>
-      match E.scalarTarget name with
-      | none => .unsupported s!"9.2.2.2: scalar implicit target '{name}' is undeclared"
-      | some width => do
-          let v ← E.evalExpr env elems st (some width) value
-          .ok (E.setScalarState st name v)
-  | fuel + 1, .blockingAssignL target value =>
-      match target with
-      | .ident name =>
+      match SvState.lookup locals name with
+      | some old => do
+          let v ← E.evalExprLocals env elems st (some old.width) locals value
+          .ok (st, setAutomaticLocal locals name (v.resizeU old.width))
+      | none =>
           match E.scalarTarget name with
           | none => .unsupported s!"9.2.2.2: scalar implicit target '{name}' is undeclared"
           | some width => do
-              let v ← E.evalExpr env elems st (some width) value
-              .ok (E.setScalarState st name v)
+              let v ← E.evalExprLocals env elems st (some width) locals value
+              .ok (E.setScalarState st name v, locals)
+  | fuel + 1, .blockingAssignL target value =>
+      match target with
+      | .ident name =>
+          match SvState.lookup locals name with
+          | some old => do
+              let v ← E.evalExprLocals env elems st (some old.width) locals value
+              .ok (st, setAutomaticLocal locals name (v.resizeU old.width))
+          | none =>
+              match E.scalarTarget name with
+              | none => .unsupported s!"9.2.2.2: scalar implicit target '{name}' is undeclared"
+              | some width => do
+                  let v ← E.evalExprLocals env elems st (some width) locals value
+                  .ok (E.setScalarState st name v, locals)
       | .arrayElem name [_] =>
           match E.memDecl? name with
           | none => .unsupported s!"9.2.2.2: memory implicit target '{name}' is undeclared"
           | some md => do
-              let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
-              E.writeInitialCell env elems st target name md v
+              let v ← E.evalExprLocals env elems st (some md.shape.elemWidth) locals value
+              let st' ← E.writeInitialCell env elems st target name md v
+              .ok (st', locals)
       | .arrayElem name _ =>
           .unsupported s!"9.2.2.2: memory implicit target '{name}' is not one-rank"
       | .bitSel .. => do
-          let st' ← E.execScalarTarget env elems st target value
-          .ok st'
+          let v ← E.evalExprLocals env elems st none locals value
+          let st' ← E.execScalarTarget env elems st target (PExpr.lit v)
+          .ok (st', locals)
       | _ => .unsupported "9.2.2.2: packed or concatenated implicit target is outside this slice"
   | fuel + 1, .ifStmt cond yes no => do
-      let cv ← E.evalExpr env elems st (some 1) cond
-      if cv.condTrue then E.execImplicitStmtFuel env elems st fuel yes
+      let cv ← E.evalExprLocals env elems st (some 1) locals cond
+      if cv.condTrue then E.execImplicitStmtFuel env elems st locals fuel yes
       else match no with
-        | none => .ok st
-        | some stmt => E.execImplicitStmtFuel env elems st fuel stmt
-  | fuel + 1, .block body => E.execImplicitStmtsFuel env elems st fuel body
+        | none => .ok (st, locals)
+        | some stmt => E.execImplicitStmtFuel env elems st locals fuel stmt
+  | fuel + 1, .block body => E.execImplicitStmtsFuel env elems st locals fuel body
   | fuel + 1, .forLoop iterator init condition step body =>
       match forValues2Route env iterator init condition step with
       | .timeout => .timeout
       | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
-      | .ok values => E.execImplicitLoopValuesFuel env elems st fuel values body iterator
+      | .ok values => E.execImplicitLoopValuesFuel env elems st locals fuel values body iterator
   | fuel + 1, .caseStmt subject items default? mode check => do
-      let sv ← E.evalExpr env elems st none subject
+      let sv ← E.evalExprLocals env elems st none locals subject
       match check with
       | .none =>
           let selected ← coreMemSelectCase E env elems st sv mode items default?
           match selected with
-          | none => .ok st
-          | some body => E.execImplicitStmtFuel env elems st fuel body
+          | none => .ok (st, locals)
+          | some body => E.execImplicitStmtFuel env elems st locals fuel body
       | qualifier =>
           let n ← coreMemCaseHits E env elems st sv mode items
           if caseClaimOk qualifier default?.isSome n then
             let selected ← coreMemSelectCase E env elems st sv mode items default?
             match selected with
-            | none => .ok st
-            | some body => E.execImplicitStmtFuel env elems st fuel body
+            | none => .ok (st, locals)
+            | some body => E.execImplicitStmtFuel env elems st locals fuel body
           else
             .unsupported s!"12.5.3: {caseCheckName qualifier}"
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in implicit memory body"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then .ok st
+      if isSimulationSeverityTask kind then .ok (st, locals)
       else .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execImplicitStmtsFuel (E : CoreMemDesign) (env : IEnv)
-    (elems : List (String × Nat)) (st : CoreMemState) : Nat → List PStmt → Res CoreMemState
+    (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState) :
+    Nat → List PStmt → Res (CoreMemState × SvState)
   | 0, _ => .timeout
-  | fuel + 1, [] => .ok st
+  | fuel + 1, [] => .ok (st, locals)
   | fuel + 1, stmt :: rest => do
-      let st' ← E.execImplicitStmtFuel env elems st fuel stmt
-      E.execImplicitStmtsFuel env elems st' fuel rest
+      let (st', locals') ← E.execImplicitStmtFuel env elems st locals fuel stmt
+      E.execImplicitStmtsFuel env elems st' locals' fuel rest
 
 end
 
 def CoreMemDesign.execImplicitStmt (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (stmt : PStmt) : Res CoreMemState :=
-  E.execImplicitStmtFuel env elems st 4096 stmt
+  match E.execImplicitStmtFuel env elems st [] 4096 stmt with
+  | .ok (st', _) => .ok st'
+  | .timeout => .timeout
+  | .unsupported msg => .unsupported msg
 
 def CoreMemDesign.execImplicitStmts (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (stmts : List PStmt) : Res CoreMemState :=
-  E.execImplicitStmtsFuel env elems st 4096 stmts
+  match E.execImplicitStmtsFuel env elems st [] 4096 stmts with
+  | .ok (st', _) => .ok st'
+  | .timeout => .timeout
+  | .unsupported msg => .unsupported msg
 
 /-! ## `always_comb` activations
 
@@ -8360,7 +8382,7 @@ time zero, refused.  Nothing else changes. -/
 def CoreMemDesign.implicitAdmission (E : CoreMemDesign) (st : CoreMemState) : Res Unit :=
   E.processes.toList.foldlM (init := ()) fun _ p => match p with
     | .implicit body => do
-        let _ ← E.execCombStmtAtView E.env E.elems st (E.scalar.view st.scalar) body
+        let _ ← E.execImplicitStmt E.env E.elems st body
         pure ()
     | _ => pure ()
 

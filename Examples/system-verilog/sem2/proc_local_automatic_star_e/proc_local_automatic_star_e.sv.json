@@ -1,0 +1,265 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "proc_local_automatic_star_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/proc_local_automatic_star_e/proc_local_automatic_star_e.sv",
+      "sha256": "8cd0e28bf9266888e31e0aca54993c998e0d955bff5c81815b7f8913222f53e6"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 10,
+          "end_col": 10
+        },
+        "name": "proc_local_automatic_star_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 21,
+              "end_line": 2,
+              "end_col": 22
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 16,
+                      "end_line": 2,
+                      "end_col": 17
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 18,
+                      "end_line": 2,
+                      "end_col": 19
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 3,
+              "col": 22,
+              "end_line": 3,
+              "end_col": 23
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 17,
+                      "end_line": 3,
+                      "end_col": 18
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 19,
+                      "end_line": 3,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysEvent",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 9,
+              "end_col": 6
+            },
+            "event_kind": "ImplicitEventControl",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 5,
+                "col": 13,
+                "end_line": 9,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "LocalDecl",
+                  "span": {
+                    "line": 6,
+                    "col": 27,
+                    "end_line": 6,
+                    "end_col": 28
+                  },
+                  "name": "t",
+                  "width": 8,
+                  "two_state": false,
+                  "init": null,
+                  "symbolic_local_retained": true,
+                  "lifetime": "automatic",
+                  "lexical_path": "proc_local_automatic_star_e.t",
+                  "hierarchical_path": "proc_local_automatic_star_e.t",
+                  "decl_type": {
+                    "kind": "PackedType",
+                    "packed": [
+                      {
+                        "msb": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 6,
+                            "col": 22,
+                            "end_line": 6,
+                            "end_col": 23
+                          },
+                          "value": 7,
+                          "resolved_width": null
+                        },
+                        "lsb": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 6,
+                            "col": 24,
+                            "end_line": 6,
+                            "end_col": 25
+                          },
+                          "value": 0,
+                          "resolved_width": null
+                        }
+                      }
+                    ],
+                    "resolved": 8
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 7,
+                    "col": 5,
+                    "end_line": 7,
+                    "end_col": 11
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 7,
+                      "col": 5,
+                      "end_line": 7,
+                      "end_col": 6
+                    },
+                    "width": 8,
+                    "name": "t"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 7,
+                      "col": 9,
+                      "end_line": 7,
+                      "end_col": 10
+                    },
+                    "width": 8,
+                    "name": "a"
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 8,
+                    "col": 5,
+                    "end_line": 8,
+                    "end_col": 11
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 8,
+                      "col": 5,
+                      "end_line": 8,
+                      "end_col": 6
+                    },
+                    "width": 8,
+                    "name": "y"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 8,
+                      "col": 9,
+                      "end_line": 8,
+                      "end_col": 10
+                    },
+                    "width": 8,
+                    "name": "t"
+                  }
+                }
+              ],
+              "scope": {
+                "name": "",
+                "lexical_path": "proc_local_automatic_star_e",
+                "hierarchical_path": "proc_local_automatic_star_e",
+                "default_lifetime": "static"
+              }
+            },
+            "text": "always @* begin\n    automatic logic [7:0] t;\n    t = a;\n    y = t;\n  end",
+            "symbolic_event_retained": true
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
+}
