@@ -1707,3 +1707,13 @@ The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 matched all eight rows
 `00111100,10000111,10010110,11010010,xxxxxxxx,xxxxxxxx,01001011,00011110`;
 no new package-struct semantics or REAL-BLOCKS transition is claimed.
+
+## Constant-width conversion current-head remeasurement
+
+On 2026-12-05 at public head `5e56fe307`, the unchanged clean-room
+`constant_width_conversion.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only constant_width_conversion`.
+The ordinary route remained refusal-free at E=8 and E=4. Canonical E,
+Icarus Verilog 13.0, and Xcelium 24.03-s004 matched E=8 rows
+`0,0,0,1,x,x,0,1` and E=4 rows `0,1,1,1,x,x,0,1`; no new conversion
+semantics or REAL-BLOCKS transition is claimed.
