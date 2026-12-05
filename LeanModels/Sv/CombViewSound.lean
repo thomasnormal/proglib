@@ -1060,6 +1060,54 @@ theorem lsites_spec {s : Summary}
 def procB (elems : List (String × Nat)) : LSite → (String → Int) → IEnv → Process2 :=
   fun ls _ E' => instProcess2 E' elems ls.site.proc
 
+theorem typedConstBound_bindVal {E : IEnv} {n g : String} {v : Int}
+    (h : TypedConstBound E n) : TypedConstBound (E.bindVal g v) n := by
+  rcases h with h | ⟨h, hs⟩
+  · left
+    by_cases hgn : g = n
+    · subst g; simp [IEnv.bindVal]
+    · have hng : n ≠ g := Ne.symm hgn
+      simpa [IEnv.bindVal, List.lookup, beq_false_of_ne hng] using h
+  · right
+    refine ⟨?_, ?_⟩
+    · change E.nvals.lookup n ≠ none
+      exact h
+    · change n ∉ E.stale
+      exact hs
+
+theorem typedConstBound_intVal {E : IEnv} {n : String} {v : Int}
+    (h : E.intVal? n = some v) : TypedConstBound E n := by
+  unfold IEnv.intVal? at h
+  cases hv : E.vals.lookup n with
+  | some x => left; simp [hv]
+  | none =>
+      cases hn : E.nvals.lookup n with
+      | none => simp [hv, hn] at h
+      | some q =>
+          obtain ⟨x, w, sg⟩ := q
+          by_cases hw : w = 32
+          · subst w
+            by_cases hsg : sg = true
+            · subst sg
+              have hs : n ∉ E.stale := by
+                by_cases hs : n ∈ E.stale
+                · simp [hv, hn, hs] at h
+                · exact hs
+              right; exact ⟨by simp [hn], hs⟩
+            · simp [hv, hn, hsg] at h
+          · simp [hv, hn, hw] at h
+
+theorem typedConstBound_reachE {hs : List Hdr} {σ : String → Int} {E : IEnv}
+    {σ' : String → Int} {E' : IEnv} (hr : ReachE hs σ E σ' E') {n : String}
+    (h : TypedConstBound E n) : TypedConstBound E' n := by
+  induction hs generalizing E σ E' σ' with
+  | nil =>
+      rcases hr with ⟨rfl, rfl⟩
+      exact h
+  | cons hd rest ih =>
+      rcases hr with ⟨i, hi, hrest⟩
+      exact ih hrest (typedConstBound_bindVal h)
+
 /-- Everything the per-site proofs read at one located site `ls`, reached at the valuation `σ'` and the
 environment `E'`: the context of the reached environment, the declared names, the parameters kept by the reached
 valuation, the reach itself, the in-range facts of the site (the head window and the further ones), and the
@@ -1074,6 +1122,7 @@ structure SiteCtx (s : Summary) (σ : String → Int) (elems : List (String × N
   inwMore : ∀ a ∈ ls.site.more, s.InWinAcc σ σ' a
   so : ∀ a ∈ ls.site.tgt :: (ls.site.more ++ ls.site.rds),
     AccOK σ' (s.DW σ) (s.DG σ) (s.EW σ) (ls.hdrs.map (·.g) ++ s.params) a
+  bound : ∀ n ∈ ls.site.vnames, TypedConstBound E' n
   /-- WP-B2 gates 4b and 4c (`R`): the constants of the instance the site's right-hand side mentions are in scope,
   and the counts of its replications are non-negative at this instance. -/
   cn : ls.site.ConstOK σ' (ls.hdrs.map (·.g) ++ s.params)
@@ -1099,7 +1148,8 @@ theorem siteCtx_of_reach {s : Summary} {args : List Int} {σ : String → Int} {
     {elems : List (String × Nat)}
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) {ls : LSite} (hls : ls ∈ s.lsites)
-    {σ' : String → Int} {E' : IEnv} (hr : ReachE ls.hdrs σ envD σ' E') :
+    {σ' : String → Int} {E' : IEnv} (hr : ReachE ls.hdrs σ envD σ' E')
+    (hbound : ∀ n ∈ ls.site.vnames, TypedConstBound E' n) :
     SiteCtx s σ elems ls σ' E' := by
   obtain ⟨hnodup, hnames, hinput, haff, hpaths, hdecl, hacc, hkeys⟩ := hok
   obtain ⟨hauto1, hauto2, hauto3, hxobl⟩ := hauto
@@ -1137,7 +1187,7 @@ theorem siteCtx_of_reach {s : Summary} {args : List Int} {σ : String → Int} {
       rcases List.mem_cons.mp ha with rfl | hm
       · exact Or.inl (Or.inl ⟨x, hx, hn⟩)
       · exact Or.inl (Or.inr ⟨a, List.mem_append.mp hm, x, hx, hn⟩)
-  exact ⟨C', hnm, hpar, ReachE_Reach hr, hin', hinM, hso,
+  exact ⟨C', hnm, hpar, ReachE_Reach hr, hin', hinM, hso, hbound,
     site_co ⟨hnodup, hnames, hinput, haff, hpaths, hdecl, hacc, hkeys⟩ hin hxobl hls (ReachE_Reach hr)⟩
 
 
@@ -1147,14 +1197,16 @@ its `SiteCtx`. -/
 theorem pairs_ctx {s : Summary} {args : List Int} {σ : String → Int} {envD : IEnv}
     {elems : List (String × Nat)}
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n) :
     ∀ q ∈ s.pairs σ envD elems, ∃ ls ∈ s.lsites, ∃ (σ' : String → Int) (E' : IEnv),
       q = (ls.inst σ' (s.dw σ), instProcess2 E' elems ls.site.proc) ∧ SiteCtx s σ elems ls σ' E' := by
   intro q hq
   unfold Summary.pairs at hq
   rw [mem_enum_E] at hq
   obtain ⟨ls, hls, σ', E', hr, rfl⟩ := hq
-  exact ⟨ls, hls, σ', E', rfl, siteCtx_of_reach C hok hauto hin hls hr⟩
+  exact ⟨ls, hls, σ', E', rfl, siteCtx_of_reach C hok hauto hin hls hr
+    (fun n hn => typedConstBound_reachE hr (hbound ls hls n hn))⟩
 
 /-- An old site (the recognizer `siteOf?` accepts its process) satisfies `Desc` at any reached instance. -/
 theorem pairs_desc_site {s : Summary} {σ : String → Int} {elems : List (String × Nat)} {ls : LSite}
@@ -1171,7 +1223,7 @@ theorem pairs_desc_site {s : Summary} {σ : String → Int} {elems : List (Strin
       · have h2 : rdsOfW? s.decls v = .ok rds := by
           cases v <;> first | exact hrds | (exfalso; exact hf ⟨_, rfl⟩)
         exact ScmpReq.holds_of_dimsOk σ (scmpPairs_dims h2 q hq)
-  have h := site_desc hc.ctx hc.nm hp (fun a ha => hc.so a (TSite.mem_accs ha)) hc.cn hweq
+  have h := site_desc hc.ctx hc.nm hp (fun a ha => hc.so a (TSite.mem_accs ha)) hc.cn hc.bound hweq
     (si := ls.inst σ' (s.dw σ)) rfl rfl (by simp [LSite.inst, siteOf?_more hp])
   rw [← siteOf?_proc hp] at h
   exact h
@@ -1180,10 +1232,11 @@ theorem pairs_desc {s : Summary} {args : List Int} {σ : String → Int} {envD :
     {elems : List (String × Nat)}
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
-    (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOf? s.decls pos p = .ok ls.site) :
+    (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOf? s.decls pos p = .ok ls.site)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n) :
     ∀ q ∈ s.pairs σ envD elems, Desc s.declNames q.1 q.2 := by
   intro q hq
-  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin q hq
+  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin hbound q hq
   obtain ⟨pos, p, hp⟩ := hsites ls hls
   exact pairs_desc_site hc hp
 
@@ -1607,7 +1660,9 @@ theorem sound_prefix {d : PDesign} {s : Summary} {args : List Int} {σ : String 
 theorem Summary.sound {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args : List Int}
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n) :
     ∃ m, d.instantiate2 args (PDesign.surfaceFuel args) = .ok m ∧ Realized s σ m := by
   obtain ⟨hloc, hens, hoth, hpar, hsd, hsts, hgen, hspec⟩ := summary_spec hs
   obtain ⟨hproc, hsites0⟩ := sitesOf?_spec hsts
@@ -1616,7 +1671,7 @@ theorem Summary.sound {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args
     sound_prefix harity h1 hag hst hok hauto hoth hsd hproc hgen (fun f hf => (hspec f hf).1)
   exact ⟨M, hMi, hMd, env.withDecls (s.decls.map (DeclT.toDecl σ)),
     s.pairs σ (env.withDecls (s.decls.map (DeclT.toDecl σ))) (s.decls.map fun dt => (dt.name, dt.elemW σ)),
-    Summary.pairs_map_fst .., hMp, pairs_desc C hok hauto hin hsites⟩
+    Summary.pairs_map_fst .., hMp, pairs_desc C hok hauto hin hsites hbound⟩
 
 /-! ## Axiom pins of the generic recognizer specifications (WP-G consolidation, Tier A) -/
 

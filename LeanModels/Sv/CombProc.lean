@@ -973,7 +973,16 @@ theorem inst_idxFreeW (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
   | .arrayElem n is, rs, h, hacc, ctx => inst_rdsLeaf_idxFree C hdw (by simpa [rdsOfW?] using h) hacc ctx
   | .arrayPart n is m a b, rs, h, hacc, ctx =>
       inst_rdsLeaf_idxFree C hdw (by simpa [rdsOfW?] using h) hacc ctx
-  | .paramRef .., rs, h, _, _
+  | .paramRef n none, rs, h, _, _ => by
+      simp only [rdsOfW?, Except.ok.injEq] at h
+      subst h
+      simp only [instExpr2]
+      split
+      · simp [intLit2_eq, Expr2.idxFree]
+      · split
+        · split <;> simp [intLit2_eq, Expr2.idxFree]
+        · simp [Expr2.idxFree]
+  | .paramRef _ (some _), rs, h, _, _
   | .genvarRef .., rs, h, _, _ | .enumRef .., rs, h, _, _
   | .fill .., rs, h, _, _
   | .signedResize .., rs, h, _, _
@@ -1010,8 +1019,8 @@ theorem wfB_of_rd (σ' : String → Int) {d : Design2} (hd : ∀ n, d.declWidth 
 theorem plfr_rdOK (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {tg : Acc} :
     ∀ (a : PLfR), a.Ok ds tg → (∀ x ∈ a.rds, AccOK σ DW DG EW ns x) → ∀ tw,
       RdOK σ a.rds (a.pl.low E elems tw)
-  | .leafL t v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
-  | .leafW n v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
+  | .leafL t v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
+  | .leafW n v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
 
 theorem plfr_idxFree (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {tg : Acc} :
@@ -1094,14 +1103,14 @@ theorem low_wf (C : Ctx σ E elems DW DG EW ns) {d : Design2}
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) → ∀ tw,
       (ptr.pt.low E elems tw).wf d
   | .leafL t v rs, hok, hacc, tw => by
-      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
+      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       refine (wfB_iff d _).2 ⟨hr.1, fun i hi => ?_⟩
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.2 i hi)
       have := (hacc a (by simpa [PTR.rds] using ha)).1
       obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp this
       exact Design2.mem_names_of_declWidth (w := w) (by rw [hd]; exact hw)
   | .leafW n v rs, hok, hacc, tw => by
-      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
+      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       refine (wfB_iff d _).2 ⟨hr.1, fun i hi => ?_⟩
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.2 i hi)
       have := (hacc a (by simpa [PTR.rds] using ha)).1
@@ -1174,13 +1183,13 @@ theorem low_noRead (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {tg : Acc}
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) →
       (∀ a ∈ ptr.rds, (a.rd σ).overlaps W = false) → ∀ tw, (ptr.pt.low E elems tw).noRead W
   | .leafL t v rs, hok, hacc, hself, tw => by
-      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
+      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       intro r hr'
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.1 r hr')
       have hm : a ∈ (PTR.leafL t v rs).rds := by simpa [PTR.rds] using ha
       exact ⟨hself a hm, acc_rd_pos (hacc a hm)⟩
   | .leafW n v rs, hok, hacc, hself, tw => by
-      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw
+      have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       intro r hr'
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.1 r hr')
       have hm : a ∈ (PTR.leafW n v rs).rds := by simpa [PTR.rds] using ha

@@ -211,7 +211,7 @@ def Sk.dz (s : Bool) : Sk → Sk
   | .fill b => .fill b
   | .fit sg p => .fit sg p
   | .sx p => .fit s (.sx p)
-  | .zc a => .fit false (.cref a)
+  | .zc a => .fit false (.zc a)
 
 mutual
 /-- Number of access leaves of an expression of the fragment. The conversion markers and the cast marker of a signed
@@ -477,6 +477,7 @@ def fragW : PExpr → Bool
   -- a parameter under the conversion marker is read by `sv_structure` (`rdsOfW?`) and not yet by the equations: its
   -- lowering depends on the parameter's own width, which the summary does not know (`PExpr.isParamRd`)
   | .resize _ a => fragW a && !a.isParamRd
+  | .paramRef _ none => false
   | _ => true
 
 theorem fragW_bin_ctx {op : SymBinOp} {l r : PExpr} (hs : selfOpW op = false)
@@ -500,6 +501,7 @@ def fragWV : PExpr → Bool
   | .concat _ => true
   | .fill _ => false
   | .resize _ a => fragWV a
+  | .paramRef _ none => false
   | _ => true
 
 theorem fragWV_bin_ctx {op : SymBinOp} {l r : PExpr} (hs : selfOpW op = false)
@@ -554,8 +556,9 @@ theorem fragWV_of_fragW : ∀ v : PExpr, fragW v = true → fragWV v = true ∧ 
       cases a with
       | paramRef n k => cases k <;> simp_all [PExpr.isParamRd, PExpr.vreads]
       | _ => simpa [PExpr.vreads] using va
+  | .paramRef n none, h => by simp [fragW] at h
   | .lit _, _ | .reduce .., _ | .concat _, _ | .int _, _ | .typeBits .., _ | .ident _, _ | .bitSel .., _ | .partSel .., _
-  | .arrayElem .., _ | .arrayPart .., _ | .paramRef .., _ | .genvarRef _, _ | .enumRef .., _ | .sysCall .., _
+  | .arrayElem .., _ | .arrayPart .., _ | .paramRef _ (some _), _ | .genvarRef _, _ | .enumRef .., _ | .sysCall .., _
   | .cast .., _ | .signedResize .., _ | .squash2 .., _ | .repl .., _ | .unsupported .., _ | .functionCall .., _ => by
       constructor <;> simp_all [fragW, fragWV, PExpr.vreads]
   | .fill _, h => by simp [fragW] at h
@@ -580,19 +583,32 @@ theorem fragOkV_of_fragOk {v : PExpr} (h : fragOk v = true) : fragOkV v = true �
 /-- WP-B2 gates 4b and 4c: a leaf of an `always_comb` body is a right-hand side of the fragment that names no constant
 of the instance (a genvar shift amount) and replicates nothing (the count is a constant of the instance): the proc
 chain does not carry the scope. -/
-def fragOkL (v : PExpr) : Bool := fragOk v && noConst v && v.scmpPairs.isEmpty
+def fragOkL (v : PExpr) : Bool := fragOk v && noConst v && v.scmpPairs.isEmpty && v.vnames.isEmpty
 
 theorem fragOkL_spec {v : PExpr} (h : fragOkL v = true) :
     fragOk v = true ∧ v.cnames = [] ∧ v.rcounts = [] := by
-  unfold fragOkL at h
-  simp only [Bool.and_eq_true] at h
-  exact ⟨h.1.1, (noConst_spec v h.1.2).1, (noConst_spec v h.1.2).2⟩
+  have hp : ((fragOk v = true ∧ noConst v = true) ∧ v.scmpPairs.isEmpty = true) ∧
+      v.vnames.isEmpty = true := by
+    simpa [fragOkL, Bool.and_eq_true] using h
+  exact ⟨hp.1.1.1, (noConst_spec v hp.1.1.2).1, (noConst_spec v hp.1.1.2).2⟩
 
 /-- An `always_comb` leaf compares no signed signals (the procedural route reads signed comparisons nowhere yet). -/
 theorem fragOkL_scmp {v : PExpr} (h : fragOkL v = true) : v.scmpPairs = [] := by
-  unfold fragOkL at h
-  simp only [Bool.and_eq_true, List.isEmpty_iff] at h
-  exact h.2
+  have hp : ((fragOk v = true ∧ noConst v = true) ∧ v.scmpPairs.isEmpty = true) ∧
+      v.vnames.isEmpty = true := by
+    simpa [fragOkL, Bool.and_eq_true] using h
+  exact List.isEmpty_iff.mp hp.1.2
+
+theorem fragOkL_vnames {v : PExpr} (h : fragOkL v = true) : v.vnames = [] := by
+  have hp : ((fragOk v = true ∧ noConst v = true) ∧ v.scmpPairs.isEmpty = true) ∧
+      v.vnames.isEmpty = true := by
+    simpa [fragOkL, Bool.and_eq_true] using h
+  exact List.isEmpty_iff.mp hp.2
+
+theorem fragOkL_bound {v : PExpr} {E : IEnv} (h : fragOkL v = true) :
+    ∀ n ∈ v.vnames, TypedConstBound E n := by
+  rw [fragOkL_vnames h]
+  simp
 
 /-- … so the width fact of its signed comparisons holds vacuously. -/
 theorem fragOkL_weq {v : PExpr} {DW : String → Option Nat} (h : fragOkL v = true) :
@@ -631,6 +647,28 @@ def catBit (σ : String → Int) (dw : String → Nat) (rd : String → Nat → 
       if k < (ps.map (Part.wid σ dw)).sum then catBit σ dw rd ps k
       else p.bit σ dw rd (k - (ps.map (Part.wid σ dw)).sum)
 
+/-- The name carried by a simple affine variable. -/
+def affVarName? (a : Aff) : Option String :=
+  if a.c = 0 ∧ a.qs = [] ∧ a.xs = [] then
+    match a.terms with
+    | [(n, 1)] => some n
+    | _ => none
+  else none
+
+@[simp] theorem affVarName_var (n : String) : affVarName? (Aff.var n) = some n := by
+  simp [affVarName?, Aff.var]
+
+/-! Fixed-width packed localparams use their exact self-determined width.  A
+`Sk.zc` without a declaration entry is the ordinary 32-bit int-like case. -/
+def Sk.zcWidth (dw : String → Nat) (a : Aff) : Nat :=
+  match affVarName? a with
+  | some n => if dw n = 0 then 32 else dw n
+  | none => 32
+
+@[simp] theorem Sk.zcWidth_var (dw : String → Nat) (n : String) :
+    Sk.zcWidth dw (Aff.var n) = if dw n = 0 then 32 else dw n := by
+  simp only [Sk.zcWidth, affVarName_var, Option.bind_eq_bind, Option.some.injEq]
+
 /-- The self-determined (natural) width of a skeleton, `selfWidth2` of its expression: a gate, `+`, `-` or
 conditional has the widest of its operands (`Sk.SelfOk` / `Sk.WidthOk` say they agree where the v1 reading
 needs it), a marker the width of its operand, the 1-bit operators width 1. -/
@@ -659,7 +697,7 @@ def Sk.width (σ : String → Int) (dw : String → Nat) : Sk → Nat
   | .scmp _ _ _ => 1
   | .fit _ p => p.width σ dw
   | .sx p => p.width σ dw
-  | .zc _ => 32
+  | .zc a => Sk.zcWidth dw a
 
 /-- Bit `k` of the skeleton. -/
 def Sk.bit (σ : String → Int) (dw : String → Nat) (rd : String → Nat → Bool) : Sk → Nat → Bool
@@ -758,7 +796,9 @@ def Sk.low (σ : String → Int) (dw : String → Nat) (tw : Nat) : Sk → Expr2
       if max tw (l.width σ dw) ≤ tw then E else .resize tw E
   | .fit sg p => fitDivOperand2 sg (some tw) (some (p.width σ dw)) (p.low σ dw (p.width σ dw))
   | .sx p => .resizeSigned tw (p.low σ dw (p.width σ dw))
-  | .zc a => if 32 < tw then .resize tw (.lit (LVec.ofInt 32 (a.eval σ))) else .lit (LVec.ofInt tw (a.eval σ))
+  | .zc a =>
+      let w := Sk.zcWidth dw a
+      if w < tw then .resize tw (.lit (LVec.ofInt w (a.eval σ))) else .lit (LVec.ofInt tw (a.eval σ))
 
 /-- A skeleton in a self-determined position (WP-G S2): no `.fill`, and every gate, comparison and
 conditional has operands of one width (the arms of a `?:` agree, its condition is one bit). -/
@@ -1156,7 +1196,7 @@ def Sk.bitC (σ : String → Int) (dw : String → Nat) (tw : Nat) (rd : String 
   | .fit false p, k => XF.zext (p.width σ dw) (p.bitC σ dw (p.width σ dw) rd) k
   | .fit true p, k => XF.sext (p.width σ dw) (p.bitC σ dw (p.width σ dw) rd) k
   | .sx p, k => XF.sext (p.width σ dw) (p.bitC σ dw (p.width σ dw) rd) k
-  | .zc a, k => XF.constBit (a.eval σ) 32 k
+  | .zc a, k => XF.constBit (a.eval σ) (Sk.zcWidth dw a) k
   -- a fitted leaf (`Sk.dz` of a signal access, a literal, a constant): its extension, unapplied (the equations print it
   -- as `XF.zext w f` / `XF.sext w f`)
   | .sh true false (.fit false p) r, k =>
@@ -1681,7 +1721,9 @@ theorem rdsOf?_len {ds : List DeclT} :
       · simp only [hl, Except.ok.injEq] at h'; subst h'; simp [cnt]
   | .concat _, _, _, hf => by simp [fragG] at hf
   | .fill _, _, _, hf => by simp [fragG] at hf
-  | .paramRef .., rs, h, _ | .genvarRef .., rs, h, _ | .enumRef .., rs, h, _
+  | .paramRef n none, rs, h, _ => by
+      simp [rdsOf?, rdsLeaf?, leafRd?] at h
+  | .paramRef n (some ty), rs, h, _ | .genvarRef n, rs, h, _ | .enumRef n p q, rs, h, _
   | .int .., rs, h, _
   | .resize .., rs, h, _ | .signedResize .., rs, h, _ | .squash2 .., rs, h, _
   | .sysCall .., rs, h, _ | .repl .., rs, h, _
@@ -1752,7 +1794,9 @@ theorem skT_leaves {ds : List DeclT} :
       · simp only [hl, Except.ok.injEq] at h'; subst h'; simp [skT, Sk.leaves]
   | .concat _, _, _, hf => by simp [fragG] at hf
   | .fill _, _, _, hf => by simp [fragG] at hf
-  | .paramRef .., rs, h, _ | .genvarRef .., rs, h, _ | .enumRef .., rs, h, _
+  | .paramRef n none, rs, h, _ => by
+      simp [rdsOf?, rdsLeaf?, leafRd?] at h
+  | .paramRef n (some ty), rs, h, _ | .genvarRef n, rs, h, _ | .enumRef n p q, rs, h, _
   | .int .., rs, h, _
   | .resize .., rs, h, _ | .signedResize .., rs, h, _ | .squash2 .., rs, h, _
   | .sysCall .., rs, h, _ | .repl .., rs, h, _
@@ -2479,7 +2523,11 @@ theorem rdsOfW?_len {ds : List DeclT} :
       · obtain ⟨x, hlx, rfl⟩ := rdsLeaf_cases hl
         simp [cnt, pcnt, cnt_of_leaf hlx]
   | .fill _, _, _, hf => by simp [fragWV] at hf
-  | .paramRef .., rs, h, _ | .genvarRef .., rs, h, _ | .enumRef .., rs, h, _
+  | .paramRef n none, rs, h, _ => by
+      have h' : rs = [] := by simpa [rdsOfW?] using h
+      subst rs
+      simp [cnt]
+  | .paramRef n (some ty), rs, h, _ | .genvarRef n, rs, h, _ | .enumRef n p q, rs, h, _
   | .signedResize .., rs, h, _ | .squash2 .., rs, h, _
   | .sysCall .., rs, h, _
   | .cast .., rs, h, _ | .unsupported .., rs, h, _ | .functionCall .., rs, h, _ => by
@@ -2577,7 +2625,11 @@ theorem skT_leavesW {ds : List DeclT} :
           cases e <;> first | rfl | exact absurd rfl (hnl' _)
         simp [this, Sk.leaves, partLeaves]
   | .fill _, _, _, hf => by simp [fragWV] at hf
-  | .paramRef .., rs, h, _ | .genvarRef .., rs, h, _ | .enumRef .., rs, h, _
+  | .paramRef n none, rs, h, _ => by
+      have h' : rs = [] := by simpa [rdsOfW?] using h
+      subst rs
+      simp [skT, Sk.leaves]
+  | .paramRef n (some ty), rs, h, _ | .genvarRef n, rs, h, _ | .enumRef n p q, rs, h, _
   | .signedResize .., rs, h, _ | .squash2 .., rs, h, _
   | .sysCall .., rs, h, _
   | .cast .., rs, h, _ | .unsupported .., rs, h, _ | .functionCall .., rs, h, _ => by

@@ -463,7 +463,7 @@ def hierBridge (pd lib args twinE plE : Lean.Expr) : TacticM (TSyntax `term) := 
   `(LeanModels.Sv.CombHier.instantiateHDAlias2_twin (d := $pdT) (lib := $libT) (args := $argsT) (dF := $twinT)
       (pl := $plT) (htw := ?htw) (sF := ?s) (envF := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
       (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hfrag := ?hfrag)
-      (hwid := ?hwid) (dsP := ?dsP) (hdsP := ?hdsP) (hck := ?hck) (envP := ?envP) (h1P := ?h1P)
+      (hwid := ?hwid) (hbound := ?hbound) (dsP := ?dsP) (hdsP := ?hdsP) (hck := ?hck) (envP := ?envP) (h1P := ?h1P)
       (hagP := ?hagP) (hch := ?hch))
 
 /-- The application `tm` of a comb theorem about the twin's family, wrapped into a proof of the goal about
@@ -659,15 +659,17 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
           have $keyI:ident := LeanModels.Sv.CombEq.eq_viewV (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
               (hin := ?hin) (hfrag := ?hfrag) (hpw := ?hpw) (hwid := ?hwid) (hbit := ?hbit) (hcov := ?hcov)
+              (hbound := ?hbound) (hval := ?hval)
               (hinK := ?hinK) (hc := $hcI) (ha := $haI) (heqs := $heqsI) (hsh := $hshI)))
       else
         evalTactic (← `(tactic|
           have $keyI:ident := LeanModels.Sv.CombEq.eq_view (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
               (hin := ?hin) (hfrag := ?hfrag) (hwid := ?hwid) (hbit := ?hbit) (hcov := ?hcov)
+              (hbound := ?hbound)
               (hinK := ?hinK) (hc := $hcI) (ha := $haI) (heqs := $heqsI) (hsh := $hshI)))
       let goals ← getGoals
-      let named : List Name := [`s, `env, `hs, `harity, `h1, `hag, `hst, `hok, `hauto, `hin, `hfrag, `hpw, `hwid,
+      let named : List Name := [`s, `env, `hs, `harity, `h1, `hag, `hst, `hok, `hauto, `hin, `hfrag, `hpw, `hbound, `hval, `hwid,
         `hbit, `hcov, `hinK, `htw, `hdisj, `dsP, `hdsP, `hck, `envP, `h1P, `hagP, `hch]
       let mut bodyGoal? : Option MVarId := none
       for g in goals do
@@ -704,6 +706,9 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
         (← `(tactic| rfl))
+      closeWith `hbound "a value-position parameter is not bound in the exact instantiation environment"
+        (← `(tactic| simp [TypedConstBound, TSite.vnames, LeanModels.Sv.PProcess.vnames,
+          LeanModels.Sv.PExpr.vnames, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
       closeDecide `hok "the structural check failed"
       let paramRd? : Option String := if vrOk then none else
         s.lsites.findSome? fun ls => (LeanModels.Sv.CombEq.rhsOf ls.site.proc).paramRdName?
@@ -725,6 +730,8 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
         -- the own width of each constant read as a value (literals of the environment, `rfl` at a symbolic parameter)
         let vrs := (s.lsites.flatMap fun ls => (LeanModels.Sv.CombEq.rhsOf ls.site.proc).vreads).eraseDups
         closeWith `hpw s!"a right-hand side reads the parameter or localparam {", ".intercalate (vrs.map fun n => s!"`{n}`")} as a value (the conversion marker `Resize` of a signed `int` in an unsigned context, IEEE 1800-2023 §11.8.2), and the instantiation environment does not give it the own width 32 (`selfWidth2`: `IEnv.pwidths`, else `paramNWidth`) that the equations convert it from; a constant read as a value must be an `int`/`integer` (32-bit signed)" (← `(tactic| rfl))
+        closeWith `hval "a value-position parameter does not agree with the exact instantiation value"
+          (← `(tactic| simp [LeanModels.Sv.CombEq.ValueObl, LeanModels.Sv.CombEq.rhsOf, LeanModels.Sv.PExpr.vreads, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
       let mut out : Array MVarId := #[]
       -- a design with module instances: the twin's own goals of the bridge, and its one-driver obligation
       if let some (_, _, argsH, _, _, pnames, pl) := hier? then

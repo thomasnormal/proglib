@@ -1179,6 +1179,7 @@ partial def ceTerm (m : List (String × Lean.Expr)) : CE → MetaM Lean.Expr
   | .sub a b => do mkAppM ``HSub.hSub #[← ceTerm m a, ← ceTerm m b]
   | .mul a b => do mkAppM ``HMul.hMul #[← ceTerm m a, ← ceTerm m b]
   | .divK a k => do mkAppM ``Int.tdiv #[← ceTerm m a, toExpr k]
+  | .div a b => do mkAppM ``Int.tdiv #[← ceTerm m a, ← ceTerm m b]
   | .modK a k => do mkAppM ``Int.tmod #[← ceTerm m a, toExpr k]
   | .clog2 a => do
       let u ← mkAppM ``HMod.hMod #[← ceTerm m a, toExpr (4294967296 : Int)]
@@ -2333,7 +2334,7 @@ def opKind (op : Lean.Expr) : MetaM (Option String) := do
       else if b.isConstOf ``BinOp.ne then some "ne" else none
   return if op.isConstOf ``SymBinOp.mul then some "mul" else if op.isConstOf ``SymBinOp.slt then some "slt"
     else if op.isConstOf ``SymBinOp.sle then some "sle" else if op.isConstOf ``SymBinOp.sgt then some "sgt"
-    else if op.isConstOf ``SymBinOp.sge then some "sge" else none
+    else if op.isConstOf ``SymBinOp.sge then some "sge" else if op.isConstOf ``SymBinOp.div then some "div" else none
 
 /-- **A node, evaluated** (`mode` 0: an `int` value at the 32-bit type, `EA`; 1: the condition of a `?:`, `EC`; 2: the
 exact evaluator of an `int` target, `EI`): its node and the proof. The value terms are `ceTerm`'s, operation for
@@ -2350,6 +2351,7 @@ partial def node (env : Lean.Expr) (leaves : List (String × PCLeaf)) (mode : Na
       let some v := vE.int? | throwError "param_comp: the literal `{vE}` is not an integer numeral"
       let nd : PCNode := ⟨vE, v, v, mkAppN (mkConst ``bnd_eq) #[vE, iE v, ← eqv vE v]⟩
       let h ← inR nd
+      if mode == 3 then return (nd, mkAppN (mkConst ``EU.int) #[env, vE])
       if mode == 2 then return (nd, mkAppN (mkConst ``EI.int) #[env, vE, h])
       return (nd, ofEA nd (mkAppN (mkConst ``EA.int) #[env, vE, h]))
   | some ``PExpr.paramRef =>
@@ -2360,8 +2362,16 @@ partial def node (env : Lean.Expr) (leaves : List (String × PCLeaf)) (mode : Na
         | throwError "param_comp: `{n}` is not a parameter or an earlier localparam bound as a 32-bit `int`"
       let nd := lf.node
       let h ← inR nd
+      if mode == 3 then return (nd, mkAppN (mkConst ``EU.ref) #[env, nE, nd.v, lf.intB])
       if mode == 2 then return (nd, mkAppN (mkConst ``EI.ref) #[env, nE, nd.v, lf.intB, h])
       return (nd, ofEA nd (mkAppN (mkConst ``EA.ref) #[env, nE, nd.v, lf.intB, h]))
+  | some ``PExpr.squash2 =>
+      unless mode == 2 do throwError "param_comp: a squash2 outside an exact `int` initializer"
+      let wE := args[0]!
+      let aE := args[1]!
+      let (A, pa) ← node env leaves 1 aE
+      let ha ← inR A
+      return (A, mkAppN (mkConst ``EI.squash2) #[env, wE, aE, A.v, pa, ha])
   | some ``PExpr.binary =>
       let lE := args[1]!
       let rE := args[2]!
@@ -2381,23 +2391,40 @@ partial def node (env : Lean.Expr) (leaves : List (String × PCLeaf)) (mode : Na
         let bnd := mkAppN (mkConst ``bnd_ite) #[p, v.getArg! 2, iE 0, iE 1, iE one, iE zero,
           ← widen (← litNode one) 0 1, ← widen (← litNode zero) 0 1]
         return (⟨v, 0, 1, bnd⟩, mkAppN (mkConst thm) #[env, lE, rE, L.v, R.v, pl, pr])
-      let cm := if mode == 2 then 2 else 0
+      let cm := if mode == 2 then 2 else if mode == 3 then 3 else 0
       let (L, pl) ← node env leaves cm lE
       let (R, pr) ← node env leaves cm rE
-      let (v, lo, hi, bnd, thm) ← match k with
+      let (v, lo, hi, bnd, thm, extra) ← match k with
         | "add" => do
             let lo := L.lo + R.lo
             let hi := L.hi + R.hi
             let bnd := mkAppN (mkConst ``bnd_add) #[iE L.lo, iE L.hi, iE R.lo, iE R.hi, iE lo, iE hi, L.v, R.v, L.bnd,
               R.bnd, ← eqv (← mkAppM ``HAdd.hAdd #[iE L.lo, iE R.lo]) lo, ← eqv (← mkAppM ``HAdd.hAdd #[iE L.hi, iE R.hi]) hi]
-            pure (← mkAppM ``HAdd.hAdd #[L.v, R.v], lo, hi, bnd, if mode == 2 then ``EI.add else ``EA.add)
+            pure (← mkAppM ``HAdd.hAdd #[L.v, R.v], lo, hi, bnd, if mode == 2 then ``EI.add else ``EA.add, #[])
         | "sub" => do
             let lo := L.lo - R.hi
             let hi := L.hi - R.lo
             let bnd := mkAppN (mkConst ``bnd_sub) #[iE L.lo, iE L.hi, iE R.lo, iE R.hi, iE lo, iE hi, L.v, R.v, L.bnd,
               R.bnd, ← eqv (← mkAppM ``HSub.hSub #[iE L.lo, iE R.hi]) lo, ← eqv (← mkAppM ``HSub.hSub #[iE L.hi, iE R.lo]) hi]
-            pure (← mkAppM ``HSub.hSub #[L.v, R.v], lo, hi, bnd, if mode == 2 then ``EI.sub else ``EA.sub)
+            pure (← mkAppM ``HSub.hSub #[L.v, R.v], lo, hi, bnd, if mode == 2 then ``EI.sub else ``EA.sub, #[])
+        | "div" => do
+            unless 0 < R.lo do
+              throwError "param_comp: a symbolic divisor must be provably positive from the parameter hypotheses"
+            let lo := min L.lo 0
+            let hi := max L.hi 0
+            let hdlo ← lt 0 R.lo
+            let bnd := mkAppN (mkConst ``bnd_tdiv_pos)
+              #[iE L.lo, iE L.hi, iE R.lo, iE R.hi, L.v, R.v, L.bnd, R.bnd, hdlo]
+            let v ← mkAppM ``Int.tdiv #[L.v, R.v]
+            let nd : PCNode := ⟨v, lo, hi, bnd⟩
+            let h ← inR nd
+            let hRlo ← mkAppM ``And.left #[R.bnd]
+            let hpos := mkAppN (mkConst ``Int.lt_of_lt_of_le) #[iE 0, iE R.lo, R.v, hdlo, hRlo]
+            let hne ← mkAppM ``Int.ne_of_gt #[hpos]
+            let thm := if mode == 2 then ``EI.div else if mode == 3 then ``EU.div else ``EA.div
+            pure (v, lo, hi, bnd, thm, #[hne])
         | _ => do
+            if mode == 3 then throwError "param_comp: an untyped integer operator outside division"
             -- a product: one factor an integer literal (the summary's `CE` admits no other, `ceMul`)
             let litL := (← whnfR lE).isAppOf ``PExpr.int
             let litR := (← whnfR rE).isAppOf ``PExpr.int
@@ -2420,10 +2447,13 @@ partial def node (env : Lean.Expr) (leaves : List (String × PCLeaf)) (mode : Na
               | "mul0", _ => ``EA.mul0
               | _, 2 => ``EI.mul
               | _, _ => ``EA.mul
-            pure (← mkAppM ``HMul.hMul #[L.v, R.v], lo, hi, bnd, thm)
+            pure (← mkAppM ``HMul.hMul #[L.v, R.v], lo, hi, bnd, thm, #[])
       let nd : PCNode := ⟨v, lo, hi, bnd⟩
       let h ← inR nd
-      return (nd, ofEA nd (mkAppN (mkConst thm) #[env, lE, rE, L.v, R.v, pl, pr, h]))
+      let thmArgs := if mode == 3 then
+          #[env, lE, rE, L.v, R.v, pl, pr] ++ extra
+        else #[env, lE, rE, L.v, R.v, pl, pr] ++ extra ++ #[h]
+      return (nd, ofEA nd (mkAppN (mkConst thm) thmArgs))
   | some ``PExpr.ternary =>
       let cE := args[0]!
       let tE := args[1]!
@@ -2508,7 +2538,6 @@ unsafe def closeParamEnvComp (tac : String) (g : MVarId) : TacticM Bool := do
       let pd := lhs.appFn!.appArg!
       let args := lhs.appArg!
       -- concrete arguments: the general route (`rfl`)
-      unless args.hasFVar do return false
       -- the localparams, each with the tail of the list it heads
       let mut cells : Array (Lean.Expr × Lean.Expr) := #[]
       let mut cur ← whnf (mkApp (mkConst ``LeanModels.Sv.PDesign.localParams) pd)
@@ -2555,25 +2584,77 @@ unsafe def closeParamEnvComp (tac : String) (g : MVarId) : TacticM Bool := do
           | throwError "param_comp: a localparam name that is not a literal"
         let exprE ← whnf (mkApp (mkConst ``LeanModels.Sv.PLocalParam.expr) lp)
         let tyE ← whnf (mkApp (mkConst ``LeanModels.Sv.PLocalParam.type?) lp)
+        if tyE.isAppOfArity ``Option.none 1 then
+          let (nd, pfEU) ← PC.node env leaves 3 exprE
+          let cty ← instantiateForall (← inferType (mkConst ``cf_bindLocalUntypedInt))
+            #[env, lp, nd.v]
+          let (hs, _, _) ← forallMetaTelescopeReducing cty
+          for i in [0, 1, 2, 3, 4] do
+            let t ← instantiateMVars (← inferType hs[i]!)
+            let some (_, a, b) := t.eq? | throwError "param_comp: internal error: a hypothesis of `cf_bindLocalUntypedInt`"
+            hs[i]!.mvarId!.assign (← PC.rflEq a b)
+          hs[5]!.mvarId!.assign pfEU
+          let hk ← instantiateMVars (mkAppN (mkConst ``cf_bindLocalUntypedInt)
+            (#[env, lp, nd.v] ++ hs))
+          let env' := mkAppN (mkConst ``LeanModels.Sv.IEnv.bindVal)
+            #[env, mkApp (mkConst ``LeanModels.Sv.PLocalParam.name) lp, nd.v]
+          steps := steps.push (mkAppN (mkConst ``bindLocals_cons_ok) #[env, env', lp, tail, hk])
+          env := env'
+          lpNodes := (nm, nd) :: lpNodes
+          continue
         unless tyE.isAppOfArity ``Option.some 2 do throwError "param_comp: localparam `{nm}` has no declared type"
         let pt ← whnf tyE.appArg!
         unless pt.isAppOfArity ``LeanModels.Sv.PType.packed 2 do
           throwError "param_comp: the type of localparam `{nm}` is not a packed type"
-        let (nd, pfEI) ← PC.node env leaves 2 exprE
-        let hr ← PC.inR nd
-        let cty ← instantiateForall (← inferType (mkConst ``cf_bindLocal)) #[env, lp, pt.getArg! 0, pt.getArg! 1, nd.v]
-        let (hs, _, _) ← forallMetaTelescopeReducing cty
-        for i in [0, 1, 2] do
-          let t ← instantiateMVars (← inferType hs[i]!)
-          let some (_, a, b) := t.eq? | throwError "param_comp: internal error: a hypothesis of `cf_bindLocal`"
-          hs[i]!.mvarId!.assign (← PC.rflEq a b)
-        hs[3]!.mvarId!.assign pfEI
-        hs[4]!.mvarId!.assign hr
-        let hk ← instantiateMVars (mkAppN (mkConst ``cf_bindLocal) (#[env, lp, pt.getArg! 0, pt.getArg! 1, nd.v] ++ hs))
-        let env' := mkAppN (mkConst ``LeanModels.Sv.IEnv.bindNVal)
-          #[env, mkApp (mkConst ``LeanModels.Sv.PLocalParam.name) lp, nd.v, toExpr (32 : Nat), toExpr true]
+        let typed? ← try
+          let w ← mkFreshExprMVar (mkConst ``Nat)
+          let s ← mkFreshExprMVar (mkConst ``Bool)
+          let v ← mkFreshExprMVar (mkConst ``Int)
+          let cty ← instantiateForall (← inferType (mkConst ``cf_bindLocalTyped))
+            #[env, lp, pt.getArg! 0, pt.getArg! 1, w, s, v]
+          let (hs, _, _) ← forallMetaTelescopeReducing cty
+          for i in [0, 1, 2] do
+            let t ← instantiateMVars (← inferType hs[i]!)
+            let some (_, a, b) := t.eq? | throwError "param_comp: internal error: a hypothesis of `cf_bindLocalTyped`"
+            hs[i]!.mvarId!.assign (← PC.rflEq a b)
+          let hEval ← if exprE.isAppOfArity ``LeanModels.Sv.PExpr.lit 1 then
+              let vv := exprE.appArg!
+              let n ← mkAppM ``LeanModels.Sv.LVec.toNat #[vv]
+              let hn ← mkDecideProof (← mkEq (← mkAppM ``LeanModels.Sv.LVec.toNat? #[vv])
+                (← mkAppM ``Option.some #[n]))
+              pure (mkAppN (mkConst ``evalAssign_lit) #[env, w, vv, n, hn])
+            else
+              let t ← instantiateMVars (← inferType hs[3]!)
+              let some (_, a, b) := t.eq? | throwError "param_comp: internal error: a hypothesis of `cf_bindLocalTyped`"
+              pure (← PC.rflEq a b)
+          hs[3]!.mvarId!.assign hEval
+          let hk ← instantiateMVars (mkAppN (mkConst ``cf_bindLocalTyped)
+            (#[env, lp, pt.getArg! 0, pt.getArg! 1, w, s, v] ++ hs))
+          let name := mkApp (mkConst ``LeanModels.Sv.PLocalParam.name) lp
+          let envT := mkAppN (mkConst ``LeanModels.Sv.IEnv.withPDims) #[env, name, tyE]
+          let value := mkAppN (mkConst ``LeanModels.Sv.canonInt) #[w, s, v]
+          let env' := mkAppN (mkConst ``LeanModels.Sv.IEnv.bindNVal) #[envT, name, value, w, s]
+          pure (some (hk, env'))
+        catch e =>
+          pure none
+        let (hk, env') ← match typed? with
+          | some x => pure x
+          | none => do
+              let (nd, pfEI) ← PC.node env leaves 2 exprE
+              let hr ← PC.inR nd
+              let cty ← instantiateForall (← inferType (mkConst ``cf_bindLocal)) #[env, lp, pt.getArg! 0, pt.getArg! 1, nd.v]
+              let (hs, _, _) ← forallMetaTelescopeReducing cty
+              for i in [0, 1, 2] do
+                let t ← instantiateMVars (← inferType hs[i]!)
+                let some (_, a, b) := t.eq? | throwError "param_comp: internal error: a hypothesis of `cf_bindLocal`"
+                hs[i]!.mvarId!.assign (← PC.rflEq a b)
+              hs[3]!.mvarId!.assign pfEI
+              hs[4]!.mvarId!.assign hr
+              let hk ← instantiateMVars (mkAppN (mkConst ``cf_bindLocal) (#[env, lp, pt.getArg! 0, pt.getArg! 1, nd.v] ++ hs))
+              let env' := mkAppN (mkConst ``LeanModels.Sv.IEnv.bindNVal)
+                #[env, mkApp (mkConst ``LeanModels.Sv.PLocalParam.name) lp, nd.v, toExpr (32 : Nat), toExpr true]
+              pure (hk, env')
         steps := steps.push (mkAppN (mkConst ``bindLocals_cons_ok) #[env, env', lp, tail, hk])
-        lpNodes := (nm, nd) :: lpNodes
         env := env'
       let mut hL := mkApp (mkConst ``bindLocals_nil) env
       for s in steps.reverse do
@@ -2713,11 +2794,15 @@ unsafe def closeParamEnv (tac : String) (g : MVarId) (lift : Bool := false) (com
     if ← closeParamEnvComp tac g then return
   let tryRfl (g : MVarId) : TacticM Bool := do
     let st ← saveState
-    setGoals [g]
     try
-      evalTactic (← `(tactic| rfl))
-      if (← getGoals).isEmpty then return true
-      st.restore; return false
+      let ty ← instantiateMVars (← g.getType)
+      let some (_, lhs, _) := ty.eq? | st.restore; return false
+      let h ← mkEqRefl lhs
+      let ok ← g.withContext do
+        withAssignableSyntheticOpaque (isDefEq ty (← inferType h))
+      unless ok do st.restore; return false
+      g.assign h
+      return true
     catch _ =>
       st.restore; return false
   if ← tryRfl g then return
@@ -3400,7 +3485,7 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
         let thm := mkIdent (if isCombShared then ``LeanModels.Sv.CombView.comb_shared_view
           else ``LeanModels.Sv.CombView.comb_view)
         evalTactic (← `(tactic| refine $(← wrapT (← `($thm:ident (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-            (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj))))))
+            (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hbound := ?hbound))))))
       else if isBoth then
         if lexE?.isSome then
           let r ← match lexStx? with
@@ -3410,7 +3495,7 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
           let thm := mkIdent (if isShared then ``LeanModels.Sv.CombView.comb_lex_shared_view
             else ``LeanModels.Sv.CombView.comb_lex_view)
           evalTactic (← `(tactic| refine $(← wrapT (← `($thm:ident (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hbound := ?hbound)
               (κ := $rT) (hrank := ?hrank))))))
         else
           let r ← match rankStx? with
@@ -3420,7 +3505,7 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
           let thm := mkIdent (if isShared then ``LeanModels.Sv.CombView.comb_acyclic_shared_view
             else ``LeanModels.Sv.CombView.comb_acyclic_view)
           evalTactic (← `(tactic| refine $(← wrapT (← `($thm:ident (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hbound := ?hbound)
               (ρ := $rT) (hrank := ?hrank))))))
       else if lexE?.isSome then
         let r ← match lexStx? with
@@ -3430,12 +3515,12 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
         match usingStx? with
         | none =>
           evalTactic (← `(tactic| refine $(← wrapT (← `(LeanModels.Sv.CombView.lex_view (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hbound := ?hbound)
               (κ := $rT) (hrank := ?hrank))))))
         | some u =>
           let uT : TSyntax `term := ⟨u⟩
           evalTactic (← `(tactic| refine $(← wrapT (← `(LeanModels.Sv.CombView.lex_view_using (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hc := $uT)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hbound := ?hbound) (hc := $uT)
               (κ := $rT) (hrank := ?hrank))))))
       else
         let r ← match rankStx? with
@@ -3445,12 +3530,12 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
         match usingStx? with
         | none =>
           evalTactic (← `(tactic| refine $(← wrapT (← `(LeanModels.Sv.CombView.acyclic_view (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj) (hbound := ?hbound)
               (ρ := $rT) (hrank := ?hrank))))))
         | some u =>
           let uT : TSyntax `term := ⟨u⟩
           evalTactic (← `(tactic| refine $(← wrapT (← `(LeanModels.Sv.CombView.acyclic_view_using (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity) (h1 := ?h1)
-              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hc := $uT)
+              (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hbound := ?hbound) (hc := $uT)
               (ρ := $rT) (hrank := ?hrank))))))
       -- name the new goals, close the structural hypotheses, keep the obligations
       let goals ← getGoals
@@ -3483,6 +3568,19 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
         (← `(tactic| rfl))
+      let closeHbound : TacticM Unit := do
+        setGoals [← find `hbound]
+        try
+          evalTactic (← `(tactic| intro ls hls n hn))
+          evalTactic (← `(tactic| grind [TypedConstBound, Summary.lsites, TFam.lsites,
+            TItem.lsAt, TItem.lsAtL, TSite.vnames, LeanModels.Sv.PProcess.vnames,
+            LeanModels.Sv.PExpr.vnames, LeanModels.Sv.IEnv.withPDims,
+            LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.PExpr.isLitBound]))
+        catch e =>
+          throwError "sv_structure: a value-position parameter is not bound in the exact instantiation environment\n{e.toMessageData}"
+        unless (← getGoals).isEmpty do
+          throwError "sv_structure: a value-position parameter is not bound in the exact instantiation environment"
+      closeHbound
       closeDecide `hok "the structural check failed"
       let mut out : Array MVarId := #[]
       let ranged := sv_comb.rank_ranged.get (← getOptions)

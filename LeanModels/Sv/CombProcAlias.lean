@@ -568,6 +568,7 @@ variable {s : Summary} {args : List Int} {σ : String → Int} {envD : IEnv} {el
 writes the site's target name. -/
 theorem flows_of_pairs (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site)
     (hMp : M.processes.toList = (s.pairs σ envD elems).map Prod.snd) (wd : String → Option Nat) :
     ∀ x ∈ aliasFlows wd M.processes.toList, ∃ e ∈ s.aliasEdges,
@@ -576,7 +577,7 @@ theorem flows_of_pairs (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.pa
   obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.mp hx
   rw [hMp] at hp
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin q hq
+  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin hbound q hq
   obtain ⟨pos, p0, hp0⟩ := hsites ls hls
   rcases siteOfP?_cases hp0 with hp0 | ⟨b, tg, ptr, rfl, -, hst⟩ | ⟨b, segs, rfl, -, hms⟩
   · -- a plain site: its process is the assign of its target
@@ -626,6 +627,7 @@ theorem flows_of_pairs (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.pa
 /-- The check gives, for a procedural site, the closed set of the flows and its disjointness from the reads. -/
 theorem aliasSite_facts (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site)
     (hMp : M.processes.toList = (s.pairs σ envD elems).map Prod.snd)
     {ls : LSite} (hls : ls ∈ s.lsites) (hcp : isCombProc ls.site.proc = true) (halias : s.aliasOk = true) :
@@ -640,7 +642,7 @@ theorem aliasSite_facts (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.p
   obtain ⟨hcl, hrd⟩ := hok'
   refine ⟨?_, ?_⟩
   · intro x hx ⟨r, hr, hrn⟩ w hw
-    obtain ⟨e, he, hre, hwe⟩ := flows_of_pairs C hok hauto hin hsites hMp M.combWd x hx
+    obtain ⟨e, he, hre, hwe⟩ := flows_of_pairs C hok hauto hin hbound hsites hMp M.combWd x hx
     rw [hwe w hw]
     exact aliasClosedB_spec hcl he (hre r hr) hrn
   · intro r hr hrs
@@ -651,6 +653,7 @@ theorem aliasSite_facts (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.p
 theorem aliasAdmits_pairs (hdecl : M.decls.toList = s.decls.map (DeclT.toDecl σ))
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site)
     (hMp : M.processes.toList = (s.pairs σ envD elems).map Prod.snd) (halias : s.aliasOk = true) :
     ∀ b, .alwaysComb b ∈ M.processes.toList →
@@ -659,7 +662,7 @@ theorem aliasAdmits_pairs (hdecl : M.decls.toList = s.decls.map (DeclT.toDecl σ
   have hb' := hb
   rw [hMp] at hb'
   obtain ⟨q, hq, hqb0⟩ := List.mem_map.mp hb'
-  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin q hq
+  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin hbound q hq
   have hqb : instProcess2 E' elems ls.site.proc = .alwaysComb body := hqb0
   obtain ⟨pos, p0, hp0⟩ := hsites ls hls
   have hok0 := hok
@@ -678,7 +681,7 @@ theorem aliasAdmits_pairs (hdecl : M.decls.toList = s.decls.map (DeclT.toDecl σ
     have hrds : ls.site.rds = ptr.rds := congrArg TSite.rds hst
     have hmore : ls.site.more = [] := congrArg TSite.more hst
     have hcp : isCombProc ls.site.proc = true := by rw [hproc]; rfl
-    obtain ⟨hcl, hS⟩ := aliasSite_facts C hok hauto hin hsites hMp hls hcp halias
+    obtain ⟨hcl, hS⟩ := aliasSite_facts C hok hauto hin hbound hsites hMp hls hcp halias
     obtain ⟨hb0, hpok⟩ := treeStmt?_spec s.decls b tg ptr htree
     have hproc2 : instProcess2 E' elems ls.site.proc = instProcess2 E' elems ptr.pt.toProc := by
       rw [hproc, PT.toProc, hb0]
@@ -720,7 +723,7 @@ theorem aliasAdmits_pairs (hdecl : M.decls.toList = s.decls.map (DeclT.toDecl σ
   · -- a body of several windows
     obtain ⟨hproc, hrds, haccs, -⟩ := multiSite_shape hms
     have hcp : isCombProc ls.site.proc = true := by rw [hproc]; rfl
-    obtain ⟨hcl, hS⟩ := aliasSite_facts C hok hauto hin hsites hMp hls hcp halias
+    obtain ⟨hcl, hS⟩ := aliasSite_facts C hok hauto hin hbound hsites hMp hls hcp halias
     obtain ⟨ss, hbss, hbody, hsok, -⟩ := multiSegs?_spec s.decls b segs hbs
     have hmemA : ∀ t ∈ segs, t.1 ∈ ls.site.tgt :: ls.site.more := fun t ht => by
       rw [haccs]; exact List.mem_map.mpr ⟨t, ht, rfl⟩
@@ -789,10 +792,12 @@ theorem Summary.aliasGuard_eq {d : PDesign} {s : Summary} (hs : d.summaryP = .ok
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     (halias : s.aliasOk = true) :
     d.instantiateGDAlias2 args = d.instantiateGD2 args := by
-  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -⟩ :=
-    Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself
+  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -, -, -⟩ :=
+    Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself hbound
   obtain ⟨hc, hpos⟩ := realizedL_comb hR hok hauto hin hdisj
   have hGD : d.instantiateGD2 args = m := PDesign.instantiateGD2_of_lowered hm hdd hc hpos hrel
   obtain ⟨-, -, hoth, -, hsd, hsts, hgen, hspec⟩ := summaryP_spec hs
@@ -807,7 +812,7 @@ theorem Summary.aliasGuard_eq {d : PDesign} {s : Summary} (hs : d.summaryP = .ok
   unfold PDesign.instantiateGDAlias2
   rw [hGD]
   exact Design2.aliasGuard_of_admits
-    (aliasAdmits_pairs hMd C hok hauto hin hdisj.within_all hself hsites hMp halias)
+    (aliasAdmits_pairs hMd C hok hauto hin hdisj.within_all hself hbound hsites hMp halias)
 
 /-! ## The forms the tactic uses: `comb_viewL` and friends at the guarded family -/
 
@@ -819,10 +824,13 @@ theorem comb_viewLA {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
-    (hself : s.NoSelfRead (s.val args)) (halias : s.aliasOk = true) :
+    (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
+    (halias : s.aliasOk = true) :
     ∃ d', (d.instantiateGDAlias2 args).lowerComb = some d' ∧ CombDesign d' := by
-  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself halias]
-  exact comb_viewL hs harity h1 hag hst hok hauto hin hdisj hself
+  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound halias]
+  exact comb_viewL hs harity h1 hag hst hok hauto hin hdisj hself hbound
 
 theorem struct_viewLA {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summaryP = .ok s) (harity : args.length = d.params.length)
@@ -832,11 +840,14 @@ theorem struct_viewLA {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
-    (hself : s.NoSelfRead (s.val args)) (halias : s.aliasOk = true)
+    (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
+    (halias : s.aliasOk = true)
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     ∃ d', (d.instantiateGDAlias2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
-  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself halias]
-  exact struct_viewL hs harity h1 hag hst hok hauto hin hdisj hself ρ hrank
+  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound halias]
+  exact struct_viewL hs harity h1 hag hst hok hauto hin hdisj hself hbound ρ hrank
 
 theorem struct_lex_viewLA {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summaryP = .ok s) (harity : args.length = d.params.length)
@@ -846,11 +857,14 @@ theorem struct_lex_viewLA {d : PDesign} {s : Summary} {args : List Int} {env : I
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
-    (hself : s.NoSelfRead (s.val args)) (halias : s.aliasOk = true)
+    (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
+    (halias : s.aliasOk = true)
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     ∃ d', (d.instantiateGDAlias2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
-  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself halias]
-  exact struct_lex_viewL hs harity h1 hag hst hok hauto hin hdisj hself κ hrank
+  rw [Summary.aliasGuard_eq hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound halias]
+  exact struct_lex_viewL hs harity h1 hag hst hok hauto hin hdisj hself hbound κ hrank
 
 /-! ## Axiom pins (standard axioms only) -/
 

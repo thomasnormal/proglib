@@ -129,6 +129,63 @@ theorem CoreMemDesign.step_of_onePass_comb {E : CoreMemDesign} {st : CoreMemStat
 
 #print axioms CoreMemDesign.step_of_onePass_comb
 
+/-! A process-wise form of the comb bridge.  The scheduler-facing executor
+    stores the no-follow-up condition as one `List.any` fact, while callers
+    usually establish it one retained process at a time.  This adapter keeps
+    the comb settlement and edge-pass equations source-shaped and only folds
+    those per-process facts into the executor's boundary. -/
+theorem CoreMemDesign.step_of_onePass_comb_of_each_no_followup
+    {E : CoreMemDesign} {st : CoreMemState} {entry : SvState}
+    {pre : CoreMemState} {next : CoreMemState}
+    (hprepare : E.prepareStep st entry =
+      .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar))
+    (hpass : E.edgePass pre (E.scalar.view st.scalar) (E.scalar.view pre.scalar) pre = .ok next)
+    (hguard : E.regionOrderGuard = false)
+    (hnoFollowup : ∀ p ∈ E.processes.toList,
+      CoreMemProc.firesIn (E.scalar.view pre.scalar) (E.scalar.view next.scalar) p = false) :
+    E.step st entry = .ok next := by
+  apply CoreMemDesign.step_of_onePass_comb hprepare hpass hguard
+  simp only [List.any_eq_false]
+  intro p hp
+  simp [hnoFollowup p hp]
+
+#print axioms CoreMemDesign.step_of_onePass_comb_of_each_no_followup
+
+/-! The schedule premise is a user-facing relation rather than an executor
+`List.any` encoding.  It deliberately quantifies over every retained process:
+an acyclic comb cone may settle before the edge, but the theorem still refuses
+to hide a post-edge wake-up. -/
+def CoreMemDesign.CombStepSchedule (E : CoreMemDesign)
+    (pre next : CoreMemState) : Prop :=
+  ∀ p ∈ E.processes.toList,
+    CoreMemProc.firesIn (E.scalar.view pre.scalar) (E.scalar.view next.scalar) p = false
+
+theorem CoreMemDesign.combStepSchedule_iff_firesAny_false
+    {E : CoreMemDesign} {pre next : CoreMemState} :
+    E.CombStepSchedule pre next ↔
+      E.firesAny (E.scalar.view pre.scalar) (E.scalar.view next.scalar) = false := by
+  constructor
+  · intro h
+    simp only [CoreMemDesign.firesAny, List.any_eq_false]
+    intro p hp
+    simpa [Bool.not_eq_true] using h p hp
+  · intro h p hp
+    have hp' := (List.any_eq_false.mp h) p hp
+    simpa [Bool.not_eq_true] using hp'
+
+theorem CoreMemDesign.step_of_comb_round
+    {E : CoreMemDesign} {st : CoreMemState} {entry : SvState}
+    {pre next : CoreMemState}
+    (hprepare : E.prepareStep st entry =
+      .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar))
+    (hpass : E.edgePass pre (E.scalar.view st.scalar) (E.scalar.view pre.scalar) pre = .ok next)
+    (hguard : E.regionOrderGuard = false)
+    (hschedule : E.CombStepSchedule pre next) :
+    E.step st entry = .ok next := by
+  exact E.step_of_onePass_comb_of_each_no_followup hprepare hpass hguard hschedule
+
+#print axioms CoreMemDesign.step_of_comb_round
+
 theorem CoreMemDesign.runCombSettleQuiesce_succ {E : CoreMemDesign} {n : Nat}
     {before current : CoreMemState} {procs : List CoreMemProc} :
     E.runCombSettleQuiesce (n + 1) before current procs = (do
@@ -143,6 +200,22 @@ theorem CoreMemDesign.runCombSettleQuiesce_succ {E : CoreMemDesign} {n : Nat}
   rfl
 
 #print axioms CoreMemDesign.runCombSettleQuiesce_succ
+
+/-! A settled comb view is a fixed point of the source-shaped alternating
+    comb/continuous-assignment wrapper.  This is the small bridge used by an
+    acyclic-cone proof: once the comb pass and the following continuous pass
+    both return the same state, the wrapper stops at any positive fuel. -/
+theorem CoreMemDesign.runCombSettleQuiesce_of_fixedpoint
+    {E : CoreMemDesign} {n : Nat} {before current : CoreMemState}
+    {procs : List CoreMemProc}
+    (hcomb : E.runComb before current procs = .ok current)
+    (hsettled : E.settleCanonical E.env E.elems current procs = .ok current) :
+    E.runCombSettleQuiesce (n + 1) before current procs = .ok current := by
+  rw [E.runCombSettleQuiesce_succ]
+  simp only [hcomb, Res.ok_bind, hsettled]
+  simp
+
+#print axioms CoreMemDesign.runCombSettleQuiesce_of_fixedpoint
 
 /-- The source-shaped pre-edge active region when a design contains an
 `always_comb` process.  This equation is deliberately stated at the ordinary
@@ -177,6 +250,48 @@ theorem CoreMemDesign.comb_settle_post {E : CoreMemDesign} {st : CoreMemState}
       .ok combed) := by
   simp [CoreMemDesign.edgePass, hcomb, himp]
   rfl
+
+/-! The source-shaped form keeps the two reactive regions visible to a hand
+proof.  A later acyclic-cone certificate can establish these equations without
+opening `step`; this theorem only composes them with the clocked edge round. -/
+theorem CoreMemDesign.step_of_comb_round_source
+    {E : CoreMemDesign} {st : CoreMemState} {entry : SvState}
+    {pre next : CoreMemState}
+    (hcomb : E.hasComb = true) (himp : E.hasImplicit = false)
+    (hpre : (do
+      let inputStore := E.scalar.applyInputs st.scalar entry
+      let memoryInput := E.applyMemoryInputs entry st.memory
+      let inputState := E.normalizeScalar { st with memory := memoryInput } inputStore
+      let pre0 ← E.settleCanonical E.env E.elems inputState E.processes.toList
+      let preComb ← E.runCombSettleQuiesce 4096 st pre0 E.processes.toList
+      let pre ← E.settleCanonical E.env E.elems preComb E.processes.toList
+      .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar)) =
+      .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar))
+    (hpost : (do
+      let edge ← E.runEdges E.env E.elems pre (E.scalar.view st.scalar)
+        (E.scalar.view pre.scalar) E.processes.toList
+      let committedStore := E.scalarEdge.commit edge.state.scalar edge.scalarQ
+      let memory ← match edge.state.memory.commitNba edge.memoryQ with
+        | some m => .ok m
+        | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
+      let committed := E.normalizeScalar edge.state committedStore
+      let settled ← E.settleCanonical E.env E.elems
+        { committed with memory } E.processes.toList
+      let combed ← E.runCombSettleQuiesce 4096
+        pre settled E.processes.toList
+      .ok combed) = .ok next)
+    (hguard : E.regionOrderGuard = false)
+    (hschedule : E.CombStepSchedule pre next) :
+    E.step st entry = .ok next := by
+  apply E.step_of_comb_round (pre := pre) (next := next)
+  · rw [E.comb_settle_pre hcomb himp]
+    exact hpre
+  · rw [E.comb_settle_post hcomb himp]
+    exact hpost
+  · exact hguard
+  · exact hschedule
+
+#print axioms CoreMemDesign.step_of_comb_round_source
 
 /-- Exact time-zero equation for a design with a retained reactive region.  The
 declaration/continuous settle is followed by the time-zero loop

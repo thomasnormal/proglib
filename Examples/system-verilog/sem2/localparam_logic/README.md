@@ -1,17 +1,25 @@
 # Fixed-width logic localparam fixture
 
-This clean-room fixture isolates the T4 wall where a fixed-width logic
-`localparam` is used as a constant in a continuous assignment. Slang loads it
-and the pinned simulators agree on the behavior. `sv_structure` currently
-refuses the RHS at `plain#0` with:
+This clean-room fixture covers a sized packed `logic` `localparam` used as a
+constant in a continuous assignment:
 
-```text
-expression construct outside the v1 fragment (constant, cast, width conversion or system call)
+```systemverilog
+localparam logic [3:0] OP = 4'd1;
+assign y = a ^ OP;
 ```
 
-The declaration itself is already admitted by `lpTypeOk`; the refusal is the
-value-position `paramRef` in `a ^ OP`. A sound extension must carry the exact
-`IEnv.nvals` value, width, and signedness of a fixed packed localparam through
-`Summary.StructOk`, `Ctx.agree`, and the word-level equation theorem. Treating
-it as a signed-32 affine constant would change IEEE 1800 sizing, so no proof
-theorem is claimed yet and the source is intentionally not rewritten.
+`sv_structure` accepts the design. The constant is carried through the exact
+`IEnv.nvals` path with its declared width and signedness; it is not coerced to
+the affine signed-32 parameter view. The structural/equation proof therefore
+preserves the SystemVerilog self-determined width of the XOR operand.
+
+The differential rows in `check.py` are pinned against Icarus Verilog 13.0 and
+Xcelium 24.03-s004:
+
+```text
+ROW a=0  y=0001
+ROW a=15 y=1110
+```
+
+The generated envelope is kept in sync with the approved Slang frontend; the
+source is intentionally unchanged.

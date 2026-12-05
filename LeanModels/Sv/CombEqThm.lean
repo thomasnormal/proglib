@@ -31,6 +31,11 @@ namespace LeanModels.Sv
 namespace CombEq
 open CombView
 
+def ValueObl (s : Summary) (σ : String → Int) (env : IEnv) : Prop :=
+  ∀ ls ∈ s.lsites, ∀ n ∈ (rhsOf ls.site.proc).vreads,
+    ∀ σ' E' elems, ReachE ls.hdrs σ env σ' E' → ∀ tw,
+      instExpr2 E' elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ' n))
+
 /-! ## Loop quantifiers over `Nat` -/
 
 /-- `P` holds at every valuation of the loops (outermost first), the indices being naturals, where the guards of the
@@ -140,13 +145,15 @@ theorem EqFragV_of_EqFrag (h : s.EqFrag) : s.EqFragV := fun ls hls =>
 environment, `selfWidth2`'s reading of `ParamRef` (`IEnv.pwidths`, else the width `paramNWidth` keeps in `IEnv.nvals`):
 the width `instExpr2` converts it from (IEEE 1800-2023 §11.8.2). A Boolean, decided per design by `rfl` (the widths are
 literals even at a symbolic parameter): an `int`/`integer` parameter or localparam is 32 bits wide. -/
-def pwOk (env : IEnv) : Bool :=
-  s.lsites.all fun ls => (rhsOf ls.site.proc).vreads.all fun n => (env.pwidths.lookup n).getD (paramNWidth env n) == 32
+def pwOk (σ : String → Int) (env : IEnv) : Bool :=
+  s.lsites.all fun ls => (rhsOf ls.site.proc).vreads.all fun n =>
+    (env.pwidths.lookup n).getD (paramNWidth env n) == Sk.zcWidth (s.dw σ) (Aff.var n)
 
-def PwObl (env : IEnv) : Prop := s.pwOk env = true
+def PwObl (σ : String → Int) (env : IEnv) : Prop := s.pwOk σ env = true
 
-theorem PwObl.get {env : IEnv} (h : s.PwObl env) :
-    ∀ ls ∈ s.lsites, ∀ n ∈ (rhsOf ls.site.proc).vreads, (env.pwidths.lookup n).getD (paramNWidth env n) = 32 := by
+theorem PwObl.get {σ : String → Int} {env : IEnv} (h : s.PwObl σ env) :
+    ∀ ls ∈ s.lsites, ∀ n ∈ (rhsOf ls.site.proc).vreads,
+      (env.pwidths.lookup n).getD (paramNWidth env n) = Sk.zcWidth (s.dw σ) (Aff.var n) := by
   intro ls hls n hn
   unfold PwObl pwOk at h
   rw [List.all_eq_true] at h
@@ -154,7 +161,7 @@ theorem PwObl.get {env : IEnv} (h : s.PwObl env) :
   rw [List.all_eq_true] at this
   simpa using this n hn
 
-theorem PwObl_of_EqFrag {env : IEnv} (h : s.EqFrag) : s.PwObl env := by
+theorem PwObl_of_EqFrag {σ : String → Int} {env : IEnv} (h : s.EqFrag) : s.PwObl σ env := by
   unfold PwObl pwOk
   rw [List.all_eq_true]
   intro ls hls
@@ -225,7 +232,9 @@ open CombView
 theorem sound_pairs {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args : List Int}
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n) :
     ∃ (m : Design2) (E : IEnv) (elems : List (String × Nat)),
       d.instantiate2 args (PDesign.surfaceFuel args) = .ok m ∧
       m.decls.toList = s.decls.map (DeclT.toDecl σ) ∧
@@ -233,7 +242,7 @@ theorem sound_pairs {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args :
       Ctx σ E elems (s.DW σ) (s.DG σ) (s.EW σ) s.params ∧
       (∀ q ∈ s.pairs σ E elems, Desc s.declNames q.1 q.2) ∧
       (∀ ls ∈ s.lsites, ∃ pos p, siteOf? s.decls pos p = .ok ls.site) ∧
-      E.pwidths = env.pwidths ∧ E.nvals = env.nvals := by
+      E = env.withDecls (s.decls.map (DeclT.toDecl σ)) := by
   obtain ⟨hloc, hens, hoth, hpar, hsd, hsts, hgen, hspec⟩ := summary_spec hs
   have hok' := hok
   obtain ⟨hnodup, hnames, hinput, haff, hpaths, hdecl, hacc, hkeys⟩ := hok'
@@ -257,17 +266,16 @@ theorem sound_pairs {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args :
       s.fams (fun f hf => hf)
   refine ⟨_, env.withDecls (s.decls.map (DeclT.toDecl σ)),
     s.decls.map fun dt => (dt.name, dt.elemW σ), PDesign.instantiate2_of_ok harity h1 h2 h3 h4,
-    by simp, ?_, C, pairs_desc C hok hauto hin hsites, hsites, rfl, rfl⟩
-  rw [PDesign.assemble2_processes, hoth, ← hproc]
-  have hmap := Summary.enum_map s
-    (fun ls σ' E' => (ls.inst σ' (s.dw σ),
-      instProcess2 E' (s.decls.map fun dt => (dt.name, dt.elemW σ)) ls.site.proc))
-    Prod.snd σ (env.withDecls (s.decls.map (DeclT.toDecl σ)))
-  unfold Summary.pairs
-  rw [hmap]
-  simp only [Summary.enum, List.map_map, List.map_nil, List.append_nil, Function.comp_def]
-  try rfl
-
+    by simp, ?_, C, pairs_desc C hok hauto hin hsites hbound, hsites, rfl⟩
+  · rw [PDesign.assemble2_processes, hoth, ← hproc]
+    have hmap := Summary.enum_map s
+      (fun ls σ' E' => (ls.inst σ' (s.dw σ),
+        instProcess2 E' (s.decls.map fun dt => (dt.name, dt.elemW σ)) ls.site.proc))
+      Prod.snd σ (env.withDecls (s.decls.map (DeclT.toDecl σ)))
+    unfold Summary.pairs
+    rw [hmap]
+    simp only [Summary.enum, List.map_map, List.map_nil, List.append_nil, Function.comp_def]
+    try rfl
 /-- A loop binds its genvar in `vals` only: the reached environment keeps the parameter widths (`pwidths`, `nvals`). -/
 theorem reachE_pw : ∀ {hs : List Hdr} {σ : String → Int} {E : IEnv} {σ' : String → Int} {E' : IEnv},
     ReachE hs σ E σ' E' → E'.pwidths = E.pwidths ∧ E'.nvals = E.nvals
@@ -360,13 +368,16 @@ theorem eq_of_summaryV {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {arg
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
-    (hfrag : s.EqFragV) (hpw : s.PwObl env) (hwid : s.WidthObl σ) (hbit : s.BitReadObl σ) (hcov : s.CoverObl σ)
+    (hfrag : s.EqFragV) (hpw : s.PwObl σ env) (hwid : s.WidthObl σ) (hbit : s.BitReadObl σ) (hcov : s.CoverObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
+    (hval : ValueObl s σ (env.withDecls (s.decls.map (DeclT.toDecl σ))))
     {st : SvState} (hinK : s.InKnown σ st)
     (hc : CombDesign (d.instantiateGD2 args)) (ha : Acyclic (d.instantiateGD2 args))
     (heqs : CombEqs (d.instantiateGD2 args) st) (hsh : StateShape (d.instantiateGD2 args) st) :
     s.Eqs σ st ∧ s.Knowns σ st := by
-  obtain ⟨m, E, elems, hm, hdecl, hproc, C, hdesc, hsites, hEpw, hEnv⟩ :=
-    sound_pairs hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, E, elems, hm, hdecl, hproc, C, hdesc, hsites, hE⟩ :=
+    sound_pairs hs harity h1 hag hst hok hauto hin hbound
   have hGD := instantiateGD2_eq_of_comb hm hc
   rw [hGD] at hc ha heqs hsh
   have hik : m.InputsKnown st := by
@@ -399,13 +410,20 @@ theorem eq_of_summaryV {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {arg
     have hf := (hfrag ls hls).1
     subst hpp
     -- a constant read as a value: its own width, the same in every reached environment (a loop binds `vals` only)
-    have hpwE : ∀ n ∈ (rhsOf ls.site.proc).vreads, selfWidth2 E' elems (.paramRef n none) = some 32 := by
+    have hpwE : ∀ n ∈ (rhsOf ls.site.proc).vreads,
+        selfWidth2 E' elems (.paramRef n none) = some (Sk.zcWidth (s.dw σ) (Aff.var n)) := by
       intro n hn
       obtain ⟨h1', h2'⟩ := reachE_pw hr
       have := CombView.Summary.PwObl.get s hpw ls hls n hn
-      simp only [selfWidth2, paramNWidth, h1', h2', hEpw, hEnv] at this ⊢
-      rw [this]
-    exact proc_shapeCV C' hdw hp hso (site_co hok hin hauto.2.2.2 hls (ReachE_Reach hr)) hf hpwE hw
+      simp only [selfWidth2, paramNWidth, h1', h2'] at this ⊢
+      simpa [Sk.zcWidth, affVarName?, hE, h1'] using this
+    have hvalE : ∀ n ∈ (rhsOf ls.site.proc).vreads, ∀ tw,
+        instExpr2 E' elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ' n)) := by
+      intro n hn tw
+      have hr' : ReachE ls.hdrs σ (env.withDecls (s.decls.map (DeclT.toDecl σ))) σ' E' := by
+        simpa [hE] using hr
+      exact hval ls hls n hn σ' E' elems hr' tw
+    exact proc_shapeCV C' hdw hp hso (site_co hok hin hauto.2.2.2 hls (ReachE_Reach hr)) hf hpwE hvalE hw
   -- index-level facts
   have hform : ∀ (i : Nat) (p : Process2), m.processes[i]? = some p →
       ∃ q ∈ s.pairs σ E elems, q.2 = p := by
@@ -480,7 +498,8 @@ theorem eq_of_summaryV {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {arg
       have hf : (s.find n).isSome = true := by
         unfold Summary.dw at hp
         rcases hfi : s.find n with _ | dt
-        · simp [hfi] at hp
+        · have hname : n ∈ s.declNames := mem_declNames_of_input hn
+          exact absurd (find_isSome_of_mem hname) (by simpa [hfi])
         · rfl
       refine ⟨?_, s.dw σ n, ?_, hp⟩
       · rw [Realized.inputNames hdecl]; exact hn
@@ -573,12 +592,18 @@ theorem eq_of_summary {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
     (hfrag : s.EqFrag) (hwid : s.WidthObl σ) (hbit : s.BitReadObl σ) (hcov : s.CoverObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {st : SvState} (hinK : s.InKnown σ st)
     (hc : CombDesign (d.instantiateGD2 args)) (ha : Acyclic (d.instantiateGD2 args))
     (heqs : CombEqs (d.instantiateGD2 args) st) (hsh : StateShape (d.instantiateGD2 args) st) :
     s.Eqs σ st ∧ s.Knowns σ st :=
-  eq_of_summaryV hs harity h1 hag hst hok hauto hin (CombView.Summary.EqFragV_of_EqFrag s hfrag) (CombView.Summary.PwObl_of_EqFrag s hfrag) hwid hbit
-    hcov hinK hc ha heqs hsh
+  eq_of_summaryV hs harity h1 hag hst hok hauto hin (CombView.Summary.EqFragV_of_EqFrag s hfrag) (CombView.Summary.PwObl_of_EqFrag (s := s) (σ := σ) hfrag) hwid hbit hcov hbound
+    (by
+      intro ls hls n hn σ' E' elems hr tw
+      have hv := (fragOkV_of_fragOk (hfrag ls hls).1).2
+      rw [hv] at hn
+      simp at hn) hinK hc ha heqs hsh
 
 /-- The tactic's form: the valuation is the parameters zipped with the arguments, then the
 localparams (`s.val args`), the environment check in a `rfl`-provable form (as `comb_view`). -/
@@ -592,11 +617,13 @@ theorem eq_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hin : s.InRangeObl (s.val args))
     (hfrag : s.EqFrag) (hwid : s.WidthObl (s.val args))
     (hbit : s.BitReadObl (s.val args)) (hcov : s.CoverObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     {st : SvState} (hinK : s.InKnown (s.val args) st)
     (hc : CombDesign (d.instantiateGD2 args)) (ha : Acyclic (d.instantiateGD2 args))
     (heqs : CombEqs (d.instantiateGD2 args) st) (hsh : StateShape (d.instantiateGD2 args) st) :
     s.Eqs (s.val args) st ∧ s.Knowns (s.val args) st :=
-  eq_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hfrag hwid hbit hcov hinK hc ha
+  eq_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hfrag hwid hbit hcov hbound hinK hc ha
     heqs hsh
 
 /-- `eq_view` with constants read as values (`EqFragV`, `PwObl`). -/
@@ -608,13 +635,17 @@ theorem eq_viewV {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args))
-    (hfrag : s.EqFragV) (hpw : s.PwObl env) (hwid : s.WidthObl (s.val args))
+    (hfrag : s.EqFragV) (hpw : s.PwObl (s.val args) env) (hwid : s.WidthObl (s.val args))
     (hbit : s.BitReadObl (s.val args)) (hcov : s.CoverObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
+    (hval : ValueObl s (s.val args)
+      (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))))
     {st : SvState} (hinK : s.InKnown (s.val args) st)
     (hc : CombDesign (d.instantiateGD2 args)) (ha : Acyclic (d.instantiateGD2 args))
     (heqs : CombEqs (d.instantiateGD2 args) st) (hsh : StateShape (d.instantiateGD2 args) st) :
     s.Eqs (s.val args) st ∧ s.Knowns (s.val args) st :=
-  eq_of_summaryV hs harity h1 (Agrees_of_map hag) hst hok hauto hin hfrag hpw hwid hbit hcov hinK hc ha
+  eq_of_summaryV hs harity h1 (Agrees_of_map hag) hst hok hauto hin hfrag hpw hwid hbit hcov hbound hval hinK hc ha
     heqs hsh
 
 /-- An input port holding `ofBitVec x` is known, at the width `W = w` the obligation names. -/

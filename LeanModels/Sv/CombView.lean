@@ -648,6 +648,19 @@ def NValAgrees (σ : String → Int) (E : IEnv) : Prop :=
   ∀ n v w s, E.nvals.lookup n = some (v, w, s) →
     E.exactIntVal? n = some (canonInt w s (σ n))
 
+/-! A value-position typed constant is compared by the bits it supplies at
+every context width.  This is intentionally separate from `Agrees`: a
+fixed-width unsigned value is not a signed-32 integer. -/
+def NValBitsAgrees (σ : String → Int) (E : IEnv) : Prop :=
+  ∀ n v w s, E.nvals.lookup n = some (v, w, s) →
+    ∀ tw, LVec.ofInt tw v = LVec.ofInt tw (σ n)
+
+theorem NValBitsAgrees.of_lookup {σ : String → Int} {E : IEnv} (h : NValBitsAgrees σ E)
+    {n : String} {v : Int} {w : Nat} {s : Bool}
+    (hn : E.nvals.lookup n = some (v, w, s)) (tw : Nat) :
+    LVec.ofInt tw v = LVec.ofInt tw (σ n) :=
+  h n v w s hn tw
+
 theorem NValAgrees.of_lookup {σ : String → Int} {E : IEnv} (h : NValAgrees σ E)
     {n : String} {v : Int} {w : Nat} {s : Bool}
     (hn : E.nvals.lookup n = some (v, w, s)) :
@@ -1672,9 +1685,48 @@ def _root_.LeanModels.Sv.PExpr.cnames : PExpr → List String
   | .repl c _ => (repAff c).names
   | .concat ps => ps.flatMap repNames
   -- a parameter or localparam read as a value (under its conversion marker, `rdsOfW?`)
-  | .paramRef n none => [n]
+  | .paramRef _ none => []
   | .typeBits _ _ => []
   | _ => []
+
+/-! Names read in value position are deliberately separate from `cnames`: a
+fixed-width typed parameter is a literal at the exact evaluator's chosen
+width, not an affine signed-32 constant.  The structural proof carries a
+binding witness for these names. -/
+def _root_.LeanModels.Sv.PExpr.vnames : PExpr → List String
+  | .paramRef n none => [n]
+  | .binary _ l r => l.vnames ++ r.vnames
+  | .unary _ a | .reduce _ a | .resize _ a | .signedResize _ a => a.vnames
+  | .ternary c t e => c.vnames ++ t.vnames ++ e.vnames
+  | .repl c a => c.vnames ++ a.vnames
+  | .concat ps => ps.flatMap PExpr.vnames
+  | _ => []
+
+def TypedConstBound (E : IEnv) (n : String) : Prop :=
+  E.vals.lookup n ≠ none ∨
+    E.nvals.lookup n ≠ none ∧ n ∉ E.stale
+
+@[simp] theorem IEnv.bindNVal_vals (E : IEnv) (n : String) (v : Int) (w : Nat) (s : Bool) :
+    (E.bindNVal n v w s).vals = E.vals := rfl
+
+@[simp] theorem IEnv.bindNVal_stale (E : IEnv) (n : String) (v : Int) (w : Nat) (s : Bool) :
+    (E.bindNVal n v w s).stale = E.stale := rfl
+
+@[simp] theorem IEnv.bindNVal_nvals (E : IEnv) (n : String) (v : Int) (w : Nat) (s : Bool) :
+    (E.bindNVal n v w s).nvals = (n, (v, w, s)) :: E.nvals := rfl
+
+@[simp] theorem IEnv.nvals_lookup_bindNVal_self (E : IEnv) (n : String) (v : Int) (w : Nat) (s : Bool) :
+    (E.bindNVal n v w s).nvals.lookup n = some (v, w, s) := by
+  simp [IEnv.bindNVal]
+
+@[simp] theorem TypedConstBound.withDecls (E : IEnv) (decls : List Decl) (n : String) :
+    TypedConstBound (E.withDecls decls) n ↔ TypedConstBound E n := by
+  rfl
+
+@[simp] theorem TypedConstBound.bindNVal_self (E : IEnv) (n : String) (v : Int) (w : Nat) (s : Bool)
+    (h : n ∉ E.stale) : TypedConstBound (E.bindNVal n v w s) n := by
+  unfold TypedConstBound
+  simp [IEnv.bindNVal, h]
 
 /-- The replication counts of a right-hand side: each must be non-negative where the site is instantiated (the model
 refuses a negative count loudly), an obligation of `InRangeObl`. -/
@@ -1714,7 +1766,7 @@ def _root_.LeanModels.Sv.PExpr.consts : PExpr → List String × List Aff
   | .repl c _ => ((repAff c).names, [repAff c])
   | .concat ps => (ps.flatMap repNames, ps.flatMap repCount)
   | .functionCall .. => ([], [])
-  | .paramRef n none => ([n], [])
+  | .paramRef _ none => ([], [])
   | .typeBits _ _ => ([], [])
   | _ => ([], [])
 
@@ -1885,6 +1937,12 @@ structure TSite where
   cnames : List String
   rcounts : List Aff
 deriving Repr, Inhabited
+
+def _root_.LeanModels.Sv.PProcess.vnames : PProcess → List String
+  | .assign _ v | .assignL _ v => v.vnames
+  | _ => []
+
+def TSite.vnames (st : TSite) : List String := PProcess.vnames st.proc
 
 def TSite.names (st : TSite) : List String := st.tgt.name :: (st.more ++ st.rds).map Acc.name
 
@@ -2938,6 +2996,7 @@ def rdsOfW? (ds : List DeclT) : PExpr → Except String (List Acc)
       | .paramRef _ none => .ok []
       | _ => .error "width conversion of a nested conversion or a constant that is not an unsized integer, a parameter or a localparam (outside the v1 fragment: a conversion is read around one signal access, one sized literal, a parameter or localparam, a concatenation, or an operation of the fragment)"
   | .int _ => .ok []
+  | .paramRef _ none => .ok []
   | e => rdsLeaf? ds e
 
 /-- An expression a width conversion may wrap besides a signal access or a sized literal: an operation of the
@@ -3868,6 +3927,7 @@ inductive CE where
   | sub (a b : CE)
   | mul (a b : CE)
   | divK (a : CE) (k : Int)
+  | div (a b : CE)
   | modK (a : CE) (k : Int)
   /-- `$clog2 (a)`. -/
   | clog2 (a : CE)
@@ -3928,6 +3988,7 @@ def CE.eval (σ : String → Int) : CE → Int
   | .sub a b => a.eval σ - b.eval σ
   | .mul a b => a.eval σ * b.eval σ
   | .divK a k => (a.eval σ).tdiv k
+  | .div a b => (a.eval σ).tdiv (b.eval σ)
   | .modK a k => (a.eval σ).tmod k
   | .clog2 a => (LeanModels.Sv.clog2 (a.eval σ % 4294967296).toNat : Int)
   | .clog2S a => canonInt 32 true (LeanModels.Sv.clog2 (a.eval σ % 4294967296).toNat : Int)
@@ -4032,8 +4093,7 @@ def ceBin (nm : String) : SymBinOp → CE → CE → Except String CE
   | .div, a, .lit k =>
       if 0 < k then .ok (.divK a k)
       else .error s!"localparam `{nm}`: `/` by the literal {k} is outside the v1 fragment (a positive literal divisor is required)"
-  | .div, _, _ =>
-      .error s!"localparam `{nm}`: `/` by a non-literal is outside the v1 fragment (a localparam may divide by an integer literal)"
+  | .div, a, b => .ok (.div a b)
   | .mod, a, .lit k =>
       if 0 < k then .ok (.modK a k)
       else .error s!"localparam `{nm}`: `%` by the literal {k} is outside the v1 fragment (a positive literal divisor is required)"
@@ -4062,6 +4122,7 @@ def CE.hasCond : CE → Bool
   | .cond .. => true
   | .add a b | .sub a b | .mul a b | .shl a b | .shr a b | .ashr a b | .pow a b | .cmp _ a b => a.hasCond || b.hasCond
   | .divK a _ | .modK a _ | .clog2 a | .clog2S a => a.hasCond
+  | .div a b => a.hasCond || b.hasCond
   | _ => false
 
 /-- Every comparison of a definition is the condition of a `?:` (`CE.cmp` is 1 or 0, the value of a comparison as a
@@ -4070,6 +4131,7 @@ def CE.cmpOk : CE → Bool
   | .lit _ | .ref _ => true
   | .add a b | .sub a b | .mul a b | .shl a b | .shr a b | .ashr a b | .pow a b => a.cmpOk && b.cmpOk
   | .divK a _ | .modK a _ | .clog2 a | .clog2S a => a.cmpOk
+  | .div a b => a.cmpOk && b.cmpOk
   | .cmp _ _ _ => false
   | .cond (.cmp _ x y) a b => x.cmpOk && y.cmpOk && a.cmpOk && b.cmpOk
   | .cond c a b => c.cmpOk && a.cmpOk && b.cmpOk
@@ -4117,8 +4179,15 @@ def ceOf? (nm : String) (scope : List String) : PExpr → Except String CE
       match ceOf? nm scope a with
       | .error e => .error e
       | .ok c => .ok (.clog2 c)
-  | .resize _ _ | .signedResize _ _ =>
-      .error s!"localparam `{nm}`: an operand converted to the width of its expression (the envelope's `Resize`: a comparison or another 1-bit value used as a number, `(N > 2) + 1`, or a sized operand) is outside the v1 fragment (a comparison is read only as the condition of `?:`)"
+  | .resize _ a | .signedResize _ a =>
+      match a with
+      | .int v => .ok (.lit v)
+      | .lit v =>
+          match literalNat? v with
+          | some n => .ok (.lit n)
+          | none => .error s!"localparam `{nm}`: a literal containing x/z is outside the v1 constant fragment"
+      | _ =>
+          .error s!"localparam `{nm}`: an operand converted to the width of its expression (the envelope's `Resize`: a comparison or another 1-bit value used as a number, `(N > 2) + 1`, or a sized operand) is outside the v1 fragment (a comparison is read only as the condition of `?:`)"
   | .sysCall .. =>
       .error s!"localparam `{nm}`: a system call other than `$clog2` is outside the v1 fragment (a localparam may use + - *, / % by an integer literal, the shifts << <<< >> >>>, `**`, `$clog2`, and `?:` on a comparison s< s<= s> s>= == !=)"
   | _ =>
@@ -4130,15 +4199,23 @@ whose sign it does not know), and a loop count affine in the parameters closes a
 against the linear bound. -/
 def fuelSq (s : Nat) : Nat := s * s
 
-/-- The localparam's declared type: `int`/`integer` (packed `[31:0]`, signed or default), a fixed packed type,
-or none. The latter two are recognized only when their bounds are literal; fixed packed values live in `IEnv.nvals`. -/
+/-- A packed constant width that the structural view can carry symbolically.
+The fragment keeps the canonical zero-based form `[W-1:0]`; `W` may be an
+affine parameter expression, but arbitrary packed ranges remain loud. -/
+def lpWidthAff? : List PDim → Option Aff
+  | [] => some (Aff.const 1)
+  | [d] =>
+      match affOf? d.msb, affOf? d.lsb with
+      | some m, some l => if l = Aff.const 0 then some (m.add (Aff.const 1)) else none
+      | _, _ => none
+  | _ => none
+
 def lpTypeOk (lp : PLocalParam) : Bool :=
-  lp.signed? != some false &&
-    match lp.type? with
-    | none => true
-    | some (.packed [⟨.int 31, .int 0⟩] _) => true
-    | some (.packed ds _) => ds.length > 0 && (PType.packed ds none).boundsLiteral
-    | _ => false
+  match lp.type? with
+  | none => true
+  | some (.packed [⟨.int 31, .int 0⟩] _) => true
+  | some (.packed ds _) => (lpWidthAff? ds).isSome
+  | _ => false
 
 /-- Whether a recognized localparam is represented by the signed-32 integer view used by `Summary.params`.
 Fixed-width packed localparams remain in `Summary.lps` so later constant expressions can read them, but their
@@ -4180,6 +4257,10 @@ structure Summary where
   fams : List TFam
   /-- The localparams and their definitions (empty for a design without any). -/
   lps : List (String × CE) := []
+  /-- Symbolic widths of fixed packed localparams carried by the exact value
+  tier. These are not added to `params`; they are used only when a skeleton
+  needs a localparam's self-determined width. -/
+  lpWidths : List (String × Aff) := []
 deriving Repr, Inhabited
 
 /-- The valuation of all the constants at the arguments: the parameters zipped with `args`
@@ -4208,7 +4289,11 @@ def _root_.LeanModels.Sv.PDesign.summaryG (so : List DeclT → Nat → PProcess 
                 | .error e => .error e
                 | .ok fs =>
                     .ok { params := d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name), decls := ds,
-                          statics := sts, fams := qualifyFams fs, lps := lps }
+                          statics := sts, fams := qualifyFams fs, lps := lps,
+                          lpWidths := d.localParams.filterMap fun lp =>
+                            (lp.type?.bind fun ty => match ty with
+                              | .packed ds _ => lpWidthAff? ds
+                              | _ => none).map fun w => (lp.name, w) }
 
 def _root_.LeanModels.Sv.PDesign.summary (d : PDesign) : Except String Summary :=
   d.summaryG siteOf?
@@ -4288,7 +4373,8 @@ def find (n : String) : Option DeclT := findDecl s.decls n
 def dimsOf' (n : String) : Option (List (Aff × Aff)) := dimsOf s.decls n
 
 /-- Declared width of a signal (`0` when undeclared). -/
-def dw (σ : String → Int) (n : String) : Nat := ((s.find n).map (·.width σ)).getD 0
+def dw (σ : String → Int) (n : String) : Nat :=
+  ((s.find n).map (·.width σ)).getD 0
 
 /-- The widths as the `IEnv.widths`/`Design2.declWidth` view of the declaration scope. -/
 def DW (σ : String → Int) (n : String) : Option Nat := (s.find n).map (·.width σ)

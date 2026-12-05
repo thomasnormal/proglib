@@ -1300,7 +1300,8 @@ theorem unsign_of_rdsOfW {ds : List DeclT} :
       · rfl
   | .ident _, _, _ | .arrayElem .., _, _ | .arrayPart .., _, _ => rfl
   | .bitSel .., _, h | .partSel .., _, h => unsign_of_rdsLeaf (by simpa [rdsOfW?] using h)
-  | .paramRef .., _, h | .genvarRef _, _, h | .enumRef .., _, h | .fill _, _, h
+  | .paramRef n none, _, h => rfl
+  | .paramRef _ (some _), _, h | .genvarRef _, _, h | .enumRef .., _, h | .fill _, _, h
   | .signedResize .., _, h | .squash2 .., _, h | .sysCall .., _, h
   | .cast .., _, h | .unsupported .., _, h | .functionCall .., _, h => by
       simp [rdsOfW?, rdsLeaf?, leafRd?] at h
@@ -3699,23 +3700,41 @@ theorem sx_rd (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {x : PExpr} {ra
       · simp only [litChain?, Option.some.injEq] at hv'; rw [hv']
       · simp [fitExpr2, rigidExpr, instExpr2, selfWidth2, RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents]
 
+theorem rd_param_bound {σ : String → Int} {E : IEnv} {elems : List (String × Nat)}
+    {n : String} (hb : TypedConstBound E n) (ctx : Option Nat) :
+    RdOK σ [] (instExpr2 E elems ctx (.paramRef n none)) := by
+  cases he : E.vals.lookup n with
+  | some x =>
+      simp [instExpr2, he, intLit2_eq, RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents]
+  | none =>
+      rcases hb with hvals | ⟨hn, hs⟩
+      · exact (hvals he).elim
+      · rcases hv : E.nvals.lookup n with _ | ⟨v, w, s⟩
+        · exact (hn hv).elim
+        · cases ctx <;>
+            simp [instExpr2, he, hv, hn, hs, intLit2_eq, RdOK, Expr2.unsupportedFree,
+              Expr2.reads, Expr2.idents]
+
 /-- **The reads of an expression of the word-level fragment** (WP-B2), at any context: the context-determined
 positions through `rdsOfW?`, the self-determined operands through the v1 theorem `inst_rd`. -/
 theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
     ∀ (e : PExpr) (rs : List Acc), rdsOfW? ds e = .ok rs →
-      (∀ a ∈ rs, AccOK σ DW DG EW ns a) → ConstOK σ ns e → (∀ p ∈ e.scmpPairs, p.Holds DW) →
+      (∀ a ∈ rs, AccOK σ DW DG EW ns a) → ConstOK σ ns e →
+        (∀ n ∈ e.vnames, TypedConstBound E n) → (∀ p ∈ e.scmpPairs, p.Holds DW) →
         ∀ ctx, RdOK σ rs (instExpr2 E elems ctx e)
-  | .lit v, rs, h, _, _, _, ctx => by
+  | .lit v, rs, h, _, _, _, _, ctx => by
       simp only [rdsOfW?, Except.ok.injEq] at h
       subst h
       simp [RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents]
-  | .binary op l r, rs, h, hacc, hcn, hweq, ctx => by
+  | .binary op l r, rs, h, hacc, hcn, hbound, hweq, ctx => by
       rcases rdsOfW?_binary h with ⟨hb, ra, rb, hl, hr', rfl⟩ | ⟨hb, ra, rb, hl, hr', rfl⟩ |
         ⟨hb, ra, rb, hl, hr', rfl⟩ | ⟨cm, hcm, hs⟩
       · have ihl := inst_rdW C l ra hl (fun a ha => hacc a (List.mem_append_left _ ha))
-          (cok_binary_l hcn) (fun p hp => hweq p (by simp [PExpr.scmpPairs, hb, hp]))
+          (cok_binary_l hcn) (fun n hn => hbound n (by simp [PExpr.vnames] at hn ⊢; exact Or.inl hn))
+          (fun p hp => hweq p (by simp [PExpr.scmpPairs, hb, hp]))
         have ihr := inst_rdW C r rb hr' (fun a ha => hacc a (List.mem_append_right _ ha))
-          (cok_binary_r hcn) (fun p hp => hweq p (by simp [PExpr.scmpPairs, hb, hp]))
+          (cok_binary_r hcn) (fun n hn => hbound n (by simp [PExpr.vnames] at hn ⊢; exact Or.inr hn))
+          (fun p hp => hweq p (by simp [PExpr.scmpPairs, hb, hp]))
         have hfl := RdOK.fit (E := E) (elems := elems) (signedCast_of_rdsW hl) ihl
         have hfr := RdOK.fit (E := E) (elems := elems) (signedCast_of_rdsW hr') ihr
         have gate : ∀ g : BinOp, (g = .and ∨ g = .or ∨ g = .xor) →
@@ -3837,9 +3856,11 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
               simpa using RdOK.scmp cm.ex hA (hR xa)
             · rw [ie_scmp hcm ctx _ _ hsw hSa, Nat.max_eq_right hle]
               exact RdOK.scmp cm.ex (hR xa) hA
-  | .unary op a, rs, h, hacc, hcn, hweq, ctx => by
+  | .unary op a, rs, h, hacc, hcn, hbound, hweq, ctx => by
       rcases rdsOfW?_unary h with ⟨rfl, ha⟩ | ⟨rfl, ha⟩
-      · have iha := inst_rdW C a rs ha hacc (cok_unary hcn) (fun p hp => hweq p (by simpa [PExpr.scmpPairs] using hp))
+      · have iha := inst_rdW C a rs ha hacc (cok_unary hcn)
+          (fun n hn => hbound n (by simpa [PExpr.vnames] using hn))
+          (fun p hp => hweq p (by simpa [PExpr.scmpPairs] using hp))
         have hs := signedCast_of_rdsW ha
         rcases ie_bnot_cases (env := E) (elems := elems) ctx a with ⟨c, hc⟩ | ⟨c, hc⟩ | ⟨w, c, hc⟩
         · rw [hc]; exact RdOK.unary _ (iha c)
@@ -3847,28 +3868,30 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
         · rw [hc]; exact RdOK.resize w (RdOK.unary _ (RdOK.fit hs iha c))
       · have iha := inst_rd C a rs ha hacc
         rw [ie_lnot]; exact RdOK.unary _ (iha none)
-  | .ternary c t e, rs, h, hacc, hcn, hweq, ctx => by
+  | .ternary c t e, rs, h, hacc, hcn, hbound, hweq, ctx => by
       obtain ⟨rc, rt, re, hc, ht, he, rfl⟩ := rdsOfW?_ternary h
       have ihc := inst_rd C c rc hc
         (fun a ha => hacc a (List.mem_append_left _ (List.mem_append_left _ ha)))
       have iht := inst_rdW C t rt ht
         (fun a ha => hacc a (List.mem_append_left _ (List.mem_append_right _ ha)))
-        (cok_ternary_t hcn) (fun p hp => hweq p (by simp [PExpr.scmpPairs, hp]))
+        (cok_ternary_t hcn) (fun n hn => hbound n (by simp [PExpr.vnames] at hn ⊢; exact Or.inr (Or.inl hn)))
+        (fun p hp => hweq p (by simp [PExpr.scmpPairs, hp]))
       have ihe := inst_rdW C e re he (fun a ha => hacc a (List.mem_append_right _ ha))
-        (cok_ternary_e hcn) (fun p hp => hweq p (by simp [PExpr.scmpPairs, hp]))
+        (cok_ternary_e hcn) (fun n hn => hbound n (by simp [PExpr.vnames] at hn ⊢; exact Or.inr (Or.inr hn)))
+        (fun p hp => hweq p (by simp [PExpr.scmpPairs, hp]))
       obtain ⟨a0, ha0⟩ := ie_ternary_cases (env := E) (elems := elems) ctx c t e
       rw [ha0]
       exact RdOK.ternary (ihc none) (RdOK.fit (signedCast_of_rdsW ht) iht a0)
         (RdOK.fit (signedCast_of_rdsW he) ihe a0)
-  | .reduce op a, rs, h, hacc, hcn, hweq, ctx => by
+  | .reduce op a, rs, h, hacc, hcn, hbound, hweq, ctx => by
       have iha := inst_rd C a rs (rdsOfW?_reduce h) hacc
       rw [ie_reduce]; exact RdOK.reduce _ (iha _)
-  | .concat ps, rs, h, hacc, hcn, hweq, ctx => by
+  | .concat ps, rs, h, hacc, hcn, hbound, hweq, ctx => by
       simp only [rdsOfW?] at h
       rw [instExpr2_concat]
       exact inst_partsW C ps rs h hacc hcn
-  | .repl c a, rs, h, hacc, hcn, hweq, ctx => rd_repl C h hacc hcn ctx
-  | .resize m e, rs, h, hacc, hcn, hweq, ctx => by
+  | .repl c a, rs, h, hacc, hcn, hbound, hweq, ctx => rd_repl C h hacc hcn ctx
+  | .resize m e, rs, h, hacc, hcn, hbound, hweq, ctx => by
       rcases rdsOfW?_resize h with ⟨v, rfl, rfl⟩ | ⟨hn, a, hl, rfl⟩ | ⟨hop, hr⟩ | ⟨n, rfl, rfl⟩
       · obtain ⟨x, c, hx⟩ := ie_resize_cases (env := E) (elems := elems) (e := .lit v)
           rfl rfl (fun _ _ _ => by simp [PExpr.negGenvarWidened]) ctx m
@@ -3878,41 +3901,45 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
         obtain ⟨x, c, hx⟩ := ie_resize_cases (env := E) (elems := elems) hcp hcl hng ctx m
         rw [hx]
         exact RdOK.resize x (inst_rdsLeaf C (ds := ds) (e := e) (rs := [a]) (by simp [rdsLeaf?, hl]) hacc c)
-      · have ih := inst_rdW C e rs hr hacc (cok_resize hcn) (fun p hp => hweq p (by simpa [PExpr.scmpPairs] using hp))
+      · have ih := inst_rdW C e rs hr hacc (cok_resize hcn)
+          (fun n hn => hbound n (by simpa [PExpr.vnames] using hn))
+          (fun p hp => hweq p (by simpa [PExpr.scmpPairs] using hp))
         rcases ie_resize_op (env := E) (elems := elems) hop ctx m with ⟨x, c, hx⟩ | ⟨cw, hx⟩
         · rw [hx]; exact RdOK.resize x (ih c)
         · rw [hx]; exact ih _
-      · -- a parameter or localparam under the marker: a literal of its value, zero-extended or not (no read); the
-        -- agreement places it in the summary's constants (`ConstOK`: `PExpr.cnames` names it)
-        have hv : E.intVal? n = some (σ n) := C.agree n (hcn.1 n (by simp [PExpr.cnames]))
-        have hK : ∀ c, RdOK σ [] (instExpr2 E elems c (.paramRef n none)) := fun c => by
-          obtain ⟨w, hw⟩ := ie_paramRef_intVal_lit (elems := elems) hv c
-          rw [hw]
-          simp [RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents]
+      · -- a parameter or localparam under the marker: a literal of its value, zero-extended or not (no read)
+        have hK : ∀ c, RdOK σ [] (instExpr2 E elems c (.paramRef n none)) :=
+          fun c => rd_param_bound (σ := σ) (E := E) (elems := elems)
+            (hbound n (by simp [PExpr.vnames])) c
         rcases ie_resize_param (env := E) (elems := elems) (n := n) ctx m with ⟨x, c, hx⟩ | ⟨c, hx⟩
         · rw [hx]; exact RdOK.resize x (hK c)
         · rw [hx]; exact hK c
-  | .int v, rs, h, _, _, _, ctx => by
+  | .int v, rs, h, _, _, _, _, ctx => by
       simp only [rdsOfW?, Except.ok.injEq] at h
       subst h
       rw [ie_int]
       simp [RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents]
-  | .ident n, rs, h, hacc, hcn, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
-  | .bitSel b i, rs, h, hacc, hcn, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
-  | .partSel b m l, rs, h, hacc, hcn, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
-  | .arrayElem n is, rs, h, hacc, hcn, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
-  | .arrayPart n is m a b, rs, h, hacc, hcn, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
-  | .paramRef .., rs, h, _, _, _, _
-  | .genvarRef .., rs, h, _, _, _, _ | .enumRef .., rs, h, _, _, _, _
-  | .fill .., rs, h, _, _, _, _
-  | .signedResize .., rs, h, _, _, _, _
-  | .squash2 .., rs, h, _, _, _, _ | .sysCall .., rs, h, _, _, _, _
-  | .cast .., rs, h, _, _, _, _ | .unsupported .., rs, h, _, _, _, _ | .functionCall .., rs, h, _, _, _, _ => by
+  | .paramRef n none, rs, h, _, hcn, hbound, _, ctx => by
+      simp only [rdsOfW?, Except.ok.injEq] at h
+      subst h
+      exact rd_param_bound (σ := σ) (E := E) (elems := elems)
+        (hbound n (by simp [PExpr.vnames])) ctx
+  | .ident n, rs, h, hacc, hcn, hbound, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
+  | .bitSel b i, rs, h, hacc, hcn, hbound, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
+  | .partSel b m l, rs, h, hacc, hcn, hbound, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
+  | .arrayElem n is, rs, h, hacc, hcn, hbound, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
+  | .arrayPart n is m a b, rs, h, hacc, hcn, hbound, hweq, ctx => inst_rdsLeaf C (by simpa [rdsOfW?] using h) hacc ctx
+  | .genvarRef .., rs, h, _, _, _, _, _ | .enumRef .., rs, h, _, _, _, _, _
+  | .fill .., rs, h, _, _, _, _, _
+  | .signedResize .., rs, h, _, _, _, _, _
+  | .squash2 .., rs, h, _, _, _, _, _ | .sysCall .., rs, h, _, _, _, _, _
+  | .cast .., rs, h, _, _, _, _, _ | .unsupported .., rs, h, _, _, _, _, _ | .functionCall .., rs, h, _, _, _, _, _ => by
       simp [rdsOfW?, rdsLeaf?, leafRd?] at h
 
 /-- The right-hand side of a site of the word-level fragment, at the target's width. -/
 theorem rhs_ok (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {v : PExpr} {rds : List Acc}
     (h : rhsRds? ds v = .ok rds) (hacc : ∀ a ∈ rds, AccOK σ DW DG EW ns a) (hcn : ConstOK σ ns v)
+    (hbound : ∀ n ∈ v.vnames, TypedConstBound E n)
     (hweq : ∀ p ∈ v.scmpPairs, p.Holds DW) (w : Nat) :
     RdOK σ rds (fitExpr2 E elems (some w) v) := by
   by_cases hf : ∃ b, v = .fill b
@@ -3924,7 +3951,7 @@ theorem rhs_ok (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {v : PExpr} {r
   · have hr : rhsRds? ds v = rdsOfW? ds v := by
       cases v <;> first | rfl | (exfalso; exact hf ⟨_, rfl⟩)
     rw [hr] at h
-    exact RdOK.fit (signedCast_of_rdsW h) (inst_rdW C v rds h hacc hcn hweq) (some w)
+    exact RdOK.fit (signedCast_of_rdsW h) (inst_rdW C v rds h hacc hcn hbound hweq) (some w)
 
 /-! ## One site -/
 
@@ -4079,6 +4106,7 @@ theorem site_desc (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {names : Li
     (hnm : ∀ n, (DW n).isSome = true → n ∈ names)
     {pos : Nat} {p : PProcess} {st : TSite} (hs : siteOf? ds pos p = .ok st)
     (hso : ∀ a ∈ st.tgt :: st.rds, AccOK σ DW DG EW ns a) (hcn : st.ConstOK σ ns)
+    (hbound : ∀ n ∈ st.vnames, TypedConstBound E n)
     (hweq : ∀ q ∈ p.scmpPairs, q.Holds DW) {si : SiteInst}
     (htgt : si.tgt = st.tgt.lhs σ) (hrd : si.rd = st.rds.map (Acc.rd σ)) (hmore : si.more = []) :
     Desc names si (instProcess2 E elems p) := by
@@ -4095,10 +4123,10 @@ theorem site_desc (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {names : Li
     have hW : E.widths.lookup t = some w := by rw [C.widths t, hw]
     rw [instProcess2_assign v hW]
     exact desc_mk rfl (by simpa [Acc.lhs] using htgt)
-      (rhs_ok C hrds (hrdacc _ rfl) hcn hweq _) hrd (hrdn _ rfl) hmore
+      (rhs_ok C hrds (hrdacc _ rfl) hcn hbound hweq _) hrd (hrdn _ rfl) hmore
   · obtain ⟨w, hl⟩ := instLhs_acc C htg (hso _ (List.mem_cons_self ..))
     rw [instProcess2_assignL v hl]
-    exact desc_mk rfl htgt (rhs_ok C hrds (hrdacc _ rfl) hcn hweq _) hrd (hrdn _ rfl) hmore
+    exact desc_mk rfl htgt (rhs_ok C hrds (hrdacc _ rfl) hcn hbound hweq _) hrd (hrdn _ rfl) hmore
 
 end sites
 

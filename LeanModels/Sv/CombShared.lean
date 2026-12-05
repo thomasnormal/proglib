@@ -58,9 +58,11 @@ theorem comb_acyclic_shared_view {d : PDesign} {s : Summary} {args : List Int} {
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) ∧ SharedObl d args :=
-  let h := comb_acyclic_view hs harity h1 hag hst hok hauto hin hdisj ρ hrank
+  let h := comb_acyclic_view hs harity h1 hag hst hok hauto hin hdisj hbound ρ hrank
   ⟨h.1, h.2, sharedObl_of hs hauto hin⟩
 
 /-- … with a lexicographic key. -/
@@ -72,9 +74,11 @@ theorem comb_lex_shared_view {d : PDesign} {s : Summary} {args : List Int} {env 
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) ∧ SharedObl d args :=
-  let h := comb_lex_view hs harity h1 hag hst hok hauto hin hdisj κ hrank
+  let h := comb_lex_view hs harity h1 hag hst hok hauto hin hdisj hbound κ hrank
   ⟨h.1, h.2, sharedObl_of hs hauto hin⟩
 
 /-- `comb_view`, and the shared obligations packaged (`sv_structure` on `CombDesign D ∧ SharedObl X.pdesign args`):
@@ -87,8 +91,10 @@ theorem comb_shared_view {d : PDesign} {s : Summary} {args : List Int} {env : IE
       s.params.map (fun n => some (s.val args n)))
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
-    (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args)) :
+    (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n) :
     CombDesign (d.instantiateGD2 args) ∧ SharedObl d args :=
-  ⟨comb_view hs harity h1 hag hst hok hauto hin hdisj, sharedObl_of hs hauto hin⟩
+  ⟨comb_view hs harity h1 hag hst hok hauto hin hdisj hbound, sharedObl_of hs hauto hin⟩
 
 end LeanModels.Sv.CombView

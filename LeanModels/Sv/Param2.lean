@@ -1287,6 +1287,78 @@ def expandFunctionCallsGo (env : IEnv) : PExpr → PExpr
 def expandFunctionCalls (env : IEnv) (e : PExpr) : PExpr :=
   if env.functions.isEmpty then e else expandFunctionCallsGo env e
 
+/-! Runtime function calls are the only reason to use the source-shaped
+function instantiation route.  Functions used solely while binding
+parameters or localparams are constant elaboration, and the ordinary route
+must still evaluate them through the same statement-bodied evaluator. -/
+mutual
+  def PExpr.containsFunctionCall : PExpr → Bool
+    | .functionCall _ _ | .sysCall _ _ => true
+    | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+    | .reduce _ a | .cast _ a => a.containsFunctionCall
+    | .binary _ a b => a.containsFunctionCall || b.containsFunctionCall
+    | .ternary c a b => c.containsFunctionCall || a.containsFunctionCall || b.containsFunctionCall
+    | .concat xs => PExpr.containsFunctionCallList xs
+    | .bitSel a b | .repl a b => a.containsFunctionCall || b.containsFunctionCall
+    | .partSel a b c => a.containsFunctionCall || b.containsFunctionCall || c.containsFunctionCall
+    | .arrayElem _ xs => PExpr.containsFunctionCallList xs
+    | .arrayPart _ xs _ a b => PExpr.containsFunctionCallList xs || a.containsFunctionCall || b.containsFunctionCall
+    | .aggregateMember .. => true
+    | .packageAggElem _ _ e => e.containsFunctionCall
+    | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
+    | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => false
+
+  def PExpr.containsFunctionCallList : List PExpr → Bool
+    | [] => false
+    | e :: es => e.containsFunctionCall || PExpr.containsFunctionCallList es
+
+  def PStmt.containsFunctionCall : PStmt → Bool
+    | .blockingAssign _ e | .nbaAssign _ e | .blockingAssignL _ e | .nbaAssignL _ e => e.containsFunctionCall
+    | .ifStmt c t e => c.containsFunctionCall || t.containsFunctionCall || PStmt.containsFunctionCallOpt e
+    | .block ss => PStmt.containsFunctionCallList ss
+    | .localDecl _ _ e | .automaticDecl _ _ e => PExpr.containsFunctionCallOpt e
+    | .forLoop _ i c s b => i.containsFunctionCall || c.containsFunctionCall || s.containsFunctionCall || b.containsFunctionCall
+    | .caseStmt e items d _ _ =>
+        e.containsFunctionCall || PStmt.containsFunctionCallItems items || PStmt.containsFunctionCallOpt d
+    | .unsupported _ _ => false
+
+  def PStmt.containsFunctionCallList : List PStmt → Bool
+    | [] => false
+    | s :: ss => s.containsFunctionCall || PStmt.containsFunctionCallList ss
+
+  def PStmt.containsFunctionCallOpt : Option PStmt → Bool
+    | none => false
+    | some s => s.containsFunctionCall
+
+  def PExpr.containsFunctionCallOpt : Option PExpr → Bool
+    | none => false
+    | some e => e.containsFunctionCall
+
+  def PStmt.containsFunctionCallItems : List (List PExpr × PStmt) → Bool
+    | [] => false
+    | (ps, s) :: rest => PExpr.containsFunctionCallList ps || s.containsFunctionCall ||
+        PStmt.containsFunctionCallItems rest
+
+  def PProcess.containsFunctionCall : PProcess → Bool
+    | .alwaysFF _ b | .alwaysFFNegedge _ b | .alwaysPlain _ b | .alwaysEvent _ b
+    | .alwaysComb b | .alwaysLatch b | .alwaysImplicit b | .alwaysFFR _ _ b _ | .initial b => b.containsFunctionCall
+    | .assign _ e | .assignL _ e => e.containsFunctionCall
+    | .unsupported _ _ => false
+
+  def GenItem.containsFunctionCall : GenItem → Bool
+    | .process p => p.containsFunctionCall
+    | .genFor _ _ _ _ _ _ body => GenItem.containsFunctionCallList body
+    | .genIf _ t e => GenItem.containsFunctionCallList t || GenItem.containsFunctionCallList e
+    | .decl _ | .localParam _ | .elabSystemTask _ _ | .unsupported _ _ | .inst _ => false
+
+  def GenItem.containsFunctionCallList : List GenItem → Bool
+    | [] => false
+    | x :: xs => x.containsFunctionCall || GenItem.containsFunctionCallList xs
+end
+
+def PDesign.hasRuntimeFunctionCalls (d : PDesign) : Bool :=
+  d.processes.any PProcess.containsFunctionCall || d.generates.any GenItem.containsFunctionCall
+
 mutual
 def expandFunctionStmt (env : IEnv) : PStmt → PStmt
   | .localDecl n w init => .localDecl n w (init.map (expandFunctionCalls env))

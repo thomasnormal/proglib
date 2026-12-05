@@ -1228,6 +1228,7 @@ def PExpr.isInt (env : IEnv) : PExpr → Bool
   | .unary (.m0 .neg) a | .unary (.m0 .pos) a | .unary .plus a => a.isInt env
   | .binary op l r => op.intArith && l.isInt env && r.isInt env
   | .ternary _ t e => t.isInt env && e.isInt env
+  | .squash2 _ a => a.isInt env
   | .functionCall n _ =>
       match env.functions.find? (fun f => f.name == n) with
       | some f =>
@@ -1286,6 +1287,7 @@ def PExpr.isIntExact (env : IEnv) : PExpr → Bool
   | .unary (.m0 .neg) a | .unary (.m0 .pos) a | .unary .plus a => a.isIntExact env
   | .binary op l r => op.intArith && l.isIntExact env && r.isIntExact env
   | .ternary _ t e => t.isIntExact env && e.isIntExact env
+  | .squash2 _ a => a.isIntExact env
   | _ => false
 
 attribute [simp] PExpr.isIntExact

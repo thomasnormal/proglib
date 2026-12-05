@@ -1990,24 +1990,27 @@ theorem skD_shape (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
   | .unsupported .., _, rs, h, hacc, _ | .functionCall .., _, rs, h, hacc, _ =>
       skD_ofLeaf C hdw (by simpa [rdsOfD?] using h) hacc
 
-/-- **A parameter read as a value under its conversion marker**, 32 bits wide on its own (`selfWidth2`, the obligation
-`PwObl`), at a context `tw`: zero-extended from its 32-bit value where the context is wider, the value materialized at the
-context otherwise (`instExpr2`'s resize arm; `PExpr.constLeaf`). This is `Sk.zc`'s lowering. -/
-theorem ie_resize_param_zc {n : String} {v : Int} (hv : E.intVal? n = some v)
-    (hw : selfWidth2 E elems (.paramRef n none) = some 32) (m tw : Nat) :
+/-- **A parameter read as a value under its conversion marker**, at its own
+width (`selfWidth2`), at a context `tw`: zero-extended when the context is
+wider, and materialized at the context otherwise (`instExpr2`'s resize arm;
+`PExpr.constLeaf`). This is `Sk.zc`'s lowering for both int-like and typed
+packed constants. -/
+theorem ie_resize_param_zc {n : String} {v : Int} {w : Nat}
+    (hv : ∀ tw, instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw v))
+    (hw : selfWidth2 E elems (.paramRef n none) = some w) (m tw : Nat) :
     instExpr2 E elems (some tw) (.resize m (.paramRef n none)) =
-      if 32 < tw then .resize tw (.lit (LVec.ofInt 32 v)) else .lit (LVec.ofInt tw v) := by
+      if w < tw then .resize tw (.lit (LVec.ofInt w v)) else .lit (LVec.ofInt tw v) := by
   have h1 : instExpr2 E elems (some tw) (.resize m (.paramRef n none)) =
-      if 32 < tw then .resize tw (instExpr2 E elems (some 32) (.paramRef n none))
+      if w < tw then .resize tw (instExpr2 E elems (some w) (.paramRef n none))
       else instExpr2 E elems (some tw) (.paramRef n none) := by
-    by_cases h : 32 < tw
+    by_cases h : w < tw
     · rw [if_pos h]
       conv => lhs; unfold instExpr2
       simp [hw, h, PExpr.ctxPropagates, PExpr.negGenvarWidened]
     · rw [if_neg h]
       conv => lhs; unfold instExpr2
       simp [hw, h, PExpr.constLeaf]
-  rw [h1, ie_paramRef_intVal hv, ie_paramRef_intVal hv]
+  rw [h1, hv, hv]
 
 /-! ## The word-level shape theorem -/
 
@@ -2018,7 +2021,9 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} :
     ∀ (v : PExpr) (rs : List Acc), rdsOfW? ds v.unsign = .ok rs → fragWV v.unsign = true →
       (∀ a ∈ rs, AccOK σ DW DG EW ns a) → ConstOK σ ns v.unsign →
-      (∀ n ∈ v.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some 32) →
+      (∀ n ∈ v.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n))) →
+      (∀ n ∈ v.unsign.vreads, ∀ tw,
+        instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n))) →
       ∀ tw, (skT v.unsign rs).WidthOkC σ dw tw →
         selfWidth2 E elems v = some ((skT v.unsign rs).width σ dw) ∧
         rigidMax2 E elems v = (skT v.unsign rs).rmax σ dw ∧
@@ -2026,7 +2031,7 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           instExpr2 E elems none v = (skT v.unsign rs).low σ dw ((skT v.unsign rs).width σ dw)) ∧
         instExpr2 E elems (some tw) v = (skT v.unsign rs).low σ dw tw ∧
         fitExpr2 E elems (some tw) v = (skT v.unsign rs).low σ dw tw
-  | .lit lv, rs, h, _, _, hcn, hpw, tw, hw => by
+  | .lit lv, rs, h, _, _, hcn, hpw, hval, tw, hw => by
       rw [unsign_lit] at h hw ⊢
       simp only [rdsOfW?, Except.ok.injEq] at h
       subst h
@@ -2035,10 +2040,10 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         fun _ _ => by simp [skT, Sk.low, instExpr2], by simp [skT, Sk.low, instExpr2], ?_⟩
       rw [fitExpr2_lit, if_pos hw]
       simp [skT, Sk.low]
-  | .binary op l r, rs, h, hf, hacc, hcn, hpw, tw, hw => by
+  | .binary op l r, rs, h, hf, hacc, hcn, hpw, hval, tw, hw => by
       cases hu : unsignOp op with
       | false =>
-      rw [unsign_binary_f hu] at h hf hcn hpw hw ⊢
+      rw [unsign_binary_f hu] at h hf hcn hpw hval hw ⊢
       rcases rdsOfW?_binary h with ⟨hb, -⟩ | ⟨hb, -⟩ | ⟨hb, ra, rb, hl, hr, rfl⟩ | ⟨cm, hcm, hs⟩
       · rw [unsignOp_of_ctxOpW hb] at hu; cases hu
       · rw [unsignOp_of_selfOpW hb] at hu; cases hu
@@ -2116,7 +2121,7 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         exact ⟨by simp [Sk.width, sw_scmp hcm], by simp [Sk.rmax, rm_scmp hcm],
           fun _ _ => by simpa [Sk.width] using key none, key _, by rw [fitExpr2_binary]; exact key _⟩
       | true =>
-      rw [unsign_binary_t hu] at h hf hcn hpw hw ⊢
+      rw [unsign_binary_t hu] at h hf hcn hpw hval hw ⊢
       rcases rdsOfW?_binary h with ⟨hb, ra, rb, hl, hr, rfl⟩ | ⟨hb, ra, rb, hl, hr, rfl⟩ |
         ⟨hb, ra, rb, hl, hr, rfl⟩ | ⟨cm, hsc, -⟩
       · -- `& | ^ + -`: context-determined operands
@@ -2126,12 +2131,18 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         have e2 : (ra ++ rb).drop (cnt l.unsign) = rb := List.drop_left' hla
         have hacl : ∀ a ∈ ra, AccOK σ DW DG EW ns a := fun a ha => hacc a (List.mem_append_left _ ha)
         have hacr : ∀ a ∈ rb, AccOK σ DW DG EW ns a := fun a ha => hacc a (List.mem_append_right _ ha)
-        have hvl : ∀ n ∈ l.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some 32 := fun n hn =>
+        have hvl : ∀ n ∈ l.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)) := fun n hn =>
           hpw n (by simp [PExpr.vreads, selfOpW_false_of_ctx hb, hn])
-        have hvr : ∀ n ∈ r.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some 32 := fun n hn =>
+        have hvr : ∀ n ∈ r.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)) := fun n hn =>
           hpw n (by simp [PExpr.vreads, selfOpW_false_of_ctx hb, hn])
-        have ihl := skT_shapeCV C hdw l ra hl hf.1 hacl (cok_binary_l hcn) hvl
-        have ihr := skT_shapeCV C hdw r rb hr hf.2 hacr (cok_binary_r hcn) hvr
+        have hvlVal : ∀ n ∈ l.unsign.vreads, ∀ tw,
+            instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n)) := fun n hn tw =>
+          hval n (by simp [PExpr.vreads, selfOpW_false_of_ctx hb, hn]) tw
+        have hvrVal : ∀ n ∈ r.unsign.vreads, ∀ tw,
+            instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n)) := fun n hn tw =>
+          hval n (by simp [PExpr.vreads, selfOpW_false_of_ctx hb, hn]) tw
+        have ihl := skT_shapeCV C hdw l ra hl hf.1 hacl (cok_binary_l hcn) hvl hvlVal
+        have ihr := skT_shapeCV C hdw r rb hr hf.2 hacr (cok_binary_r hcn) hvr hvrVal
         by_cases hcm : ∃ cm : CmpOp, op = .m0 cm.ex
         · -- a comparison: one bit, the operands context-determined at the wider natural width
           obtain ⟨cm, rfl⟩ := hcm
@@ -2259,14 +2270,16 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           exact ⟨sw_lor l r, rm_lor l r, fun _ _ => key none, key _, by rw [fitExpr2_binary]; exact key _⟩
       · rw [unsignOp_of_shOpW (by assumption)] at hu; cases hu
       · rw [(scmpOp_ctx hsc).2.2.2] at hu; cases hu
-  | .unary op a, rs, h, hf, hacc, hcn, hpw, tw, hw => by
-      rw [unsign_unary] at h hf hcn hpw hw ⊢
+  | .unary op a, rs, h, hf, hacc, hcn, hpw, hval, tw, hw => by
+      rw [unsign_unary] at h hf hcn hpw hval hw ⊢
       rcases rdsOfW?_unary h with ⟨rfl, ha⟩ | ⟨rfl, ha⟩
       · replace hf : fragWV a.unsign = true := by simpa [fragWV] using hf
         have hsk : skT (.unary (.m0 .bnot) a.unsign) rs = .bnot (skT a.unsign rs) := by simp [skT]
         rw [hsk] at hw ⊢
         simp only [Sk.WidthOkC] at hw
-        obtain ⟨Sa, Ra, I0a, I1a, Fa⟩ := skT_shapeCV C hdw a rs ha hf hacc (cok_unary hcn) (fun n hn => hpw n (by simpa [PExpr.vreads] using hn)) tw hw.1
+        obtain ⟨Sa, Ra, I0a, I1a, Fa⟩ := skT_shapeCV C hdw a rs ha hf hacc (cok_unary hcn)
+          (fun n hn => hpw n (by simpa [PExpr.vreads] using hn))
+          (fun n hn tw => hval n (by simpa [PExpr.vreads] using hn) tw) tw hw.1
         have hrm : (rigidMax2 E elems a).getD tw ≤ tw := by
           rw [Ra]; exact Sk.getD_le (Sk.rmax_le _ tw hw.1 hw.2)
         have I1 : instExpr2 E elems (some tw) (.unary (.m0 .bnot) a) =
@@ -2274,7 +2287,9 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           rw [ie_bnot_some tw a hrm, Fa]; rfl
         refine ⟨by rw [sw_bnot]; exact Sa, by rw [rm_bnot]; exact Ra, fun _ hle => ?_, I1, ?_⟩
         · have hW := Sk.WidthOkC.mono _ _ ((skT a.unsign rs).width σ dw) hw.1 (Nat.le_refl _) hle
-          obtain ⟨-, -, -, I1aW, -⟩ := skT_shapeCV C hdw a rs ha hf hacc (cok_unary hcn) (fun n hn => hpw n (by simpa [PExpr.vreads] using hn)) _ hW
+          obtain ⟨-, -, -, I1aW, -⟩ := skT_shapeCV C hdw a rs ha hf hacc (cok_unary hcn)
+            (fun n hn => hpw n (by simpa [PExpr.vreads] using hn))
+            (fun n hn tw => hval n (by simpa [PExpr.vreads] using hn) tw) _ hW
           rw [ie_bnot_none, Sa, I1aW]; rfl
         · rw [fitExpr2_of_not_rigid tw (rigidExpr_unary _ _)]; exact I1
       · replace hf : fragG a.unsign = true := by simpa [fragWV] using hf
@@ -2288,8 +2303,8 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           rfl
         exact ⟨sw_lnot a, rm_lnot a, fun _ _ => key none, key _, by
           rw [fitExpr2_of_not_rigid 1 (rigidExpr_unary _ _)]; exact key _⟩
-  | .ternary c t f, rs, h, hf, hacc, hcn, hpw, tw, hw => by
-      rw [unsign_ternary] at h hf hcn hpw hw ⊢
+  | .ternary c t f, rs, h, hf, hacc, hcn, hpw, hval, tw, hw => by
+      rw [unsign_ternary] at h hf hcn hpw hval hw ⊢
       obtain ⟨rc, rt, rf, hc, ht, hfe, rfl⟩ := rdsOfW?_ternary h
       simp only [fragWV, Bool.and_eq_true] at hf
       have hc' := rdsOf?_len c.unsign rc hc hf.1.1
@@ -2311,10 +2326,12 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         (fun x hx => hacc x (List.mem_append_left _ (List.mem_append_left _ hx))) 1 hc1
       obtain ⟨St, Rt, -, -, Ft⟩ := skT_shapeCV C hdw t rt ht hf.1.2
         (fun x hx => hacc x (List.mem_append_left _ (List.mem_append_right _ hx)))
-        (cok_ternary_t hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn])) tw hwt
+        (cok_ternary_t hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn]))
+        (fun n hn tw => hval n (by simp [PExpr.vreads, hn]) tw) tw hwt
       obtain ⟨Sf, Rf, -, -, Ff⟩ := skT_shapeCV C hdw f rf hfe hf.2
         (fun x hx => hacc x (List.mem_append_right _ hx))
-        (cok_ternary_e hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn])) tw hwf
+        (cok_ternary_e hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn]))
+        (fun n hn tw => hval n (by simp [PExpr.vreads, hn]) tw) tw hwf
       have I1 : instExpr2 E elems (some tw) (.ternary c t f) =
           Sk.low σ dw tw (.tern (skT c.unsign rc) (skT t.unsign rt) (skT f.unsign rf)) := by
         rw [ie_ternary_some, I0c, Ft, Ff]
@@ -2328,14 +2345,16 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           (Nat.le_max_right _ _) hle'
         obtain ⟨-, -, -, -, FtW⟩ := skT_shapeCV C hdw t rt ht hf.1.2
           (fun x hx => hacc x (List.mem_append_left _ (List.mem_append_right _ hx)))
-          (cok_ternary_t hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn])) _ hWt
+          (cok_ternary_t hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn]))
+          (fun n hn tw => hval n (by simp [PExpr.vreads, hn]) tw) _ hWt
         obtain ⟨-, -, -, -, FfW⟩ := skT_shapeCV C hdw f rf hfe hf.2
           (fun x hx => hacc x (List.mem_append_right _ hx))
-          (cok_ternary_e hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn])) _ hWf
+          (cok_ternary_e hcn) (fun n hn => hpw n (by simp [PExpr.vreads, hn]))
+          (fun n hn tw => hval n (by simp [PExpr.vreads, hn]) tw) _ hWf
         rw [ie_ternary_none' c t f St Sf, I0c, FtW, FfW]
         simp only [Sk.low, Sk.width, Sk.low_irrel σ dw _ hsc 1 0]
       · rw [fitExpr2_of_not_rigid tw (rigidExpr_ternary _ _ _)]; exact I1
-  | .reduce op a, rs, h, hf, hacc, hcn, hpw, tw, hw => by
+  | .reduce op a, rs, h, hf, hacc, hcn, hpw, hval, tw, hw => by
       rw [unsign_reduce] at h hf hcn hpw hw ⊢
       simp only [fragWV] at hf
       have ha := rdsOfW?_reduce h
@@ -2349,22 +2368,26 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         rfl
       exact ⟨sw_reduce op a, rm_reduce op a, fun _ _ => key none, key _, by
         rw [fitExpr2_of_rigid_eq (rigidExpr_reduce op a) (sw_reduce op a)]; exact key _⟩
-  | .resize m e, rs, h, hf, hacc, hcn, hpw, tw, hw => by
-      rw [unsign_resize] at h hf hcn hpw hw ⊢
+  | .resize m e, rs, h, hf, hacc, hcn, hpw, hval, tw, hw => by
+      rw [unsign_resize] at h hf hcn hpw hval hw ⊢
       rcases rdsOfW?_resize h with ⟨v, hv, rfl⟩ | ⟨hn, a, hl, rfl⟩ | ⟨hop, hr⟩ | ⟨n, hn, rfl⟩
       rotate_left 3
-      · -- a parameter or localparam read as a value under its marker (`Sk.zc`): its own width is 32 (`hpw`), its value
-        -- the valuation's (`Ctx.agree`)
+      · -- a parameter or localparam read as a value under its marker (`Sk.zc`):
+        -- its exact own width and the valuation's value (`Ctx.agree`)
+        simp [PExpr.unsign, fragWV] at hf
         have hpr : e = .paramRef n none := unsign_eq_paramRef hn
         subst hpr
         have hsk : skT (.resize m (PExpr.paramRef n none).unsign) [] = .zc (Aff.var n) := by
           simp [PExpr.unsign, skT]
         rw [hsk] at hw ⊢
-        have hsw : selfWidth2 E elems (.paramRef n none) = some 32 := hpw n (by simp [PExpr.unsign, PExpr.vreads])
-        have hv : E.intVal? n = some (σ n) := C.agree n (hcn.1 n (by simp [PExpr.unsign, PExpr.cnames]))
+        have hsw : selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)) := hpw n (by simp [PExpr.unsign, PExpr.vreads])
+        have hv : ∀ tw, instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n)) :=
+          hval n (by simp [PExpr.unsign, PExpr.vreads])
         have I1 : instExpr2 E elems (some tw) (.resize m (.paramRef n none)) = (Sk.zc (Aff.var n)).low σ dw tw := by
-          rw [ie_resize_param_zc hv hsw]
-          simp only [Sk.low, Aff.eval_var]
+          rw [ie_resize_param_zc (v := σ n) hv hsw]
+          have hwz : Sk.zcWidth dw (Aff.var n) = if dw n = 0 then 32 else dw n := by
+            simp [Sk.zcWidth]
+          simp [Sk.low, hwz, Aff.eval_var]
         refine ⟨by simpa [selfWidth2, Sk.width] using hsw, by simp [rigidMax2, Sk.rmax],
           fun h => by simp [Sk.isExt] at h, I1, ?_⟩
         rw [fitExpr2_of_not_rigid tw rfl]; exact I1
@@ -2388,12 +2411,14 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         rw [fitExpr2_of_not_rigid tw rfl]; exact I1
       · -- a marker around an operation
         have hop' : e.isOpW = true := by rw [← unsign_isOpW]; exact hop
+        have hopU : e.unsign.isOpW = true := by rw [unsign_isOpW]; exact hop'
         have hf' : fragWV e.unsign = true := by simpa [fragWV] using hf
         have hsk : skT (.resize m e.unsign) rs = .rsz e.ctxPropagates (skT e.unsign rs) := by
           rw [skT_resize_op m rs hr hop, unsign_ctxPropagates hop']
         rw [hsk] at hw ⊢
         have ihe := skT_shapeCV C hdw e rs hr hf' hacc (cok_resize hcn)
           (fun n hn => hpw n (by rw [vreads_resize_of_op m hop]; exact hn))
+          (fun n hn tw => hval n (by rw [vreads_resize_of_op m (a := e.unsign) hopU]; exact hn) tw)
         have hkey : selfWidth2 E elems e = some ((skT e.unsign rs).width σ dw) ∧
             rigidMax2 E elems e = (skT e.unsign rs).rmax σ dw ∧
             instExpr2 E elems (some tw) (.resize m e) = (Sk.rsz e.ctxPropagates (skT e.unsign rs)).low σ dw tw := by
@@ -2428,7 +2453,7 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         refine ⟨by simp [selfWidth2, Se, Sk.width], by simpa [rigidMax2, Sk.rmax] using Re,
           fun h => by simp [Sk.isExt] at h, I1, ?_⟩
         rw [fitExpr2_of_not_rigid tw rfl]; exact I1
-  | .int v, rs, h, _, _, hcn, hpw, tw, _ => by
+  | .int v, rs, h, _, _, hcn, hpw, hval, tw, _ => by
       rw [unsign_int] at h ⊢
       simp only [rdsOfW?, Except.ok.injEq] at h
       subst h
@@ -2436,28 +2461,28 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
       · rw [ie_int]; rfl
       · rw [ie_int]; rfl
       · rw [fitExpr2_of_not_rigid tw rfl, ie_int]; rfl
-  | .ident n, rs, h, _, hacc, hcn, hpw, tw, hw =>
+  | .ident n, rs, h, _, hacc, hcn, hpw, hval, tw, hw =>
       leaf_caseCU C hdw (by simpa [PExpr.unsign, rdsOfW?] using h) hacc tw hw
-  | .bitSel b i, rs, h, _, hacc, hcn, hpw, tw, hw => by
+  | .bitSel b i, rs, h, _, hacc, hcn, hpw, hval, tw, hw => by
       obtain ⟨b', hb⟩ := unsign_bitSel b i
       have h' : rdsLeaf? ds (PExpr.bitSel b i).unsign = .ok rs := by
         rw [hb] at h ⊢; simpa [rdsOfW?] using h
       exact leaf_caseCU C hdw h' hacc tw hw
-  | .partSel b pm pl, rs, h, _, hacc, hcn, hpw, tw, hw => by
+  | .partSel b pm pl, rs, h, _, hacc, hcn, hpw, hval, tw, hw => by
       obtain ⟨b', hb⟩ := unsign_partSel b pm pl
       have h' : rdsLeaf? ds (PExpr.partSel b pm pl).unsign = .ok rs := by
         rw [hb] at h ⊢; simpa [rdsOfW?] using h
       exact leaf_caseCU C hdw h' hacc tw hw
-  | .arrayElem n is, rs, h, _, hacc, hcn, hpw, tw, hw =>
+  | .arrayElem n is, rs, h, _, hacc, hcn, hpw, hval, tw, hw =>
       leaf_caseCU C hdw (by simpa [PExpr.unsign, rdsOfW?] using h) hacc tw hw
-  | .arrayPart n is m a b, rs, h, _, hacc, hcn, hpw, tw, hw =>
+  | .arrayPart n is m a b, rs, h, _, hacc, hcn, hpw, hval, tw, hw =>
       leaf_caseCU C hdw (by simpa [PExpr.unsign, rdsOfW?] using h) hacc tw hw
-  | .cast s x, rs, h, _, hacc, hcn, hpw, tw, hw =>
+  | .cast s x, rs, h, _, hacc, hcn, hpw, hval, tw, hw =>
       leaf_caseCU C hdw (by
         cases s <;> cases x <;> first
           | exact (by simpa [PExpr.unsign, rdsOfW?] using h)
           | (exfalso; simp [PExpr.unsign, rdsOfW?, rdsLeaf?, leafRd?] at h)) hacc tw hw
-  | .concat ps, rs, h, _, hacc, hcn, hpw, tw, hw => by
+  | .concat ps, rs, h, _, hacc, hcn, hpw, hval, tw, hw => by
       rw [unsign_concat] at h hcn hw ⊢
       have h' : partsRdW? ds (PExpr.unsignL ps) = .ok rs := by simpa [rdsOfW?] using h
       obtain ⟨h1, h2⟩ := parts_shapeWU C hdw ps rs h' hacc hcn
@@ -2474,20 +2499,21 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
       · rw [hRg, hS]; simp [skT, Sk.rmax, Sk.width]
       · rw [fitExpr2_concat h1, if_pos hw]
         simp only [skT, Sk.low, h2]
-  | .repl c a, rs, h, _, hacc, hcn, hpw, tw, hw => by
+  | .repl c a, rs, h, _, hacc, hcn, hpw, hval, tw, hw => by
       rw [unsign_repl] at h hcn hw ⊢
       have h' : repRd? ds c a.unsign = .ok rs := by simpa [rdsOfW?] using h
       obtain ⟨p, hsk, hS, hI⟩ := repl_shapeU C hdw h' hacc hcn
       rw [hsk] at hw ⊢
       simp only [Sk.WidthOkC] at hw
       exact rep_bundle hS hI hw
-  | .fill _, _, _, hf, _, _, _, _, _ => by simp [PExpr.unsign, fragWV] at hf
-  | .paramRef .., rs, h, _, _, _, _, _, _ | .genvarRef .., rs, h, _, _, _, _, _, _
-  | .enumRef .., rs, h, _, _, _, _, _, _
-  | .signedResize .., rs, h, _, _, _, _, _, _
-  | .squash2 .., rs, h, _, _, _, _, _, _
-  | .sysCall .., rs, h, _, _, _, _, _, _
-  | .unsupported .., rs, h, _, _, _, _, _, _ | .functionCall .., rs, h, _, _, _, _, _, _ => by
+  | .fill _, _, _, hf, _, _, _, _, _, _ => by simp [PExpr.unsign, fragWV] at hf
+  | .paramRef n none, rs, h, hf, _, _, _, _, _, _ => by simp [PExpr.unsign, fragWV] at hf
+  | .paramRef n (some p), rs, h, _, _, _, _, _, _, _ | .genvarRef .., rs, h, _, _, _, _, _, _, _
+  | .enumRef .., rs, h, _, _, _, _, _, _, _
+  | .signedResize .., rs, h, _, _, _, _, _, _, _
+  | .squash2 .., rs, h, _, _, _, _, _, _, _
+  | .sysCall .., rs, h, _, _, _, _, _, _, _
+  | .unsupported .., rs, h, _, _, _, _, _, _, _ | .functionCall .., rs, h, _, _, _, _, _, _, _ => by
       simp [PExpr.unsign, rdsOfW?, rdsLeaf?, leafRd?] at h
 
 
@@ -2504,7 +2530,8 @@ theorem skT_shapeCU (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         fitExpr2 E elems (some tw) v = (skT v.unsign rs).low σ dw tw :=
   fun v rs h hf hacc hcn tw hw =>
     skT_shapeCV C hdw v rs h (fragWV_of_fragW _ hf).1 hacc hcn
-      (fun n hn => by rw [(fragWV_of_fragW _ hf).2] at hn; cases hn) tw hw
+      (fun n hn => by rw [(fragWV_of_fragW _ hf).2] at hn; cases hn)
+      (fun n hn tw => by rw [(fragWV_of_fragW _ hf).2] at hn; cases hn) tw hw
 
 theorem gate_shapeCU (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} :
@@ -2600,7 +2627,8 @@ theorem rhs_shapeCUV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {v : PExpr}
     {rs : List Acc} (h : rhsRds? ds v.unsign = .ok rs) (hf : fragOkV v.unsign = true)
     (hacc : ∀ a ∈ rs, AccOK σ DW DG EW ns a) (hcn : ConstOK σ ns v.unsign)
-    (hpw : ∀ n ∈ v.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some 32) {tw : Nat}
+    (hpw : ∀ n ∈ v.unsign.vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)))
+    (hval : ∀ n ∈ v.unsign.vreads, ∀ tw, instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n))) {tw : Nat}
     (hw : (skRhs v.unsign rs).WidthOkC σ dw tw) :
     fitExpr2 E elems (some tw) v = (skRhs v.unsign rs).low σ dw tw := by
   by_cases hfill : ∃ b, v = .fill b
@@ -2635,19 +2663,20 @@ theorem rhs_shapeCUV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     rw [h2] at h
     rw [fragOkV_of_ne hn1 hn2] at hf
     rw [skRhs_of_ne hn1 hn2] at hw ⊢
-    exact (skT_shapeCV C hdw v rs h hf hacc hcn hpw tw hw).2.2.2.2
+    exact (skT_shapeCV C hdw v rs h hf hacc hcn hpw hval tw hw).2.2.2.2
 
 /-- `rhs_shapeC` with constants read as values (`fragOkV`, `hpw`). -/
 theorem rhs_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {v : PExpr}
     {rs : List Acc} (h : rhsRds? ds v = .ok rs) (hf : fragOkV v = true)
     (hacc : ∀ a ∈ rs, AccOK σ DW DG EW ns a) (hcn : ConstOK σ ns v)
-    (hpw : ∀ n ∈ v.vreads, selfWidth2 E elems (.paramRef n none) = some 32) {tw : Nat}
+    (hpw : ∀ n ∈ v.vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)))
+    (hval : ∀ n ∈ v.vreads, ∀ tw, instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n))) {tw : Nat}
     (hw : (skRhs v rs).WidthOkC σ dw tw) :
     fitExpr2 E elems (some tw) v = (skRhs v rs).low σ dw tw := by
   have hu := unsign_of_rhsRds h
   have := rhs_shapeCUV (v := v) C hdw (by rw [hu]; exact h) (by rw [hu]; exact hf) hacc (by rw [hu]; exact hcn)
-    (by rw [hu]; exact hpw) (by rw [hu]; exact hw)
+    (by rw [hu]; exact hpw) (by rw [hu]; exact hval) (by rw [hu]; exact hw)
   rwa [hu] at this
 
 end leaf
@@ -2803,7 +2832,8 @@ theorem proc_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     {ds : List DeclT} {pos : Nat} {p : PProcess} {st : TSite} (hs : siteOf? ds pos p = .ok st)
     (hso : ∀ a ∈ st.tgt :: st.rds, AccOK σ DW DG EW ns a) (hcn : st.ConstOK σ ns)
     (hf : fragOkV (rhsOf p) = true)
-    (hpw : ∀ n ∈ (rhsOf p).vreads, selfWidth2 E elems (.paramRef n none) = some 32)
+    (hpw : ∀ n ∈ (rhsOf p).vreads, selfWidth2 E elems (.paramRef n none) = some (Sk.zcWidth dw (Aff.var n)))
+    (hval : ∀ n ∈ (rhsOf p).vreads, ∀ tw, instExpr2 E elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ n)))
     (hw : (skRhs (rhsOf p) st.rds).WidthOkC σ dw (st.tgt.win σ dw).2.2) :
     instProcess2 E elems p =
       .assign (st.tgt.lhs σ) ((skRhs (rhsOf p) st.rds).low σ dw (st.tgt.win σ dw).2.2) := by
@@ -2816,11 +2846,11 @@ theorem proc_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
       rw [C.widths t]; exact hdw t hdt
     rw [instProcess2_assign v hW]
     simp only [rhsOf] at hf hw hpw ⊢
-    have := rhs_shapeCV C hdw hrds hf (hrdacc _ rfl) hcn hpw hw
+    have := rhs_shapeCV C hdw hrds hf (hrdacc _ rfl) hcn hpw hval hw
     simpa [Acc.win, Acc.lhs] using this
   · rw [instProcess2_assignL v (instLhs_acc_w C hdw htg (hso _ (List.mem_cons_self ..)))]
     simp only [rhsOf] at hf hw hpw ⊢
-    rw [rhs_shapeCV C hdw hrds hf (hrdacc _ rfl) hcn hpw hw]
+    rw [rhs_shapeCV C hdw hrds hf (hrdacc _ rfl) hcn hpw hval hw]
 
 
 end lhs
@@ -3609,19 +3639,20 @@ theorem low_xf_genC {m : Design2} {σ : String → Int} {dw : String → Nat} :
       simp only [Sk.low, Expr2.xfBits, h1, Option.getD_some, Sk.bitC]
       exact sext_congr b1 k
   | .zc a, tw, hk, hw, hL, env => by
-      by_cases hc : 32 < tw
-      · obtain ⟨h1, b1⟩ := xf_lit_ofInt m 32 (a.eval σ)
-        have hkn : (LVec.ofInt 32 (a.eval σ)).knownB = true := by
+      let w := Sk.zcWidth dw a
+      by_cases hc : w < tw
+      · obtain ⟨h1, b1⟩ := xf_lit_ofInt m w (a.eval σ)
+        have hkn : (LVec.ofInt w (a.eval σ)).knownB = true := by
           rw [LVec.knownB_eq_allKnown]; unfold LVec.ofInt; exact LVec.allKnown_ofNat _ _
-        have hb : ∀ k, k < 32 → (LVec.ofInt 32 (a.eval σ)).boolAt k = XF.constBit (a.eval σ) 32 k := fun k hk => by
+        have hb : ∀ k, k < w → (LVec.ofInt w (a.eval σ)).boolAt k = XF.constBit (a.eval σ) w k := fun k hk => by
           simpa [Expr2.xfBits, hkn] using b1 env k hk
-        refine ⟨by simp [Sk.low, hc, Expr2.xfWidth, h1, hkn], fun k _ => ?_⟩
-        by_cases hk' : k < 32
-        · simp [Sk.low, hc, Sk.bitC, Expr2.xfBits, h1, hkn, hb k hk', hk']
-        · simp [Sk.low, hc, Sk.bitC, Expr2.xfBits, h1, hkn, hk', constBit_ge (Nat.le_of_not_lt hk')]
+        refine ⟨by simp [Sk.low, w, hc, Expr2.xfWidth, h1, hkn], fun k _ => ?_⟩
+        by_cases hk' : k < w
+        · simp [Sk.low, w, hc, Sk.bitC, Expr2.xfBits, h1, hkn, hb k hk', hk']
+        · simp [Sk.low, w, hc, Sk.bitC, Expr2.xfBits, h1, hkn, hk', constBit_ge (Nat.le_of_not_lt hk')]
       · obtain ⟨h1, b1⟩ := xf_lit_ofInt m tw (a.eval σ)
-        refine ⟨by simp [Sk.low, hc, h1], fun k hk' => ?_⟩
-        simp only [Sk.low, hc, if_false, Sk.bitC]
+        refine ⟨by simp [Sk.low, w, hc, h1], fun k hk' => ?_⟩
+        simp only [Sk.low, w, hc, if_false, Sk.bitC]
         rw [b1 env k hk']
         exact constBit_low hk' (by omega)
   | .rsz pr p, tw, hk, hw, hL, env => by

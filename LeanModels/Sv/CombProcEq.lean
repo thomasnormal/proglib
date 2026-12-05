@@ -1590,6 +1590,7 @@ theorem site_lowL {s : Summary} {σ : String → Int} {envD : IEnv} {elems : Lis
     (hdecl' : d'.decls.toList = s.decls.map (DeclT.toDecl σ))
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hfrag : s.EqFragL) (hwid : s.WidthOblL σ) (hbit : s.BitReadObl σ)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site)
     {ls : LSite} (hls : ls ∈ s.lsites) {σ' : String → Int} {E' : IEnv}
@@ -1641,6 +1642,7 @@ theorem site_lowL_multi {s : Summary} {σ : String → Int} {envD : IEnv} {elems
     (hdecl' : d'.decls.toList = s.decls.map (DeclT.toDecl σ))
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hfrag : s.EqFragM) (hwid : s.WidthOblM σ) (hbit : s.BitReadObl σ)
     {ls : LSite} (hls : ls ∈ s.lsites) {σ' : String → Int} {E' : IEnv}
     (hr : ReachE ls.hdrs σ envD σ' E') {b : PStmt} {segs : List (Acc × PTR)}
@@ -1654,7 +1656,9 @@ theorem site_lowL_multi {s : Summary} {σ : String → Int} {envD : IEnv} {elems
       (∀ p ∈ ls.site.more.zip (procSks ls.site.proc ls.site.rds).tail,
         ∃ off, (p.1.win σ' (s.dw σ), off, p.2) ∈ placedSegs σ' (s.dw σ) segs) ∧
       (∀ a ∈ ls.site.tgt :: ls.site.more, a.win σ' (s.dw σ) ∈ segs.map fun u => u.1.win σ' (s.dw σ)) := by
-  have hc := siteCtx_of_reach C hok hauto hin hls hr
+  have hc : SiteCtx s σ elems ls σ' E' :=
+    siteCtx_of_reach C hok hauto hin hls hr
+      (fun n hn => typedConstBound_reachE hr (hbound ls hls n hn))
   obtain ⟨ss, hbss, hbody, hsok, -⟩ := multiSegs?_spec s.decls b segs hb
   have hL := multi_lowers hdecl hok hauto hwithin hself hls hc hb hproc hrds haccs
   -- the segments: at least two
@@ -1762,6 +1766,7 @@ theorem site_lowLM {s : Summary} {σ : String → Int} {envD : IEnv} {elems : Li
     (hdecl' : d'.decls.toList = s.decls.map (DeclT.toDecl σ))
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hfrag : s.EqFragM) (hwid : s.WidthOblM σ) (hbit : s.BitReadObl σ)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site)
     {ls : LSite} (hls : ls ∈ s.lsites) {σ' : String → Int} {E' : IEnv}
@@ -1798,7 +1803,7 @@ theorem site_lowLM {s : Summary} {σ : String → Int} {envD : IEnv} {elems : Li
     · exact absurd (congrArg TSite.more hst) hmore
     · obtain ⟨hproc, hrds, haccs, -⟩ := multiSite_shape hms
       obtain ⟨t, e, hlow, h1, h2, h3, h4⟩ :=
-        site_lowL_multi hdecl hdecl' C hok hauto hin hwithin hself hfrag hwid hbit hls hr hb hproc hrds
+        site_lowL_multi hdecl hdecl' C hok hauto hin hwithin hself hbound hfrag hwid hbit hls hr hb hproc hrds
           haccs hmore
       exact ⟨t, e, _, _, hlow, h1, h2, h3, h4⟩
 
@@ -1808,15 +1813,21 @@ theorem eq_of_summaryL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     (hfrag : s.EqFragL) (hwid : s.WidthOblL σ) (hbit : s.BitReadObl σ) (hcov : s.CoverObl σ)
     {st : SvState} (hinK : s.InKnown σ st) {d' : Design2}
     (hl : (d.instantiateGD2 args).lowerComb = some d')
     (hc : CombDesign d') (ha : Acyclic d')
     (heqs : CombEqs d' st) (hsh : StateShape d' st) :
     s.EqsL σ st ∧ s.Knowns σ st := by
-  obtain ⟨M, d0, E, elems, hm, hl0, hdecl, hdd, hrel, hR, hproc, C, hdesc, hsites⟩ :=
+  obtain ⟨M, d0, E, elems, hm, hl0, hdecl, hdd, hrel, hR, hproc, C, hdesc, hsites, hE, helems⟩ :=
     Summary.soundL hs harity h1 hag hst hok hauto hin
-      (Summary.DisjWithin.of_single fun b hb => (hfrag b hb).2.2) hself
+      (Summary.DisjWithin.of_single fun b hb => (hfrag b hb).2.2) hself hbound
+  have hboundE : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound E n := by
+    intro ls hls n hn
+    rw [hE]
+    exact hbound ls hls n hn
   have hGD := instantiateGD2_eq_of_lowerable hm hl
   rw [hGD, hl0] at hl
   have hd0 : d0 = d' := Option.some.inj hl
@@ -1842,7 +1853,7 @@ theorem eq_of_summaryL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
         ∀ env k, k < (ls.site.tgt.win σ' (s.dw σ)).2.2 →
           e.xfBits d0 env k =
             (rhsSk ls.site.proc ls.site.rds).bit σ' (s.dw σ) (ls.site.tgt.win σ' (s.dw σ)).2.2 env k :=
-    fun ls hls σ' E' hr => site_lowL hdecl hdecl' C hok hauto hin hself hfrag hwid hbit hsites hls hr
+    fun ls hls σ' E' hr => site_lowL hdecl hdecl' C hok hauto hin hself hboundE hfrag hwid hbit hsites hls hr
   -- index-level facts
   have hform : ∀ (i : Nat) (p : Process2), d0.processes[i]? = some p →
       ∃ q ∈ s.pairs σ E elems, lowP M q.2 = p := by
@@ -1896,7 +1907,8 @@ theorem eq_of_summaryL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
       have hf : (s.find n).isSome = true := by
         unfold Summary.dw at hp
         rcases hfi : s.find n with _ | dt
-        · simp [hfi] at hp
+        · have hfn := find_isSome_of_mem (mem_declNames_of_input hn)
+          simp [hfi] at hfn
         · rfl
       refine ⟨?_, s.dw σ n, ?_, hp⟩
       · rw [Realized.inputNames hdecl']; exact hn
@@ -1985,6 +1997,8 @@ theorem eq_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (hfrag : s.EqFragL) (hwid : s.WidthOblL (s.val args))
     (hbit : s.BitReadObl (s.val args)) (hcov : s.CoverObl (s.val args))
     {st : SvState} (hinK : s.InKnown (s.val args) st) {d' : Design2}
@@ -1992,7 +2006,7 @@ theorem eq_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hc : CombDesign d') (ha : Acyclic d')
     (heqs : CombEqs d' st) (hsh : StateShape d' st) :
     s.EqsL (s.val args) st ∧ s.Knowns (s.val args) st :=
-  eq_of_summaryL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hself hfrag hwid hbit hcov hinK hl
+  eq_of_summaryL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hself hbound hfrag hwid hbit hcov hinK hl
     hc ha heqs hsh
 
 /-- **The equations and knownness of a design `X.sem N` with procedural `always_comb` processes, some of which
@@ -2005,14 +2019,20 @@ theorem eq_of_summaryM {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
     (hwithin : s.DisjWithin σ)
     (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     (hfrag : s.EqFragM) (hwid : s.WidthOblM σ) (hbit : s.BitReadObl σ) (hcov : s.CoverOblM σ)
     {st : SvState} (hinK : s.InKnown σ st) {d' : Design2}
     (hl : (d.instantiateGD2 args).lowerComb = some d')
     (hc : CombDesign d') (ha : Acyclic d')
     (heqs : CombEqs d' st) (hsh : StateShape d' st) :
     s.EqsM σ st ∧ s.KnownsM σ st := by
-  obtain ⟨M, d0, E, elems, hm, hl0, hdecl, hdd, hrel, hR, hproc, C, hdesc, hsites⟩ :=
-    Summary.soundL hs harity h1 hag hst hok hauto hin hwithin hself
+  obtain ⟨M, d0, E, elems, hm, hl0, hdecl, hdd, hrel, hR, hproc, C, hdesc, hsites, hE, helems⟩ :=
+    Summary.soundL hs harity h1 hag hst hok hauto hin hwithin hself hbound
+  have hboundE : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound E n := by
+    intro ls hls n hn
+    rw [hE]
+    exact hbound ls hls n hn
   have hGD := instantiateGD2_eq_of_lowerable hm hl
   rw [hGD, hl0] at hl
   have hd0 : d0 = d' := Option.some.inj hl
@@ -2040,7 +2060,7 @@ theorem eq_of_summaryM {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
           ∃ off, (p.1.win σ' (s.dw σ), off, p.2) ∈ W) ∧
         (∀ a ∈ ls.site.tgt :: ls.site.more, a.win σ' (s.dw σ) ∈ wins) :=
     fun ls hls σ' E' hr =>
-      site_lowLM hdecl hdecl' C hok hauto hin hwithin hself hfrag hwid hbit hsites hls hr
+      site_lowLM hdecl hdecl' C hok hauto hin hwithin hself hboundE hfrag hwid hbit hsites hls hr
   -- index-level facts
   have hform : ∀ (i : Nat) (p : Process2), d0.processes[i]? = some p →
       ∃ q ∈ s.pairs σ E elems, lowP M q.2 = p := by
@@ -2101,7 +2121,8 @@ theorem eq_of_summaryM {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
       have hf : (s.find n).isSome = true := by
         unfold Summary.dw at hp
         rcases hfi : s.find n with _ | dt
-        · simp [hfi] at hp
+        · have hfn := find_isSome_of_mem (mem_declNames_of_input hn)
+          simp [hfi] at hfn
         · rfl
       refine ⟨?_, s.dw σ n, ?_, hp⟩
       · rw [Realized.inputNames hdecl']; exact hn
@@ -2235,6 +2256,8 @@ theorem eq_viewLM {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hin : s.InRangeObl (s.val args))
     (hwithin : s.DisjWithin (s.val args))
     (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (hfrag : s.EqFragM) (hwid : s.WidthOblM (s.val args))
     (hbit : s.BitReadObl (s.val args)) (hcov : s.CoverOblM (s.val args))
     {st : SvState} (hinK : s.InKnown (s.val args) st) {d' : Design2}
@@ -2242,7 +2265,7 @@ theorem eq_viewLM {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hc : CombDesign d') (ha : Acyclic d')
     (heqs : CombEqs d' st) (hsh : StateShape d' st) :
     s.EqsM (s.val args) st ∧ s.KnownsM (s.val args) st :=
-  eq_of_summaryM hs harity h1 (Agrees_of_map hag) hst hok hauto hin hwithin hself hfrag hwid hbit hcov hinK
+  eq_of_summaryM hs harity h1 (Agrees_of_map hag) hst hok hauto hin hwithin hself hbound hfrag hwid hbit hcov hinK
     hl hc ha heqs hsh
 
 /-! ## Axiom pins (standard axioms only) -/

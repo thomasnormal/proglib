@@ -110,9 +110,9 @@ theorem low_rdOK (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {tg : Acc} :
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) → ∀ tw,
       RdOK σ ptr.rds ((ptr.pt.low E elems tw).low tw)
   | .leafL t v rs, hok, hacc, tw => by
-      simpa [PTR.pt, PT.low, PTree.low, PTR.rds] using RdOK.resize tw (rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw)
+      simpa [PTR.pt, PT.low, PTree.low, PTR.rds] using RdOK.resize tw (rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw)
   | .leafW n v rs, hok, hacc, tw => by
-      simpa [PTR.pt, PT.low, PTree.low, PTR.rds] using RdOK.resize tw (rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_weq hok.2.2) tw)
+      simpa [PTR.pt, PT.low, PTree.low, PTR.rds] using RdOK.resize tw (rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw)
   | .ite c rc a b, ⟨⟨hc, _⟩, ha, hb⟩, hacc, tw
   | .ovr c rc a b, ⟨⟨hc, _⟩, ha, hb⟩, hacc, tw => by
       have hcr := inst_rd C c rc hc (fun x hx => hacc x (by simp [PTR.rds, hx])) none
@@ -411,11 +411,12 @@ theorem pairs_descL {s : Summary} {args : List Int} {σ : String → Int} {envD 
     (hdecl : M.decls.toList = s.decls.map (DeclT.toDecl σ))
     (C : Ctx σ envD elems (s.DW σ) (s.DG σ) (s.EW σ) s.params) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames, TypedConstBound envD n)
     (hsites : ∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site) :
     ∀ q ∈ s.pairs σ envD elems,
       ∃ r, q.2.lowerComb M = some r ∧ DescL s.declNames q.1 r ∧ LowKind M q.1 q.2 r := by
   intro q hq
-  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin q hq
+  obtain ⟨ls, hls, σ', E', rfl, hc⟩ := pairs_ctx C hok hauto hin hbound q hq
   have hok0 := hok
   have hauto0 := hauto
   obtain ⟨-, hnames, -, -, -, hdecl', hacc, -⟩ := hok
@@ -501,7 +502,9 @@ with an assign (an old site as instantiated, a proc site as `assign {W} = {E}`).
 theorem Summary.soundL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {args : List Int}
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hwithin : s.DisjWithin σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n) :
     ∃ (m d' : Design2) (E : IEnv) (elems : List (String × Nat)),
       d.instantiate2 args (PDesign.surfaceFuel args) = .ok m ∧ m.lowerComb = some d' ∧
       m.decls.toList = s.decls.map (DeclT.toDecl σ) ∧ d'.decls = m.decls ∧ LowRel m d' ∧
@@ -510,13 +513,15 @@ theorem Summary.soundL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
       Ctx σ E elems (s.DW σ) (s.DG σ) (s.EW σ) s.params ∧
       (∀ q ∈ s.pairs σ E elems,
         ∃ r, q.2.lowerComb m = some r ∧ DescL s.declNames q.1 r ∧ LowKind m q.1 q.2 r) ∧
-      (∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site) := by
+      (∀ ls ∈ s.lsites, ∃ pos p, siteOfP? s.decls pos p = .ok ls.site) ∧
+      E = env.withDecls (s.decls.map (DeclT.toDecl σ)) ∧
+      elems = s.decls.map (fun dt => (dt.name, dt.elemW σ)) := by
   obtain ⟨hloc, hens, hoth, hpar, hsd, hsts, hgen, hspec⟩ := summaryP_spec hs
   obtain ⟨hproc, hsites0⟩ := sitesOfP?_spec hsts
   have hsites := lsitesP_spec hsites0 hspec
   obtain ⟨C, M, hMi, hMd, hMp⟩ :=
     sound_prefix harity h1 hag hst hok hauto hoth hsd hproc hgen (fun f hf => (hspec f hf).1)
-  have hC := pairs_descL hMd C hok hauto hin hwithin hself hsites
+  have hC := pairs_descL hMd C hok hauto hin hwithin hself hbound hsites
   obtain ⟨E0, hE0⟩ : ∃ E0, E0 = env.withDecls (s.decls.map (DeclT.toDecl σ)) := ⟨_, rfl⟩
   obtain ⟨el0, hel0⟩ : ∃ el0, el0 = s.decls.map (fun dt => (dt.name, dt.elemW σ)) := ⟨_, rfl⟩
   rw [← hE0, ← hel0] at hMp hC
@@ -554,7 +559,7 @@ theorem Summary.soundL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
       simpa [lowP, hr] using hD
   have hC' : Ctx σ E0 el0 (s.DW σ) (s.DG σ) (s.EW σ) s.params := by
     rw [hE0, hel0]; exact C
-  exact ⟨M, _, E0, el0, hMi, hlow, hMd, rfl, hrel, hreal, by simp, hC', hC, hsites⟩
+  exact ⟨M, _, E0, el0, hMi, hlow, hMd, rfl, hrel, hreal, by simp, hC', hC, hsites, hE0, hel0⟩
 
 /-! ## Facts about the lowered realization -/
 
@@ -784,9 +789,12 @@ theorem PDesign.instantiateGD2_of_lowered {d : PDesign} {args : List Int} {M d' 
 theorem comb_of_summaryL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {args : List Int}
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' := by
-  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -⟩ := Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself
+  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -, -, -⟩ :=
+    Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself hbound
   obtain ⟨hc, hpos⟩ := realizedL_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_lowered hm hdd hc hpos hrel]
   exact ⟨d', hl, hc⟩
@@ -796,10 +804,13 @@ theorem struct_of_summaryL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s)
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {R : SiteId → SiteId → Prop} (hr : s.RankObl' R σ)
     (hrank : ∀ L : List SiteId, ∃ rk : SiteId → Nat, ∀ a ∈ L, ∀ b ∈ L, R b a → rk b < rk a) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
-  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -⟩ := Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself
+  obtain ⟨m, d', -, -, hm, hl, hdm, hdd, hrel, hR, -, -, -⟩ :=
+    Summary.soundL hs harity h1 hag hst hok hauto hin hdisj.within_all hself hbound
   obtain ⟨hc, hpos⟩ := realizedL_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_lowered hm hdd hc hpos hrel]
   exact ⟨d', hl, hc, realizedL_acyclic hR hok hauto hin hr hrank⟩
@@ -809,9 +820,11 @@ theorem struct_of_rankL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {a
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {ρ : SiteId → Nat} (hrank : s.RankObl ρ σ) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' :=
-  struct_of_summaryL hs harity h1 hag hst hok hauto hin hdisj hself hrank
+  struct_of_summaryL hs harity h1 hag hst hok hauto hin hdisj hself hbound hrank
     (fun _ => ⟨ρ, fun _ _ _ _ h => h⟩)
 
 /-- … with a LEXICOGRAPHIC key. -/
@@ -819,9 +832,11 @@ theorem struct_of_lexL {d : PDesign} {s : Summary} (hs : d.summaryP = .ok s) {ar
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) (hself : s.NoSelfRead σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {κ : SiteId → Key} (hrank : s.LexObl κ σ) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' :=
-  struct_of_summaryL hs harity h1 hag hst hok hauto hin hdisj hself hrank
+  struct_of_summaryL hs harity h1 hag hst hok hauto hin hdisj hself hbound hrank
     (fun L => ⟨countRank L κ, fun _ _ _ hb h => countRank_lt L κ hb h⟩)
 
 /-! ## The forms the tactic uses (valuation `s.val args`, environment check in a `rfl`-provable form) -/
@@ -834,9 +849,11 @@ theorem comb_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
-    (hself : s.NoSelfRead (s.val args)) :
+    (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' :=
-  comb_of_summaryL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself
+  comb_of_summaryL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound
 
 theorem struct_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summaryP = .ok s) (harity : args.length = d.params.length)
@@ -847,9 +864,11 @@ theorem struct_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
     (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' :=
-  struct_of_rankL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hrank
+  struct_of_rankL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound hrank
 
 theorem struct_lex_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summaryP = .ok s) (harity : args.length = d.params.length)
@@ -860,9 +879,11 @@ theorem struct_lex_viewL {d : PDesign} {s : Summary} {args : List Int} {env : IE
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
     (hself : s.NoSelfRead (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     ∃ d', (d.instantiateGD2 args).lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' :=
-  struct_of_lexL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hrank
+  struct_of_lexL hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hself hbound hrank
 
 /-! ## Axiom pins (standard axioms only) -/
 

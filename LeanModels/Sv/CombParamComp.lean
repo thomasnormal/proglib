@@ -69,6 +69,9 @@ def EC (env : IEnv) (e : PExpr) (v : Int) : Prop :=
 def EI (env : IEnv) (e : PExpr) (v : Int) : Prop :=
   e.isIntExact env = true ∧ e.isInt env = true ∧ evalIntExactRec env e = .ok v
 
+def EU (env : IEnv) (e : PExpr) (v : Int) : Prop :=
+  e.isInt env = true ∧ evalInt env e = .ok v
+
 private theorem max32 : max (32 : Nat) 32 = 32 := rfl
 
 theorem cc1_one : convertConst 1 1 false 1 = 1 := by decide
@@ -128,6 +131,20 @@ theorem EA.mul (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA
   simp only [evalAt, SymBinOp.constClass, hel, her, Gen2.except_ok_bind]
   unfold_param_private
   rw [canonInt32_id h]
+
+/-- `/` of two `int`s (IEEE 1800-2023 §11.4.2), with a nonzero divisor and
+the result represented in the signed 32-bit range. -/
+theorem EA.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA env r b)
+    (hb : b ≠ 0) (h : InR32 (a.tdiv b)) :
+    EA env (.binary .div l r) (a.tdiv b) := by
+  obtain ⟨hcl, hel, hil, hnl⟩ := hl
+  obtain ⟨hcr, her, hir, hnr⟩ := hr
+  refine ⟨by simp only [ctype, SymBinOp.constClass, hcl, hcr, Gen2.except_ok_bind]; rfl, ?_,
+    by simp [PExpr.isIntExact, hil, hir], by simp [PExpr.isInt, hnl, hnr]⟩
+  simp only [evalAt, SymBinOp.constClass, hel, her, Gen2.except_ok_bind]
+  unfold_param_private
+  have hb' : (b == 0) = false := beq_false_of_ne hb
+  simp [hb', canonInt32_id h]
 
 /-- `c ? t : e` of two `int` arms (IEEE 1800-2023 §11.4.11): the condition at its own type, then only the arm it selects,
 at the 32-bit type (`evalAt`). The value is the summary's `CE.eval` of a `cond`. -/
@@ -247,6 +264,38 @@ theorem EI.mul (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI
   simp only [evalIntExactRec, hil, hir, hel, her, SymBinOp.intArith, Bool.and_self, ↓reduceIte, Gen2.except_ok_bind,
     canonInt32_id h]
 
+theorem EI.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI env r b)
+    (hb : b ≠ 0) (h : InR32 (a.tdiv b)) :
+    EI env (.binary .div l r) (a.tdiv b) := by
+  obtain ⟨hil, hnl, hel⟩ := hl
+  obtain ⟨hir, hnr, her⟩ := hr
+  refine ⟨by simp [PExpr.isIntExact, hil, hir], by simp [PExpr.isInt, hnl, hnr], ?_⟩
+  simp only [evalIntExactRec, hil, hir, hel, her, SymBinOp.intArith, Bool.and_self, ↓reduceIte, Gen2.except_ok_bind,
+    canonInt32_id h]
+  have hb' : (b == 0) = false := beq_false_of_ne hb
+  simp [hb']
+
+theorem EI.squash2 (env : IEnv) (w : Nat) (e : PExpr) (v : Int) (h : EA env e v)
+    (hv : InR32 v) :
+    EI env (.squash2 w e) v := by
+  obtain ⟨hct, hev, hix, hin⟩ := h
+  refine ⟨by change e.isIntExact env = true; exact hix,
+    by change e.isInt env = true; exact hin, ?_⟩
+  simp [evalIntExactRec, evalSized, ctype, hct, evalAt, hev, convertConst32 hv,
+    PExpr.pushedTarget, Gen2.except_ok_bind]
+
+theorem EU.int (env : IEnv) (v : Int) : EU env (.int v) v := by
+  simp [EU, PExpr.isInt, evalInt]
+
+theorem EU.ref (env : IEnv) (n : String) (v : Int) (hb : IntB env n v) :
+    EU env (.paramRef n none) v := by
+  exact ⟨isInt_paramRef_of_intVal hb.intVal, evalInt_paramRef_of_intVal hb.intVal⟩
+
+theorem EU.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EU env l a) (hr : EU env r b)
+    (hb : b ≠ 0) : EU env (.binary .div l r) (a.tdiv b) := by
+  exact ⟨by simp [EU, hl.1, hr.1, SymBinOp.intArith],
+    evalInt_div_of hl.1 hr.1 hl.2 hr.2 hb⟩
+
 /-- A `?:` in the exact evaluator: `evalIntExactRec` has no case of its own for it and evaluates it width-exactly
 (`evalSized`: its type, then `evalAt` at that type, no assignment target to check). -/
 theorem EI.tern (env : IEnv) (c t e : PExpr) (v : Int) (h : EA env (.ternary c t e) v) :
@@ -274,6 +323,40 @@ theorem cf_bindLocal (env : IEnv) (lp : PLocalParam) (ds : List PDim) (rs : Opti
   split
   · rfl
   · rw [canonInt32_id hr]
+
+theorem cf_bindLocalUntypedInt (env : IEnv) (lp : PLocalParam) (v : Int)
+    (hty : lp.type? = none) (hs : lp.signed? = none) (hstale : env.stale = [])
+    (hwide : lp.expr.hasWideLiteral = false) (hicarus : lp.expr.icarusWidens env = false)
+    (h : EU env lp.expr v) :
+    bindLocal env lp = .ok (env.bindVal lp.name v) := by
+  obtain ⟨hi, hev⟩ := h
+  unfold bindLocal
+  rw [hty]
+  simp [evalUntyped, evalUntypedLegacy, hs, hstale, hwide, hicarus, hi, hev,
+    Gen2.except_ok_bind]
+
+/-- A packed non-`int` localparam binds its exact declared value.  The
+initializer is evaluated at the declared width, then canonicalized with the
+declared signedness (IEEE 1800-2023 §§6.20.2, 10.8). -/
+theorem cf_bindLocalTyped (env : IEnv) (lp : PLocalParam) (ds : List PDim) (rs : Option Nat)
+    (w : Nat) (s : Bool) (v : Int)
+    (hty : lp.type? = some (.packed ds rs))
+    (hdc : declConstType env (some (.packed ds rs)) lp.signed? = .ok (some (w, s)))
+    (hint : lp.expr.isInt env = false)
+    (h : evalAssign env w lp.expr = .ok v) :
+    bindLocal env lp = .ok ((env.withPDims lp.name lp.type?).bindNVal lp.name (canonInt w s v) w s) := by
+  unfold bindLocal
+  rw [hty]
+  simp only [Option.isNone_some, Bool.false_and, Bool.false_eq_true, hdc, Gen2.except_ok_bind]
+  rw [h]
+  simp [hint]
+  rfl
+
+theorem evalAssign_lit (env : IEnv) (w : Nat) (v : LVec) (n : Nat)
+    (h : v.toNat? = some n) :
+    evalAssign env w (.lit v) = .ok (convertConst v.width (max w v.width) false n) := by
+  simp [evalAssign, evalAt, ctype, PExpr.mentionsAny, h]
+  rfl
 
 theorem bindLocals_cons_ok {env env' : IEnv} {lp : PLocalParam} {rest : List PLocalParam}
     (h : bindLocal env lp = .ok env') : bindLocals env (lp :: rest) = bindLocals env' rest := by
@@ -346,6 +429,33 @@ theorem bnd_mul_r_neg (k lo1 hi1 lo hi b : Int) (hk : k < 0) (h : Bnd lo1 hi1 b)
     (hhi : k * lo1 = hi) : Bnd lo hi (b * k) := by
   rw [Int.mul_comm]
   exact bnd_mul_l_neg k lo1 hi1 lo hi b hk h hlo hhi
+
+/-! A positive-divisor quotient stays between the dividend and zero.  This is
+the interval fact used for parameter quotients: the exact `int` operation is
+truncation toward zero (IEEE 1800-2023 §11.4.2), and the denominator's lower
+bound supplies the nonzero proof. -/
+theorem bnd_tdiv_pos (lo hi dlo dhi a b : Int) (h1 : Bnd lo hi a) (h2 : Bnd dlo dhi b)
+    (hdlo : 0 < dlo) : Bnd (min lo 0) (max hi 0) (a.tdiv b) := by
+  obtain ⟨hla, hha⟩ := h1
+  obtain ⟨hld, hhd⟩ := h2
+  have hb : 0 < b := Int.lt_of_lt_of_le hdlo hld
+  by_cases ha : 0 ≤ a
+  · have hq0 : 0 ≤ a.tdiv b := Int.tdiv_nonneg ha (Int.le_of_lt hb)
+    have hqa : a.tdiv b ≤ a := Int.tdiv_le_self b ha
+    constructor
+    · simp only [Int.min_def]
+      split <;> omega
+    · simp only [Int.max_def]
+      split <;> omega
+  · have hna : 0 ≤ -a := by omega
+    have hq0 : 0 ≤ (-a).tdiv b := Int.tdiv_nonneg hna (Int.le_of_lt hb)
+    have hqa : (-a).tdiv b ≤ -a := Int.tdiv_le_self b hna
+    rw [show a = -(-a) by omega, Int.neg_tdiv]
+    constructor
+    · simp only [Int.min_def]
+      split <;> omega
+    · simp only [Int.max_def]
+      split <;> omega
 
 theorem bnd_ite (p : Prop) [Decidable p] (lo hi a b : Int) (ha : Bnd lo hi a) (hb : Bnd lo hi b) :
     Bnd lo hi (if p then a else b) := by

@@ -1849,7 +1849,7 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
           Lean.mkApp3 (Lean.mkConst ``LeanModels.Sv.Kernel.PDesign.instantiateE2H)
             (Lean.mkConst pdName) (Lean.mkConst libName) argsList
       else if flatTop then
-        if pd.functions.isEmpty then
+        if !pd.hasRuntimeFunctionCalls then
           Lean.mkApp2 (Lean.mkConst ``LeanModels.Sv.PDesign.instantiateGDAlias2)
             (Lean.mkConst pdName) argsList
         else

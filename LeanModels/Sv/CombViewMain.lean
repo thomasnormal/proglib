@@ -873,9 +873,11 @@ theorem realized_acyclic {s : Summary} {σ : String → Int} {m : Design2} {args
 theorem comb_of_summary {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args : List Int}
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
-    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ) :
+    (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n) :
     CombDesign (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   obtain ⟨hc, hpos⟩ := realized_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_combDesign hm hc hpos]
   exact hc
@@ -885,9 +887,11 @@ theorem acyclic_of_summary {d : PDesign} {s : Summary} (hs : d.summary = .ok s) 
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {ρ : SiteId → Nat} (hrank : s.RankObl ρ σ) :
     Acyclic (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   obtain ⟨hc, hpos⟩ := realized_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_combDesign hm hc hpos]
   exact realized_acyclic hR hok hauto hin hrank (fun _ => ⟨ρ, fun _ _ _ _ h => h⟩)
@@ -897,9 +901,11 @@ theorem acyclic_of_lex {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {arg
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {κ : SiteId → Key} (hrank : s.LexObl κ σ) :
     Acyclic (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   obtain ⟨hc, hpos⟩ := realized_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_combDesign hm hc hpos]
   exact realized_acyclic hR hok hauto hin hrank
@@ -923,9 +929,11 @@ theorem comb_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
       s.params.map (fun n => some (s.val args n)))
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
-    (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args)) :
+    (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n) :
     CombDesign (d.instantiateGD2 args) :=
-  comb_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj
+  comb_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound
 
 theorem acyclic_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summary = .ok s) (harity : args.length = d.params.length)
@@ -935,9 +943,11 @@ theorem acyclic_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     Acyclic (d.instantiateGD2 args) :=
-  acyclic_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hrank
+  acyclic_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound hrank
 
 theorem lex_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hs : d.summary = .ok s) (harity : args.length = d.params.length)
@@ -947,9 +957,11 @@ theorem lex_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     Acyclic (d.instantiateGD2 args) :=
-  acyclic_of_lex hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hrank
+  acyclic_of_lex hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound hrank
 
 /-- A design that is a comb design in the guarded family IS the unguarded instantiation. -/
 theorem instantiateGD2_eq_of_comb {d : PDesign} {args : List Int} {m : Design2}
@@ -981,11 +993,13 @@ theorem acyclic_using {d : PDesign} {s : Summary} (hs : d.summary = .ok s) {args
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     (hc : CombDesign (d.instantiateGD2 args))
     {R : SiteId → SiteId → Prop} (hr : s.RankObl' R σ)
     (hrank : ∀ L : List SiteId, ∃ rk : SiteId → Nat, ∀ a ∈ L, ∀ b ∈ L, R b a → rk b < rk a) :
     Acyclic (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   rw [instantiateGD2_eq_of_comb hm hc]
   exact realized_acyclic hR hok hauto hin hr hrank
 
@@ -997,10 +1011,12 @@ theorem acyclic_view_using {d : PDesign} {s : Summary} {args : List Int} {env : 
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (hc : CombDesign (d.instantiateGD2 args))
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     Acyclic (d.instantiateGD2 args) :=
-  acyclic_using hs harity h1 (Agrees_of_map hag) hst hok hauto hin hc hrank
+  acyclic_using hs harity h1 (Agrees_of_map hag) hst hok hauto hin hbound hc hrank
     (fun _ => ⟨ρ, fun _ _ _ _ h => h⟩)
 
 theorem lex_view_using {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
@@ -1011,10 +1027,12 @@ theorem lex_view_using {d : PDesign} {s : Summary} {args : List Int} {env : IEnv
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (hc : CombDesign (d.instantiateGD2 args))
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     Acyclic (d.instantiateGD2 args) :=
-  acyclic_using hs harity h1 (Agrees_of_map hag) hst hok hauto hin hc hrank
+  acyclic_using hs harity h1 (Agrees_of_map hag) hst hok hauto hin hbound hc hrank
     (fun L => ⟨countRank L κ, fun a _ b hb h => countRank_lt L κ hb h⟩)
 
 /-! ## WP-P (P1): the bundle `CombDesign ∧ Acyclic`, and the declarations of a comb design
@@ -1034,9 +1052,11 @@ theorem comb_acyclic_of_summary {d : PDesign} {s : Summary} (hs : d.summary = .o
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {ρ : SiteId → Nat} (hrank : s.RankObl ρ σ) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   obtain ⟨hc, hpos⟩ := realized_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_combDesign hm hc hpos]
   exact ⟨hc, realized_acyclic hR hok hauto hin hrank (fun _ => ⟨ρ, fun _ _ _ _ h => h⟩)⟩
@@ -1046,9 +1066,11 @@ theorem comb_acyclic_of_lex {d : PDesign} {s : Summary} (hs : d.summary = .ok s)
     {σ : String → Int} {env : IEnv} (harity : args.length = d.params.length)
     (h1 : d.paramEnv2 args = .ok env) (hag : Agrees σ env s.params) (hst : env.stale = []) (hok : s.StructOk)
     (hauto : s.AutoObl σ args) (hin : s.InRangeObl σ) (hdisj : s.DisjObl σ)
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl σ))) n)
     {κ : SiteId → Key} (hrank : s.LexObl κ σ) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) := by
-  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin
+  obtain ⟨m, hm, hR⟩ := Summary.sound hs harity h1 hag hst hok hauto hin hbound
   obtain ⟨hc, hpos⟩ := realized_comb hR hok hauto hin hdisj
   rw [PDesign.instantiateGD2_of_combDesign hm hc hpos]
   exact ⟨hc, realized_acyclic hR hok hauto hin hrank
@@ -1064,9 +1086,11 @@ theorem comb_acyclic_view {d : PDesign} {s : Summary} {args : List Int} {env : I
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (ρ : SiteId → Nat) (hrank : s.RankObl ρ (s.val args)) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) :=
-  comb_acyclic_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hrank
+  comb_acyclic_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound hrank
 
 /-- … with a lexicographic key. -/
 theorem comb_lex_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
@@ -1077,9 +1101,11 @@ theorem comb_lex_view {d : PDesign} {s : Summary} {args : List Int} {env : IEnv}
     (hst : env.stale = [])
     (hok : s.StructOk) (hauto : s.AutoObl (s.val args) args)
     (hin : s.InRangeObl (s.val args)) (hdisj : s.DisjObl (s.val args))
+    (hbound : ∀ ls ∈ s.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (env.withDecls (s.decls.map (DeclT.toDecl (s.val args)))) n)
     (κ : SiteId → Key) (hrank : s.LexObl κ (s.val args)) :
     CombDesign (d.instantiateGD2 args) ∧ Acyclic (d.instantiateGD2 args) :=
-  comb_acyclic_of_lex hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hrank
+  comb_acyclic_of_lex hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound hrank
 
 theorem errorDesign_not_comb (n m : String) : ¬ CombDesign (Design2.errorDesign n m) := by
   intro hc

@@ -922,6 +922,83 @@ def execLoopV (v : SvState) (step : Int → Res ExecV) : List Int → Res ExecV
       let b ← execLoopV v step rest
       .ok (v, a.2.1 ++ b.2.1, a.2.2 ++ b.2.2)
 
+/-! A procedural loop body containing blocking writes must thread the view from
+one iteration to the next.  The admitted clocked profile still uses `execLoopV`
+and therefore still refuses such bodies; this additive fold records the exact
+state-threading operation needed by a future profile extension without
+unrolling the header list or changing the current route. -/
+def execLoopVThread (step : Int → SvState → Res ExecV) : SvState → List Int → Res ExecV
+  | v, [] => .ok (v, [], [])
+  | v, i :: rest => do
+      let a ← step i v
+      let b ← execLoopVThread step a.1 rest
+      .ok (b.1, a.2.1 ++ b.2.1, a.2.2 ++ b.2.2)
+
+@[simp] theorem execLoopVThread_nil (step : Int → SvState → Res ExecV) (v : SvState) :
+    execLoopVThread step v [] = .ok (v, [], []) := rfl
+
+theorem execLoopVThread_cons (step : Int → SvState → Res ExecV) (v : SvState)
+    (i : Int) (rest : List Int) :
+    execLoopVThread step v (i :: rest) =
+      (do
+        let a ← step i v
+        let b ← execLoopVThread step a.1 rest
+        .ok (b.1, a.2.1 ++ b.2.1, a.2.2 ++ b.2.2)) := by
+  rfl
+
+/-! A hand-proof-friendly inversion of one threaded iteration.  This keeps the
+source order and the updated view explicit while avoiding a client-side
+re-unfold of the `do` block. -/
+theorem execLoopVThread_cons_ok
+    (step : Int → SvState → Res ExecV) (v v' v'' : SvState)
+    (i : Int) (rest : List Int) (q q' : NbaQueue2) (m m' : MemQV)
+    (hstep : step i v = .ok (v', q, m))
+    (hrest : execLoopVThread step v' rest = .ok (v'', q', m')) :
+    execLoopVThread step v (i :: rest) = .ok (v'', q ++ q', m ++ m') := by
+  simp only [execLoopVThread, hstep, Res.ok_bind, hrest]
+
+theorem execLoopVThread_no_updates
+    (step : Int → SvState → Res ExecV)
+    (hstep : ∀ i v r, step i v = .ok r → r.2.1 = [] ∧ r.2.2 = []) :
+    ∀ (v : SvState) (values : List Int) (r : ExecV),
+      execLoopVThread step v values = .ok r → r.2.1 = [] ∧ r.2.2 = []
+  | v, [], r, h => by
+      simp only [execLoopVThread, Res.ok.injEq] at h
+      subst h
+      simp
+  | v, i :: rest, r, h => by
+      simp only [execLoopVThread, Res.bind_eq_ok, Res.ok.injEq] at h
+      obtain ⟨a, h1, b, h2, rfl⟩ := h
+      obtain ⟨hq, hm⟩ := hstep i v a h1
+      obtain ⟨hq', hm'⟩ := execLoopVThread_no_updates step hstep a.1 rest b h2
+      simp [hq, hm, hq', hm']
+
+theorem execLoopVThread_ok
+    (v : SvState) (w : Int → SvState → SvState)
+    (q : Int → NbaQueue2) (m : Int → MemQV) :
+    ∀ (values : List Int),
+      execLoopVThread (fun i s => .ok (w i s, q i, m i)) v values =
+        .ok (values.foldl (fun s i => w i s) v, values.flatMap q, values.flatMap m)
+  | [] => by rfl
+  | i :: rest => by
+      simp only [execLoopVThread, Res.ok_bind, execLoopVThread_ok (w i v) w q m rest]
+      simp [List.foldl, List.flatMap]
+
+theorem execLoopVThread_fst
+    (step : Int → SvState → Res ExecV) :
+    ∀ {v : SvState} {values : List Int} {r : ExecV},
+      execLoopVThread step v values = .ok r →
+        ∃ states : List SvState, states.foldl (fun _ s => s) v = r.1
+  | v, [], r, h => by
+      simp only [execLoopVThread, Res.ok.injEq] at h
+      subst h
+      exact ⟨[], by simp⟩
+  | v, i :: rest, r, h => by
+      simp only [execLoopVThread, Res.bind_eq_ok, Res.ok.injEq] at h
+      obtain ⟨a, h1, b, h2, rfl⟩ := h
+      obtain ⟨states, hs⟩ := execLoopVThread_fst step h2
+      exact ⟨a.1 :: states, by simpa [List.foldl] using hs⟩
+
 /-- The loop fold leaves the view as it was. -/
 theorem execLoopV_fst {v : SvState} {step : Int → Res ExecV} :
     ∀ {values : List Int} {r : ExecV}, execLoopV v step values = .ok r → r.1 = v

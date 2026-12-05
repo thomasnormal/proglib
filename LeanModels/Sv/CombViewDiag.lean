@@ -63,6 +63,7 @@ def CE.showP : Nat → CE → String
   | p, .sub a b => let t := s!"{a.showP 0} - {b.showP 1}"; if p ≥ 1 then s!"({t})" else t
   | p, .mul a b => let t := s!"{a.showP 1} * {b.showP 2}"; if p ≥ 2 then s!"({t})" else t
   | p, .divK a k => let t := s!"{a.showP 1} / {k}"; if p ≥ 2 then s!"({t})" else t
+  | p, .div a b => let t := s!"{a.showP 1} / {b.showP 2}"; if p ≥ 2 then s!"({t})" else t
   | p, .modK a k => let t := s!"{a.showP 1} % {k}"; if p ≥ 2 then s!"({t})" else t
   | _, .clog2 a | _, .clog2S a => s!"$clog2({a.showP 0})"
   -- a shift binds less tightly than `+` and `-` (IEEE 1800-2023 Table 11-2): its operands are parenthesized unless atomic
@@ -111,6 +112,7 @@ def CE.opDiag (σ : String → Int) : CE → Option String
   | .cond c a b =>
       c.opDiag σ <|> CE.operandDiag σ (.cond c a b) c <|> (if c.eval σ = 0 then b.opDiag σ else a.opDiag σ)
   | .divK a k => a.opDiag σ <|> CE.operandDiag σ (.divK a k) a
+  | .div a b => a.opDiag σ <|> b.opDiag σ <|> CE.operandDiag σ (.div a b) a <|> CE.operandDiag σ (.div a b) b
   | .modK a k => a.opDiag σ <|> CE.operandDiag σ (.modK a k) a
   | .clog2 a | .clog2S a => a.opDiag σ
   | .ashr a b =>

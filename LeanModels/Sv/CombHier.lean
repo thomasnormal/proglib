@@ -400,6 +400,24 @@ theorem Part.expr_hren (σ : String → Int) (pfx : String) (p : Part) :
     (p.hren pfx).expr σ = (p.expr (fun n => σ (pfx ++ n))).rename (pfx ++ ·) := by
   cases p <;> simp [Part.hren, Part.expr, accExpr_hren, Expr2.rename, Expr2.renameList]
 
+@[simp] theorem Sk.zcWidth_hren (dw : String → Nat) (pfx : String) (a : Aff) :
+    Sk.zcWidth dw (a.hren pfx) = Sk.zcWidth (fun n => dw (pfx ++ n)) a := by
+  have hname : affVarName? (a.hren pfx) = (affVarName? a).map (pfx ++ ·) := by
+    rcases a with ⟨terms, c, qs, xs⟩
+    by_cases hc : c = 0 ∧ qs = [] ∧ xs = []
+    · simp only [affVarName?, Aff.hren, hc]
+      cases terms with
+      | nil => simp
+      | cons t ts =>
+          cases ts with
+          | nil =>
+              cases t with
+              | mk n k =>
+                  by_cases hk : k = 1 <;> simp [hk]
+          | cons t ts => simp
+    · simp [affVarName?, Aff.hren, hc]
+  cases h : affVarName? a <;> simp [Sk.zcWidth, hname, h]
+
 @[simp] theorem Sk.width_hren (σ : String → Int) (dw : String → Nat) (pfx : String) :
     ∀ sk : Sk, (sk.hren pfx).width σ dw = sk.width (fun n => σ (pfx ++ n)) (fun n => dw (pfx ++ n)) := by
   intro sk
@@ -447,15 +465,14 @@ theorem Sk.low_hren (σ : String → Int) (dw : String → Nat) (pfx : String) :
   | fit sg p ih =>
       intro tw
       simp only [Sk.hren, Sk.low, Sk.width_hren, ih, fitDivOperand2]
-      cases sg <;> simp only [apply_ite (Expr2.rename (pfx ++ ·)), Expr2.rename, Bool.false_eq_true, if_false,
-        if_true]
+      cases sg <;> simp [apply_ite (Expr2.rename (pfx ++ ·)), Expr2.rename, Bool.false_eq_true]
   | sx p ih =>
       intro tw
       simp only [Sk.hren, Sk.low, Sk.width_hren, ih, Expr2.rename]
   | zc a =>
       intro tw
-      simp only [Sk.hren, Sk.low, Aff.eval_hren]
-      split <;> simp [Expr2.rename]
+      simp only [Sk.hren, Sk.low, Aff.eval_hren, Sk.zcWidth_hren]
+      split <;> simp_all [Expr2.rename]
   | _ => intro tw; simp_all [Sk.hren, Sk.low, Expr2.rename, accExpr_hren, Part.expr_hren,
       Expr2.renameList_eq_map, Function.comp_def]
 
@@ -3107,6 +3124,8 @@ theorem instantiateHD2_twin {d : PDesign} {lib : List PDesign} {args : List Int}
     (hst : envF.stale = [])
     (hok : sF.StructOk) (hauto : sF.AutoObl (sF.val args) args) (hin : sF.InRangeObl (sF.val args))
     (hdisj : sF.DisjObl (sF.val args)) (hfrag : sF.EqFrag) (hwid : sF.WidthObl (sF.val args))
+    (hbound : ∀ ls ∈ sF.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (envF.withDecls (sF.decls.map (DeclT.toDecl (sF.val args)))) n)
     {dsP : List DeclT} (hdsP : declsOf? d.decls = .ok dsP) (hck : HierOk d dsP pl sF)
     {envP : IEnv} (h1P : d.paramEnv2 args = .ok envP)
     (hagP : (parentNames d).map (fun n => envP.intVal? n) =
@@ -3136,7 +3155,7 @@ theorem instantiateHD2_twin {d : PDesign} {lib : List PDesign} {args : List Int}
   have CF := ctx_of_env hsd (paramEnv2_dims h1) hagF hdeclF
   have hMF := PDesign.instantiate2_of_ok (F := PDesign.surfaceFuel args) harity h1 h2F h3F (gens := [])
     (by show expandList2 _ _ _ [] = _; exact expandList2_nil)
-  obtain ⟨M', hM', hR⟩ := Summary.sound hs harity h1 hagF hst hok hauto hin
+  obtain ⟨M', hM', hR⟩ := Summary.sound hs harity h1 hagF hst hok hauto hin hbound
   rw [hMF] at hM'
   obtain rfl := Res.ok.inj hM'
   obtain ⟨hcMF, hposMF⟩ := realized_comb hR hok hauto hin hdisj
@@ -3353,6 +3372,8 @@ theorem instantiateHDAlias2_twin {d : PDesign} {lib : List PDesign} {args : List
     (hst : envF.stale = [])
     (hok : sF.StructOk) (hauto : sF.AutoObl (sF.val args) args) (hin : sF.InRangeObl (sF.val args))
     (hdisj : sF.DisjObl (sF.val args)) (hfrag : sF.EqFrag) (hwid : sF.WidthObl (sF.val args))
+    (hbound : ∀ ls ∈ sF.lsites, ∀ n ∈ ls.site.vnames,
+      TypedConstBound (envF.withDecls (sF.decls.map (DeclT.toDecl (sF.val args)))) n)
     {dsP : List DeclT} (hdsP : declsOf? d.decls = .ok dsP) (hck : HierOk d dsP pl sF)
     {envP : IEnv} (h1P : d.paramEnv2 args = .ok envP)
     (hagP : (parentNames d).map (fun n => envP.intVal? n) =
@@ -3360,9 +3381,9 @@ theorem instantiateHDAlias2_twin {d : PDesign} {lib : List PDesign} {args : List
     (hch : AllChildEnvOk (sF.val args) (envP.withDecls (dsP.map (DeclT.toDecl (sF.val args)))) pl) :
     d.instantiateHDAlias2 lib args = dF.instantiateGD2 args := by
   unfold PDesign.instantiateHDAlias2
-  rw [instantiateHD2_twin htw hs harity h1 hag hst hok hauto hin hdisj hfrag hwid hdsP hck h1P hagP hch]
+  rw [instantiateHD2_twin htw hs harity h1 hag hst hok hauto hin hdisj hfrag hwid hbound hdsP hck h1P hagP hch]
   apply Design2.aliasGuard_of_noComb
-  have hc := comb_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj
+  have hc := comb_of_summary hs harity h1 (Agrees_of_map hag) hst hok hauto hin hdisj hbound
   intro p hp b hb
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hp
   obtain ⟨t, e, ws, hpe, -⟩ := hc.assign i p (by rw [← Array.getElem?_toList]; exact hi)

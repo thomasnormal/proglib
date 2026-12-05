@@ -714,7 +714,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.comb_viewLA (d := $pdT) (args := $argsT) (s := ?s) (env := ?env)
               (hs := ?hs) (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
-              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (halias := ?halias)))
+              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (hbound := ?hbound) (halias := ?halias)))
         else
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.comb_viewL (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity)
@@ -729,7 +729,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_lex_viewLA (d := $pdT) (args := $argsT) (s := ?s) (env := ?env)
               (hs := ?hs) (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
-              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (halias := ?halias) (κ := $rT) (hrank := ?hrank)))
+              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (hbound := ?hbound) (halias := ?halias) (κ := $rT) (hrank := ?hrank)))
         else
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_lex_viewL (s := ?s) (env := ?env) (hs := ?hs)
@@ -744,7 +744,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_viewLA (d := $pdT) (args := $argsT) (s := ?s) (env := ?env)
               (hs := ?hs) (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
-              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (halias := ?halias) (ρ := $rT) (hrank := ?hrank)))
+              (hin := ?hin) (hdisj := ?hdisj) (hself := ?hself) (hbound := ?hbound) (halias := ?halias) (ρ := $rT) (hrank := ?hrank)))
         else
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_viewL (s := ?s) (env := ?env) (hs := ?hs)

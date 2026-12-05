@@ -511,7 +511,7 @@ theorem summaryG_unsign {d : PDesign} {s : Summary} (hs : d.unsign.summary = .ok
   by_cases h3 : d.others.isEmpty = false
   · simp [h2', h3] at hs
   have h3' : d.others.isEmpty = true := by simpa using h3
-  simp only [h2', h3', Bool.not_true, Bool.false_eq_true, if_false] at hs ⊢
+  simp only [h2', h3', Bool.not_true, Bool.false_eq_true, if_false] at hs ⊢ <;> try rfl
   rcases hd : declsOf? d.decls with e | ds
   · simp [hd] at hs
   simp only [hd] at hs ⊢
@@ -523,10 +523,17 @@ theorem summaryG_unsign {d : PDesign} {s : Summary} (hs : d.unsign.summary = .ok
   subst hs
   obtain ⟨sts', h1, h2⟩ := sitesOfG_unsign hp
   obtain ⟨fs', k1, k2⟩ := famsOfG_unsign hg
-  refine ⟨Summary.mk (d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name)) ds sts' (qualifyFams fs') lps,
-    by simp only [h1, k1], ?_⟩
+  refine ⟨Summary.mk (d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name)) ds sts' (qualifyFams fs') lps
+      (d.localParams.filterMap fun lp =>
+        (lp.type?.bind fun ty => match ty with
+          | .packed ds _ => lpWidthAff? ds
+          | _ => none).map fun w => (lp.name, w)),
+    by simp [h1, k1] <;> rfl
+    , ?_⟩
   rw [← k2, qualifyFams_mapProcs]
-  simp [Summary.mapProcs, h2]
+  simp only [Summary.mapProcs]
+  rw [h2]
+  rfl
 
 /-! ## Enumerations that agree at every reached site -/
 
