@@ -1944,3 +1944,13 @@ The ordinary route remained refusal-free at N=2 and N=4. Canonical E,
 Icarus Verilog 13.0, and Xcelium 24.03-s004 matched N=2 rows
 `xxxx,xxxx,1110,xxxx,xxxx,xxxx,1000,xxxx` and eight `xxxx` rows at N=4;
 no new latch-memory semantics or REAL-BLOCKS transition is claimed.
+
+## Latch memory-triple-read current-head remeasurement
+
+On 2026-12-05 at public head `484952195`, the unchanged clean-room
+`latch_memory_triple_read_e.sv` receipt was rerun with
+`python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_memory_triple_read_e`.
+The ordinary route remained refusal-free at N=2 and N=4. Canonical E,
+Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight three-output
+rows at both parameter points, including x-initialized memory; no new
+latch-memory semantics or REAL-BLOCKS transition is claimed.
