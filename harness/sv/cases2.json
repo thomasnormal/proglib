@@ -62546,6 +62546,7 @@
       "name": "proc_star",
       "example": "sem2/proc_star",
       "top": "proc_star",
+      "refusal": "Event:expression",
       "signals": [
         "a",
         "b",
@@ -62686,7 +62687,8 @@
           "b": "11111111",
           "s": "11"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 now refuses the parser-native vector event expression as `Event:expression` instead of failing on a missing scalar field. Direct generated-testbench runs with Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 26-cycle source trace, including x/z rows; no canonical-E output trace is claimed."
     },
     {
       "name": "proc_star_param_n3",

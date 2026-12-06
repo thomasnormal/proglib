@@ -151,7 +151,14 @@ private def getOptStr (j : Json) (name : String) : Option String :=
 private def parsePEvent (j : Json) : Except String PEvent := do
   if (getOptField j "iff").isSome then
     throw "Event:iff — event-control iff guard requires retained event semantics"
-  let signal ← getStrField j "signal"
+  let signal ← match getOptField j "signal" with
+    | some value =>
+        withCtx "field 'signal'" value.getStr?
+    | none =>
+        if (getOptField j "expr").isSome then
+          throw "Event:expression — expression event is outside the scalar event tier"
+        else
+          throw "Event:signal — scalar event is missing its signal field"
   let edge ← match getOptStr j "edge" with
     | none | some "any" => pure .any
     | some "posedge" | some "pos" => pure .posedge
@@ -2203,6 +2210,9 @@ private def unsupMemberText : String := r#"{
 -- empty or malformed lists instead of falling through to a generic process.
 #guard match (Json.parse r#"{"kind":"AlwaysEvent","events":[{"signal":"a","edge":"any"},{"signal":"clk","edge":"posedge"},{"signal":"rst","edge":"negedge"}],"body":{"kind":"Empty"}}"# >>= parsePProcess).toOption with
   | some (.alwaysEvent [{ signal := "a", edge := .any }, { signal := "clk", edge := .posedge }, { signal := "rst", edge := .negedge }] _) => true
+  | _ => false
+#guard match (Json.parse r#"{"kind":"AlwaysEvent","events":[{"expr":{"kind":"Ident","name":"a"},"edge":"any"}],"body":{"kind":"Empty"}}"# >>= parsePProcess) with
+  | .error e => e.contains "Event:expression"
   | _ => false
 #guard match (Json.parse r#"{"kind":"AggregateMember","base":"state","path":[{"field":"words"},{"index":{"kind":"Int","value":1}},{"field":"value"}]}"# >>= parsePExpr).toOption with
   | some (.aggregateMember "state" [(some "words", none), (none, some (.int 1)), (some "value", none)]) => true
