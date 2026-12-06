@@ -1,0 +1,138 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "initial_conversion_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/initial_conversion_e/initial_conversion_e.sv",
+      "sha256": "4bdfff99e03dde3a08d841335e1631ec4736deabcf021442933705e29ddb0274"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "initial_conversion_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 48,
+              "end_line": 1,
+              "end_col": 49
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 43,
+                      "end_line": 1,
+                      "end_col": 44
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 45,
+                      "end_line": 1,
+                      "end_col": 46
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 2,
+              "end_col": 21
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 2,
+                "col": 11,
+                "end_line": 2,
+                "end_col": 21
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 2,
+                  "col": 11,
+                  "end_line": 2,
+                  "end_col": 12
+                },
+                "width": 8,
+                "name": "y"
+              },
+              "value": {
+                "kind": "Resize",
+                "span": {
+                  "line": 2,
+                  "col": 15,
+                  "end_line": 2,
+                  "end_col": 20
+                },
+                "width": 8,
+                "operand": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 2,
+                    "col": 18,
+                    "end_line": 2,
+                    "end_col": 19
+                  },
+                  "width": 32,
+                  "bits": "00000000000000000000000000000111",
+                  "signed": true
+                },
+                "explicit": true
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
+}
