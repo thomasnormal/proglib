@@ -79346,7 +79346,8 @@
           "b": "1"
         }
       ],
-      "ecanon_obligation": "Schedule:preemptive"
+      "ecanon_obligation": "Schedule:preemptive",
+      "measured": "2026-12-06: canonical run2 refuses the source-shaped clock edge as `Clock:source`. The canonical-E example retains the parser-native design with open obligation `Schedule:preemptive`; its direct receipt check records eight rows, x x; x 0; x 0; 0 1; 0 1; 0 0; 0 0; 0 1. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on all eight rows."
     },
     {
       "name": "issue13_time_zero_quiesce_gclk",
