@@ -685,3 +685,14 @@ harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180
 --lean-group-size 1 --only latch_delay_e` reports source rejection from both
 Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
 No ordinary load or simulator value is claimed.
+
+
+## Current-head replicated assignment-pattern boundary — 2026-12-06T16:27Z
+
+At public head `1e1a60ef5`, `assignment_pattern_replicated_e.sv` remains admitted
+by canonical E for eight source-shaped rows, while both pinned simulators
+reject the unchanged source. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) reports a syntax error on the replicated
+assignment pattern. Xcelium 24.03-s004 reports `APRPST`, the IEEE
+1800-2023 §10.9 restriction that a structure assignment pattern cannot use
+replication. No simulator value is selected for this legal-source boundary.
