@@ -110,7 +110,7 @@ interface-admission boundary.
 
 ## Current parser and include-root receipt
 
-On 2026-12-06 at public head `2739acd5e`, the focused parser/include
+On 2026-12-06 at public head `d177d7b6d`, the focused parser/include
 admission suite (`TMPDIR=<lane-local>/tmp python3
 harness/sv/test_oracle_admission.py`) ran all 27 tests successfully. The approved frontend is
 pyslang 11.0.0, with `LanguageVersion.v1800_2023` selected explicitly for
