@@ -1451,7 +1451,8 @@
         {
           "source": "x010"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 and both pinned simulators agree on packed member assignment for both rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match `out=10100011, 1010x010` and `low=0011, x010` for source = 0011, x010 respectively."
     },
     {
       "name": "packed_member_typedef",
