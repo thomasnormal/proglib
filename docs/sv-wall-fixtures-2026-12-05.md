@@ -413,3 +413,13 @@ on eight rows, all `xxxx`. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`)
 retains its expected `Unpacked structs not supported` frontend refusal. This
 is an ordinary admission with a simulator-specific source limitation, so no
 two-simulator match is claimed.
+
+## Unconditional generate-case boundary
+
+On 2026-12-06 at public head `895813bee`, the clean-room
+`unconditional_case2.sv` fixture was remeasured through the ordinary batch
+route. The parser-native generate-for case arms remain retained, but ordinary
+E refuses the first arm as `CaseGenerate:unsupported` under IEEE 1800-2023
+§27.4. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agree on all eight source rows
+`11,11,00,11,xx,zz,11,00`. No ordinary E match is claimed.
