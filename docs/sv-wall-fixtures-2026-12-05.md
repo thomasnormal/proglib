@@ -401,3 +401,15 @@ The first two rows supersede older refusal-era receipts and close the packed
 aggregate typed-variable/value shapes. The remaining three retain loud
 aggregate-path boundaries. No two-simulator match is claimed for those
 refused shapes.
+
+## Unpacked scalar typed-variable boundary
+
+On 2026-12-06 at public head `fb90bf231`, the clean-room
+`typed_variable_unpacked_scalar_repro.sv` fixture was freshly extracted and
+admitted by ordinary canonical E. Its source-shaped unpacked struct variable
+is read through a packed member under IEEE 1800-2023 §§7.2 and 11.8. The
+uninitialized member remains x, so canonical E and Xcelium 24.03-s004 agree
+on eight rows, all `xxxx`. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`)
+retains its expected `Unpacked structs not supported` frontend refusal. This
+is an ordinary admission with a simulator-specific source limitation, so no
+two-simulator match is claimed.
