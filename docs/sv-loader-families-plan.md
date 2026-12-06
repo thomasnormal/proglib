@@ -107,3 +107,18 @@ refusal. The symbolic envelope retains the parser-native `AlwaysEvent` and its
 pinned simulators execute the source as `n=1`, Icarus Verilog 13.0 and Xcelium
 24.03-s004. This closes the diagnostic wall while preserving the loud
 interface-admission boundary.
+
+## Current parser and include-root receipt
+
+On 2026-12-06 at public head `f22239d7a`, the focused parser/include
+admission suite ran all 27 tests successfully. The approved frontend is
+pyslang 11.0.0, with `LanguageVersion.v1800_2023` selected explicitly for
+every compilation entry point. The differential harness derives one include
+root from each source-file directory, removes duplicates while preserving
+source-list order, and passes those directories as explicit `-I` arguments to
+Slang. No include text is reconstructed or reparsed by the harness.
+
+The loader-wall family partition above remains the latest private-suite
+partition measured on 2026-12-03. Today's receipt verifies the parser and
+include-path boundary used by that partition. It does not claim a new private
+suite sole/present count.
