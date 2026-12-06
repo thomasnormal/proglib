@@ -282,6 +282,23 @@ end SvHarness
 
 open SvHarness in
 def main (args : List String) : IO UInt32 := do
+  -- The reporter's sv-0.2 envelopes have one canonical runner.  Keep this
+  -- command name as the M0 entry point for sv-0.1, but delegate newer
+  -- envelopes instead of sending them through the incompatible adapter.
+  let useCanonical ← match args with
+  | envPath :: _ =>
+      let envText ← IO.FS.readFile envPath
+      pure (envText.contains "\"schema_version\": \"sv-0.2\"")
+  | [] => pure false
+  if useCanonical then
+    let child ← IO.Process.output {
+      cmd := "lake"
+      args := (#["env", "lean", "--run", "harness/sv/runner_ecanon.lean"] ++
+        args.toArray)
+    }
+    if child.stdout != "" then IO.print child.stdout
+    if child.stderr != "" then IO.eprint child.stderr
+    return child.exitCode
   match args with
   | [envPath, casesPath, caseName, sigmaName] =>
     let σ ← match sigmaName with
