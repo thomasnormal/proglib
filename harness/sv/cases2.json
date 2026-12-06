@@ -1341,7 +1341,8 @@
           "en": "0",
           "d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 refuses the parser-native iff event control as `AlwaysPosedge:iff`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects the source syntax at elaboration, so no Icarus trace is claimed. Xcelium 24.03-s004 runs the generated one-cycle testbench with `en=0` and reports `q=x`; no canonical-E value is claimed."
     },
     {
       "name": "concat_assign",
