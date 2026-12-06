@@ -70502,6 +70502,7 @@
       "name": "onehot_fixed",
       "example": "sem2/onehot_fixed",
       "top": "onehot_fixed",
+      "measured": "2026-12-06: IEEE 1800-2023 onehot predicates ignore x/z bits when counting definite ones. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 6-cycle trace: (one,zero)=(0,1),(1,1),(0,0),(1,1),(0,1),(0,1) for 0000,0001,0011,x001,z000,xxxx.",
       "signals": [
         "a",
         "one",
