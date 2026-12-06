@@ -1384,7 +1384,8 @@
         {
           "nibble": "xxxx"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 and both pinned simulators agree on selected packed assignment for all three rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match `value=10100011`, `10101010`, `1010xxxx` for nibble = 0011, 1010, xxxx respectively."
     },
     {
       "name": "bit_select_assign",
