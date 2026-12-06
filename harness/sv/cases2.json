@@ -71944,6 +71944,7 @@
       "example": "sem2/pattern_keyed_fixed",
       "top": "pattern_keyed_fixed",
       "verilator_only": true,
+      "measured": "2026-12-06: Canonical run2 and explicit Verilator 5.052 (2026-09-05 rev conda-forge build) agree on (y,z)=(0000,0000),(1011,1010),(1110,1110),(0101,0100) for the four source rows. Xcelium 24.03-s004 gives the same trace directly; Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects the keyed assignment-pattern syntax. The row remains explicitly verilator-only.",
       "signals": [
         "a",
         "b",
