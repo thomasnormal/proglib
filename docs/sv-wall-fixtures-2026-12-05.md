@@ -294,6 +294,16 @@ source-shaped call expressions therefore have no current loader wall for
 these scalar clean-room shapes. The rows exercise IEEE 1800-2023 §§10.4 and
 13.4 without inlining the function into a different source construct.
 
+## Implicit event-control current-head admission
+
+The clean-room `signal_event_control.sv` shape now runs on the ordinary route
+at public head `3b4c57dbb`. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 agree on eight rows
+`0`, `1`, `1`, `1`, `x`, `z`, `1`, `1`. The source-shaped `always_ff @(clk)`
+process is retained, and no edge-specific lowering is introduced. This
+current-head admission supersedes the older `Clock:implicit` run refusal for
+this single-signal shape.
+
 ## Signal-dependent declaration initializer boundary
 
 The clean-room `darkriscv_nonliteral_initializer.sv` shape remains a named
