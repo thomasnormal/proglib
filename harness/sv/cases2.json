@@ -62148,6 +62148,7 @@
       "name": "proc_local",
       "example": "sem2/proc_local",
       "top": "proc_local",
+      "refusal": "9.2.2.2: scalar always_comb target 'blk.t' is undeclared",
       "signals": [
         "a",
         "b",
@@ -62260,7 +62261,8 @@
           "a": "11111111",
           "b": "11111111"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical E refuses the block-local `always_comb` target at IEEE 1800-2023 \u00a79.2.2.2 with `scalar always_comb target 'blk.t' is undeclared`; the source's block-local declaration is retained by the approved parser. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 26-cycle stimulus trace, including x/z rows (cycles 0\u201325), but the canonical-E refusal means no E output trace is claimed."
     },
     {
       "name": "proc_local_param_n3",
