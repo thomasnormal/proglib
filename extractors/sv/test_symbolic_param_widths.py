@@ -106,15 +106,15 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(value["args"][0]["kind"], "ParamRef")
         self.assertEqual(value["args"][0]["name"], "W")
 
-    def test_explicit_size_cast_of_signal_with_parameter_width_refuses(self):
+    def test_explicit_size_cast_of_signal_with_parameter_width_is_source_shaped_in_context(self):
         module = self.extract(
             "module top #(parameter int unsigned P = 2)"
             " (input logic [7:0] x, output logic y);"
             " assign y = (P'(x) == 8'h05); endmodule")
-        refused = find(module, lambda n: n.get("kind") == "Unsupported")
-        self.assertTrue(any(
-            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
-            for n in refused), refused)
+        casts = find(module, lambda n: n.get("kind") == "FunctionCall"
+                     and n.get("name") == "<size cast>")
+        self.assertEqual(len(casts), 1)
+        self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
 
     def test_explicit_size_cast_of_signal_with_parameter_width_is_source_shaped(self):
         module = self.extract(
@@ -125,6 +125,18 @@ class SymbolicParamWidths(unittest.TestCase):
                      and n.get("name") == "<size cast>")
         self.assertEqual(len(casts), 1)
         self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
+
+    def test_parameter_dependent_typedef_and_enum_casts_keep_width_expression(self):
+        module = self.extract(
+            "module top #(parameter int N = 5) (output logic [7:0] y);"
+            " typedef logic [N-1:0] w_t;"
+            " typedef enum logic [N-1:0] {A = 1, B = 2} e_t;"
+            " assign y = w_t'(N) + e_t'(N); endmodule")
+        casts = find(module, lambda n: n.get("kind") == "FunctionCall"
+                     and n.get("name") == "<size cast>")
+        self.assertEqual(len(casts), 2)
+        self.assertTrue(all(c["args"][0]["kind"] in ("Binary", "ParamRef")
+                            for c in casts))
 
     def test_scalar_package_parameters_stay_qualified(self):
         module = self.extract(

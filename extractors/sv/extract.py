@@ -9062,6 +9062,124 @@ def _cast_is_signing_only(expr):
         return False
 
 
+def _cast_width_expr(sm, expr):
+    """Recover the source-shaped width of an explicit size/type cast.
+
+    Slang resolves the width of ``W'(x)`` and of a typedef/enum cast in the
+    default instance, but the syntax tree still carries the elaboration-time
+    expression.  Preserve that expression for the envelope so Param2 can
+    evaluate it after each parameter binding.  Type aliases are followed via
+    their parser-owned target type, including an enum's packed base type.
+    """
+    try:
+        syntax = expr.syntax
+        if type(syntax).__name__ != "CastExpressionSyntax":
+            return None
+        scope = getattr(expr, "parentScope", None) or _SYM.scope
+        left = syntax.left
+        # A named width (parameter/localparam/package constant) is already a
+        # source expression.  Type names need their packed base dimensions.
+        kind = str(left.kind).split(".")[-1]
+        if kind not in ("IdentifierName", "ScopedName", "NamedType"):
+            return None
+        symbol = None
+        try:
+            if kind == "IdentifierName":
+                symbol = scope.lookupName(str(left).strip())
+            elif kind == "ScopedName":
+                kids = _syntax_children(left)
+                if len(kids) == 2:
+                    pkg = _SYM.comp.getPackage(str(kids[0]).strip())
+                    symbol = pkg.lookupName(str(kids[1]).strip()) if pkg else None
+        except Exception:
+            symbol = None
+        if symbol is None or type(symbol).__name__ != "TypeAliasType":
+            return _syntax_expr(sm, left, scope)
+        target = getattr(symbol, "targetType", None)
+        target_type = getattr(target, "type", None)
+        target_syntax = getattr(target, "typeSyntax", None)
+        # EnumTypeSyntax owns the actual packed base syntax one level down.
+        while target_syntax is not None and \
+                type(target_syntax).__name__ == "EnumTypeSyntax":
+            target_syntax = getattr(target_syntax, "baseType", None)
+        dims = _syntax_packed_dims(sm, target_syntax,
+                                   getattr(symbol, "parentScope", None) or scope)
+        if dims:
+            width = dims[0]
+            result = {
+                "kind": "Binary", "span": _syntax_span(sm, left),
+                "width": None, "op": "+",
+                "left": {"kind": "Binary", "span": _syntax_span(sm, left),
+                         "width": None, "op": "-",
+                         "left": width["msb"], "right": width["lsb"]},
+                "right": {"kind": "Int", "span": _syntax_span(sm, left),
+                           "value": 1, "resolved_width": None},
+            }
+            for dim in dims[1:]:
+                size = {
+                    "kind": "Binary", "span": _syntax_span(sm, left),
+                    "width": None, "op": "+",
+                    "left": {"kind": "Binary", "span": _syntax_span(sm, left),
+                             "width": None, "op": "-",
+                             "left": dim["msb"], "right": dim["lsb"]},
+                    "right": {"kind": "Int", "span": _syntax_span(sm, left),
+                               "value": 1, "resolved_width": None},
+                }
+                result = {"kind": "Binary", "span": _syntax_span(sm, left),
+                          "width": None, "op": "*", "left": result,
+                          "right": size}
+            return result
+        if target_type is not None:
+            width = getattr(target_type, "bitWidth", None)
+            if isinstance(width, int) and width > 0:
+                return {"kind": "Int", "span": _syntax_span(sm, left),
+                        "value": width, "resolved_width": None}
+    except Exception:
+        return None
+    return None
+
+
+def _source_size_cast(sm, expr):
+    """Return a parser-shaped size cast for a point-dependent target width."""
+    if _SYM is None:
+        return None
+    # A localparam that is merely an alias for the operand's declared width
+    # already has the ordinary symbolic Resize representation.  Derived
+    # localparams such as ``$clog2(N+1)`` remain source-shaped below.
+    try:
+        left_name = str(expr.syntax.left).strip()
+        width_symbol = _SYM.scope.lookupName(left_name)
+        initializer = getattr(getattr(width_symbol, "syntax", None), "initializer", None)
+        init_expr = getattr(initializer, "expr", None)
+        if (bool(getattr(width_symbol, "isLocalParam", False))
+                and init_expr is not None
+                and str(getattr(init_expr, "kind", "")).split(".")[-1]
+                in ("IdentifierName", "ImplicitIdentifierName")):
+            return None
+    except Exception:
+        pass
+    width_expr = _cast_width_expr(sm, expr)
+    if width_expr is None or width_expr.get("kind") == "Unsupported":
+        return None
+    try:
+        source_width = int(expr.operand.type.bitWidth)
+        target_width = int(expr.type.bitWidth)
+    except Exception:
+        return None
+    if source_width <= 0 or target_width <= 0 or not expr.type.isIntegral:
+        return None
+    operand = _convert_expr(sm, expr.operand)
+    if operand is None or operand.get("kind") == "Unsupported":
+        return None
+    operand = {"kind": "Cast", "span": node_span(sm, expr),
+               "width": source_width,
+               "signed": bool(expr.operand.type.isSigned),
+               "operand": operand}
+    return {"kind": "FunctionCall", "span": node_span(sm, expr),
+            "name": "<size cast>", "args": [width_expr, operand],
+            "width": target_width}
+
+
 def _convert_integral_cast(sm, expr):
     """An explicit cast (IEEE 1800-2023 §6.24.1), kept as the cast it is.
 
@@ -9131,8 +9249,20 @@ def _convert_integral_cast_node(sm, expr):
     # Slang's resolved enum type is then not valid for the other bindings.
     # Keep the cast loud until the source-shaped enum width is carried per
     # point, just as for every other parameter-dependent conversion.
+    # Keep a parameter-dependent enum/type width source-shaped below.  The
+    # width is evaluated after instance binding, just like a packed port
+    # dimension, instead of freezing Slang's default-point bit width.
     if (_SYM is not None and _sym_enum_width_point_dependent(expr.type)):
+        source_cast = _source_size_cast(sm, expr)
+        if source_cast is not None:
+            return source_cast
         return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
+
+    if (_SYM is not None and not _cast_size_is_fixed(expr)
+            and not _SYM.symctx and not _SYM.decl_init):
+        source_cast = _source_size_cast(sm, expr)
+        if source_cast is not None:
+            return source_cast
 
     # An explicit size cast whose width is a module parameter is elaborated
     # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
@@ -14546,7 +14676,8 @@ def _sym_fn_body(sm, subroutine, formal_bindings, name):
             bindings.append((result_var, {
                 "kind": "Ident", "span": sym_span(sm, subroutine),
                 "width": int(subroutine.returnType.bitWidth), "name": name}))
-        with _SymCallBinding(bindings), _SymConstCtx(), _SymPos():
+        scope = getattr(subroutine, "parentScope", None) or _SYM.scope
+        with _SymScope(scope), _SymCallBinding(bindings), _SymConstCtx(), _SymPos():
             return _sym_fn_stmts(sm, subroutine.body, bindings)
     except Exception:
         return None
@@ -33352,6 +33483,16 @@ def _sym_conversion(sm, e, ow, tw, state_squash):
     if ow is None or tw is None:
         return unsupported(sm, e, "ConversionExpression:width")
     inner = _convert_expr(sm, op)
+    # Slang wraps an explicit size cast in a propagated value conversion when
+    # it enters an equality or arithmetic context.  Keep the retained cast
+    # node and apply only that surrounding context conversion.  Otherwise the
+    # generic signed-constant branches lose the source-shaped call and report
+    # a misleading width refusal.
+    if (isinstance(inner, dict)
+            and inner.get("kind") == "FunctionCall"
+            and inner.get("name") == "<size cast>"):
+        return {"kind": "SignedResize" if e.type.isSigned else "Resize",
+                "span": node_span(sm, e), "width": tw, "operand": inner}
     try:
         resizable = (
             op.type.isIntegral and e.type.isIntegral and not op.type.isSigned
@@ -38326,8 +38467,10 @@ def _sym_function_node(sm, subroutine):
                                              "width": fdtype.get("resolved", formal.type.bitWidth),
                                              "name": formal.name}))
         function_name = _sym_function_name(subroutine)
-        stmts = _sym_fn_body(sm, subroutine, formal_bindings, function_name)
-        with _SymCallBinding(formal_bindings):
+        scope = getattr(subroutine, "parentScope", None) or _SYM.scope
+        with _SymScope(scope):
+            stmts = _sym_fn_body(sm, subroutine, formal_bindings, function_name)
+        with _SymScope(scope), _SymCallBinding(formal_bindings):
             if not expression_body:
                 body = None
             elif case_shape is None:

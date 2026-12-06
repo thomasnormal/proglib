@@ -4991,7 +4991,15 @@ def CoreMemDesign.evalFunctionExprList (E : CoreMemDesign) (env : IEnv)
 def CoreMemDesign.evalFunctionExpr (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
     (call : String → List PExpr → Res LVec) : PExpr → Res LVec
-  | .functionCall name args => call name args
+  | e@(.functionCall name args) =>
+      if name == sizeCastName then
+        -- Size casts are parser-owned nodes, not user functions.  Keep the
+        -- source-shaped cast semantics even when it is nested below an
+        -- arithmetic operator whose surrounding expression uses this
+        -- function-aware evaluator.
+        E.evalExprLocals env elems st ctx [] e
+      else
+        call name args
   | .unary op arg => do
       let value ← E.evalFunctionExpr env elems st ctx call arg
       evalMemUnary op value
