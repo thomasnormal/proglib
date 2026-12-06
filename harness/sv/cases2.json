@@ -72068,7 +72068,8 @@
           "a": "01010101"
         }
       ],
-      "refusal": "ForLoopStatement"
+      "refusal": "ForLoopStatement",
+      "measured": "2026-12-06: Canonical run2 refuses the runtime signal-bound for loop as ForLoopStatement. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=00000000,00000101 for (limit,a)=(000,10101010),(011,01010101). No canonical-E value is claimed."
     },
     {
       "name": "loop_mixed_signed_refuse",
