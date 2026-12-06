@@ -95,6 +95,17 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(value["operand"]["kind"], "ParamRef")
         self.assertEqual(value["operand"]["name"], "N")
 
+    def test_derived_localparam_size_cast_retains_width_expression(self):
+        module = self.extract(
+            "module top #(parameter int N = 5)"
+            " (output logic [$clog2(N+1)-1:0] y);"
+            " localparam int W = $clog2(N+1); assign y = W'(N); endmodule")
+        value = module["processes"][0]["value"]
+        self.assertEqual(value["kind"], "FunctionCall")
+        self.assertEqual(value["name"], "<size cast>")
+        self.assertEqual(value["args"][0]["kind"], "ParamRef")
+        self.assertEqual(value["args"][0]["name"], "W")
+
     def test_explicit_size_cast_of_signal_with_parameter_width_refuses(self):
         module = self.extract(
             "module top #(parameter int unsigned P = 2)"

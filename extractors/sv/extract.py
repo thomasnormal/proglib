@@ -9144,11 +9144,17 @@ def _convert_integral_cast_node(sm, expr):
     # the value and uses it only for the size cast's extension rule.
     cast_parent = getattr(getattr(expr, "syntax", None), "parent", None)
     direct_assignment = str(getattr(cast_parent, "operatorToken", "")).strip() == "="
-    fixed_width_name = False
+    direct_localparam_alias = False
     try:
         width_name = str(expr.syntax.left).strip()
         width_symbol = _SYM.scope.lookupName(width_name)
-        fixed_width_name = bool(getattr(width_symbol, "isLocalParam", False))
+        if bool(getattr(width_symbol, "isLocalParam", False)):
+            initializer = getattr(getattr(width_symbol, "syntax", None), "initializer", None)
+            init_expr = getattr(initializer, "expr", None)
+            direct_localparam_alias = (
+                init_expr is not None
+                and str(getattr(init_expr, "kind", "")).split(".")[-1]
+                in ("IdentifierName", "ImplicitIdentifierName"))
     except Exception:
         pass
     aggregate_source = False
@@ -9173,7 +9179,7 @@ def _convert_integral_cast_node(sm, expr):
                     and width_expr.get("kind") == "ParamRef"
                     and source_width is not None and source_width > 0
                     and expr.type.isIntegral
-                    and not (_cast_size_is_fixed(expr) or fixed_width_name)):
+                    and not (_cast_size_is_fixed(expr) or direct_localparam_alias)):
                 operand = _convert_expr(sm, expr.operand)
                 if (operand is not None and operand.get("kind") != "Unsupported"
                         and width_of(operand) in (None, source_width)):
