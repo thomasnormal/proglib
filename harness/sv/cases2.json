@@ -1226,7 +1226,8 @@
         {
           "d": "xx"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 retains the source-shaped always_ff loop and matches both pinned simulators on all four rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with the trace q=00, 01, 10, xx for d=00, 01, 10, xx respectively."
     },
     {
       "name": "always_ff_static_local_nba_refuse",
