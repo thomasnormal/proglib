@@ -370,3 +370,15 @@ the unchanged legal source because its primitive output terminal is declared
 as `logic`, while Xcelium 24.03-s004 runs the eight rows and matches E:
 `0,0,0,0,x,x,0,1`. This frontend disagreement is retained as a named source
 refusal; no two-simulator match or REAL-BLOCKS transition is claimed.
+
+## Nested type-alias declaration boundary
+
+On 2026-12-06 at public head `bb290d425`, the clean-room
+`type_alias_nested_repro.sv` fixture was freshly extracted with pyslang 11.0.0
+under IEEE 1800-2023. The parser-native nested `typedef struct` is retained,
+but ordinary E refuses at `TypeAliasType:TypeAlias` before execution. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) reports its frontend limitation
+`Unpacked structs not supported`; Xcelium 24.03-s004 accepts the unchanged
+source and produces `00,01,10,11,xx,xx,01,10`, with the z input resolving to x
+inside the two-state display path. No ordinary E match or two-simulator match
+is claimed.
