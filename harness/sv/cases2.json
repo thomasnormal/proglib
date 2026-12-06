@@ -75669,6 +75669,70 @@
       "measured": "2026-12-06: the constant-function generate-if at STAGES=2 matches both pinned simulators and canonical run2 over six clocked rows, including reset and x/z data handling. Canonical E reports executor-order MATCH with the open obligation Schedule:cross-step pipe_d. The explicit STAGES=1 instantiation is a loud `Resize:target-narrower-than-expression` refusal, recorded by the example check."
     },
     {
+      "name": "parameterized_size_cast_canonical_e_w2",
+      "example": "sem2/parameterized_size_cast_canonical_e",
+      "top": "parameterized_size_cast_canonical_e",
+      "params": {
+        "W": 2
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "x": "00000000"
+        },
+        {
+          "x": "10100101"
+        },
+        {
+          "x": "00111100"
+        },
+        {
+          "x": "xxxxxxxx"
+        },
+        {
+          "x": "zzzzzzzz"
+        },
+        {
+          "x": "10x1z0x1"
+        }
+      ],
+      "measured": "2026-12-06: parameter W=2 size casts match canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on x=00,a5,3c,xx,zz,10x1z0x1 with y=00,01,00,xx,zz,x1."
+    },
+    {
+      "name": "parameterized_size_cast_canonical_e_w12",
+      "example": "sem2/parameterized_size_cast_canonical_e",
+      "top": "parameterized_size_cast_canonical_e",
+      "params": {
+        "W": 12
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {
+          "x": "00000000"
+        },
+        {
+          "x": "10100101"
+        },
+        {
+          "x": "00111100"
+        },
+        {
+          "x": "xxxxxxxx"
+        },
+        {
+          "x": "zzzzzzzz"
+        },
+        {
+          "x": "10x1z0x1"
+        }
+      ],
+      "measured": "2026-12-06: parameter W=12 size casts match canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on x=00,a5,3c,xx,zz,10x1z0x1 with y=000000000000,000010100101,000000111100,0000xxxxxxxx,0000zzzzzzzz,000010x1z0x1."
+    },
+    {
       "name": "pea_2d",
       "example": "sem2/packed_element_assign_e",
       "top": "pea_2d",
