@@ -72634,7 +72634,8 @@
           "a[2]": "00110011",
           "a[3]": "11001100"
         }
-      ]
+      ],
+      "measured": "2026-12-06: runtime unpacked-array reads select a[0], a[1], a[2], and a[3] for indices 000, 001, 010, and 011. Out-of-range 100 and unknown xxx produce x. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 on y = 00001111, 11110000, 00110011, 11001100, xxxxxxxx, xxxxxxxx."
     },
     {
       "name": "nested_unpacked_dynamic_read",
