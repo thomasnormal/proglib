@@ -348,3 +348,14 @@ connection. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 agree on the eight source rows
 `z,1,x,x,0,1,x,1` for the driven pad and observed value. No ordinary E
 load or match is claimed.
+
+## Specify-block boundary
+
+On 2026-12-06 at public head `c992f41d3`, the clean-room
+`specify_repro.sv` fixture was remeasured through the ordinary batch route.
+The parser-native `SpecifyBlockSymbol:SpecifyBlock` remains retained, while
+ordinary E refuses the module before execution. IEEE 1800-2023 §30 carries
+path-delay timing information, which this zero-delay canonical route does not
+model. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agree on all eight functional source rows
+`0,0,0,1,x,z,0,0`. No ordinary E load or simulator match is claimed.
