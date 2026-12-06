@@ -524,6 +524,13 @@ Icarus instead reports the corresponding rows with high-impedance upper bits,
 This remains a simulator disagreement and a parameter-dependent width wall.
 No simulator value is selected and no generated-memory semantics are claimed.
 
+The same generated-memory control was remeasured at public head `88fc3bfd4`
+after the elaboration-time constant-width cast landing. The W=4 and W=8
+results are unchanged. W=4 still refuses `Resize:target-narrower-than-expression`
+and the two simulators diverge on source rows. W=8 still matches Xcelium and
+diverges from Icarus through the high-impedance upper bits. The cast landing
+does not widen this generated-memory shape.
+
 ## Nested unpacked-memory rank current-head boundary
 
 At public head `e21da53bc`, the nested-memory rank controls
