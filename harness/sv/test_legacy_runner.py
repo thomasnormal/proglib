@@ -19,6 +19,14 @@ ENVELOPE = (
 CASES = REPO / "harness" / "sv" / "cases2.json"
 
 
+def lake_command():
+    configured = os.environ.get("LAKE")
+    if configured:
+        return configured
+    installed = Path.home() / ".elan" / "bin" / "lake"
+    return str(installed) if installed.exists() else "lake"
+
+
 class LegacyRunnerRouting(unittest.TestCase):
     def test_sv02_envelope_uses_canonical_runner(self):
         environment = os.environ.copy()
@@ -27,7 +35,7 @@ class LegacyRunnerRouting(unittest.TestCase):
         environment["TMPDIR"] = str(scratch)
         result = subprocess.run(
             [
-                "lake",
+                lake_command(),
                 "env",
                 "lean",
                 "--run",
