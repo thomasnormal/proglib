@@ -71878,7 +71878,8 @@
         {
           "a": "zzzz"
         }
-      ]
+      ],
+      "measured": "2026-12-06: the driven output-net port cell follows a while its undriven sibling remains high impedance. Both pinned simulators agree with canonical run2 on (y[0],y[1]) = (0000,zzzz), (1010,zzzz), (xxxx,zzzz), (zzzz,zzzz)."
     },
     {
       "name": "signed_cast_widen",
