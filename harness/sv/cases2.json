@@ -70790,6 +70790,7 @@
       "name": "signed_two_state_fixed",
       "example": "sem2/signed_two_state_fixed",
       "top": "signed_two_state_fixed",
+      "measured": "2026-12-06: Signed 2-state input squashes x/z to zero while retaining signed arithmetic. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (raw,abs_bits)=(1010,0110),(0000,0000),(0111,0111),(1000,1000) for 1010,xxxx,0111,1000.",
       "signals": [
         "a",
         "raw",
