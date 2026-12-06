@@ -45,3 +45,11 @@ clock edge, sample. Icarus Verilog 13.0 (devel) (s20250103-64-gdad78d525) and
 Xcelium 26.09-s001 give the values in the table; `agree.lean` pins canonical E's
 rows to them. Agreement on these rows is not a schedule-independence claim:
 the status of every design here is "not established".
+
+## Legacy command boundary
+
+`harness/sv/runner.lean` remains the documented `sv-0.1` M0 entry point. When
+that command receives an `sv-0.2` envelope, it delegates to
+`harness/sv/runner_ecanon.lean`, so the legacy command no longer rejects the
+reporter's staged design. `harness/sv/test_legacy_runner.py` exercises this
+route and checks the canonical status, schedule obligation, and first cycle.
