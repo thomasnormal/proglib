@@ -1950,9 +1950,10 @@ def coreMemPrimitiveDerivedStartupViol
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
-  if coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
-      coreMemDerivedClockBlockingRace allProcesses ||
-      coreMemBlockingDerivedClockViol d generated then
+  let hasRegionOrder := coreMemBlockingDerivedClockViol d generated
+  if !hasRegionOrder &&
+      (coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
+        coreMemDerivedClockBlockingRace allProcesses) then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none

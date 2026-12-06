@@ -66,7 +66,7 @@ def main():
         if rows(out) != EXPECTED:
             raise RuntimeError(f"{sim}: {rows(out)} != {EXPECTED}")
         print(f"{version}: 6 source rows MATCH")
-    print("canonical E: Event:edge-blocking-race refusal")
+    print("canonical E: Active-before-NBA region-order admission")
 
 
 if __name__ == "__main__":
