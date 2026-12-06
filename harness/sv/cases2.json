@@ -2371,15 +2371,16 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped nested packed-member indexed select and four-state x propagation. Both report the pinned two-row trace for source = 01, x0. Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during elaboration at `elab_net.cc:715`, retained as an additional exact unavailable-oracle result.",
       "icarus_unavailable": {
         "id": "iverilog-nested-member-indexed",
-        "declared": "2026-10-20",
+        "declared": "2026-12-06",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during compilation at elab_net.cc:715 while elaborating the nested indexed packed-member select; the exact source-bound assertion is retained below.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "a5fc6cc217e181806c0e112debd79508be6949889fbfc48a84ee8b016cf01a8e",
         "envelope_sha256": "6f3e16cadfcc19c7f9baf7e2f3335792e8c055c7f8912ecb0698915d8411bc37",
-        "case_sha256": "7fe00f115f3e46147125d25d10feb8b80c7fa1aab2004a722607903f7dafc58b",
+        "case_sha256": "7f0af73a41cda0f4eaafc9d5a7cb7451d86bc9791d611f9f2de3308d8b1285fd",
         "testbench_sha256": "0fde9c63bb68926da8048c947202af594c6fbf0e7f16f51a86926a761a287294",
         "failures": [
           {
@@ -2387,6 +2388,12 @@
             "returncode": 134,
             "stdout": "",
             "stderr": "<source>:13: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 134,
+            "stdout": "",
+            "stderr": "<source>:13: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
           }
         ]
       },
