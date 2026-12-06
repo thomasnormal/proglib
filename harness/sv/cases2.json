@@ -62780,6 +62780,7 @@
       "name": "proc_star_param_n4",
       "example": "sem2/proc_star_param",
       "top": "proc_star_param",
+      "refusal": "Event:expression",
       "signals": [
         "a",
         "b",
@@ -62859,7 +62860,8 @@
           "a": "1111",
           "b": "1111"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 refuses the parser-native vector event expression as `Event:expression`. Direct generated-testbench runs with Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 18-cycle N=4 source trace, including x/z rows; no canonical-E output trace is claimed."
     },
     {
       "name": "proc_star_param_n8",
