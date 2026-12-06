@@ -1363,7 +1363,8 @@
         {
           "source": "xxxx0000"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 and both pinned simulators agree on concatenation splitting for all three rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match the trace upper/lower = 0011/1100, 1010/0101, xxxx/0000 for source = 00111100, 10100101, xxxx0000 respectively."
     },
     {
       "name": "selected_assign",
