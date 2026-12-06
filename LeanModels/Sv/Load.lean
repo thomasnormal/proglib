@@ -250,45 +250,6 @@ def hasUnsupportedTimedNode (d : SelfCheck.Design) : Bool :=
   d.decls.toList.any (fun decl => decl.init.map SExpr.hasUnsupported |>.getD false) ||
     d.procs.toList.any SelfCheck.SProc.hasUnsupported
 
-def hasMixedCombAndEdgeProcess (d : SelfCheck.Design) : Bool :=
-  let combs := d.procs.toList.filterMap (fun proc =>
-    match proc with
-    | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body =>
-        some (SStmt.readNames body, SStmt.writeNames body)
-    | _ => none)
-  let edges := d.procs.toList.filterMap (fun proc =>
-    match proc with
-    | .alwaysPosedge clock body | .alwaysNegedge clock body
-    | .alwaysFF clock body | .alwaysFFNegedge clock body =>
-        some ([clock] ++ SStmt.readNames body, SStmt.writeNames body)
-    | .alwaysFFGuarded clock _ guard body =>
-        some ([clock] ++ SExpr.readNames guard ++ SStmt.readNames body,
-          SStmt.writeNames body)
-    | .alwaysEvent events body =>
-        some (events.flatMap fun (name, _, guard) =>
-          [name] ++ (guard.map SExpr.readNames |>.getD []) ++ SStmt.readNames body,
-          SStmt.writeNames body)
-    | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
-        some (events.flatMap fun (event, _, guard) =>
-          SExpr.readNames event ++ (guard.map SExpr.readNames |>.getD []) ++ SStmt.readNames body,
-          SStmt.writeNames body)
-    | _ => none)
-  combs.any fun (combReads, combWrites) => edges.any fun (edgeReads, edgeWrites) =>
-    combWrites.any (edgeReads.contains ·) || edgeWrites.any (combReads.contains ·)
-
-def hasPeriodicAndEdgeProcess (d : SelfCheck.Design) : Bool :=
-  let hasPeriodic := d.procs.toList.any (fun proc =>
-    match proc with
-    | .alwaysBody _ => true
-    | _ => false)
-  let hasEdge := d.procs.toList.any (fun proc =>
-    match proc with
-    | .alwaysPosedge _ _ | .alwaysNegedge _ _ | .alwaysFF _ _
-    | .alwaysFFNegedge _ _ | .alwaysFFGuarded _ _ _ _
-    | .alwaysEvent _ _ | .alwaysExprEvent _ _ | .alwaysMixedEvent _ _ => true
-    | _ => false)
-  hasPeriodic && hasEdge
-
 def hasExplicitBothEdge (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
     match proc with
@@ -808,10 +769,14 @@ def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld 
     throw "timed design rejects time-zero-only $time lowering"
   if hasUnsupportedTimedNode d then
     throw "timed design rejects parser-unsupported syntax"
-  if hasMixedCombAndEdgeProcess d then
-    throw "timed design refuses mixed combinational and edge-triggered processes until their publication order is modelled"
-  if hasPeriodicAndEdgeProcess d then
-    throw "timed design refuses mixed periodic and edge-triggered processes until their publication order is modelled"
+  -- The timed executor already models publication in the Active region
+  -- (IEEE 1800-2023 §§4.4, 4.6–4.7): each process is selected by
+  -- `RegionOracle`, and every blocking publication re-runs the comb, level,
+  -- and edge wake paths before the next selection.  This is the same
+  -- publication path used for §9.2.2.2 implicit sensitivity, §9.4.2 edge
+  -- events, and §10.6 continuous updates.  Mixed process kinds therefore
+  -- stay in the universal schedule model; the conformance runner compares
+  -- both admissible in-region orders instead of deciding one at load time.
   if hasExplicitBothEdge d then
     throw "timed design refuses explicit both-edge controls until IEEE 1800-2023 §9.4.2 edge publication is modelled"
   if hasDuplicateContinuousTarget d then
@@ -870,6 +835,37 @@ theorem elabTimedDesign_requiresTimeZero (fuel : Nat) (d : SelfCheck.Design)
 /-! ## Guards -/
 
 section Guards
+
+private def mixedCombEdgeDesign : SelfCheck.Design :=
+  { name := "mixed_comb_edge"
+    decls := #[
+      { name := "clk", width := 1 },
+      { name := "source", width := 1 },
+      { name := "comb_value", width := 1 },
+      { name := "seen", width := 1 }]
+    procs := #[
+      .alwaysComb (.m0 (.blockingAssign "comb_value" (.ident "source"))),
+      .alwaysEvent [("clk", .pos, none)]
+        (.block #[
+          .m0 (.blockingAssign "seen" (.ident "comb_value")),
+          .sysCall false (some "seen=%0d") #[(.m0 (.ident "seen"), false)]])]
+      }
+
+private def mixedPeriodicEdgeDesign : SelfCheck.Design :=
+  { name := "mixed_periodic_edge"
+    decls := #[{ name := "clk", width := 1 }, { name := "seen", width := 1 }]
+    procs := #[
+      .alwaysBody (.block #[
+        .delay 1,
+        .m0 (.blockingAssign "clk" (.unary .lnot (.ident "clk")))]),
+      .alwaysEvent [("clk", .pos, none)]
+        (.block #[
+          .m0 (.blockingAssign "seen" (.lit (.ofNat 1 1))),
+          .sysCall false (some "edge") #[]])]
+      }
+
+#guard (elabTimedDesign 4096 mixedCombEdgeDesign).isOk
+#guard (elabTimedDesign 4096 mixedPeriodicEdgeDesign).isOk
 
 /-- `always_ff @(posedge clk) n = 1;` — one process, one clock. -/
 private def ffDesign : Design :=

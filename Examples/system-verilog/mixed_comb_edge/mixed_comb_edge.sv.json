@@ -1,0 +1,282 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/mixed_comb_edge/mixed_comb_edge.sv",
+  "source_sha256": "430a8ea5ae6c1fa3ec85b25f8796bee6c928867694faf1787bdcfe31833138a5",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 17,
+          "end_col": 10
+        },
+        "name": "mixed_comb_edge",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 9,
+              "end_line": 2,
+              "end_col": 19
+            },
+            "name": "clk",
+            "width": 1,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 15,
+                "end_line": 2,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 22
+            },
+            "name": "source",
+            "width": 1,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 3,
+                "col": 18,
+                "end_line": 3,
+                "end_col": 22
+              },
+              "width": 1,
+              "bits": "1"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 4,
+              "col": 9,
+              "end_line": 4,
+              "end_col": 19
+            },
+            "name": "comb_value",
+            "width": 1,
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 5,
+              "col": 9,
+              "end_line": 5,
+              "end_col": 13
+            },
+            "name": "seen",
+            "width": 1,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 7,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 35
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 7,
+                "col": 15,
+                "end_line": 7,
+                "end_col": 35
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 7,
+                  "col": 15,
+                  "end_line": 7,
+                  "end_col": 25
+                },
+                "width": 1,
+                "name": "comb_value"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 7,
+                  "col": 28,
+                  "end_line": 7,
+                  "end_col": 34
+                },
+                "width": 1,
+                "name": "source"
+              }
+            }
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 9,
+              "col": 3,
+              "end_line": 12,
+              "end_col": 6
+            },
+            "style": "always",
+            "clock": "clk",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 9,
+                "col": 25,
+                "end_line": 12,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 10,
+                    "col": 5,
+                    "end_line": 10,
+                    "end_col": 23
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 10,
+                      "col": 5,
+                      "end_line": 10,
+                      "end_col": 9
+                    },
+                    "width": 1,
+                    "name": "seen"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 10,
+                      "col": 12,
+                      "end_line": 10,
+                      "end_col": 22
+                    },
+                    "width": 1,
+                    "name": "comb_value"
+                  }
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 11,
+                    "col": 5,
+                    "end_line": 11,
+                    "end_col": 32
+                  },
+                  "name": "$display",
+                  "format": "seen=%0d",
+                  "args": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 11,
+                        "col": 26,
+                        "end_line": 11,
+                        "end_col": 30
+                      },
+                      "width": 1,
+                      "name": "seen"
+                    }
+                  ],
+                  "arg_signed": [
+                    false
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 14,
+              "col": 3,
+              "end_line": 16,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 15,
+                "col": 5,
+                "end_line": 15,
+                "end_col": 19
+              },
+              "stmts": [
+                {
+                  "kind": "Delay",
+                  "span": {
+                    "line": 15,
+                    "col": 5,
+                    "end_line": 15,
+                    "end_col": 19
+                  },
+                  "amount": 1,
+                  "body": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 15,
+                      "col": 8,
+                      "end_line": 15,
+                      "end_col": 19
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 15,
+                        "col": 8,
+                        "end_line": 15,
+                        "end_col": 11
+                      },
+                      "width": 1,
+                      "name": "clk"
+                    },
+                    "value": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 15,
+                        "col": 14,
+                        "end_line": 15,
+                        "end_col": 18
+                      },
+                      "width": 1,
+                      "bits": "1"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
