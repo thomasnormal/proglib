@@ -42,12 +42,22 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004 agree:
 | `local_xz01` | `xz01` | `xz01` | `xx10` |
 | `local_zzzz` | `zzzz` | `zzzz` | `xxxx` |
 
-The current loader retains `LocalDecl` as
-`block-local declaration requires scoped procedural storage` and marks the
-semantic process loud.  If that boundary is passed, the existing E edge
-executor's next explicit boundary is `9.2.2.4: blocking assignment in
-always_ff is outside E-core-1`; neither is silently reinterpreted by this
-fixture.
+Static block locals retain the existing scoped-storage boundary. Automatic
+locals on the ordinary edge and implicit-process routes now use an
+activation-local four-state store. The current clean-room
+`proc_local_automatic.sv` receipt admits eight ordinary E cycles and matches
+Xcelium 24.03-s004. Icarus Verilog 13.0 reports its explicit automatic-lifetime
+frontend limitation, so no Icarus E/source match is claimed for that fixture.
+The E edge executor's next explicit boundary remains
+`9.2.2.4: blocking assignment in always_ff is outside E-core-1` for the
+source shapes that reach it.
+
+The acceptance command was the clean-room batch receipt for
+`proc_local_automatic` with `--ordinary-timeout 180` and `--lean-group-size 1`.
+Canonical E and Xcelium produced
+`xxxxxxxx`, `10001110`, `10001110`, `00101011`, `00101011`,
+`00101011`, `00101011`, `00011110`. Icarus refused the unchanged source at
+its automatic-lifetime frontend boundary.
 
 ## Static storage and scope evidence
 
@@ -102,32 +112,30 @@ unchanged. A persistent private-cell write cannot satisfy that frame.
 The shared-representation review keeps `Stmt2` frozen: new constructs stay
 in the envelope/PStmt frontend until the planned single `Sv.Ast` exists.
 This packet preserves the metadata in the envelope; the existing PStmt
-parser continues to mark execution unsupported. That future AST needs
-source-scoped declarations with lifetime/type/initializer, plus an activation
-result containing both private static-cell writes and NBA issues. E already provides typed stores
-and block segments in `VarId.path`; these can identify private cells without
-module-level hoisting. The one body engine must retain the fixed module
-sampling view while threading private writes left to right. Its NBA-only
-rule should be a proved special case. The rule, initialization/lifetime
-proofs, admission, loaded-source E traces and simulator agreement remain
-required before this Step 11 construct is complete.
+parser continues to mark the remaining unsupported combinations. The source
+AST carries lifetime, type, and initializer metadata, and the admitted
+automatic edge route now threads an activation-local result alongside the NBA
+issues. E already provides typed stores and block segments in `VarId.path`,
+which identify private cells without module-level hoisting. The one body
+engine retains the fixed module sampling view while threading private writes
+left to right. Automatic local initialization and lifetime are covered for
+the admitted edge and implicit-process shapes. Automatic local arrays, local
+NBA targets, and remaining static/local-initializer combinations remain loud
+until their rules are specified.
 
 ## Current E review
 
-On 2026-11-11, public master `05f089221` was checked after the procedural
-local metadata landing `ffbb5ee04`.  The retained envelope preserves the
-named block, Slang scope paths, resolved lifetime, signed/two-state metadata,
-symbolic type, and optional initializer; the semantic `LocalDecl` boundary
-still refuses before E execution.  The focused Lean receipt loads both
-source-shaped designs and keeps the refusal guards green.  The source checker
-verifies five rows for the block-local fixture and ten rows for the static-
-lifetime fixture with Icarus Verilog 13.0 and readiness-gated Xcelium
-24.03-s004.  No E trace is claimed for these rows.
+On 2026-12-06, public master `60649f431` was checked after the automatic-local
+route landed. The retained envelope preserves the named block, Slang scope
+paths, resolved lifetime, signed/two-state metadata, symbolic type, and
+optional initializer. The clean-room `proc_local_automatic.sv` receipt admits
+the edge process and returns eight ordinary E rows matching Xcelium
+24.03-s004. Icarus Verilog 13.0 still refuses the unchanged source at its
+explicit automatic-lifetime frontend boundary. Static locals and the other
+unsupported combinations retain their named boundaries.
 
-This review intentionally does not add a `Stmt2` constructor or a parallel
-local interpreter.  The next implementation must use the planned single
-source AST and one E body engine, with private static-cell state and NBA
-issues in one activation result; automatic locals, local initializers, local
-arrays, loops, and local NBA targets remain loud until their rules are
-specified.  Resolution, `DecisionKnown`, `Spec2`, run2, and MemCycle are
-unchanged.
+This review uses the existing source-shaped PStmt and one E body engine.
+Automatic private-cell state and NBA issues are threaded in one activation
+result. Automatic local arrays, local initializers outside the admitted edge
+shapes, loops, and local NBA targets remain named boundaries. Resolution,
+`DecisionKnown`, `Spec2`, run2, and MemCycle are unchanged.
