@@ -2379,3 +2379,19 @@ Verilog 13.0 and Xcelium 24.03-s004 matched six rows, including initial
 unknown state, false-condition hold, enabled capture, and a later capture
 after a hold. The observed `q` sequence was `x, x, 1, 0, 0, 1`. No gated-clock
 composition or REAL-BLOCKS count transition is claimed.
+
+## Always-latch self-read refusal current-head receipt
+
+At public head `f09c0b7e3`, the parser-native fixtures
+`Examples/system-verilog/sem2/latch_self_read_refuse/latch_self_read_a.sv`
+and `latch_self_read_b.sv` were checked through the ordinary route with
+`python3 harness/sv/refusal_census.py ordinary` on their committed envelopes.
+Both return the named `AlwaysLatch:self-read` refusal under IEEE 1800-2023
+§9.2.2.3. The refusal preserves the simulator-dependent activation value
+instead of choosing an initial or scheduling result.
+
+The differential command
+`SV_RUN_DIR=<lane-local>/tmp/latch-self-read python3 Examples/system-verilog/sem2/latch_self_read_refuse/check.py`
+produced six matching rows for each shape on Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. No ordinary admission or
+REAL-BLOCKS transition is claimed.
