@@ -618,3 +618,13 @@ executes eight rows at each point. Xcelium 24.03-s004 matches all rows,
 Icarus Verilog 13.0 rejects the faithful parameterized assignment-pattern
 syntax at its frontend, so no paired Icarus value is claimed. This is a
 source-frontend boundary, not a canonical-E refusal.
+
+## Nested unpacked-array element current-head receipt
+
+At public head `abe1fc74a`, the clean-room `nested_array_element.sv`
+fixture was freshly extracted under IEEE 1800-2023 and passed through the
+ordinary refusal census with no refusal. Its fixed-rank unpacked-array element
+reads are admitted on the ordinary route. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on the source rows
+`01`, `10`, and `zx`, including unknown and high-impedance array elements.
+No new refusal or REAL-BLOCKS transition is claimed.
