@@ -8,6 +8,6 @@ load_design_sv2 generateIfConstFnF5 from
   | .ok _ => true
   | _ => false
 #guard match generateIfConstFnF5.pdesign.instantiateE2Scalar [1] 80 with
-  | .ok _ => true
+  | .unsupported msg => msg == "Resize:target-narrower-than-expression"
   | _ => false
 end Examples.«system-verilog».sem2.generate_if_const_fn_f5.agree

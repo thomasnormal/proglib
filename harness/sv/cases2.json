@@ -75665,7 +75665,8 @@
           "i_rst_n": "1",
           "i_d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-06: the constant-function generate-if at STAGES=2 matches both pinned simulators and canonical run2 over six clocked rows, including reset and x/z data handling. Canonical E reports executor-order MATCH with the open obligation Schedule:cross-step pipe_d. The explicit STAGES=1 instantiation is a loud `Resize:target-narrower-than-expression` refusal, recorded by the example check."
     },
     {
       "name": "pea_2d",

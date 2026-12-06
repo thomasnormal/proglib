@@ -86,7 +86,8 @@ def edgeSpecsProc : PProcess → List (String × String)
       (e.signal, match e.edge with
         | .posedge => "posedge"
         | .negedge => "negedge"
-        | .any => "any")
+        | .any => "any"
+        | .both => "both")
   | _ => []
 
 def edgeSpecs (d : MemDesign2) (clock edge : String) : List (String × String) :=
@@ -121,21 +122,25 @@ def applyMemSteps (d : MemDesign2) (fuel : Nat) : MemCycleState → List SvState
 
 def runMemEdges (d : MemDesign2) (fuel : Nat) (clock edge : String)
     (hasClock : Bool) (specs : List (String × String))
-    (st : MemCycleState) : List SvState → Res (List SvState)
-  | [] => .ok []
-  | input :: rest => do
-      let edgeNames := specs.map (·.1)
-      let dataRow := rowWithout edgeNames input
-      let otherRows := specs.filterMap fun (name, _polarity) =>
-        if name == clock then none else
-          rowValue? name input |>.map fun value => SvState.set [] name value
-      let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
-      let settled ← applyMemSteps d fuel st (dataRow :: otherRows)
-      let activeState ← memStep d fuel (driveClock hasClock clock active []) settled
-      let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
-      let returned ← memStep d fuel (driveClock hasClock clock inactive []) activeState
-      let trace ← runMemEdges d fuel clock edge hasClock specs returned rest
-      return activeState.scalar :: trace
+    (st : MemCycleState) (rows : List SvState) : Res (List SvState) :=
+  if edge == "both" then
+    .unsupported "PEventEdge:both"
+  else
+    match rows with
+    | [] => .ok []
+    | input :: rest => do
+        let edgeNames := specs.map (·.1)
+        let dataRow := rowWithout edgeNames input
+        let otherRows := specs.filterMap fun (name, _polarity) =>
+          if name == clock then none else
+            rowValue? name input |>.map fun value => SvState.set [] name value
+        let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
+        let settled ← applyMemSteps d fuel st (dataRow :: otherRows)
+        let activeState ← memStep d fuel (driveClock hasClock clock active []) settled
+        let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
+        let returned ← memStep d fuel (driveClock hasClock clock inactive []) activeState
+        let trace ← runMemEdges d fuel clock edge hasClock specs returned rest
+        return activeState.scalar :: trace
 
 end SvMemHarness
 
