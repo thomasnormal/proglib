@@ -134,3 +134,14 @@ source-derived include roots as `-I` arguments after deduplicating them in
 source-list order. The 2026-12-06 snapshot reports totals only. The sole and
 present family counts in the table above remain the measured 2026-12-03
 partition until a new family census is available.
+
+
+## Current public-head parser/include receipt
+
+At public head `bc986977b`, the focused parser/include admission suite ran all
+27 tests successfully under pyslang 11.0.0 with
+`LanguageVersion.v1800_2023`. The harness derives one include root per source
+file, deduplicates roots in source-list order, and passes them as explicit
+`-I` arguments to Slang. No include text is reconstructed or reparsed. The
+private family sole/present partition remains the measured 2026-12-03 table
+above.
