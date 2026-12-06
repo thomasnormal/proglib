@@ -61382,6 +61382,7 @@
       "name": "proc_top_child",
       "example": "sem2/proc_top_child",
       "top": "pt_child",
+      "measured": "2026-12-06: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the complete 14-cycle child-module top trace, including x/z operands.",
       "signals": [
         "a",
         "y"
