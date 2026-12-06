@@ -76878,7 +76878,7 @@
         "retirement_condition": "Retire when Xcelium reports the IEEE Table 11-4 value 00000000 for this row.",
         "source_sha256": "edefd237068685128c84c843a9190870797a6587b7c2a3fc99038406c32c5f22",
         "envelope_sha256": "6137931128595a21a82475545955f11998df13ee8913e51ff1f3d700bfdce1de",
-        "case_sha256": "a54f5c8080712bf71bece01095e00b2815bc7f0b14eba746b24946a6fdfe3c0f",
+        "case_sha256": "b297f07e108981fe5942ecb3f5aafc192384b5758d28774684abfcf4eaeb8a06",
         "testbench_sha256": "0d96df95e8154bb725d6ebb8650ed765d3d72a8d673b486c89aa68797b470160",
         "sigma": "src",
         "sim_trace": [
@@ -76887,7 +76887,8 @@
         "lean_trace": [
           "CYCLE 0 result=00000000"
         ]
-      }
+      },
+      "measured": "2026-12-06: IEEE 1800-2023 §11.4.3 Table 11-4 requires 0 for positive base 115 raised to signed exponent -7. Canonical run2 and Icarus Verilog 13.0 (s20250103-64-gdad78d525) report result=00000000; Xcelium 24.03-s004 reports result=11010011. The declared simulator disagreement remains pinned and is not counted as a verified match."
     },
     {
       "name": "pow_table_w8_base_pos_exp_neg",
