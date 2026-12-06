@@ -443,3 +443,15 @@ in canonical E. All eight rows are `zzzzzzzz`, matching Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. This covers the plain
 output-net startup metadata shape and leaves multi-driver and strength cases
 outside the receipt.
+
+## Negative-edge process current-head admission
+
+At public head `4d1c054a0`, the clean-room `negedge_e.sv` control was rerun
+through the ordinary batch route. The parser-native `always_ff @(negedge clk)`
+process is admitted by canonical E, which retains the negative-edge event under
+IEEE 1800-2023 §§9.2.2.1 and 9.4.2. Eight source cycles were compared with
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
+Both simulators matched canonical E on `0,0,0,0,x,x,1,1`. This current
+admission supersedes the older scalar-route `AlwaysPosedge:edge` refusal for
+the simple negative-edge process. It does not claim support for negative-edge
+asynchronous reset guards or mixed edge controls.
