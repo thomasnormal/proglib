@@ -70400,6 +70400,7 @@
       "name": "symbolic_proc_local_initializer",
       "example": "sem2/proc_local_initializer",
       "top": "proc_local_initializer",
+      "measured": "2026-12-06: Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 4-cycle trace: y=5a,00,a5,x for a=00,5a,ff,x.",
       "signals": [
         "a",
         "y"
