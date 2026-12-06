@@ -648,3 +648,14 @@ files are source testbenches for already-recorded modules, and
 backslash-newline text rather than a parser-ready source fixture. They are
 excluded from the 51-source wall inventory and do not represent unmeasured
 construct families.
+
+## Generated-memory post-revert correction
+
+At current public head `906265be7`, after the public revert of the
+elaboration-time constant-width cast admission, the generated-memory control
+was rerun. W=4 still refuses `Resize:target-narrower-than-expression`. W=8
+still runs, but Icarus Verilog 13.0 diverges through high-impedance upper bits
+while Xcelium 24.03-s004 matches canonical E on all eight rows. The earlier
+`88fc3bfd4` cast-landing paragraph is historical and is superseded by this
+post-revert measurement. No generated-memory semantics or REAL-BLOCKS
+transition is claimed.
