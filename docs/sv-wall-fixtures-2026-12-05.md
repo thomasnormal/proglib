@@ -537,3 +537,14 @@ and x/z data.
 unpacked package aggregate syntax, while Xcelium 24.03-s004 accepts the source
 and reports `0,1,0,0,x,x,0,1`. No simulator value is selected and no package
 aggregate storage semantics are claimed.
+
+## Automatic function-local array boundary current-head measurement
+
+At public head `1a778377b`, `function_local_array.sv` was rerun through the
+ordinary batch route. Canonical E retains the automatic function and refuses
+its unpacked local-array assignment target as
+`AssignmentExpression:function-local-target`. Icarus Verilog 13.0 and
+Xcelium 24.03-s004 both accept the unchanged source and agree on all eight
+rows `00110010,00010111,10011001,11011100,xxxxxxxx,xxxxxxxx,11001100,11010111`.
+The source match records the function-local storage behavior without selecting
+an ordinary-E meaning for the refused target.
