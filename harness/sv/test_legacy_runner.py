@@ -3,6 +3,7 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import unittest
 
@@ -22,9 +23,18 @@ CASES = REPO / "harness" / "sv" / "cases2.json"
 def lake_command():
     configured = os.environ.get("LAKE")
     if configured:
-        return configured
+        return [configured]
     installed = Path.home() / ".elan" / "bin" / "lake"
-    return str(installed) if installed.exists() else "lake"
+    if installed.exists():
+        return [str(installed)]
+    on_path = shutil.which("lake")
+    if on_path:
+        return [on_path]
+    elan = shutil.which("elan")
+    if elan:
+        toolchain = (REPO / "lean-toolchain").read_text().strip()
+        return [elan, "run", toolchain, "lake"]
+    return ["lake"]
 
 
 class LegacyRunnerRouting(unittest.TestCase):
@@ -35,7 +45,7 @@ class LegacyRunnerRouting(unittest.TestCase):
         environment["TMPDIR"] = str(scratch)
         result = subprocess.run(
             [
-                lake_command(),
+                *lake_command(),
                 "env",
                 "lean",
                 "--run",
