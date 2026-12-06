@@ -72758,7 +72758,8 @@
           "a[1][1]": "00010000",
           "a[1][2]": "00100000"
         }
-      ]
+      ],
+      "measured": "2026-12-06: a constant inner index with a dynamic outer index produces y = 00000010, 00010000, xxxxxxxx for i = 0, 1, x. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
     },
     {
       "name": "nested_unpacked_dynamic_target",
