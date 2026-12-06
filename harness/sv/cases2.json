@@ -74477,7 +74477,8 @@
         {
           "x": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical E admits the source-shaped non-topological continuous-assignment chain and reports executor-order MATCH with no discharged schedule obligation. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0,1,x,z for x=0,1,x,z."
     },
     {
       "name": "event_control_repro_ecanon",
