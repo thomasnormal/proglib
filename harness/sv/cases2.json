@@ -61436,6 +61436,7 @@
       "name": "proc_compound",
       "example": "sem2/proc_compound",
       "top": "proc_compound",
+      "measured": "2026-12-06: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the complete 26-cycle compound-assignment trace for `proc_compound`, including x/z operands and runtime bit/part-select updates.",
       "signals": [
         "a",
         "b",
