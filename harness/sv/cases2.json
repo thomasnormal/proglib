@@ -1410,6 +1410,7 @@
           "flag": "x"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped partial bit drivers and exact x initialization. Icarus Verilog 13.0 (s20250103-64-gdad78d525) declares the untouched variable bits as z, yielding the retained disagreement. Canonical run2 and Xcelium report `value=x0xxxx0x`, `x1xxxx1x`, `xxxxxx0x`; Icarus reports `z0zzzz0z`, `z1zzzz1z`, `zxzzzz0z` for the three rows.",
       "oracle_disagreement": {
         "id": "iverilog-partial-variable-init",
         "sim": "iverilog",
@@ -1419,7 +1420,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "59a7be5dcb11c54287493e0ba8156d5e21c007a21a1149e6c6322f35945c9364",
         "envelope_sha256": "2e1a0033fc8382664318476fd3578474cd8f9a54db18df41b982224bf7cc7731",
-        "case_sha256": "6d93d26729431967496896a49eec34e455859add3b86d18f15939c19fd9b34dc",
+        "case_sha256": "20f9534f6db1a7bc20dc7c6c48079f2e147d8986802f02dc7771538d3211bc94",
         "testbench_sha256": "74cb8f8b02b21df30038c173191c57f6b12687cf10293654e229aa3e04c82440",
         "sigma": "src",
         "sim_trace": [
