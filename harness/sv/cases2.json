@@ -35,7 +35,8 @@
           "en": "0",
           "d": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 refuses parser-native iff event controls as `AlwaysPosedge:reset-iff`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects the source syntax at elaboration, so no Icarus trace is claimed. Xcelium 24.03-s004 runs the clean-room testbench and reports `disabled 1100` and `enabled 0000`."
     },
     {
       "name": "preemptive_profile_cross_process_nba",
