@@ -569,3 +569,12 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all sixteen source rows,
 including x/z inputs, at both parameter points. The source agreement records
 the exact §§6.20.2 and 13.4 boundary without selecting a constant-function
 semantics that the ordinary route does not model.
+
+## Untyped localparam width boundary current-head measurement
+
+At public head `56006090c`, `untyped_localparam_exact.sv` was rerun at N=8
+and N=10000. Canonical E retains the source-shaped localparam and refuses its
+width metadata as `Constant:untyped-width`. Icarus Verilog 13.0 and Xcelium
+24.03-s004 agree on all sixteen source rows, including x/z inputs, at both
+parameter points. The receipt preserves the IEEE 1800-2023 §6.20.2 width
+boundary without choosing a simulator-specific untyped-constant rule.
