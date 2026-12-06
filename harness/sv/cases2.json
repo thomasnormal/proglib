@@ -71997,6 +71997,8 @@
       "example": "sem2/enum_methods_fixed",
       "top": "enum_methods_fixed",
       "verilator_only": true,
+      "refusal": "ConversionExpression:Explicit",
+      "measured": "2026-12-06: Canonical run2 refuses the explicit enum cast as ConversionExpression:Explicit because operand signedness is not yet modeled. Explicit Verilator 5.052 (2026-09-05 rev conda-forge build) and Xcelium 24.03-s004 agree on (first,last,num,next,prev)=(00,11,3,10,11),(00,11,3,11,00),(00,11,3,00,10),(00,11,3,00,00) for value=00,10,11,01. No canonical-E value is claimed.",
       "signals": [
         "value",
         "first_value",
