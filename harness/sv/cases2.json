@@ -71823,6 +71823,7 @@
       "example": "sem2/inside_fixed",
       "top": "inside_fixed",
       "xrun_only": true,
+      "measured": "2026-12-06: Canonical run2 and Xcelium 24.03-s004 agree on hit=0,1,1,0,1,1,0 for value=0000,0001,0011,0100,0110,0111,1000. Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects the source syntax (`inside` expressions not supported yet), so this remains xrun-only.",
       "signals": [
         "hit"
       ],
