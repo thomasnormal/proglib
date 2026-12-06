@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Source-derived C++23 consteval/constinit wall rows."""
+
+from __future__ import print_function
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+LEANC = ROOT / "tools" / "leanc"
+CASES = [
+    ("consteval-function", "consteval int f(int x){return x+1;} int main(){return f(4)-5;}", "REFUSE"),
+    ("constinit-object", "constinit int x=7; int main(){return x-7;}", "REFUSE"),
+]
+
+
+def run(command, *, timeout=120):
+    return subprocess.run(command, cwd=str(ROOT), capture_output=True,
+                          text=True, timeout=timeout, check=False)
+
+
+def main():
+    clang = os.environ.get("LEAN_C_CLANGXX", "clang++")
+    with tempfile.TemporaryDirectory(prefix="cpp-consteval-wall-",
+                                      dir=os.environ.get("TMPDIR")) as directory:
+        work = Path(directory)
+        for index, (name, source, expected) in enumerate(CASES):
+            path = work / (str(index) + ".cpp")
+            path.write_text(source, encoding="utf-8")
+            for option, suffix in (("-O0", "o0"), ("-O2", "o2"), ("-O0", "san")):
+                binary = work / (str(index) + "." + suffix)
+                flags = [clang, "--no-default-config", "-std=c++23", option,
+                         "-fno-strict-aliasing"]
+                if suffix == "san":
+                    flags += ["-fsanitize=undefined,address", "-fno-sanitize-recover=all"]
+                compiled = run(flags + [str(path), "-o", str(binary)])
+                if compiled.returncode:
+                    raise SystemExit(name + ": native compile failed\n" + compiled.stderr)
+                native = run([str(binary)], timeout=30)
+                if native.returncode != 0:
+                    raise SystemExit(name + ": native result disagrees")
+            result = run([str(LEANC), "--lang", "c++", str(path), "--cache",
+                          str(work / "cache"), "--fuel", "4096", "--compare", "--json"])
+            if not result.stdout.strip():
+                raise SystemExit(name + ": front door produced no JSON\n" + result.stderr)
+            record = json.loads(result.stdout)
+            verdict = record.get("verdict")
+            if verdict != expected:
+                raise SystemExit(name + ": expected " + expected + ", got " +
+                                 str(verdict) + "\n" + result.stdout + result.stderr)
+            detail = record.get("evidence", {}).get("model", {}).get("detail", "")
+            if expected == "REFUSE" and not detail:
+                raise SystemExit(name + ": refusal reason is missing")
+    print("C++ consteval/constinit wall: 2 loud REFUSE; native O0/O2/ASan+UBSan agree")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
