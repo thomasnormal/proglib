@@ -71018,6 +71018,7 @@
       "name": "signed_param_fixed",
       "example": "sem2/signed_param_fixed",
       "top": "signed_param_fixed",
+      "measured": "2026-12-06: Parameter N=4 signed four-state ports preserve width and signed ordering. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (y,lt)=(0001,1),(1000,1),(xxxx,x),(zzzz,x) for the four source rows.",
       "params": {
         "N": 4
       },
