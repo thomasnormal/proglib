@@ -304,6 +304,17 @@ cpp_structured_binding_wall_step() {
   fi
 }
 
+c_s3_cleanroom_step() {
+  ci_wants "c-s3-cleanroom-tests" || return 0
+  if [ -n "${LEAN_C_CLANG:-}" ]; then
+    step "c-s3-cleanroom-tests" python3 harness/c_s3_cleanroom_test.py
+  else
+    echo "=== [c-s3-cleanroom-tests] SKIP (pinned C frontend is not configured)"
+    skip+=("c-s3-cleanroom-tests")
+    ci_note "c-s3-cleanroom-tests" skip "pinned C frontend is not configured"
+  fi
+}
+
 c_differential_step() {
   ci_wants "c-differential-tests" || return 0
   if [ -n "${LEAN_C_CLANG:-}" ] && [ -n "${LEAN_C_STRUCTURED_TYPE_PLUGIN:-}" ]; then
@@ -1174,6 +1185,7 @@ step  "extractor-tests" python3 extractors/python/test_extract.py
 cpp_extractor_step
 step "cpp-comparison-tests" python3 extractors/cpp/test_compare_ast.py
 cpp_structured_binding_wall_step
+c_s3_cleanroom_step
 maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
   sv_library_build
 c_differential_step
