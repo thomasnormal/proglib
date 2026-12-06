@@ -304,6 +304,15 @@ process is retained, and no edge-specific lowering is introduced. This
 current-head admission supersedes the older `Clock:implicit` run refusal for
 this single-signal shape.
 
+## Implicit-clock current-head admission
+
+The companion clean-room `implicit_clock_event.sv` shape also now runs on the
+ordinary route at public head `0b427fad4`. Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 agree on eight rows `0`, `0`, `0`, `1`, `x`, `z`, `1`,
+`0`. This is the same single-signal implicit event-control shape with the
+original net/reg declarations. The current receipt supersedes its older
+`Clock:implicit` run refusal without adding edge-specific lowering.
+
 ## Signal-dependent declaration initializer boundary
 
 The clean-room `darkriscv_nonliteral_initializer.sv` shape remains a named
