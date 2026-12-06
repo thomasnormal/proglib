@@ -74425,7 +74425,8 @@
       "stimulus": [
         {},
         {}
-      ]
+      ],
+      "measured": "2026-12-06: canonical E admits the source-shaped time-zero initialization and reports executor-order MATCH with no schedule obligation discharged. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on q=0 for both empty-stimulus cycles."
     },
     {
       "name": "internal_clock_e",
