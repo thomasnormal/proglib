@@ -212,3 +212,28 @@ uninitialized `r.bits[0]`, producing `x`. The range fixture writes
 and Xcelium 24.03-s004 agree on both source-shaped rows. This closes the
 current packed member index/range admission measurement while retaining
 four-state startup behavior.
+
+## Second-layer member and width current-head measurement
+
+At public head `1d3a2ae0f` on 2026-12-06, a fresh ordinary-route batch
+remeasured six second-layer fixtures with pyslang 11.0.0 and
+`LanguageVersion.v1800_2023`. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed on every source
+row. The batch used the source-shaped nodes directly and did not reinterpret
+the source text.
+
+| fixture | ordinary route | source rows from both simulators |
+|---|---|---|
+| `memory_operand_cast.sv` | refuses `ConversionExpression:width` | eight `xxxxxxxx` rows |
+| `nested_memory.sv` | refuses `unsupported expression 'ArraySel'` | eight `x` rows |
+| `partsel_base.sv` | runs eight cycles | eight `x` rows, matching E |
+| `dynamic_range.sv` | runs eight cycles | eight `xxxx` rows, matching E |
+| `untyped_width.sv` | runs eight cycles | eight `11111111` rows, matching E |
+| `width_cast.sv` | refuses `unsupported expression 'ConversionExpression:Explicit'` | `10011110`, `01001101`, `01011010`, `01100101`, `xxxxxxxx`, `zzzzzzzz`, `11101011`, `11010111` |
+
+The `memory_operand_cast.sv` and `width_cast.sv` results supersede the
+older preview receipts that reported admission. The current refusals remain
+named loader walls. The indexed part-select and untyped-width shapes are
+current ordinary-route admissions. The nested-memory refusal is the
+parser-shaped `ArraySel` boundary under IEEE 1800-2023 §7.4, while the
+part-select and width rows exercise §§5.7.1, 6.24.1, and 11.5.1.
