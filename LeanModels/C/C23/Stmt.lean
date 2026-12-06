@@ -308,6 +308,48 @@ private def zeroStructurePadding (ctx : Ctx) (p : Ptr) (owner : LeanModels.C.Dec
       pure (offset + width)
   zeroRange occupied (size - occupied)
 
+/-! C17 §6.7.6.2p2 forbids a variably modified type with static storage.
+The parser-owned QualType tree is inspected before the startup object is
+looked up, so an invalid static declaration cannot accidentally reuse an
+automatic object or a fabricated extent. -/
+private def hasStaticVariablyModifiedType (layout : Layout) : Nat →
+    LeanModels.Clang.QualType → Bool
+  | 0, _ => false
+  | fuel + 1, type =>
+      match type with
+      | .array element none => true
+      | .array element (some _) => hasStaticVariablyModifiedType layout fuel element
+      | .pointer pointee => hasStaticVariablyModifiedType layout fuel pointee
+      | .qualified _ _ base | .restrictQualified base =>
+          hasStaticVariablyModifiedType layout fuel base
+      | .typedefRef handle =>
+          match layout.structuredType { value := handle.value } with
+          | some resolved => hasStaticVariablyModifiedType layout fuel resolved
+          | none => false
+      | _ => false
+
+/-! Retain the pre-slice identity binding independently.  The executable
+route below adds the static-VM constraint, while this function records the
+old declaration-identity lookup used by valid static objects. -/
+private def staticBindingLegacy (ctx : Ctx) (id : Option LeanModels.C.DeclarationId)
+    (name : String) : Option Ctx :=
+  match id with
+  | some declaration =>
+      match ctx.idEnv.lookup? declaration with
+      | some object => some { ctx with env := (name, object) :: ctx.env }
+      | none => none
+  | none => none
+
+private def staticBinding (ctx : Ctx) (id : Option LeanModels.C.DeclarationId)
+    (name : String) (structuredType : Option LeanModels.Clang.QualType) : Except String Ctx :=
+  if structuredType.map (hasStaticVariablyModifiedType ctx.layout 32) |>.getD false then
+    .error "static variably modified declaration bounds are not modeled"
+  else
+    match staticBindingLegacy ctx id name with
+    | some ctx' => .ok ctx'
+    | none => .error s!"static object '{name}' has no initialized storage"
+
+
 mutual
 
 /-- N3220 §6.7.11p11, p22. Default initialization is recursive in the
@@ -1081,12 +1123,9 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
         declare fuel ctx ds
     | .var id name ty storage init _recordId vaList _ structuredType => do
         if storage == some "static" then
-          match id with
-          | some declaration =>
-              match ctx.idEnv.lookup? declaration with
-              | some o => declare fuel { ctx with env := (name, o) :: ctx.env } ds
-              | none => refuseUnsupported s!"static object '{name}' has no initialized storage"
-          | none => refuseUnsupported s!"static object '{name}' has no declaration identity"
+          match staticBinding ctx id name structuredType with
+          | .ok ctx' => declare fuel ctx' ds
+          | .error reason => refuseUnsupported reason
         else
           match storage with
           | some "auto" | some "register" | some "static" | none => pure ()
@@ -1200,6 +1239,14 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
     | _ => refuseUnsupported "non-object declaration in a block"
 
 end
+
+theorem staticBinding_legacy_conservative (ctx : Ctx)
+    (id : Option LeanModels.C.DeclarationId) (name : String)
+    (structuredType : Option LeanModels.Clang.QualType) (ctx' : Ctx)
+    (hvm : (structuredType.map (hasStaticVariablyModifiedType ctx.layout 32) |>.getD false) = false)
+    (hlegacy : staticBindingLegacy ctx id name = some ctx') :
+    staticBinding ctx id name structuredType = .ok ctx' := by
+  simp [staticBinding, hvm, hlegacy]
 
 /-! ## §6.5.3.3 — function calls: inch 5
 

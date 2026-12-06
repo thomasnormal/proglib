@@ -886,7 +886,13 @@ def setupStaticsWithIds (fuel : Nat) (lay : Layout) :
   | d :: ds, acc, ids =>
     match d with
     | .var (some declaration) nm ty _ init _ _ _ structuredType => do
-        match lay.sizeAtStructured (some declaration) ty structuredType with
+        match ids.find? (fun row => row.1 == declaration) with
+        | some _ =>
+            -- C17 §6.2.4p3: repeated parser views of one declaration
+            -- identify one static object and one initialization event.
+            setupStaticsWithIds fuel lay ds acc ids
+        | none =>
+          match lay.sizeAtStructured (some declaration) ty structuredType with
         | none => refuseUnsupported s!"no layout for declared type '{ty}'"
         | some sz => do
             let m ← get
