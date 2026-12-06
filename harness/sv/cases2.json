@@ -72802,7 +72802,8 @@
           "j": "00",
           "v": "00110011"
         }
-      ]
+      ],
+      "measured": "2026-12-06: nested dynamic unpacked-array targets write in-range elements and leave out-of-range or unknown targets unchanged. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: writes set a[0][0]=10101010, a[0][1]=01010101, and a[1][2]=11110000, while (i,j)=(1,11) and (x,00) make no write."
     },
     {
       "name": "nested_unpacked_mixed_target",
