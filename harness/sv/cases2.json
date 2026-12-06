@@ -1676,6 +1676,7 @@
           "source": "x"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped packed-member bit driver and x initialization. Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared `iverilog-packed-member-bit-init` disagreement and reports z in untouched bits. Canonical run2 and Xcelium report `out=xxx1`, `xxxx`; Icarus reports `zzz1`, `zzzx` for source = 1, x.",
       "oracle_disagreement": {
         "id": "iverilog-packed-member-bit-init",
         "sim": "iverilog",
@@ -1685,7 +1686,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "0decd26a88510d788f832e684c372abe8045d63c29b1854b4f32c9e8e70674c3",
         "envelope_sha256": "888bb6afab49b2054e197dbfd30fcf50f49c06b1832a6f33084462de9180712c",
-        "case_sha256": "3ab4772385bc6e5231e0c68c202384866ad3a0c84603b1b7956905426ca56ba4",
+        "case_sha256": "f3730de040404c51d493170e909e686e0c150f7591f023ca9f7ddc86952c1b31",
         "testbench_sha256": "7a23ecea99381311fb1e00ab95d0692770fc166bd2efa705efc1e8e0b725c2a0",
         "sigma": "src",
         "sim_trace": [
