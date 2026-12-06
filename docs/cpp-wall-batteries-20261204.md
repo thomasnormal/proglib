@@ -36,7 +36,8 @@ agreed for its row.
 | exception/noexcept wall | 3 | 0 | 3 | 0 |
 | destructor/lifetime wall | 4 | 0 | 4 | 0 |
 | friend declaration wall | 3 | 0 | 3 | 0 |
-| **battery rows** | **116** | **28** | **83** | **5** |
+| conversion-function wall | 3 | 0 | 3 | 0 |
+| **battery rows** | **119** | **28** | **86** | **5** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
