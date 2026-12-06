@@ -1920,6 +1920,7 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped noncanonical packed-union subrange and x propagation. Both report `out=11xx`, `x0xx` for source = 11, x0. Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared compile/runtime unavailable-oracle outcomes.",
       "icarus_unavailable": {
         "id": "iverilog-noncanonical-union-subrange",
         "declared": "2026-10-20",
@@ -1928,7 +1929,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "19283563b15949489484c6751142f16d80e7c7914ed6a9a368f058d8a1fce8fd",
         "envelope_sha256": "d419a16d5df4d0750d6dea48cd4d778294a795f2c18f6bb52e1d11218914736e",
-        "case_sha256": "d10f23c7d308b74993ea7d99f5ced6723a692ac195c774c4956fc1bf097342f4",
+        "case_sha256": "7cf9e8d7db0da57efbf21c29e899520ba0799384dd235a6bb958a0887d8b958b",
         "testbench_sha256": "a587a3bfd0294e82bab88810003090f9c054c0537de80250ff8f329c4c5a7789",
         "failures": [
           {
