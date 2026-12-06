@@ -71913,6 +71913,7 @@
       "name": "two_state_struct_fixed",
       "example": "sem2/two_state_struct_fixed",
       "top": "two_state_struct_fixed",
+      "measured": "2026-12-06: A packed struct made entirely of bit fields copies known bits and squashes x/z on assignment. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=0000,0001,1010,0000,0000,1111 for the six source rows.",
       "signals": [
         "a",
         "y"
