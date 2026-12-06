@@ -628,3 +628,13 @@ reads are admitted on the ordinary route. Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on the source rows
 `01`, `10`, and `zx`, including unknown and high-impedance array elements.
 No new refusal or REAL-BLOCKS transition is claimed.
+
+## Package-dependent width current-head receipt
+
+At public head `f0028d42a`, the clean-room
+`package_param_dependent_width_e.sv` fixture was freshly extracted under
+IEEE 1800-2023 and admitted by the ordinary route. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on all eight rows,
+including x/z input values: `11010000,01010000,00111001,11111011,xxxxxxxx,xxxxxxxx,01011110,00000100`.
+The package parameter-dependent packed width remains source-shaped through
+loading, with no refusal or REAL-BLOCKS transition.
