@@ -9126,6 +9126,14 @@ def _convert_integral_cast_node(sm, expr):
     source_width, _, source_reason = type_width_2s(expr.operand.type)
     target_width, two_state, target_reason = type_width_2s(expr.type)
 
+    # A typedef enum can have fixed explicit member values while its packed
+    # base still depends on a module parameter.  The default-point width in
+    # Slang's resolved enum type is then not valid for the other bindings.
+    # Keep the cast loud until the source-shaped enum width is carried per
+    # point, just as for every other parameter-dependent conversion.
+    if (_SYM is not None and _sym_enum_width_point_dependent(expr.type)):
+        return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
+
     # An explicit size cast whose width is a module parameter is elaborated
     # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
     # source-shaped width expression instead of retaining Slang's default
@@ -32883,6 +32891,34 @@ def _sym_enum_values_point_dependent(t):
                 or _sym_syntax_point_dependent(getattr(syn, "dimensions", None), scope)):
             return True
         return False
+    except Exception:
+        return True
+
+
+def _sym_enum_width_point_dependent(t):
+    """Whether an enum's packed base width changes across the family.
+
+    Explicit member values can stay stable while a declaration such as
+    ``logic [N-1:0]`` still changes the width of a cast to the enum.  The
+    envelope carries only the default-point width, so retaining that cast
+    would answer with the wrong conversion at another parameter point.
+    Package enums are elaborated outside the module family and keep their
+    fixed width.
+    """
+    if not _sym_family_point_dependent():
+        return False
+    try:
+        ct = t.canonicalType
+        if type(ct).__name__ != "EnumType":
+            return False
+        if _enum_name_of(t)[1] is not None:
+            return False
+        syn = ct.syntax
+        if syn is None:
+            return False
+        scope = _SYM.scope
+        return (_sym_syntax_point_dependent(getattr(syn, "baseType", None), scope)
+                or _sym_syntax_point_dependent(getattr(syn, "dimensions", None), scope))
     except Exception:
         return True
 
