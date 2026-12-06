@@ -123,3 +123,14 @@ The loader-wall family partition above remains the latest private-suite
 partition measured on 2026-12-03. Today's receipt verifies the parser and
 include-path boundary used by that partition. It does not claim a new private
 suite sole/present count.
+
+## Current-day conformance snapshot
+
+On 2026-12-06, the private conformance suite reported 28,367 self-checking
+tests, with 5,620 loads and 5,494 matches. The parser boundary remains first
+in the loader-family order. The approved frontend is pyslang 11.0.0 with
+`LanguageVersion.v1800_2023`, and the extraction harness passes explicit
+source-derived include roots as `-I` arguments after deduplicating them in
+source-list order. The 2026-12-06 snapshot reports totals only. The sole and
+present family counts in the table above remain the measured 2026-12-03
+partition until a new family census is available.
