@@ -62973,6 +62973,7 @@
       "name": "proc_net",
       "example": "sem2/proc_net",
       "top": "proc_net",
+      "measured": "2026-12-06: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the complete 26-cycle single-driver net procedure trace, including x/z operands, implicit net assignment, and the child output connection.",
       "signals": [
         "a",
         "b",
