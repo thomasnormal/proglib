@@ -578,3 +578,14 @@ width metadata as `Constant:untyped-width`. Icarus Verilog 13.0 and Xcelium
 24.03-s004 agree on all sixteen source rows, including x/z inputs, at both
 parameter points. The receipt preserves the IEEE 1800-2023 §6.20.2 width
 boundary without choosing a simulator-specific untyped-constant rule.
+
+## Unpacked aggregate-member boundary current-head measurement
+
+At public head `cda5957b6`, `typed_named_value_repro.sv` and
+`member_nested_repro.sv` were rerun through the ordinary batch route. Canonical
+E refuses both parser-shaped aggregate member paths as
+`MemberAccessExpression:aggregate: unknown index`. Icarus Verilog 13.0
+rejects both unchanged sources with its expected `Unpacked structs not
+supported` frontend diagnostic. Xcelium 24.03-s004 accepts both sources and
+produces eight `xxxx` rows for each. No ordinary aggregate-member semantics or
+two-simulator match is claimed.
