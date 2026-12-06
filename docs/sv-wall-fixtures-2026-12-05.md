@@ -706,3 +706,12 @@ canonical E at both parameter points, N=1 and N=4, with
 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on all
 sixteen source rows, including x/z inputs. The boundary is covered by IEEE
 1800-2023 §§6.20 and 13.4. No ordinary load or E value is claimed.
+
+
+## Current-head untyped-localparam boundary — 2026-12-06T17:07Z
+
+At public head `6e04df0e5`, `untyped_localparam_exact.sv` remains a named
+canonical-E refusal, `Constant:untyped-width`, at N=8 and N=10000. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on
+all sixteen source rows, including x/z inputs. This retains the IEEE
+1800-2023 §5.7.1 boundary and claims no ordinary load or E value.
