@@ -455,3 +455,14 @@ Both simulators matched canonical E on `0,0,0,0,x,x,1,1`. This current
 admission supersedes the older scalar-route `AlwaysPosedge:edge` refusal for
 the simple negative-edge process. It does not claim support for negative-edge
 asynchronous reset guards or mixed edge controls.
+
+## Automatic function in latch current-head admission
+
+At public head `153c97450`, the clean-room `latch_function_e.sv` fixture was
+remeasured through the ordinary batch route. Its source-shaped automatic
+function call in `always_latch` is admitted under IEEE 1800-2023 §§9.2.2.3
+and 13.4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 agree on eight rows
+`x,x,x,x,x,x,0,1`. This supersedes the older `CallExpression:user-function`
+refusal for the input-only latch-function shape and leaves functions with
+side-effecting formals outside the receipt.
