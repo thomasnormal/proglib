@@ -72087,7 +72087,8 @@
           "d": "10101010"
         }
       ],
-      "refusal": "ForLoopStatement"
+      "refusal": "ForLoopStatement",
+      "measured": "2026-12-06: Canonical run2 refuses the mixed signed/unsigned loop bound as ForLoopStatement. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on q=00000000,00000000 for d=00000000,10101010 because the unsigned comparison makes the initial i=-1 test false. No canonical-E value is claimed."
     },
     {
       "name": "loop_mixed_signed_param_refuse",
