@@ -71935,7 +71935,8 @@
           "a": "10100101"
         }
       ],
-      "refusal": "LocalDecl"
+      "refusal": "LocalDecl",
+      "measured": "2026-12-06: run2 refuses the automatic block-local declaration as `LocalDecl`. With the harness-generated clock and the row's two `a` values, Icarus Verilog 13.0 (s20250103-64-gdad78d525) refuses compilation (`Overriding the default variable lifetime is not yet supported`), while Xcelium 24.03-s004 runs two cycles and reports `y=00000000`, then `y=10100101`; the simulator source limitation is recorded and no Icarus trace is claimed."
     },
     {
       "name": "enum_methods_fixed",
