@@ -2454,15 +2454,16 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped nested noncanonical packed-member subrange and x propagation. Both report the pinned two-row trace for source = 11, x0. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable and alternates between the recorded compile-time multiple-driver diagnostic and the current `vvp_net.cc:1211` runtime assertion.",
       "icarus_unavailable": {
         "id": "iverilog-nested-noncanonical-subrange",
-        "declared": "2026-10-20",
+        "declared": "2026-12-07",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) alternates between a compile-time multiple-driver diagnostic and the vvp_net.cc:1211 runtime assertion on this source-bound nested noncanonical packed-member select; both exact outcomes are retained below.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "3217fa41b45ee6a7f56e2d8439f6225816142fdecb699bcf3ee2f34f5d1b4fb1",
         "envelope_sha256": "6359b8f4861bd6e22e4a6f1de705afc4cfc58283294d631ad899e2f9c62134b9",
-        "case_sha256": "1205bc746eb3fb5cf999f6ebc9da7852d7a4509fe8626bb04e0c4b9fe09f2fda",
+        "case_sha256": "fd5cc28909fcbc4d634c1bd0592e882ed4d3b7a89d12651a191ca45e5471a9f8",
         "testbench_sha256": "e740926221bd5c92ae910b0e884a7990ba25f89f09c80726615caced90f578ea",
         "failures": [
           {
@@ -2476,6 +2477,12 @@
             "returncode": 1,
             "stdout": "",
             "stderr": "<source>:13: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
+          },
+          {
+            "stage": "runtime",
+            "returncode": -6,
+            "stdout": "",
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
       },
