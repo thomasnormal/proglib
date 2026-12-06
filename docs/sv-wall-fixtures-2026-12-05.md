@@ -382,3 +382,22 @@ Verilog 13.0 (`s20250103-64-gdad78d525`) reports its frontend limitation
 source and produces `00,01,10,11,xx,xx,01,10`, with the z input resolving to x
 inside the two-state display path. No ordinary E match or two-simulator match
 is claimed.
+
+## Typed aggregate declaration family current-head measurement
+
+On 2026-12-06 at public head `1b87ca725`, five typed aggregate clean-room
+fixtures were freshly extracted with pyslang 11.0.0 under IEEE 1800-2023 and
+remeasured through the ordinary canonical-E route.
+
+| fixture | ordinary E | Icarus Verilog 13.0 | Xcelium 24.03-s004 |
+|---|---|---|---|
+| `typed_variable_repro.sv` | eight rows | `0000,0001,0010,0011,xxxx,zzzz,1111,1010` | same rows, matching E |
+| `typed_value_repro.sv` | eight rows | `0000,0001,0010,0011,xxxx,zzzz,1111,1010` | same rows, matching E |
+| `typed_named_value_repro.sv` | named `MemberAccessExpression:aggregate: unknown index` refusal at start | expected unpacked-struct frontend refusal | `xxxx` on all eight rows |
+| `member_nested_repro.sv` | named `MemberAccessExpression:aggregate: unknown index` refusal at start | expected unpacked-struct frontend refusal | `xxxx` on all eight rows |
+| `typed_variable_unpacked_repro.sv` | named `9.2.2.2: aggregate always_comb target path is invalid` refusal at start | expected unpacked-struct frontend refusal | `0000,0001,0010,0011,xxxx,zzzz,1111,1010` |
+
+The first two rows supersede older refusal-era receipts and close the packed
+aggregate typed-variable/value shapes. The remaining three retain loud
+aggregate-path boundaries. No two-simulator match is claimed for those
+refused shapes.
