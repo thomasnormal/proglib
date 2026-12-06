@@ -72131,7 +72131,8 @@
           "d": "10101010"
         }
       ],
-      "refusal": "ForLoopStatement"
+      "refusal": "ForLoopStatement",
+      "measured": "2026-12-06: Canonical run2 refuses the retained loop with a same-named function/localparam binding as ForLoopStatement. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on q=00001111,00001111 for N=4 and d=00000000,10101010, showing the function captures the module localparam K=1. No canonical-E value is claimed."
     },
     {
       "name": "loop_typed_iterator_refuse",
