@@ -70664,6 +70664,7 @@
       "name": "xcelium_qualified_ops",
       "example": "sem2/xcelium_qualified_ops",
       "top": "xcelium_qualified_ops",
+      "measured": "2026-12-06: Xcelium 24.03-s004 agrees with canonical run2 on all four rows (Icarus is intentionally skipped by xrun_only): (qcase,qif,pif,attrs,xdefault)=(01,01,01,01,01),(10,10,10,10,xx),(10,11,10,10,xx),(10,11,10,10,xx) for a=00,01,10,11.",
       "xrun_only": true,
       "signals": [
         "a",
