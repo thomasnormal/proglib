@@ -293,3 +293,14 @@ The automatic function bodies, their local assignment target, and the
 source-shaped call expressions therefore have no current loader wall for
 these scalar clean-room shapes. The rows exercise IEEE 1800-2023 §§10.4 and
 13.4 without inlining the function into a different source construct.
+
+## Signal-dependent declaration initializer boundary
+
+The clean-room `darkriscv_nonliteral_initializer.sv` shape remains a named
+ordinary refusal at public head `06250e124`. Its initializer reads input `a`
+when static declaration initialization occurs. Canonical E reports
+`decl 't': non-literal initializer outside E`, preserving the IEEE 1800-2023
+§§4.7 and 6.8 time-zero ordering choice. Icarus Verilog 13.0 and Xcelium
+24.03-s004 both accept the unchanged source and agree on its eight recorded
+`0x` rows. No E/oracle match is claimed because the open ordering is not
+resolved by either simulator trace.
