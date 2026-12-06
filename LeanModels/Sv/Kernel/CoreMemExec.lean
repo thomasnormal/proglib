@@ -4840,8 +4840,11 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
       else E.evalScalarLocals env elems st ctx locals e
   | .functionCall name [widthExpr, operand] =>
       if name == sizeCastName then
-        match widthExpr with
-        | .int width =>
+        let widthResult : Except String Int := match widthExpr with
+          | .int width => .ok width
+          | _ => evalConstInt env widthExpr
+        match widthResult with
+        | .ok width =>
             let declType? := match operand with
               | .ident n =>
                   match E.scalar.resolve n with
@@ -4870,7 +4873,7 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
                 let value ← E.evalExprLocals env elems st (some operandWidth) locals operand
                 .ok (if signed then value.resizeSigned width.toNat else value.resizeU width.toNat)
             | none => .unsupported "ConversionExpression:width"
-        | _ => .unsupported "ConversionExpression:width"
+        | .error message => .unsupported s!"ConversionExpression:width: {message}"
       else E.evalFunction env elems st locals name [widthExpr, operand]
   | .functionCall name args => E.evalFunction env elems st locals name args
   | e@(.unary op a) =>

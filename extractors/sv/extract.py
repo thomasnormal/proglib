@@ -9170,6 +9170,7 @@ def _convert_integral_cast_node(sm, expr):
             left = expr.syntax.left
             width_expr = _syntax_expr(sm, left, getattr(expr, "parentScope", None) or _SYM.scope)
             if (width_expr is not None and width_expr.get("kind") != "Unsupported"
+                    and width_expr.get("kind") == "ParamRef"
                     and source_width is not None and source_width > 0
                     and expr.type.isIntegral
                     and not (_cast_size_is_fixed(expr) or fixed_width_name)):
