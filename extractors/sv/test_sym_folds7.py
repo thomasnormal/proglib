@@ -68,6 +68,28 @@ endmodule
 """
 
 
+PACKAGE_SIZE_CAST = """
+package package_cast_p;
+  localparam int W = 3;
+  function automatic logic [15:0] f(input logic [7:0] x);
+    return W'(x);
+  endfunction
+endpackage
+module package_cast (input logic [7:0] a, output logic [15:0] y);
+  assign y = package_cast_p::f(a);
+endmodule
+"""
+
+
+def unsupported_texts(node):
+    if isinstance(node, dict):
+        own = [node.get("text", "")] if node.get("kind") == "Unsupported" else []
+        return own + [text for value in node.values() for text in unsupported_texts(value)]
+    if isinstance(node, list):
+        return [text for value in node for text in unsupported_texts(value)]
+    return []
+
+
 class PointDependentCasts(unittest.TestCase):
     def test_parameter_sized_casts_are_refused(self):
         ks = lp_kinds(extract_sym(SIZE_CASTS, "sc"))
@@ -90,6 +112,11 @@ class PointDependentCasts(unittest.TestCase):
         self.assertEqual(kinds(ov["u1"]["params"]), ["ConversionExpression:default-point-fold"])
         self.assertEqual(kinds(ov["u2"]["params"]), ["ConversionExpression:default-point-fold"])
         self.assertNotIn("ConversionExpression:default-point-fold", kinds(ov["u3"]["params"]))
+
+    def test_package_size_cast_does_not_expose_internal_function_refusal(self):
+        env = extract_sym(PACKAGE_SIZE_CAST, "package_cast")
+        self.assertNotIn("function '<size cast>' is not declared",
+                         "\n".join(unsupported_texts(env)))
 
 
 ENUMS = """
