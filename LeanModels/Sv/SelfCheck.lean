@@ -493,20 +493,24 @@ partial def SStmt.writeNames : SStmt → List String
 
 private def outputStreamName : String := "$output"
 
-partial def SStmt.outputNames : SStmt → List String
-  | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ => [outputStreamName]
-  | .ifStmt _ thenBranch elseBranch =>
-      SStmt.outputNames thenBranch ++ (elseBranch.map SStmt.outputNames |>.getD [])
-  | .block body => body.toList.flatMap SStmt.outputNames
-  | .forLoop initializers _ steps body =>
-      initializers.toList.flatMap SStmt.outputNames ++
-        steps.toList.flatMap SStmt.outputNames ++ SStmt.outputNames body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.flatMap SStmt.outputNames ++ SStmt.outputNames body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => SStmt.outputNames body
-  | _ => []
+namespace OutputWalker
+mutual
+  def output : SStmt → List String
+    | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ => [outputStreamName]
+    | .ifStmt _ thenBranch elseBranch => output thenBranch ++ (match elseBranch with | some b => output b | none => [])
+    | .block body => outputList body.toList
+    | .forLoop initializers _ steps body => outputList initializers.toList ++ outputList steps.toList ++ output body
+    | .forAfterInit _ steps body | .forHeader _ steps body | .forAfterBody _ steps body | .forAfterStep _ steps body => outputList steps.toList ++ output body
+    | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body | .doWhileLoop _ body => output body
+    | _ => []
+  termination_by structural s => s
+  def outputList : List SStmt → List String
+    | [] => []
+    | head :: tail => output head ++ outputList tail
+  termination_by structural xs => xs
+end
+end OutputWalker
+def SStmt.outputNames : SStmt → List String := OutputWalker.output
 
 def SStmt.mkAssign (nonblocking : Bool) (target : String) : SExpr → SStmt
   | .m0 e => .m0 (if nonblocking then .nbaAssign target e else .blockingAssign target e)
