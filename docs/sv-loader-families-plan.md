@@ -154,3 +154,5 @@ unresolved constant and parameter-sized localparam cast are existing
 constant-evaluation and explicit-cast families. The design requires one
 scope-aware environment construction for package bindings, module defaults,
 child overrides, and parameter-dependent widths before semantic changes begin.
+The candidate test battery and its simulator receipt are recorded in
+`docs/sv-family-package-default-constant-tests.md`.
