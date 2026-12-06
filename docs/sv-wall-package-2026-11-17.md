@@ -2408,3 +2408,17 @@ cycle result or REAL-BLOCKS transition is claimed.
 A source-shaped two-row testbench produced `3 c` and `x x` on both Icarus
 Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. The rows
 cover a known value and an all-unknown input.
+
+## Ibex pinned RTL bounded first-wall remeasurement
+
+On 2026-12-06, the pinned lowRISC/ibex checkout at commit
+`d513671dae09e701ceb6cd732d2da5fb52c13856` was re-extracted from its 33
+`rtl/*.sv` sources with the approved Slang frontend and loaded through the
+ordinary route. Slang reported 248 compilation diagnostics while retaining
+an envelope. The ordinary refusal census reports the cross-check boundary
+`ibex_lockstep: localparam 'LockstepOffsetW': unsupported node
+'InvalidExpression' in a constant context`, followed by the E admission
+refusal `localparam 'Lockstep': unbound parameter 'SecureIbex'`. Missing
+primitive/include dependencies remain visible in the bounded RTL-only probe.
+This is a bounded first-wall measurement and does not claim full Ibex loading
+or a REAL-BLOCKS transition.
