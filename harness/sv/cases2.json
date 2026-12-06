@@ -72832,7 +72832,8 @@
           "i": "x",
           "v": "11110000"
         }
-      ]
+      ],
+      "measured": "2026-12-06: a constant inner target with a dynamic outer index writes a[0][1]=10101010 for i=0 and a[1][1]=01010101 for i=1. Unknown i=x leaves the array unchanged. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
     },
     {
       "name": "nested_unpacked_port_fixed",
