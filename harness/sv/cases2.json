@@ -72207,6 +72207,7 @@
       "name": "unpacked_internal_net_fixed",
       "example": "sem2/unpacked_internal_net_fixed",
       "top": "unpacked_internal_net_fixed",
+      "measured": "2026-12-06: Fixed internal wire-array cells with one plain driver each feed the XOR path. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=1111,1111,xxxx for a=0000,0101,xxxx.",
       "signals": [
         "a",
         "y"
