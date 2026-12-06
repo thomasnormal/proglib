@@ -72396,6 +72396,7 @@
       "name": "signed_unpacked_port_fixed",
       "example": "sem2/signed_unpacked_port_fixed",
       "top": "signed_unpacked_port_fixed",
+      "measured": "2026-12-06: Signed unpacked ports preserve signed arithmetic through flattened cells. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (y[0],y[1])=(1001,0001),(0100,1011),(xxxx,xxxx) for the three source rows.",
       "signals": [
         "y[0]",
         "y[1]"
