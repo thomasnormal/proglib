@@ -607,3 +607,14 @@ rejects both unchanged sources with its expected `Unpacked structs not
 supported` frontend diagnostic. Xcelium 24.03-s004 accepts both sources and
 produces eight `xxxx` rows for each. No ordinary aggregate-member semantics or
 two-simulator match is claimed.
+
+## Parameterized assignment-pattern current-head boundary
+
+At public head `946e8e8e0`, `assignment_pattern_param_width_e.sv` was
+remeasured at W=2 and W=4 through the ordinary batch route. Canonical E
+executes eight rows at each point. Xcelium 24.03-s004 matches all rows,
+`11,10,00,00,xx,xx,01,11` at W=2 and
+`1111,0110,1011,1101,xxxx,xxxx,0001,1001` at W=4.
+Icarus Verilog 13.0 rejects the faithful parameterized assignment-pattern
+syntax at its frontend, so no paired Icarus value is claimed. This is a
+source-frontend boundary, not a canonical-E refusal.
