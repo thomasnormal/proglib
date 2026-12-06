@@ -70938,6 +70938,7 @@
       "name": "bit_param_fixed",
       "example": "sem2/bit_param_fixed",
       "top": "bit_param_fixed",
+      "measured": "2026-12-06: Parameter N=4 2-state packed input squashes x/z to zero and widens to the 8-bit output. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00,0a,00,00,0f for 0000,1010,xxxx,zzzz,1111.",
       "params": {
         "N": 4
       },
