@@ -70815,6 +70815,7 @@
       "name": "logical_equivalence",
       "example": "sem2/logical_equivalence",
       "top": "logical_equivalence",
+      "measured": "2026-12-06: Icarus Verilog 13.0 (s20250103-64-gdad78d525) agrees with canonical run2 on all six scalar four-state rows: y=1,0,1,x,x,x for (a,b)=(0,0),(0,1),(1,1),(x,0),(x,x),(z,1). Xcelium 24.03-s004 remains unavailable because it rejects `<->` in this procedural context with UNSEQO/EXPSMC, as declared below.",
       "signals": [
         "a",
         "b",
@@ -70854,7 +70855,7 @@
         "retirement_condition": "Remove this declaration when Xcelium parses and simulates the source operator; the row must then be dual-verified and a changed diagnostic is a hard failure.",
         "source_sha256": "5c9d9e55d2a4c7c764d253b84555b989fdff3bc89e258efd003c86fbc93059a5",
         "envelope_sha256": "b850d39e595b2f7b63b819ed089b1a6c4d098977bdcdfd735b19fbfd2252cecd",
-        "case_sha256": "b467fee5b62c9f599f037cece7ed3a722980aa428b6a5b4b28374c52bb7aca79",
+        "case_sha256": "da9005f533351ef812c4ef1bf48f501e80fd61a0244365e226b1b5ff3365ae1f",
         "testbench_sha256": "4ee28d907d73f29ef6c6edef82831e663e2c76f294f61a1b09d6200900e09f1e",
         "failures": [
           {
