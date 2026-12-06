@@ -145,3 +145,12 @@ file, deduplicates roots in source-list order, and passes them as explicit
 `-I` arguments to Slang. No include text is reconstructed or reparsed. The
 private family sole/present partition remains the measured 2026-12-03 table
 above.
+
+## Package/default-constant differential family
+
+The real-code proposal wall is covered by the design in
+`docs/sv-family-package-default-constant-design.md`. Its package-qualified
+unresolved constant and parameter-sized localparam cast are existing
+constant-evaluation and explicit-cast families. The design requires one
+scope-aware environment construction for package bindings, module defaults,
+child overrides, and parameter-dependent widths before semantic changes begin.
