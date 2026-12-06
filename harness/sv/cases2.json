@@ -1875,15 +1875,17 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped noncanonical packed-member subrange and x propagation. Both report `out=11xx`, `x0xx` for source = 11, x0. Icarus Verilog 13.0 (s20250103-64-gdad78d525) alternates between its compile-time multiple-driver diagnostic and the `vvp_net.cc:1211` runtime assertion, retained as the declared unavailable-oracle result.",
       "icarus_unavailable": {
         "id": "iverilog-noncanonical-member-subrange",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) does not run this exact source: repeated probes alternate between a compile-time multiple-driver diagnostic and the vvp_net.cc:1211 runtime assertion. Earlier Icarus 12.0-2build2 probes showed the same noncanonical packed-member limitation with build-specific diagnostics. The declaration therefore matches the recorded compile/runtime stages, not a simulator value.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+        "match": "stage",
         "source_sha256": "17bd663093b3796f7cae3b5871eccbe352681902df4e8dec6a9c0e4ec6fe713d",
         "envelope_sha256": "1ddcf980ea65323c40dc71298fe15570de29ab6e8398400a7e49aa4151931eec",
-        "case_sha256": "bfaf3f8479b107e77812f47970259965e9669f03d8a7046bc9e0446bf8f471be",
+        "case_sha256": "ba5dfef0b030f8bf3d683b0f4a7d6d46e240122d4228e07c58eac69d8769cb5f",
         "testbench_sha256": "9bf80e72d70094678a8c18d39bc082cbc366ef23cf89ddad279e86fb904a8dc8",
         "failures": [
           {
@@ -1896,7 +1898,7 @@
             "stage": "runtime",
             "returncode": -6,
             "stdout": "",
-            "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
       },
@@ -1940,6 +1942,18 @@
             "returncode": -6,
             "stdout": "",
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "runtime",
+            "returncode": -6,
+            "stdout": "",
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 1,
+            "stdout": "",
+            "stderr": "<source>:11: error: Variable 'value' cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
       },
