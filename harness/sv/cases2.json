@@ -1246,7 +1246,8 @@
         {
           "d": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 refuses the static block-local declaration as `LocalDecl`. With the harness-generated clock and the two stimulus rows, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 both run and agree on `q=x`, then `q=0` for `d=0`, then `d=1`. No canonical-E value is claimed."
     },
     {
       "name": "loader_accept_areset",
