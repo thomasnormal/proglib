@@ -62062,6 +62062,7 @@
       "name": "proc_loop_forms2",
       "example": "sem2/proc_loop_forms2",
       "top": "proc_loop_forms2",
+      "measured": "2026-12-06: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the complete 26-cycle second loop-form trace, including x/z input rows and generated loop-local state.",
       "signals": [
         "a",
         "y",
