@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Exercise the legacy command's sv-0.2 delegation boundary."""
+
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+
+REPO = Path(__file__).resolve().parents[2]
+ENVELOPE = (
+    REPO
+    / "Examples"
+    / "system-verilog"
+    / "sem2"
+    / "issue13_schedule_status_e"
+    / "staged.sv.json"
+)
+CASES = REPO / "harness" / "sv" / "cases2.json"
+
+
+class LegacyRunnerRouting(unittest.TestCase):
+    def test_sv02_envelope_uses_canonical_runner(self):
+        environment = os.environ.copy()
+        scratch = REPO / "tmp"
+        scratch.mkdir(exist_ok=True)
+        environment["TMPDIR"] = str(scratch)
+        result = subprocess.run(
+            [
+                "lake",
+                "env",
+                "lean",
+                "--run",
+                "harness/sv/runner.lean",
+                str(ENVELOPE),
+                str(CASES),
+                "issue13_staged_e",
+                "src",
+            ],
+            cwd=REPO,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("STATUS schedule independence: not established", result.stdout)
+        self.assertIn("OBLIGATION Schedule:cross-step u", result.stdout)
+        self.assertIn("CYCLE 0 q=1", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
