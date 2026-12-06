@@ -72265,7 +72265,8 @@
           "a": "1111"
         }
       ],
-      "refusal": "CallExpression"
+      "refusal": "SubroutineSymbol:body",
+      "measured": "2026-12-06: Canonical run2 refuses the stateful function body as SubroutineSymbol:body because its statements are retained for constant evaluation. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0001,0000 for a=0000,1111. No canonical-E value is claimed."
     },
     {
       "name": "symbolic_output_formal_function_refuse",
