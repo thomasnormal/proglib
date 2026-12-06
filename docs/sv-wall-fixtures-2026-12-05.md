@@ -740,3 +740,12 @@ retains one frontend diagnostic, and load_design_sv2 refuses with localparam W:
 unsupported node InvalidExpression in a constant context. Both are legal-source
 loader walls to cover with the existing parameter and constant-evaluation
 family rows. No new semantic family is opened from these reproducers.
+
+## Real-code proposal source evidence — 2026-12-06
+
+Icarus Verilog 13.0 and Xcelium 24.03-s004 both reject fifo_width.sv at
+DEPTH=1 because the parameter-dependent cast width is zero. Both accept
+DEPTH=4 and produce dout=01011010 for the source test row. Both simulators
+reject const_invalid.sv because the referenced package cannot be bound. Icarus
+reports an invalid module item and Xcelium reports NOPBIND. These source
+boundaries remain separate from the ordinary loader diagnostics.
