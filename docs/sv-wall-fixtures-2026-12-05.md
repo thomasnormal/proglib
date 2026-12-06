@@ -466,3 +466,22 @@ and 13.4. Canonical E, Icarus Verilog 13.0
 `x,x,x,x,x,x,0,1`. This supersedes the older `CallExpression:user-function`
 refusal for the input-only latch-function shape and leaves functions with
 side-effecting formals outside the receipt.
+
+## Constant-context and latch timing boundaries current-head measurement
+
+At public head `0890f8d53`, three remaining clean-room boundaries were
+remeasured through the ordinary batch route. The parser-native parameter
+assignment pattern in `assignment_pattern_param_e.sv` is admitted and its
+eight canonical-E rows `0111,1001,1100,0110,xxxx,xxxx,0111,1100` match
+Xcelium 24.03-s004. Icarus Verilog 13.0 rejects the unchanged assignment
+pattern syntax at its frontend, so no two-simulator match is claimed. This
+shape follows IEEE 1800-2023 §10.9 and keeps the parameter aggregate source
+shaped.
+
+`case_inside_e.sv` remains an ordinary refusal at
+`ValueRangeExpression` under §12.5.5. Icarus Verilog 13.0 rejects the source
+syntax, while Xcelium 24.03-s004 accepts it and produces source rows
+`00,00,00,10,00,00,00,10`. No canonical-E value is selected for the refused
+case-inside form. `latch_delay_e.sv` remains an ordinary
+`TimingInFuncNotAllowed` refusal under §9.2.2.3. Both pinned simulators reject
+the unchanged delay inside `always_latch`, so no source rows are claimed.
