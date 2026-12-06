@@ -6231,13 +6231,12 @@ def CoreMemProc.firesIn (a b : SvState) : CoreMemProc → Bool
   | .event events _ => coreMemEventsFire a b events
   | _ => false
 
-/-! W7 containment.  The primitive evaluator historically mapped every
-unknown two-input primitive to an all-x value.  Until the clause-28 truth
-tables are implemented, admit only the operations whose existing evaluator
-is exact and refuse the rest loudly. -/
+/-! IEEE 1800-2023 clause 28's two-input primitive truth tables reuse the
+four-state bitwise operators.  `nand` and `nor` are the complements of the
+corresponding `and` and `or` tables. -/
 def CoreMemPrimitive.checkOp (op : String) : Res Unit :=
   match op with
-  | "and" | "or" | "xor" | "xnor" => .ok ()
+  | "and" | "or" | "xor" | "xnor" | "nand" | "nor" => .ok ()
   | _ => .unsupported s!"28: primitive '{op}' truth table is not admitted"
 
 def CoreMemPrimitive.checkList : List CoreMemProc → Res Unit
@@ -6265,6 +6264,8 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
             | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
           let st' := E.setScalarState st name (value.resizeU width)
           E.settleAssignAtBeforeArrayBitSel env elems st' (E.scalar.view st'.scalar) (index + 1) rest
@@ -6416,6 +6417,8 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
             | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
           let st' := E.setScalarState st name (value.resizeU width)
           E.settleAssignAt env elems st' (E.scalar.view st'.scalar) (index + 1) rest
@@ -6603,6 +6606,8 @@ def CoreMemDesign.settleAssignAtV0 (E : CoreMemDesign) (env : IEnv) (elems : Lis
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
             | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
           let st' := E.setScalarState st name (value.resizeU width)
           E.settleAssignAtV0 env elems st' (E.scalar.view st'.scalar) (index + 1) rest

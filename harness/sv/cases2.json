@@ -78619,7 +78619,6 @@
         "x"
       ],
       "canonical_e": true,
-      "canonical_e_refusal": true,
       "stimulus": [
         {
           "clk": "0",
@@ -78715,8 +78714,7 @@
           "b": "z"
         }
       ],
-      "refusal": "28: primitive 'nand' truth table is not admitted",
-      "measured": "Containment W7: the retained nand/nor source nodes refuse before evaluation. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the IEEE 1800-2023 clause 28 truth tables for all seven two-input rows, so this row records a loud model refusal pending the table-based repair."
+      "measured": "W7 closure: IEEE 1800-2023 clause 28 nand/nor truth tables now run in canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree with E on all seven rows, including x/z operands: 11, 10, 10, 00, 1x, x0, xx."
     },
     {
       "name": "w8_p20_primitive_startup_src",
