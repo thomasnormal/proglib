@@ -1,12 +1,12 @@
 # C1 v2 post-rebuild C-phase run
 
 Measured on the held branch after rebuilding the four lane-owned Clang plugins
-from the approved `/scratch/thomas-ahle/tools/clangdev-21.1.8` prefix.
+from the approved `<lane-owned-clang-prefix>` prefix.
 
 The command was
 
 ```text
-LEAN_C_CLANG=/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/clang \
+LEAN_C_CLANG=<lane-owned-clang-prefix>/env/bin/clang \
 LEAN_C_GCC=/usr/bin/gcc \
 tools/ci.sh --long --lane c
 ```
