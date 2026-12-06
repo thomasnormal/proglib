@@ -414,6 +414,17 @@ retains its expected `Unpacked structs not supported` frontend refusal. This
 is an ordinary admission with a simulator-specific source limitation, so no
 two-simulator match is claimed.
 
+## Unpacked typed-variable always-comb boundary current-head measurement
+
+At public head `a37efcd7d`, `typed_variable_unpacked_repro.sv` was rerun
+through the ordinary batch route. Canonical E retains the source-shaped
+unpacked aggregate update and refuses it as
+`9.2.2.2: aggregate always_comb target path is invalid`, preserving the
+always-comb target-path rule. Icarus Verilog 13.0 rejects the unchanged
+unpacked-struct source at its frontend. Xcelium 24.03-s004 accepts it and
+produces `1100,1011,1110,0010,xxxx,zzzz,0100,1100`. No ordinary aggregate
+target semantics or two-simulator match is claimed.
+
 ## Unconditional generate-case boundary
 
 On 2026-12-06 at public head `895813bee`, the clean-room
