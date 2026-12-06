@@ -70623,6 +70623,7 @@
       "name": "symbolic_qualified_case",
       "example": "sem2/symbolic_qualified_case",
       "top": "symbolic_qualified_case",
+      "measured": "2026-12-06: Qualified case operators agree on all four source rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match canonical run2: (y,z,w)=(01,00,10),(10,01,10),(10,00,01),(10,00,10) for a=00,01,10,11.",
       "signals": [
         "a",
         "y",
