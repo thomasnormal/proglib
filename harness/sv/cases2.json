@@ -1801,7 +1801,7 @@
         "id": "iverilog-packed-member-indexed",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during elaboration of this exact source at elab_net.cc:715. Earlier Icarus 12.0-2build2 probes showed the same packed-member indexed limitation with build-specific diagnostics.",
+        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "d3bc39f1f29761d2c8d5e2581485bc2ed5261305a13da8aa5cb03ed3da554341",
         "envelope_sha256": "8cf9998ec90cfd4fdf03cccd89c0d37730f0c41514d9690d88897022f43c8a13",
@@ -1812,7 +1812,7 @@
             "stage": "compile",
             "returncode": 134,
             "stdout": "",
-            "stderr": "<source>:12: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
+            "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
       },
@@ -1842,7 +1842,7 @@
         "id": "iverilog-packed-union-indexed",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during elaboration of this exact source at elab_net.cc:715. Earlier Icarus 12.0-2build2 probes showed the same packed-union indexed limitation with build-specific diagnostics.",
+        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "6d09d45572d5cbdf8f6d76274e43ed9e0744f53db8675801c55a91c2e394c802",
         "envelope_sha256": "5a720356dc296fd9f7060c0d7a391b41c0fb4397bdce696807e5ae24f22a898f",
@@ -1853,7 +1853,7 @@
             "stage": "compile",
             "returncode": 134,
             "stdout": "",
-            "stderr": "<source>:12: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
+            "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
           }
         ]
       },
@@ -1880,9 +1880,8 @@
         "id": "iverilog-noncanonical-member-subrange",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) does not run this exact source: repeated probes alternate between a compile-time multiple-driver diagnostic and the vvp_net.cc:1211 runtime assertion. Earlier Icarus 12.0-2build2 probes showed the same noncanonical packed-member limitation with build-specific diagnostics. The declaration therefore matches the recorded compile/runtime stages, not a simulator value.",
+        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
-        "match": "stage",
         "source_sha256": "17bd663093b3796f7cae3b5871eccbe352681902df4e8dec6a9c0e4ec6fe713d",
         "envelope_sha256": "1ddcf980ea65323c40dc71298fe15570de29ab6e8398400a7e49aa4151931eec",
         "case_sha256": "ba5dfef0b030f8bf3d683b0f4a7d6d46e240122d4228e07c58eac69d8769cb5f",
@@ -1898,7 +1897,7 @@
             "stage": "runtime",
             "returncode": -6,
             "stdout": "",
-            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+            "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
       },
@@ -1981,9 +1980,8 @@
         "id": "iverilog-noncanonical-member-bit",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) does not run this exact source: repeated probes alternate between a compile-time multiple-driver diagnostic and the vvp_net.cc:1211 runtime assertion. Earlier Icarus 12.0-2build2 probes showed the same noncanonical packed-member limitation with build-specific diagnostics. The declaration therefore matches the recorded compile/runtime stages, not a simulator value.",
+        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
-        "match": "stage",
         "source_sha256": "859309c1bf716e0e790c238646bdcffc38c51e4b7bda3b69ce60144e7a5525fd",
         "envelope_sha256": "e75fe5034a1beeac28e8aead7524193d8bc8d7fd26ec8d512eafafef39109b7b",
         "case_sha256": "6e04788b55320eb8e10445f97fc2c8cd09637b078db41f72886b0abb4836df7d",
@@ -2000,12 +1998,6 @@
             "returncode": 1,
             "stdout": "",
             "stderr": "<source>:11: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
-          },
-          {
-            "stage": "runtime",
-            "returncode": -6,
-            "stdout": "",
-            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
           }
         ]
       },
