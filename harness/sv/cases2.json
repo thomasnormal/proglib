@@ -71586,6 +71586,8 @@
       "name": "two_state_cast_fixed",
       "example": "sem2/two_state_cast_fixed",
       "top": "two_state_cast_fixed",
+      "refusal": "ConversionExpression:Explicit",
+      "measured": "2026-12-06: Canonical run2 refuses the explicit byte cast as ConversionExpression:Explicit because operand signedness is not yet modeled. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the four-cycle source trace: y=00000000,11111111,00000000,00000000 for a=0,1,x,z. No canonical-E value is claimed.",
       "signals": [
         "a",
         "y"
