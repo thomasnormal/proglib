@@ -334,3 +334,17 @@ agree on eight rows
 explicit automatic-lifetime source at its frontend boundary. This extends
 the activation-local automatic storage receipt to an implicit sensitivity
 process under IEEE 1800-2023 §§6.21 and 9.2.2.2.
+
+## Inout port and connection boundary
+
+On 2026-12-06 at public head `3f9f0fdd1`, the clean-room
+`inout_repro.sv` source was freshly extracted with pyslang 11.0.0 under
+IEEE 1800-2023. The envelope retains the parser-native `PortSymbol:InOut`
+node, and the ordinary route refuses before hierarchy execution with
+`decl 'pad': bidirectional inout net requires IEEE 1800-2023 §6.6 driver
+resolution (PortSymbol:InOut)`. This is a loud boundary because the ordinary
+E route does not yet model bidirectional net resolution across the child
+connection. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agree on the eight source rows
+`z,1,x,x,0,1,x,1` for the driven pad and observed value. No ordinary E
+load or match is claimed.
