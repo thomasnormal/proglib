@@ -275,3 +275,21 @@ on all rows.
 These rows cover parameter binding at two widths and retain the source-shaped
 generate guard and clocked process. No parameter point is unrolled into a
 second construct.
+
+## Procedural user-function current-head measurement
+
+The remaining clean-room procedural-call shapes were rerun at public head
+`da93b2490` with fresh envelopes. The ordinary route admitted all three
+fixtures. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agreed with canonical E on all eight rows of each source.
+
+| fixture | eight ordinary/E rows |
+|---|---|
+| `user_function.sv` | `00000100` on every row |
+| `function_local_target.sv` | `1` on every row |
+| `call_expression.sv` | `0011` on every row |
+
+The automatic function bodies, their local assignment target, and the
+source-shaped call expressions therefore have no current loader wall for
+these scalar clean-room shapes. The rows exercise IEEE 1800-2023 §§10.4 and
+13.4 without inlining the function into a different source construct.
