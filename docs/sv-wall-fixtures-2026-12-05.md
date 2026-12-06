@@ -485,3 +485,14 @@ syntax, while Xcelium 24.03-s004 accepts it and produces source rows
 case-inside form. `latch_delay_e.sv` remains an ordinary
 `TimingInFuncNotAllowed` refusal under §9.2.2.3. Both pinned simulators reject
 the unchanged delay inside `always_latch`, so no source rows are claimed.
+
+## Replicated assignment-pattern boundary current-head measurement
+
+At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
+through the ordinary batch route. Canonical E still executes eight rows for
+the source-shaped packed assignment-pattern node, while both pinned
+simulators reject the unchanged legal-looking source. Icarus Verilog 13.0
+reports a syntax refusal and Xcelium 24.03-s004 reports `APRPST`, because
+IEEE 1800-2023 §10.9 forbids replication in a structure assignment pattern.
+The ordinary rows are retained as a loader receipt, with no simulator match
+claimed and no semantics selected from either frontend refusal.
