@@ -1579,6 +1579,7 @@
           "source": "x010x001"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped noncanonical partial bit drivers and x initialization. Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared `iverilog-noncanonical-variable-init` disagreement and reports z in untouched bits. Canonical run2 and Xcelium report `value=1xxxxxx1`, `1xxxxxxx`; Icarus reports `1zzzzzz1`, `1zzzzzzx` for the two rows.",
       "oracle_disagreement": {
         "id": "iverilog-noncanonical-variable-init",
         "sim": "iverilog",
@@ -1588,7 +1589,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "8bbb5821d858e04b76cb9b335bab1e46f823b8e101f190232768ee9bb7685a67",
         "envelope_sha256": "c83b3ae954fd2f8ac61851c53c2f5e5aec1cdec39205377ee6dfc07b6e5f32de",
-        "case_sha256": "cc80b28a3a73ef41fbed220e7630f343c5bdc627ce68eb1d817a4dd12f13d011",
+        "case_sha256": "e9bbe9669082ddc97153316ed84b64c31fdfbc9e9d07f5c713e27325299ada85",
         "testbench_sha256": "d02b0b1022d6b2be0f01aedce63207fe5f5e92dc288d744a80358840b2fc9707",
         "sigma": "src",
         "sim_trace": [
