@@ -72160,6 +72160,7 @@
       "name": "unpacked_input_net_port_fixed",
       "example": "sem2/unpacked_input_net_port_fixed",
       "top": "unpacked_input_net_port_fixed",
+      "measured": "2026-12-06: Fixed unpacked input net ports carry each connected packed value through the XOR. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=0000,0110,xxxx for (a[0],a[1])=(0000,0000),(0101,0011),(xxxx,0001).",
       "signals": [
         "a[0]",
         "a[1]",
