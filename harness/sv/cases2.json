@@ -70739,6 +70739,7 @@
       "name": "dim_query_fixed",
       "example": "sem2/dim_query_fixed",
       "top": "dim_query_fixed",
+      "measured": "2026-12-06: IEEE 1800-2023 dimension queries on logic [7:4] are independent of data, including x input. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 on all three rows: l=7,r=4,lo=4,hi=7,inc=1,sz=4.",
       "signals": [
         "a",
         "l",
