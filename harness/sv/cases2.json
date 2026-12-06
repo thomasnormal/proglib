@@ -1813,6 +1813,12 @@
             "returncode": 134,
             "stdout": "",
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 134,
+            "stdout": "",
+            "stderr": "<source>:12: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
           }
         ]
       },
@@ -1854,6 +1860,12 @@
             "returncode": 134,
             "stdout": "",
             "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 134,
+            "stdout": "",
+            "stderr": "<source>:12: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
           }
         ]
       },
@@ -1898,6 +1910,18 @@
             "returncode": -6,
             "stdout": "",
             "stderr": "vvp: vvp_net.cc:1180: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "runtime",
+            "returncode": -6,
+            "stdout": "",
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 1,
+            "stdout": "",
+            "stderr": "<source>:11: error: Variable 'value' cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
       },
@@ -1998,6 +2022,18 @@
             "returncode": 1,
             "stdout": "",
             "stderr": "<source>:11: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
+          },
+          {
+            "stage": "runtime",
+            "returncode": -6,
+            "stdout": "",
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 1,
+            "stdout": "",
+            "stderr": "<source>:11: error: Variable 'value' cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
       },
@@ -2019,6 +2055,7 @@
           "source": "x"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped noncanonical packed-union bit and x propagation. Both report `out=1xxx`, `xxxx` for source = 1, x. Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the existing declared unavailable-oracle outcomes.",
       "icarus_unavailable": {
         "id": "iverilog-noncanonical-union-bit",
         "declared": "2026-10-20",
@@ -2027,7 +2064,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "d7dee59526b10cd363cd2eee5afa87dbd6e6cb31b6bc28c9be2559321c4f32d2",
         "envelope_sha256": "0d8394594808e5cb6026124560a120076ea4febfb35f6c5cc819acd01a21bdff",
-        "case_sha256": "c076b22256f103c7eb291c9470138357269aea9848acc8a64eebacb9bff0d2ae",
+        "case_sha256": "036c3b49734d515d767787e1076deb6634dfce42230efd6b931a1a71f6f7ddd3",
         "testbench_sha256": "9fdf8b4055c14e6dd6b647582f4c969734ee18104b8c2d52619b7259e44305a2",
         "failures": [
           {
@@ -2041,6 +2078,18 @@
             "returncode": 1,
             "stdout": "",
             "stderr": "<source>:11: error: Unresolved net/uwire value cannot have multiple drivers.\n1 error(s) during elaboration.\n"
+          },
+          {
+            "stage": "runtime",
+            "returncode": -6,
+            "stdout": "",
+            "stderr": "vvp: vvp_net.cc:1211: bool vvp_vector4_t::set_vec(unsigned int, const vvp_vector4_t&): Assertion `adr+that.size_ <= size_' failed.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 1,
+            "stdout": "",
+            "stderr": "<source>:11: error: Variable 'value' cannot have multiple drivers.\n1 error(s) during elaboration.\n"
           }
         ]
       },
