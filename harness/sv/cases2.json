@@ -70478,6 +70478,7 @@
       "name": "countones_fixed",
       "example": "sem2/countones_fixed",
       "top": "countones_fixed",
+      "measured": "2026-12-06: IEEE 1800-2023 $countones ignores x/z bits. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the complete 4-cycle trace: y=0,4,4,3 for 00,aa,f0,10x0z101.",
       "signals": [
         "a",
         "y"
