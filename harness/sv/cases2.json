@@ -63291,6 +63291,7 @@
       "name": "proc_net_param_n8",
       "example": "sem2/proc_net_param",
       "top": "proc_net_param",
+      "measured": "2026-12-06: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the complete 22-cycle N=8 parameterized net procedure trace, including x/z operands.",
       "signals": [
         "a",
         "b",
