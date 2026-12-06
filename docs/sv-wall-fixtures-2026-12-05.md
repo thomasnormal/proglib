@@ -256,3 +256,22 @@ was selected as the meaning for either dynamic assignment target or
 always-comb self-read. The source rows for both disagreements were accepted
 by both pinned simulators, while canonical E stays refused at the named
 boundaries.
+
+## Parameterized generate and clocked localparam current-head measurement
+
+The parameterized second-layer shapes were then rerun at public head
+`1d3a2ae0f` with fresh envelopes. The ordinary route admitted both points of
+each fixture. Pinned Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agreed with canonical E
+on all rows.
+
+| fixture and point | eight ordinary/E rows |
+|---|---|
+| `generate_guard_expr.sv`, `WIDTH=1` | `0, 0, 0, 0, 0, 0, 0, 0` |
+| `generate_guard_expr.sv`, `WIDTH=2` | `1, 0, 0, 0, x, z, 0, 1` |
+| `comb_clocked_localparam/fixture.sv`, `W=4` | `xxxx, 1101, 1101, 0011, 0011, 0011, 0011, 0110` |
+| `comb_clocked_localparam/fixture.sv`, `W=8` | `xxxxxxxx, 01111010, 01111010, 00000000, 00000000, 00000000, 00000000, 10000100` |
+
+These rows cover parameter binding at two widths and retain the source-shaped
+generate guard and clocked process. No parameter point is unrolled into a
+second construct.
