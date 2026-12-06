@@ -288,6 +288,22 @@ cpp_extractor_step() {
   fi
 }
 
+cpp_structured_binding_wall_step() {
+  ci_wants "cpp-structured-binding-wall-tests" || return 0
+  if [ -n "${LEAN_C_CLANGXX:-}" ] &&
+     [ -n "${LEAN_C_STRING_BYTES_PLUGIN:-}" ] &&
+     [ -n "${LEAN_C_FLOATING_BITS_PLUGIN:-}" ] &&
+     [ -n "${LEAN_C_RECORD_LAYOUT_PLUGIN:-}" ] &&
+     [ -n "${LEAN_C_STRUCTURED_TYPE_PLUGIN:-}" ]; then
+    step "cpp-structured-binding-wall-tests" \
+      python3 harness/cpp_structured_binding_wall_test.py
+  else
+    echo "=== [cpp-structured-binding-wall-tests] SKIP (pinned C++ frontend/plugins are not configured)"
+    skip+=("cpp-structured-binding-wall-tests")
+    ci_note "cpp-structured-binding-wall-tests" skip "pinned C++ frontend/plugins are not configured"
+  fi
+}
+
 c_differential_step() {
   ci_wants "c-differential-tests" || return 0
   if [ -n "${LEAN_C_CLANG:-}" ] && [ -n "${LEAN_C_STRUCTURED_TYPE_PLUGIN:-}" ]; then
@@ -1156,6 +1172,7 @@ py_examples_axioms() {
 step  "py-examples-axioms" py_examples_axioms
 step  "extractor-tests" python3 extractors/python/test_extract.py
 cpp_extractor_step
+cpp_structured_binding_wall_step
 step "cpp-comparison-tests" python3 extractors/cpp/test_compare_ast.py
 maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
   sv_library_build

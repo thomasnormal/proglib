@@ -46,3 +46,8 @@ different shared-architecture boundaries. The aggregate counts battery rows,
 including distinct rows that exercise related storage or object shapes. No C++
 semantic definition changed, and no result beyond the native oracle agreement
 and front-door verdicts is claimed.
+
+The 2026-12-06 structured-binding wall adds four source-derived rows. The
+aggregate and reference bindings are loud REFUSE results, the array binding
+is a loud EXTRACT result, and the binding-write row is a loud REFUSE result.
+All four native Clang O0, O2, and ASan+UBSan runs agree.
