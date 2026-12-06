@@ -74190,7 +74190,8 @@
           "en": "1",
           "d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical E admits the source-shaped always_latch and reports executor-order MATCH with no schedule obligation discharged. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on q=x,1,1,0 for (en,d)=(0,1),(1,1),(0,0),(1,0)."
     },
     {
       "name": "latch_self_read_a",
