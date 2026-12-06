@@ -496,3 +496,19 @@ reports a syntax refusal and Xcelium 24.03-s004 reports `APRPST`, because
 IEEE 1800-2023 §10.9 forbids replication in a structure assignment pattern.
 The ordinary rows are retained as a loader receipt, with no simulator match
 claimed and no semantics selected from either frontend refusal.
+
+## Generated-memory topology current-head remeasurement
+
+At public head `21d5d3d2f`, the two parameter points of
+`generated_memory_chain.sv` were rerun through the ordinary batch route. At
+W=4, canonical E now refuses `Resize:target-narrower-than-expression`. The
+eight source rows diverge between Icarus Verilog 13.0, which reports
+`zzz0,zzz1,zzz0,zzz0,zzzx,zzzz,zzz1,zzz1`, and Xcelium 24.03-s004, which
+reports `xxx0,xxx1,xxx0,xxx0,xxxx,xxxz,xxx1,xxx1`.
+
+At W=8, canonical E runs eight rows and matches Xcelium on all rows
+`xxxxxxx1,xxxxxxx0,xxxxxxx1,xxxxxxx0,xxxxxxxx,xxxxxxxz,xxxxxxx0,xxxxxxx1`.
+Icarus instead reports the corresponding rows with high-impedance upper bits,
+`zzzzzzz1,zzzzzzz0,zzzzzzz1,zzzzzzz0,zzzzzzzx,zzzzzzzz,zzzzzzz0,zzzzzzz1`.
+This remains a simulator disagreement and a parameter-dependent width wall.
+No simulator value is selected and no generated-memory semantics are claimed.
