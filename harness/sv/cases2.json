@@ -2415,6 +2415,7 @@
           "source": "x"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped nested packed-member bit driver and x initialization. Both report `out=xxx1`, `xxxx`; Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared `iverilog-nested-member-bit-init` disagreement and reports `zzz1`, `zzzx` for source = 1, x.",
       "oracle_disagreement": {
         "id": "iverilog-nested-member-bit-init",
         "sim": "iverilog",
@@ -2424,7 +2425,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "8e8385fdb9db3d6e1e5d33bc8b34155de728011af8c0bea10ebd0c2ec7f817d0",
         "envelope_sha256": "ea408888287bd02355739185451bb8c8dc0baa798a5375dfc53b4311bc676e3a",
-        "case_sha256": "349e7f0d0c518317396e3e2d1d58b3a52fdafe3b8ac9911e7bd15cccb4fcdfd0",
+        "case_sha256": "78f8c790a3b712367485864f8ec0ae50908e01356368dacc8f2978a6adf79c63",
         "testbench_sha256": "9a6c97a00199498a6c2d079d14f0d7a8bceb67098d2add96b417738fffc15043",
         "sigma": "src",
         "sim_trace": [
