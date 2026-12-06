@@ -433,3 +433,13 @@ represented as z in canonical E. All eight rows are `zzzzzzzz`, matching
 Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
 This current admission covers the plain internal-wire metadata shape and does
 not generalize to multi-driver, strength, or partial-driver nets.
+
+## Output-net z-startup current-head admission
+
+On 2026-12-06 at public head `cedbbfc1e`, the clean-room
+`wire_output_port.sv` fixture was remeasured through the ordinary batch route.
+The undriven four-state output wire follows IEEE 1800-2023 §6.6 and remains z
+in canonical E. All eight rows are `zzzzzzzz`, matching Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. This covers the plain
+output-net startup metadata shape and leaves multi-driver and strength cases
+outside the receipt.
