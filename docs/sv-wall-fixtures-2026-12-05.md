@@ -237,3 +237,22 @@ named loader walls. The indexed part-select and untyped-width shapes are
 current ordinary-route admissions. The nested-memory refusal is the
 parser-shaped `ArraySel` boundary under IEEE 1800-2023 §7.4, while the
 part-select and width rows exercise §§5.7.1, 6.24.1, and 11.5.1.
+
+## Procedural assignment and continuous-driver current-head measurement
+
+At the same public head, a fresh ordinary batch measured four related
+second-layer fixtures. The pinned versions were Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
+
+| fixture | ordinary route | simulator rows |
+|---|---|---|
+| `assignment_pattern.sv` | eight ordinary cycles | both simulators `00010010` on all eight rows, matching E |
+| `continuous_assign.sv` | eight ordinary cycles | both simulators and E `0011`, `1001`, `1001`, `1100`, `xxxx`, `xxzz`, `0011`, `0110` |
+| `assignment_target.sv` | named refusal `AssignmentExpression:target` under §§11.5.1 and 10.3 | Icarus `00011100`, `10000000`, `10000000`, `00001010`, `00000000`, `00000000`, `00110000`, `00011000`; Xcelium `00011100`, `00000000`, `00000000`, `00001010`, `00000000`, `00000000`, `00110000`, `00011000` |
+| `self_read.sv` | named `AlwaysComb:self-read` refusal under §9.2.2.2.1 | Icarus `0`, `0`, `0`, `1`, `0`, `x`, `z`, `0`; Xcelium `x`, `x`, `0`, `1`, `0`, `x`, `z`, `0` |
+
+The two disagreement rows are retained as oracle disagreements. No simulator
+was selected as the meaning for either dynamic assignment target or
+always-comb self-read. The source rows for both disagreements were accepted
+by both pinned simulators, while canonical E stays refused at the named
+boundaries.
