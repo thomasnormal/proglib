@@ -201,3 +201,14 @@ source and produce `x` for every tested startup/input row, including 0, 1, x,
 z, and mixed four-state patterns. This current-head admission supersedes the
 older packed-array-chain initial-state refusal while retaining the source's
 time-zero read behavior.
+
+## Packed member index and range current-head remeasurement
+
+Fresh envelopes for `clean_member_index.sv` and `clean_member_range.sv` have no
+ordinary census refusals. Each canonical-E design instantiates one initial
+process. The index fixture writes `r.bits[1]` and reads the independent
+uninitialized `r.bits[0]`, producing `x`. The range fixture writes
+`r.word[3:0] = 0` and reads `r.word[0]`, producing `0`. Icarus Verilog 13.0
+and Xcelium 24.03-s004 agree on both source-shaped rows. This closes the
+current packed member index/range admission measurement while retaining
+four-state startup behavior.
