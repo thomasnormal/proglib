@@ -359,3 +359,14 @@ path-delay timing information, which this zero-delay canonical route does not
 model. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 agree on all eight functional source rows
 `0,0,0,1,x,z,0,0`. No ordinary E load or simulator match is claimed.
+
+## Primitive-instance output-terminal boundary
+
+On 2026-12-06 at public head `a3de399b5`, the clean-room
+`primitive_repro.sv` fixture was remeasured through the ordinary batch route.
+The built-in `and` primitive reaches eight ordinary canonical-E rows under
+IEEE 1800-2023 §28. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) rejects
+the unchanged legal source because its primitive output terminal is declared
+as `logic`, while Xcelium 24.03-s004 runs the eight rows and matches E:
+`0,0,0,0,x,x,0,1`. This frontend disagreement is retained as a named source
+refusal; no two-simulator match or REAL-BLOCKS transition is claimed.
