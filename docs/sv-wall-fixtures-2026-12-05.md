@@ -523,3 +523,17 @@ agree on all source rows, including x/z data, at the default target and at
 W/L/A = 4/2/2 and 8/3/2. The current receipt confirms that the canonical
 one-rank storage route has not widened to nested unpacked memory. No storage
 semantics are inferred from the source matches.
+
+## Nested-array assignment and package aggregate boundaries
+
+At public head `b234ac7e1`, the storage-family controls were rerun through the
+ordinary batch route. `nested_array_assign_20261119.sv` remains refused at
+`UnpackedDecl:rank` for W/R/C = 8/2/2 and 8/3/2. Icarus Verilog 13.0 and
+Xcelium 24.03-s004 agree on all sixteen source rows, including unknown startup
+and x/z data.
+
+`assignment_pattern_storage_refuse.sv` remains refused at
+`ParamRef:package-aggregate` in canonical E. Icarus Verilog 13.0 rejects the
+unpacked package aggregate syntax, while Xcelium 24.03-s004 accepts the source
+and reports `0,1,0,0,x,x,0,1`. No simulator value is selected and no package
+aggregate storage semantics are claimed.
