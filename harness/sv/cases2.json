@@ -1305,7 +1305,8 @@
           "en": "0",
           "d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 refuses the parser-native negedge event control as `AlwaysPosedge:edge`. The generated one-cycle testbench runs on Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004, which agree on `q=x`; no canonical-E value is claimed."
     },
     {
       "name": "loader_refuse_negedge_reset",
