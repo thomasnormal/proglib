@@ -72153,7 +72153,8 @@
           "d": "10101010"
         }
       ],
-      "refusal": "ForLoopStatement"
+      "refusal": "ForLoopStatement",
+      "measured": "2026-12-06: Canonical run2 refuses the typed-byte iterator as ForLoopStatement. With N=4, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 both fail to reach a two-cycle output within a 10-second bound because signed byte i wraps after 100+30 and the loop does not terminate. No simulator value or canonical-E value is claimed."
     },
     {
       "name": "unpacked_input_net_port_fixed",
