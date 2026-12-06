@@ -1542,7 +1542,8 @@
         {
           "source": "x010x001"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 and both pinned simulators agree on packed union typedef assignment for both rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match `out=10100011`, then `x010x001` for source = 10100011, then x010x001."
     },
     {
       "name": "noncanonical_part_assign",
