@@ -71629,7 +71629,8 @@
         {
           "a": "zzzz"
         }
-      ]
+      ],
+      "measured": "2026-12-06: the undriven fixed unpacked-net array cell remains high impedance, so y=zzzz for all four inputs a=0000, 1010, xxxx, zzzz. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
     },
     {
       "name": "signed_member_fixed",
