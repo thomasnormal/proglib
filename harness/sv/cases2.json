@@ -72284,7 +72284,8 @@
           "a": "1111"
         }
       ],
-      "refusal": "CallExpression"
+      "refusal": "CallExpression",
+      "measured": "2026-12-06: Canonical run2 refuses the output-formal function call as CallExpression. Xcelium 24.03-s004 reports y=0001,0000 for a=0000,1111. Icarus Verilog 13.0 (s20250103-64-gdad78d525) rejects the output formal at elaboration (`Function arguments must be input ports`), so no Icarus trace is claimed. No canonical-E value is claimed."
     },
     {
       "name": "symbolic_ref_formal_function_refuse",
