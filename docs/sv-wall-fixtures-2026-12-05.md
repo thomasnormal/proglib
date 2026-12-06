@@ -638,3 +638,13 @@ IEEE 1800-2023 and admitted by the ordinary route. Icarus Verilog 13.0
 including x/z input values: `11010000,01010000,00111001,11111011,xxxxxxxx,xxxxxxxx,01011110,00000100`.
 The package parameter-dependent packed width remains source-shaped through
 loading, with no refusal or REAL-BLOCKS transition.
+
+## Companion-file inventory closure
+
+The remaining `.sv` names in the shared clean-room directory after the wall
+measurements are support files, not additional wall fixtures. The `*_tb.sv`
+files are source testbenches for already-recorded modules, and
+`package_localparam_child_e.sv` is a malformed duplicate carrying literal
+backslash-newline text rather than a parser-ready source fixture. They are
+excluded from the 51-source wall inventory and do not represent unmeasured
+construct families.
