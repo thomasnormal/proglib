@@ -990,6 +990,12 @@ def PDesign.instantiateFunctionsGDAlias2 (d : PDesign) (args : List Int) : Desig
 (the `int32` flag rides on it): parameters, localparams, enum tables, typed
 parameter widths, packed-array geometry. -/
 def PDesign.paramEnvH (envI : IEnv) (d : PDesign) (args : List Int) : Res IEnv := do
+  -- Constant functions are scoped to the module/package declaration that
+  -- owns the parameter expression.  Each hierarchical module carries the
+  -- parser-native functions found in its source envelope.  Install that
+  -- table before evaluating package enums, package parameters, and local
+  -- parameters so a child localparam can call its package function (§13.4.3).
+  let envI := { envI with functions := d.functions }
   let envP ← bindPackageEnums envI d.enums
   let envP ← bindPackageParams envP d.packageParams
   let env0 ← bindParamsRes envP d.params args

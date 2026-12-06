@@ -474,7 +474,8 @@ packed-array geometry table (`dims` — `dimTable`, evaluated once in that
 declaration scope). Verbatim the first half of `PDesign.instantiate2`'s `do`
 block. -/
 def PDesign.paramEnv2 (d : PDesign) (args : List Int) : Res IEnv := do
-  let envP ← bindPackageEnums { int32 := true } d.enums
+  let envI : IEnv := { int32 := true, functions := d.functions }
+  let envP ← bindPackageEnums envI d.enums
   let envP ← bindPackageParams envP d.packageParams
   let env0 ← bindParamsRes envP d.params args
   let env1 ← bindLocals env0 d.localParams

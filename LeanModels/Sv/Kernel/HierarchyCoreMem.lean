@@ -444,7 +444,10 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
               -- point before hoisting the process into the parent; dropping
               -- it here turns a driven output into an initial x (IEEE
               -- 1800-2023 §§27.4, 23.3.3).
-              let cenv ← child'.paramEnvH { int32 := true, functions := child'.functions } cargs
+              let cenv ← match child'.paramEnvH { int32 := true, functions := child'.functions } cargs with
+                | .ok e => .ok e
+                | .timeout => .timeout
+                | .unsupported e => .unsupported s!"child paramEnvH: {e}"
               let child'' := hParamDesign (hParamVals cenv) child'
               let childDecls ← buildDeclsCalls cenv child''.decls
               let generated ← generatedParentList cenv
@@ -496,6 +499,11 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
     | .ok e => .ok e
     | .timeout => .timeout
     | .unsupported e => .unsupported e
+  -- The parent expressions are now at this concrete parameter point.  Keep
+  -- that source-shaped width information when merging child ports, so a
+  -- parameter-narrowed parent signal is not mistaken for its default-width
+  -- expression by the hierarchy width guard.
+  let top := hParamDesign (hParamVals env) top
   let (generatedDecls, _) ← coreMemGeneratedDeclsList env
     (PDesign.surfaceFuel args) {} top.generates
   let topDecls ← buildDeclsCalls env top.decls
@@ -570,15 +578,15 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
       processes := inputPs ++ childPs ++ outputPs ++ top.processes ++ generatedPs
       generates := []
       others := top.others ++ children.flatMap fun c => c.child.others
-      -- A child function remains a source-shaped declaration after the
-      -- §23.3.3 port-connection merge.  Carry it into the merged constant
-      -- scope so a child localparam such as `vbits(N)` is evaluated by the
-      -- same canonical constant-function tier as the top declaration.
-      functions := top.functions ++ children.flatMap fun c => c.child.functions }
-  match PDesign.instantiateCoreMem merged args with
+      -- Child localparams and widths were closed at the child's concrete
+      -- point above.  Do not reintroduce the child's function declarations
+      -- into the merged parent scope.  The parent table is sufficient for
+      -- any remaining source-shaped parent expressions.
+      functions := top.functions }
+  match PDesign.instantiateCoreMem merged [] with
   | .ok d => .ok d
   | .timeout => .timeout
-  | .unsupported e => .unsupported e
+  | .unsupported e => .unsupported s!"hierarchy merged: {e}"
 
 /-! Ordinary hierarchy entry: the same canonical memory representation is
 used after parser-native child elaboration and port connection merging. -/

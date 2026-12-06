@@ -69,3 +69,27 @@ where needed, with the package-function row providing the family baseline.
 Each row stays source-shaped and uses the parser's node directly. Their
 receipts cover defined simulator values, including unknown and high-impedance
 stimulus where the source exposes it.
+
+
+## Hierarchical package constant-function admission
+
+At the current implementation head, the clean-room constant_function_child.sv
+shape is admitted through the ordinary hierarchy route. The child package
+function is evaluated in its declaring module scope before the parent and child
+are merged at each concrete parameter point. The parent is substituted at that
+point before port-width checks, preserving parameter-narrowed widths. N=1 and
+N=4 each run eight source-shaped rows and match Icarus Verilog 13.0 and
+Xcelium 24.03-s004, including x/z inputs. This follows IEEE 1800-2023
+§§6.20.2 and 13.4 without inlining the function into the source AST.
+
+## Audit checklist for hierarchical package-function admission
+
+The audit must check the exact candidate commit and its conservativity boundary.
+It should verify that parser-native function bodies remain source-shaped, that
+module-local function tables are installed before constant parameter and
+localparam evaluation, that child widths are closed only at the child point,
+and that parent substitution at each concrete point preserves port widths. It
+should rerun N=1 and N=4 with known, x, and z inputs against Icarus Verilog
+13.0 and Xcelium 24.03-s004. It should also run the existing hierarchy and
+flat constant-function rows to ensure unchanged behavior outside the new
+child-function shape.

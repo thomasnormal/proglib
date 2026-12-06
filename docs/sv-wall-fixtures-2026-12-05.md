@@ -726,6 +726,15 @@ for the package aggregate default. Icarus Verilog 13.0
 24.03-s004 produces eight source rows `0,1,0,0,x,x,0,1`. No ordinary load
 or two-simulator match is claimed.
 
+## Current-head hierarchical package constant-function admission — 2026-12-06
+
+The clean-room constant_function_child.sv fixture now passes the ordinary
+hierarchy route at N=1 and N=4. Canonical E runs eight rows at each point.
+Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004
+match all sixteen rows, including x/z inputs. The fix evaluates each
+module's parser-native function table in its declaring scope and substitutes
+the parent at the concrete point before merging child ports.
+
 ## Real-code loader wall proposal classification — 2026-12-06
 
 The two reproducers in the clean-room proposal folder supplied with the audit

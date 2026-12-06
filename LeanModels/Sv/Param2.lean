@@ -3103,6 +3103,11 @@ def PDesign.instantiate2From (envI : IEnv) (d : PDesign) (args : List Int)
   if args.length != d.params.length then
     .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
   else do
+    -- Parameter and localparam expressions are in the module's declaring
+    -- scope.  Make its parser-native constant functions available before
+    -- evaluating package constants and localparams (§13.4.3), matching the
+    -- hierarchical `paramEnvH` route.
+    let envI := { envI with functions := d.functions }
     let envP ← bindPackageEnums envI d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
