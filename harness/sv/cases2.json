@@ -1837,22 +1837,23 @@
           "high": "1x"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on indexed packed-union slices and four-state x propagation. Both report `out=1001`, `1xx0` for low/high = 01/10, x0/1x. Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during elaboration at `elab_net.cc:715`, retained as the declared unavailable-oracle result.",
       "icarus_unavailable": {
         "id": "iverilog-packed-union-indexed",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) aborts during elaboration of this exact source at elab_net.cc:715. Earlier Icarus 12.0-2build2 probes showed the same packed-union indexed limitation with build-specific diagnostics.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "6d09d45572d5cbdf8f6d76274e43ed9e0744f53db8675801c55a91c2e394c802",
         "envelope_sha256": "5a720356dc296fd9f7060c0d7a391b41c0fb4397bdce696807e5ae24f22a898f",
-        "case_sha256": "1764162af18144c33bb6789edac114738662915d8e35d98d3b8840cdad342b71",
+        "case_sha256": "892599faba41d8cd4d8e34c59d0fe294470fb9170475e7c1d4e4048432da51e4",
         "testbench_sha256": "a20084beab6be48dbce2698857339346c06cb2a4bb5c337a0cac76b9c6791503",
         "failures": [
           {
             "stage": "compile",
             "returncode": 134,
             "stdout": "",
-            "stderr": "<source>:12: assert: elab_net.cc:668: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\nAborted (core dumped)\n"
+            "stderr": "<source>:12: assert: elab_net.cc:715: failed assertion tail_sel.sel == index_component_t::SEL_PART || tail_sel.sel == index_component_t::SEL_BIT\n"
           }
         ]
       },
