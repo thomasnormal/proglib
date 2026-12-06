@@ -70910,6 +70910,8 @@
       "name": "cast_fixed",
       "example": "sem2/cast_fixed",
       "top": "cast_fixed",
+      "refusal": "ConversionExpression:Explicit",
+      "measured": "2026-12-06: Canonical run2 refuses the explicit sized cast as ConversionExpression:Explicit because operand signedness is not yet modeled. Direct Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the five-cycle source trace: y=00,0a,0x,0z,0f for a=0, a, x, z, f. No canonical-E value is claimed.",
       "signals": [
         "a",
         "y"
