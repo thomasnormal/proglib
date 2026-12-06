@@ -512,3 +512,14 @@ Icarus instead reports the corresponding rows with high-impedance upper bits,
 `zzzzzzz1,zzzzzzz0,zzzzzzz1,zzzzzzz0,zzzzzzzx,zzzzzzzz,zzzzzzz0,zzzzzzz1`.
 This remains a simulator disagreement and a parameter-dependent width wall.
 No simulator value is selected and no generated-memory semantics are claimed.
+
+## Nested unpacked-memory rank current-head boundary
+
+At public head `e21da53bc`, the nested-memory rank controls
+`nested_unpacked_target.sv` and `nested_memory_rank_param.sv` were rerun at
+their default and parameter points. Canonical E refuses every point with the
+named `UnpackedDecl:rank` boundary. Icarus Verilog 13.0 and Xcelium 24.03-s004
+agree on all source rows, including x/z data, at the default target and at
+W/L/A = 4/2/2 and 8/3/2. The current receipt confirms that the canonical
+one-rank storage route has not widened to nested unpacked memory. No storage
+semantics are inferred from the source matches.
