@@ -423,3 +423,13 @@ E refuses the first arm as `CaseGenerate:unsupported` under IEEE 1800-2023
 §27.4. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 agree on all eight source rows
 `11,11,00,11,xx,zz,11,00`. No ordinary E match is claimed.
+
+## Internal net z-startup current-head admission
+
+On 2026-12-06 at public head `cecc928ab`, the clean-room
+`net_z_signal.sv` fixture was remeasured through the ordinary batch route.
+The undriven four-state internal wire follows IEEE 1800-2023 §6.6 and remains
+represented as z in canonical E. All eight rows are `zzzzzzzz`, matching
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004.
+This current admission covers the plain internal-wire metadata shape and does
+not generalize to multi-driver, strength, or partial-driver nets.
