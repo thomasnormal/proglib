@@ -72878,7 +72878,8 @@
       "stimulus": [
         {},
         {}
-      ]
+      ],
+      "measured": "2026-12-06: unsized based literals connected to the child input preserve the child width: both empty-stimulus cycles produce y0=00000000 and y1=00000001. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
     },
     {
       "name": "generate_if_instance_fixed",
