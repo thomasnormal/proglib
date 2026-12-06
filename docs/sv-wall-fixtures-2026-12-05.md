@@ -715,3 +715,13 @@ canonical-E refusal, `Constant:untyped-width`, at N=8 and N=10000. Icarus
 Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on
 all sixteen source rows, including x/z inputs. This retains the IEEE
 1800-2023 §5.7.1 boundary and claims no ordinary load or E value.
+
+
+## Current-head package aggregate-pattern boundary — 2026-12-06T17:17Z
+
+At public head `80300b9ce`, `assignment_pattern_storage_refuse.sv` remains a
+canonical-E refusal, `unsupported expression 'ParamRef:package-aggregate'`,
+for the package aggregate default. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) syntax-refuses the unchanged source. Xcelium
+24.03-s004 produces eight source rows `0,1,0,0,x,x,0,1`. No ordinary load
+or two-simulator match is claimed.
