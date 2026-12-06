@@ -71538,6 +71538,7 @@
       "name": "two_state_var_fixed",
       "example": "sem2/two_state_var_fixed",
       "top": "two_state_var_fixed",
+      "measured": "2026-12-06: A 2-state bit temporary squashes x/z from a logic input before the output copy. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00000001,11111111,00000000,00000000 for the four source rows.",
       "signals": [
         "a",
         "y"
