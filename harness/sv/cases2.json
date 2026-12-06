@@ -71160,6 +71160,8 @@
       "name": "signed_param_fixed_n8",
       "example": "sem2/signed_param_fixed",
       "top": "signed_param_fixed",
+      "refusal": "Resize:signed-width",
+      "measured": "2026-12-06: Canonical run2 refuses N=8 signed-width resizing as Resize:signed-width. Direct Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the four-cycle source trace: (y,lt)=(00000001,1),(10000000,1),(xxxxxxxx,x),(zzzzzzzz,x). No canonical-E value is claimed.",
       "params": {
         "N": 8
       },
