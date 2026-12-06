@@ -21,6 +21,7 @@ sv-oracle-admission-tests	fast	sv
 sv-oracle-disagreement-tests	fast	sv
 sv-audit6-row-tests	fast	sv
 sv-alias-battery-tests	fast	sv
+sv-legacy-runner-tests	fast	sv
 rv-core-census-tests	long	rv
 ci-oracle-admission-tests	fast	sv
 spectre-probe-tests	fast	spice
