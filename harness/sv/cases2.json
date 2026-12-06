@@ -71562,6 +71562,7 @@
       "name": "int_var_fixed",
       "example": "sem2/int_var_fixed",
       "top": "int_var_fixed",
+      "measured": "2026-12-06: A fixed 32-bit 2-state int temporary squashes x/z from a logic input before the output copy. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00000000000000000000000000000001,11111111111111111111111111111111,00000000000000000000000000000000,00000000000000000000000000000000 for the four source rows.",
       "signals": [
         "a",
         "y"
