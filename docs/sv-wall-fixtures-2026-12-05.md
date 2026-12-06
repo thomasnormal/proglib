@@ -548,3 +548,14 @@ Xcelium 24.03-s004 both accept the unchanged source and agree on all eight
 rows `00110010,00010111,10011001,11011100,xxxxxxxx,xxxxxxxx,11001100,11010111`.
 The source match records the function-local storage behavior without selecting
 an ordinary-E meaning for the refused target.
+
+## Static procedural-local initializer boundary current-head measurement
+
+At public head `e44d1b34f`, `proc_local_static_init_e.sv` was rerun through
+the ordinary batch route. Canonical E admits the source-shaped static local
+initializer in `always_ff` and matches Icarus Verilog 13.0 on eight rows
+`xxxxxxxx,01011010,01011010,00011000,00011000,00011000,00011000,10010010`.
+Xcelium 24.03-s004 rejects the unchanged source with its local-static
+initializer warning followed by `MULAXX` multiple-driver diagnostics. This is
+recorded as a simulator-specific frontend/elaboration refusal, with no
+two-simulator match claimed and no alternate static-lifetime meaning chosen.
