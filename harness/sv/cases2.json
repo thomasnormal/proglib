@@ -72325,7 +72325,8 @@
           "a": "1111"
         }
       ],
-      "refusal": "CallExpression"
+      "refusal": "CallExpression",
+      "measured": "2026-12-06: Canonical run2 refuses the parameterized $countones system call as CallExpression. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0,4 for N=4 and a=0000,1111. No canonical-E value is claimed."
     },
     {
       "name": "constant_concat",
