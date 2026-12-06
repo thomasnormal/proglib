@@ -696,3 +696,13 @@ reject the unchanged source. Icarus Verilog 13.0
 assignment pattern. Xcelium 24.03-s004 reports `APRPST`, the IEEE
 1800-2023 §10.9 restriction that a structure assignment pattern cannot use
 replication. No simulator value is selected for this legal-source boundary.
+
+
+## Current-head package constant-function boundary — 2026-12-06T16:56Z
+
+At public head `9560f0838`, `constant_function_top.sv` remains refused by
+canonical E at both parameter points, N=1 and N=4, with
+`localparam 'W': function 'vbits' in a constant context`. Icarus Verilog
+13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on all
+sixteen source rows, including x/z inputs. The boundary is covered by IEEE
+1800-2023 §§6.20 and 13.4. No ordinary load or E value is claimed.
