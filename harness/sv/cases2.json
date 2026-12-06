@@ -14,7 +14,8 @@
       ],
       "stimulus": [
         {}
-      ]
+      ],
+      "measured": "2026-12-06: four-state enum members preserve their x/z bits. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the one-cycle trace x=x010, z=z101, mixed=xz01, known=0011."
     },
     {
       "name": "reset_event_iff_refuse",
