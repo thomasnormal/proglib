@@ -1560,7 +1560,8 @@
         {
           "source": "x010x001"
         }
-      ]
+      ],
+      "measured": "2026-12-06: canonical run2 and both pinned simulators agree on the noncanonical packed part assignment for both rows. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 match `value=01011010`, then `x001x010` for source = 10100101, then x010x001."
     },
     {
       "name": "noncanonical_bit_assign",
