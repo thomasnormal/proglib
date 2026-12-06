@@ -71611,6 +71611,7 @@
       "name": "pattern_fixed",
       "example": "sem2/pattern_fixed",
       "top": "pattern_fixed",
+      "measured": "2026-12-06: A fixed packed assignment pattern preserves the selected source bits and literal x/0 fields. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00x0,11x0,10x0,zzx0 for the four source rows.",
       "signals": [
         "a",
         "y"
