@@ -304,3 +304,14 @@ when static declaration initialization occurs. Canonical E reports
 24.03-s004 both accept the unchanged source and agree on its eight recorded
 `0x` rows. No E/oracle match is claimed because the open ordering is not
 resolved by either simulator trace.
+
+## Implicit-process automatic local current-head admission
+
+The clean-room `proc_local_automatic_star_e.sv` shape now admits on the
+ordinary route at public head `06250e124`. Canonical E and Xcelium 24.03-s004
+agree on eight rows
+`01110001`, `00110111`, `10111101`, `10110001`, `xxxxxxxx`, `zzzzzzzz`,
+`00011001`, and `01001111`. Icarus Verilog 13.0 refuses the unchanged
+explicit automatic-lifetime source at its frontend boundary. This extends
+the activation-local automatic storage receipt to an implicit sensitivity
+process under IEEE 1800-2023 §§6.21 and 9.2.2.2.
