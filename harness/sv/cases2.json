@@ -70765,6 +70765,7 @@
       "name": "two_state_fixed",
       "example": "sem2/two_state_fixed",
       "top": "two_state_fixed",
+      "measured": "2026-12-06: The 2-state bit input coerces x/z stimuli to zero at the port boundary. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (y,z)= (1010,01),(0000,00),(0000,00),(0101,10) for 1010,xxxx,zzzz,0101.",
       "signals": [
         "a",
         "y",
