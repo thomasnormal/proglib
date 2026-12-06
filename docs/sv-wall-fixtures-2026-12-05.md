@@ -725,3 +725,18 @@ for the package aggregate default. Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`) syntax-refuses the unchanged source. Xcelium
 24.03-s004 produces eight source rows `0,1,0,0,x,x,0,1`. No ordinary load
 or two-simulator match is claimed.
+
+## Real-code loader wall proposal classification — 2026-12-06
+
+The two reproducers in the clean-room proposal folder supplied with the audit
+packet are existing families, not new families. parameter_width/fifo_width.sv
+is the parameter-dependent explicit-cast and constant-width family. Its
+approved extractor succeeds, while load_design_sv2 refuses the default
+differential with localparam LAST: unsupported node
+ConversionExpression:parameter-dependent-width in a constant context.
+invalid_constant/const_invalid.sv is the unresolved package-qualified
+constant/default differential family. Extraction with --allow-diagnostics
+retains one frontend diagnostic, and load_design_sv2 refuses with localparam W:
+unsupported node InvalidExpression in a constant context. Both are legal-source
+loader walls to cover with the existing parameter and constant-evaluation
+family rows. No new semantic family is opened from these reproducers.
