@@ -72341,7 +72341,8 @@
       "stimulus": [
         {},
         {}
-      ]
+      ],
+      "measured": "2026-12-06: The fixed packed localparam concatenation is constant. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 on y=10000000 for both cycles at N=4."
     },
     {
       "name": "unpacked_port_fixed",
