@@ -71883,6 +71883,7 @@
       "name": "signed_cast_widen",
       "example": "sem2/signed_cast_widen",
       "top": "signed_cast_widen",
+      "measured": "2026-12-06: A signed typedef cast sign-extends the four-bit source before producing the eight-bit result. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00000000,00000001,00000111,11111000,11111111,xxxxxxxx for the six source rows.",
       "signals": [
         "a",
         "y"
