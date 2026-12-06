@@ -1715,6 +1715,7 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-06: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped packed-union subrange and x initialization. Icarus Verilog 13.0 (s20250103-64-gdad78d525) retains the declared `iverilog-packed-union-subrange-init` disagreement and reports z in untouched bits. Canonical run2 and Xcelium report `out=xx11`, `xxx0`; Icarus reports `zz11`, `zzx0` for source = 11, x0.",
       "oracle_disagreement": {
         "id": "iverilog-packed-union-subrange-init",
         "sim": "iverilog",
@@ -1724,7 +1725,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "bfb65271bb66c2e26e6561f4c421b254ccd27dc63c0fad966d63b6da0820e524",
         "envelope_sha256": "1f4d27016a2a6525964c8a31103d7c0e2ca2303fc39841fb019ee6ed8e59cb27",
-        "case_sha256": "0d61e011b4480ab2c23f1f84ac43cd94d7dd63c1d8926d1056b5e181415f208d",
+        "case_sha256": "e3c1ff285d11468a5d722c27663bf70badd8f0d4bcf172d33a4451b5e207c433",
         "testbench_sha256": "0da747a03a97dd2dfa45c84407c2cbd40ddc71fec14f4485ab9ed7fa946f35a8",
         "sigma": "src",
         "sim_trace": [
