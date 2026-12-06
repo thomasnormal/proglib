@@ -659,3 +659,17 @@ while Xcelium 24.03-s004 matches canonical E on all eight rows. The earlier
 `88fc3bfd4` cast-landing paragraph is historical and is superseded by this
 post-revert measurement. No generated-memory semantics or REAL-BLOCKS
 transition is claimed.
+
+
+## Current-head case-inside boundary — 2026-12-06T16:01Z
+
+At public head `f676ed782`, the clean-room `case_inside_e.sv` fixture remains a
+faithful IEEE 1800-2023 §12.5.5 case-inside source. The ordinary canonical-E
+route refuses it by name as `ValueRangeExpression` before execution. The
+source-shaped batch command
+`TMPDIR=<lane-local>/tmp PATH=<pinned-Icarus> python3
+harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180
+--lean-group-size 1 --only case_inside_e` reports eight Xcelium 24.03-s004
+source rows `00,00,00,10,00,00,00,10`. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) rejects the unchanged case-inside syntax at its
+frontend. No ordinary load or two-simulator match is claimed.
