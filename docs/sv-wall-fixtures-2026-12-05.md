@@ -190,3 +190,14 @@ rows `a=0,1,x,z`, with outputs `0,1,x,z`.
 
 This reclassifies the clean-room child-module lookup shape as admitted. It
 does not claim recursive hierarchy or unpacked-memory admission.
+
+## Packed-array member chain current-head remeasurement
+
+The fresh `packed_chain.sv` envelope has no ordinary census refusal. Canonical
+E instantiates one initial process, and its initial state reads `bit_out = x`
+because the input port is uninitialized when the source-shaped `initial`
+statement executes. Icarus Verilog 13.0 and Xcelium 24.03-s004 both accept the
+source and produce `x` for every tested startup/input row, including 0, 1, x,
+z, and mixed four-state patterns. This current-head admission supersedes the
+older packed-array-chain initial-state refusal while retaining the source's
+time-zero read behavior.
