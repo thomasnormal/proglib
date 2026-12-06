@@ -1172,8 +1172,8 @@ py_examples_axioms() {
 step  "py-examples-axioms" py_examples_axioms
 step  "extractor-tests" python3 extractors/python/test_extract.py
 cpp_extractor_step
-cpp_structured_binding_wall_step
 step "cpp-comparison-tests" python3 extractors/cpp/test_compare_ast.py
+cpp_structured_binding_wall_step
 maybe_lean "sv-library-build" LeanModels/Sv/Kernel/NdSound.lean \
   sv_library_build
 c_differential_step
