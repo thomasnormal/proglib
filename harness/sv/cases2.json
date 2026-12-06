@@ -72185,6 +72185,7 @@
       "name": "unpacked_output_net_port_fixed",
       "example": "sem2/unpacked_output_net_port_fixed",
       "top": "unpacked_output_net_port_fixed",
+      "measured": "2026-12-06: Fixed unpacked output net ports expose one plain driver per array cell. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (y[0],y[1])=(0000,1111),(0101,1010),(xxxx,xxxx) for a=0000,0101,xxxx.",
       "signals": [
         "a",
         "y[0]",
