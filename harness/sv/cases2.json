@@ -72713,7 +72713,8 @@
           "a[1][1]": "00010000",
           "a[1][2]": "00100000"
         }
-      ]
+      ],
+      "measured": "2026-12-06: nested runtime unpacked-array reads produce y = 00000001, 00000010, 00100000, xxxxxxxx, xxxxxxxx, xxxxxxxx for (i,j) = (0,00), (0,01), (1,10), (1,11), (x,00), and (0,x0). Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
     },
     {
       "name": "nested_unpacked_mixed_read",
