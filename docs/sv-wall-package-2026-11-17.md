@@ -2395,3 +2395,16 @@ The differential command
 produced six matching rows for each shape on Icarus Verilog 13.0
 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. No ordinary admission or
 REAL-BLOCKS transition is claimed.
+
+## Unpacked output-port observation current-head receipt
+
+At public head `576689038`, the clean-room `unpacked_output_port.sv`
+fixture was freshly extracted under IEEE 1800-2023 and passed through the
+ordinary refusal census with no refusal. The canonical loader therefore admits
+the parser-native unpacked output port. The scalar output runner still cannot
+represent the native two-element output as a scalar observation, so no ordinary
+cycle result or REAL-BLOCKS transition is claimed.
+
+A source-shaped two-row testbench produced `3 c` and `x x` on both Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004. The rows
+cover a known value and an all-unknown input.
