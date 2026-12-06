@@ -70872,6 +70872,7 @@
       "name": "case_equality_fixed",
       "example": "sem2/case_equality_fixed",
       "top": "case_equality_fixed",
+      "measured": "2026-12-06: IEEE 1800-2023 case equality compares x/z exactly. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (eq,ne)=(1,0),(0,1),(1,0),(0,1),(1,0),(0,1) for (a,b)=(0,0),(0,1),(x,x),(x,z),(z,z),(1,x).",
       "signals": [
         "a",
         "b",
