@@ -71458,6 +71458,7 @@
       "name": "signed_net_fixed",
       "example": "sem2/signed_net_fixed",
       "top": "signed_net_fixed",
+      "measured": "2026-12-06: A one-driver signed wire preserves signed ordering through the net read. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: (y,lt)=(0001,1),(1111,1),(1000,1),(xxxx,x) for the four source rows.",
       "signals": [
         "a",
         "b",
