@@ -70605,6 +70605,7 @@
       "name": "symbolic_parameter_for_large",
       "example": "sem2/symbolic_parameter_for_large",
       "top": "symbolic_parameter_for_large",
+      "measured": "2026-12-06: Default parameter N=200 remains structural. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 on the one-cycle trace: y copies all 200 bits of the alternating input.",
       "params": {
         "N": 200
       },
