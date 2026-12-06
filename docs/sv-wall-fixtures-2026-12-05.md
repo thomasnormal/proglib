@@ -559,3 +559,13 @@ Xcelium 24.03-s004 rejects the unchanged source with its local-static
 initializer warning followed by `MULAXX` multiple-driver diagnostics. This is
 recorded as a simulator-specific frontend/elaboration refusal, with no
 two-simulator match claimed and no alternate static-lifetime meaning chosen.
+
+## Package constant-function child boundary current-head measurement
+
+At public head `9d52413f8`, `constant_function_top.sv` was rerun at N=1 and
+N=4. Canonical E retains the package function and refuses the localparam
+constant context as `localparam 'W': function 'vbits' in a constant context`.
+Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on all sixteen source rows,
+including x/z inputs, at both parameter points. The source agreement records
+the exact §§6.20.2 and 13.4 boundary without selecting a constant-function
+semantics that the ordinary route does not model.
