@@ -72246,7 +72246,8 @@
           "a": "1111"
         }
       ],
-      "refusal": "CallExpression"
+      "refusal": "CallExpression",
+      "measured": "2026-12-06: Canonical run2 refuses the automatic local function call as CallExpression. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0010,0011,1001,0001 for a=0000,0001,0111,1111. No canonical-E value is claimed."
     },
     {
       "name": "symbolic_stateful_function_refuse",
