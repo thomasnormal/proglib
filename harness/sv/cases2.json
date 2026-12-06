@@ -75627,7 +75627,8 @@
         {
           "i_word": "xzz101010101"
         }
-      ]
+      ],
+      "measured": "2026-12-06: the continuous concatenation LHS splits i_word into o_hi and o_lo. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 on (o_hi,o_lo)=(1010,10111100),(0000,00000000),(xzz1,01010101) for the three source rows."
     },
     {
       "name": "generate_if_const_fn_f5",
