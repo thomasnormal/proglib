@@ -71635,6 +71635,7 @@
       "name": "signed_member_fixed",
       "example": "sem2/signed_member_fixed",
       "top": "signed_member_fixed",
+      "measured": "2026-12-06: A signed member of a packed struct preserves signed comparison semantics. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: lt=0,1,1,x for a=00000001,11111111,10000000,xxxxxxxx.",
       "signals": [
         "a",
         "lt"
