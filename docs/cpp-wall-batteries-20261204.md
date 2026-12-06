@@ -38,7 +38,8 @@ agreed for its row.
 | friend declaration wall | 3 | 0 | 3 | 0 |
 | conversion-function wall | 3 | 0 | 3 | 0 |
 | designated-initializer wall | 3 | 3 | 0 | 0 |
-| **battery rows** | **122** | **31** | **86** | **5** |
+| bit-field wall | 3 | 2 | 1 | 0 |
+| **battery rows** | **125** | **33** | **87** | **5** |
 
 The rows are kept as separate source-derived batteries because they price
 different shared-architecture boundaries. The aggregate counts battery rows,
