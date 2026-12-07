@@ -543,7 +543,7 @@ side-effecting formals outside the receipt.
 
 ## Constant-context and latch timing boundaries current-head measurement
 
-At public head `0890f8d53`, three remaining clean-room boundaries were
+At public head `16443461d`, three remaining clean-room boundaries were
 remeasured through the ordinary batch route. The parser-native parameter
 assignment pattern in `assignment_pattern_param_e.sv` is admitted and its
 eight canonical-E rows `0111,1001,1100,0110,xxxx,xxxx,0111,1100` match
