@@ -56,6 +56,10 @@ The initializer variant `proc_local_automatic_init.sv` likewise admits eight
 ordinary rows and matches Xcelium on
 `xxxxxxxx,00011000,00011000,01110111,01110111,01110111,01110111,00010111`,
 with Icarus retaining the same frontend refusal.
+The combinational variant `proc_local_automatic_comb.sv` admits eight rows
+and matches Xcelium on
+`01101010,01111011,10100100,00011001,xxxxxxxx,zzzzzzzz,00100000,10010000`,
+with the same Icarus frontend refusal.
 The E edge executor's next explicit boundary remains
 `9.2.2.4: blocking assignment in always_ff is outside E-core-1` for the
 source shapes that reach it.
