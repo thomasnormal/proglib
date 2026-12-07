@@ -1,5 +1,16 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head child arbiter loop storage boundary — 2026-12-07
+
+At public head `85e95a1c3`, `arbiter_child_unpacked_loop_e.sv` reaches the
+canonical storage boundary `decl 'data_i': unpacked array storage outside E
+(UnpackedDecl:memory)` before execution. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree on the eight source
+rows `1000,0001,1110,1101,0000,0000,0000,1011`. No ordinary E cycle or
+two-route match is claimed. The older admission receipt is superseded by this
+current-head storage result, so the loop itself remains unclassified behind
+the canonical unpacked-storage route.
+
 ## Current-head edge local loop admission — 2026-12-07
 
 At public head `e48782083`, `edge_local_loop_e.sv` was rerun through the
