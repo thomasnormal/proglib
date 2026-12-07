@@ -1,0 +1,227 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "latch_edge_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/latch_edge_e/latch_edge_e.sv",
+      "sha256": "7f8ef1728d65667dc2f2c43471e100ab154c8485391c27c9d557d34563cb355e"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 4,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "latch_edge_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 33,
+              "end_line": 4,
+              "end_col": 36
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 38,
+              "end_line": 4,
+              "end_col": 40
+            },
+            "name": "en",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 42,
+              "end_line": 4,
+              "end_col": 43
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 58,
+              "end_line": 4,
+              "end_col": 59
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 61,
+              "end_line": 4,
+              "end_col": 62
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysLatch",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 30
+            },
+            "body": {
+              "kind": "If",
+              "span": {
+                "line": 5,
+                "col": 16,
+                "end_line": 5,
+                "end_col": 30
+              },
+              "cond": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 20,
+                  "end_line": 5,
+                  "end_col": 22
+                },
+                "width": 1,
+                "name": "en"
+              },
+              "then": {
+                "kind": "BlockingAssign",
+                "span": {
+                  "line": 5,
+                  "col": 24,
+                  "end_line": 5,
+                  "end_col": 30
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 24,
+                    "end_line": 5,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "name": "q"
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 28,
+                    "end_line": 5,
+                    "end_col": 29
+                  },
+                  "width": 1,
+                  "name": "d"
+                }
+              },
+              "else": null
+            }
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 35
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 6,
+                "col": 28,
+                "end_line": 6,
+                "end_col": 35
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 28,
+                  "end_line": 6,
+                  "end_col": 29
+                },
+                "width": 1,
+                "name": "y"
+              },
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 33,
+                  "end_line": 6,
+                  "end_col": 34
+                },
+                "width": 1,
+                "name": "q"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
