@@ -1644,6 +1644,13 @@ no new enum-port semantics or REAL-BLOCKS transition is claimed.
 
 ## Typed port aggregate current-head remeasurement
 
+## Typed package port current-head remeasurement
+
+At public head `65e7535cf`, `typed_port_pkg_repro.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004
+matched all eight rows `0101,0001,0110,0000,xxxx,zzzz,1100,0010`.
+No new package-port semantics or REAL-BLOCKS transition is claimed.
+
 On 2026-12-07 at public head `6f0388245`, the unchanged clean-room
 `typed_port_repro.sv` receipt was rerun with
 `python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_port_repro`.
