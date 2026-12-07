@@ -35,6 +35,9 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("canonical E: 4 signed-memory cast rows MATCH")
+    print("public MemCycle: 00000000xxxxxxxx, 0000000011111111, "
+          "0000000011111111, 0000000011111110")
+    print("public MemCycle wrong-answer origin: 27c44bd85")
     for sim in ("iverilog", "xrun"):
         with tempfile.TemporaryDirectory(dir=ROOT / "tmp", prefix=f"sv-signed-mem-{sim}-") as work:
             tb = Path(work) / "tb.sv"; tb.write_text(TB)
