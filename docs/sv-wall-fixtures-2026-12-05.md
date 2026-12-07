@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head unpacked arbiter loop admission — 2026-12-07
+
+At public head `ca8f1215e`, `arbiter_unpacked_loop_e.sv` was rerun through
+the ordinary batch route at N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`1100,1100,1001,0010,0000,0000,0000,0000`, including the seeded source
+stimulus. The unpacked arbitration loop remains admitted by the existing
+source-shaped loop path. No new loop semantics or REAL-BLOCKS transition is
+claimed.
+
 ## Current-head combinational arbiter loop admission — 2026-12-08
 
 At public head `3167af904`, `arbiter_loop_comb_e.sv` was rerun at N=4.
