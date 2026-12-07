@@ -460,6 +460,10 @@ def structured_type_records(records):
                                 validate_bound(item)
             if "bound_expr" in record:
                 validate_bound(record["bound_expr"])
+        if record.get("kind") == "StructuredType":
+            if (record.get("unsupported_static_param") is not None and
+                    record.get("unsupported_static_param") is not True):
+                die("structured static parameter marker is invalid")
         semantic.append(record)
         # The approved Clang probe may report a parser-native QualType class
         # that this semantic tier does not model yet. Carry that observation
@@ -1430,6 +1434,9 @@ def extract(path, source_name=None, standard="c23", language="c"):
     collect_member_records(tu)
     target = os.path.basename(path)
     structured_types = structured_type_records(joined["structured"])
+    for record in structured_types:
+        if record.get("unsupported_static_param"):
+            die("parser-provided [static] VLA parameter access is not modeled")
     enum_decl_values = {
         row["decl_id"]: row["enum_value"]
         for row in structured_types

@@ -422,6 +422,19 @@ public:
     return true;
   }
 
+  bool hasStaticArray(clang::QualType type) const {
+    type = type.getCanonicalType();
+    if (const auto *array = llvm::dyn_cast_or_null<clang::ArrayType>(type.getTypePtrOrNull())) {
+      if (array->getSizeModifier() == clang::ArraySizeModifier::Static) return true;
+      return hasStaticArray(array->getElementType());
+    }
+    if (const auto *pointer = llvm::dyn_cast_or_null<clang::PointerType>(type.getTypePtrOrNull()))
+      return hasStaticArray(pointer->getPointeeType());
+    if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(type.getTypePtrOrNull()))
+      return hasStaticArray(paren->getInnerType());
+    return false;
+  }
+
   bool VisitDecl(clang::Decl *decl) {
     // Anonymous aggregate members are represented by implicit FieldDecl and
     // RecordDecl nodes in Clang even though the JSON AST retains their source
@@ -467,6 +480,10 @@ public:
                            {"decl_id", nodeId(decl)},
                            {"offset", *occurrence},
                            {"type", std::move(*tree)}};
+    if (const auto *parameter = llvm::dyn_cast<clang::ParmVarDecl>(decl)) {
+      if (hasStaticArray(parameter->getOriginalType()))
+        row["unsupported_static_param"] = true;
+    }
     if (const auto *constant = llvm::dyn_cast<clang::EnumConstantDecl>(decl)) {
       row["enum_value"] = static_cast<int64_t>(constant->getInitVal().getSExtValue());
     }
