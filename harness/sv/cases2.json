@@ -102,6 +102,18 @@
       "measured": "2026-12-07: a clean-room delayed continuous assignment remains a named time-publication refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_time_intra_assign_delay",
+      "example": "sem2/loader_time_family",
+      "file": "intra_assign_delay_fixture",
+      "top": "intra_assign_delay_fixture",
+      "refusal": "IntraAssignment:publication-or-context",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room intra-assignment delay remains a named timed-publication refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "reset_event_iff_refuse",
       "example": "sem2/reset_event_iff",
       "top": "reset_event_iff",
