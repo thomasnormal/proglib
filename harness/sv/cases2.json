@@ -3197,6 +3197,7 @@
           "source": "000011110000"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-width leading-bit streaming operations, including x/z propagation. Both report `CYCLE 0 source=101010110101 hi=1010 lo=1011 procedural_hi=1010 procedural_lo=1011`, `CYCLE 1 source=1x0z10101111 hi=1x0z lo=1010 procedural_hi=1x0z procedural_lo=1010`, and `CYCLE 2 source=000011110000 hi=0000 lo=1111 procedural_hi=0000 procedural_lo=1111`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable with the exact source-line-8 and line-11 streaming-concatenation diagnostics.",
       "icarus_unavailable": {
         "id": "iverilog-streaming-leading-bits",
         "declared": "2026-10-20",
@@ -3205,7 +3206,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "8817985e28f8c09d2eb3b8085b1ae80d841dfaac6256f4c539a89bd40239ffff",
         "envelope_sha256": "6d4ee8f5085e2b021adc41721c2d63287b923ae84726f0105041e28e7c2b4325",
-        "case_sha256": "dcfc8f320a755761adab98bca75f3fbc6397a012d3b9f194ddbee9805608216a",
+        "case_sha256": "a24b9649b9d20ae75c1d7056e0d6c87af1dd23cdb3814a4d001e893ee5df3836",
         "testbench_sha256": "f3f12ac9ec503f600274ef948373ddbe00e549ac075c1899cdc78bc9c4e43590",
         "failures": [
           {
