@@ -6281,7 +6281,8 @@
           "a": "1",
           "b": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all 4 mul2d N=1 cycles. The normalized CYCLE trace is byte-identical across both simulators and canonical run2 with SHA-256 da25ac08135be140f2eee9eef511ee7f1dc0195f11c94a86ed4e98d11858cd70. First row: CYCLE 0 a=0 b=0 p=00 pp=0 s=00 c=00 t=0. Last row: CYCLE 3 a=1 b=1 p=01 pp=1 s=01 c=00 t=0."
     },
     {
       "name": "mul2d_n5_sample",
