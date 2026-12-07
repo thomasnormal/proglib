@@ -3105,6 +3105,7 @@
           "source": "0000111100"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-width left-streaming operations, including x/z propagation. Both report `CYCLE 0 source=1011010010 bit_order=0100101101 chunks4=0010110110 same=1011010010 padded=010010011100 procedural=0100100111 split_chunks=0010110110`, `CYCLE 1 source=10xz011010 bit_order=010110zx01 chunks4=1010xz0110 same=10xz011010 padded=0100110xz100 procedural=0100110xz1 split_chunks=1010xz0110`, and `CYCLE 2 source=0000111100 bit_order=0011110000 chunks4=1100001100 same=0000111100 padded=100111000000 procedural=1001110000 split_chunks=1100001100`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable with the exact source-line-7 through line-12 streaming-syntax diagnostics.",
       "icarus_unavailable": {
         "id": "iverilog-streaming-left-fixed",
         "declared": "2026-10-20",
@@ -3113,7 +3114,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "66b744a71e2750fcce14b6adb90841cf4b551df1e253a9745798dd0f9a8d0461",
         "envelope_sha256": "73d3a1cade6a8dae5c2a8b1dfd5e10e60b9981c8b0e4d531b9d64060e82c018c",
-        "case_sha256": "bd9e141396d78c432b7f27303c754a51b3e4961770d682afa31e785c917f4741",
+        "case_sha256": "a15f6d1046ae2ab897288554aaef6795bcfe05cfeddbb9751a9b9720468f3455",
         "testbench_sha256": "c0e67e8d81f5e2b1efceaad0b0d8f66f1877d7debe9765e498cca3546fa693d6",
         "failures": [
           {
