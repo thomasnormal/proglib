@@ -342,6 +342,18 @@
       "measured": "2026-12-07: a clean-room tri1 net with a continuous driver remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_supply0_driver",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "supply0_fixture",
+      "top": "supply0_fixture",
+      "refusal": "NetSymbol:Supply0",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room supply0 net with a continuous driver remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
