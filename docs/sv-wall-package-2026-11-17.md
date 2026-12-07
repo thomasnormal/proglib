@@ -1918,7 +1918,7 @@ rows at W=2 (`11,10,00,00,xx,zz,10,00`) and W=12
 
 ## Generate-parameter current-head remeasurement
 
-On 2026-12-05 at public head `4190997dd`, the unchanged clean-room
+On 2026-12-07 at public head `a69417be9`, the unchanged clean-room
 `generate_parameter.sv` receipt was rerun with
 `python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generate_parameter`.
 The ordinary route remained refusal-free at W=8 and W=3. Canonical E,
