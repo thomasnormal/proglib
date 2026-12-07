@@ -3477,7 +3477,6 @@
       "name": "t2_combw",
       "example": "sem2/probes",
       "top": "t2_combw",
-      "refusal": "10.4.1",
       "signals": [
         "i",
         "base",
@@ -3515,7 +3514,8 @@
           "base": "11111111",
           "b": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source-shaped blocking indexed write in `always_comb` across all six cycles. The exact trace is `CYCLE 0 i=010 base=00001111 b=1 y=00001111`; `CYCLE 1 i=110 base=00001111 b=1 y=01001111`; `CYCLE 2 i=xxx base=00001111 b=1 y=00001111`; `CYCLE 3 i=zzz base=10100101 b=0 y=10100101`; `CYCLE 4 i=1x0 base=00000000 b=1 y=00000000`; `CYCLE 5 i=000 base=11111111 b=0 y=11111110`."
     },
     {
       "name": "t2_signed",
