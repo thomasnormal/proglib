@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head edge local loop admission — 2026-12-07
+
+At public head `e48782083`, `edge_local_loop_e.sv` was rerun through the
+ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows.
+N=2 produced `0000,1111,1111,0100,xxxx,xxxx,xxxx,0100`; N=4 produced
+`0000,1001,1001,0111,xxxx,xxxx,xxxx,1111`. The edge-process local loop
+remains admitted with its parser-shaped body and x/z startup rows. No new loop
+semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head unpacked arbiter loop admission — 2026-12-07
 
 At public head `ca8f1215e`, `arbiter_unpacked_loop_e.sv` was rerun through
