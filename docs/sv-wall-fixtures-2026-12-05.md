@@ -78,6 +78,15 @@ ordinary-route census without a refusal. Their existing wall is the separate
 therefore one existing structural family, with no ordinary loader change
 claimed by this census.
 
+## Current-head stale package-width classification — 2026-12-07
+
+At public head `ca0d5ef10`, both package-qualified typedef-width fixtures
+extract and pass the ordinary-route census without refusal. The recorded
+`Syntax:Identifier:unresolved` diagnostic belongs to the intentionally stale
+sidecar metadata variant, not the current parser envelope. This remains a
+loader cross-check/refinement family with a retained stale-envelope refusal,
+and no current ordinary-route implementation change is claimed.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
