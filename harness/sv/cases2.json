@@ -2555,6 +2555,7 @@
           "source": "x010"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped nested packed-member concat driver and x initialization. Both report `hi=xx10`, `xxx0`, `lo=xx10`, `xx10` for source = 1010, x010. Icarus reports `hi=zz10`, `zzx0`, `lo=zz10`, `zz10`.",
       "oracle_disagreement": {
         "id": "iverilog-nested-member-concat-init",
         "sim": "iverilog",
@@ -2564,7 +2565,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "9834c5765904706745cd0dc2b464a836e2df7a4b29f96911d20efef55b49ebc9",
         "envelope_sha256": "031f99717efb5719db8b6170ff2f7596f7e5b17435117f626c15fe65597e3e44",
-        "case_sha256": "182c1aaaef3c0de49fff070673168c8f1a9b95824de400f773eda151d826b778",
+        "case_sha256": "59484f79f1e8e3da026c5bbaed269fe84e6d34027efcc3359c74177df87c11d3",
         "testbench_sha256": "974055b6d20c0cb3ff92362fccf63b6415875ffb97cb6c3b4dccbddf58c3fd60",
         "sigma": "src",
         "sim_trace": [
