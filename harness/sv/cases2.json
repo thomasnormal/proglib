@@ -4017,6 +4017,7 @@
       "name": "fifo_d8_w32",
       "example": "sem2/fifo",
       "top": "cv32e40p_fifo",
+      "refusal": "Schedule:preemptive",
       "clock": "clk_i",
       "params": {
         "FALL_THROUGH": 0,
