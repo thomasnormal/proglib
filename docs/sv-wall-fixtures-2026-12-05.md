@@ -598,6 +598,14 @@ Verilog 13.0 refused the unchanged unpacked-struct source, while Xcelium
 24.03-s004 produced source-only rows
 `1100,1011,1110,0010,xxxx,zzzz,0100,1100`. No ordinary match is claimed.
 
+## Current-head nested type-alias boundary — 2026-12-07
+
+At public head `41f7ab30f`, `type_alias_nested_repro.sv` was rerun through
+the ordinary batch route. Canonical E retained the named `TypeAliasType:TypeAlias`
+refusal. Icarus Verilog 13.0 refused the unchanged unpacked-struct source,
+while Xcelium 24.03-s004 produced source-only rows `11,10,01,01,xx,zz,00,10`.
+No ordinary match is claimed.
+
 At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
 through the ordinary batch route. Canonical E still executes eight rows for
 the source-shaped packed assignment-pattern node, while both pinned
