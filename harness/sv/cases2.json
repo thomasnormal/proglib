@@ -114,6 +114,18 @@
       "measured": "2026-12-07: a clean-room non-ANSI port expression remains a named port-binding refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_ports_signed_width",
+      "example": "sem2/loader_ports_family",
+      "file": "signed_width_fixture",
+      "top": "signed_width_fixture",
+      "refusal": "PortConn:signed-width",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room signed-width child connection remains a named port-width refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_instance_array",
       "example": "sem2/loader_hierarchy_family",
       "file": "package_scope_fixture",
