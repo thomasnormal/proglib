@@ -114,6 +114,18 @@
       "measured": "2026-12-07: a clean-room intra-assignment delay remains a named timed-publication refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_assignments_part_target",
+      "example": "sem2/loader_assignments_family",
+      "file": "part_target_fixture",
+      "top": "part_target_fixture",
+      "refusal": "AssignmentExpression:target",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room packed-array part target remains a named assignment-target refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "reset_event_iff_refuse",
       "example": "sem2/reset_event_iff",
       "top": "reset_event_iff",
