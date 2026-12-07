@@ -390,6 +390,18 @@
       "measured": "2026-12-07: a clean-room net declaration with a rise/fall delay remains a named timing refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_uwire_declaration",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "uwire_fixture",
+      "top": "uwire_fixture",
+      "refusal": "NetSymbol:UWire",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room uwire declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
