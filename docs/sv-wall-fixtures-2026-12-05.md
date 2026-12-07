@@ -562,6 +562,16 @@ the unchanged delay inside `always_latch`, so no source rows are claimed.
 
 ## Replicated assignment-pattern boundary current-head measurement
 
+## Current-head nested aggregate assignment boundary — 2026-12-07
+
+At public head `960907e23`, `typed_nested_repro.sv` was rerun through the
+ordinary batch route. Canonical E returned zero cycles with the named
+`MemberAccessExpression:aggregate: path in 'state' is invalid` refusal.
+Icarus Verilog 13.0 refused the unchanged unpacked-struct source, and Xcelium
+24.03-s004 refused the generated packed-array testbench connection as an
+incompatible unpacked-struct port. No simulator value or two-simulator match
+is claimed.
+
 At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
 through the ordinary batch route. Canonical E still executes eight rows for
 the source-shaped packed assignment-pattern node, while both pinned
