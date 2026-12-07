@@ -520,7 +520,7 @@ outside the receipt.
 
 ## Negative-edge process current-head admission
 
-At public head `4d1c054a0`, the clean-room `negedge_e.sv` control was rerun
+At public head `8f88e4db0`, the clean-room `negedge_e.sv` control was rerun
 through the ordinary batch route. The parser-native `always_ff @(negedge clk)`
 process is admitted by canonical E, which retains the negative-edge event under
 IEEE 1800-2023 §§9.2.2.1 and 9.4.2. Eight source cycles were compared with
