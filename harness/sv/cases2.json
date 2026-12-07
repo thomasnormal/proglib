@@ -4226,6 +4226,7 @@
       "name": "fifo_d4_w8",
       "example": "sem2/fifo",
       "top": "cv32e40p_fifo",
+      "refusal": "Schedule:preemptive",
       "clock": "clk_i",
       "params": {
         "FALL_THROUGH": 0,
