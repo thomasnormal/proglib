@@ -246,6 +246,18 @@
       "measured": "2026-12-07: a clean-room tri net declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_trireg_declaration",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "trireg_fixture",
+      "top": "trireg_fixture",
+      "refusal": "NetSymbol:TriReg",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room trireg net declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
