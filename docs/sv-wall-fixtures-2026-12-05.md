@@ -42,6 +42,14 @@ loader metadata and structural-localparam rows follow it. Scheduler, hierarchy,
 function, and member/storage rows are already represented in the wall table and
 are not duplicated as separate one-fixture tasks.
 
+## Current-head classification confirmation — 2026-12-07
+
+The clean-room drop remains 51 source fixtures at public head `46daab11f`.
+The inventory still partitions them into 38 known fixtures and 13 fixtures in
+the eight grouped new families above. The new batch adds no unclassified wall
+family and no semantic implementation request. Its simulation receipts remain
+sidecar evidence only, so no load, run, or simulator result is claimed here.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
