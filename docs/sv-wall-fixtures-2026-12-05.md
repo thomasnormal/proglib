@@ -614,6 +614,14 @@ the ordinary batch route. Canonical E retained
 refused the unchanged unpacked-struct source, while Xcelium 24.03-s004
 produced eight source-only `xxxx` rows. No ordinary match is claimed.
 
+## Current-head nested aggregate-member boundary — 2026-12-07
+
+At public head `dd1752e22`, `member_nested_repro.sv` was rerun through the
+ordinary batch route. Canonical E retained
+`MemberAccessExpression:aggregate: unknown index`. Icarus Verilog 13.0
+refused the unchanged unpacked-struct source, while Xcelium 24.03-s004
+produced eight source-only `xxxx` rows. No ordinary match is claimed.
+
 At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
 through the ordinary batch route. Canonical E still executes eight rows for
 the source-shaped packed assignment-pattern node, while both pinned
