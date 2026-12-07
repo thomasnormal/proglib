@@ -5813,7 +5813,8 @@
           "a": "1111",
           "b": "1z11"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all 260 mul2d N=4 cycles, including the four-state inputs. The normalized CYCLE trace is byte-identical across both simulators and canonical run2, with SHA-256 44bc647b14fcfb20e379f9a34b56b36150ebf416c7ff05f4d71765f732608602. First row: CYCLE 0 a=0000 b=0000 p=00000000 pp=0000000000000000 s=00000000000000000000 c=00000000000000000000 t=0000000000000000. Last row: CYCLE 259 a=1111 b=1z11 p=xxxxxx01 pp=1111xxxx11111111 s=xxxxxxxxxx1011001111 c=xxxx0xxxx01111000000 t=xxxxxxxx10000000."
     },
     {
       "name": "mul2d_n3_all",
