@@ -3784,7 +3784,8 @@
         {
           "in_i": "0000000000000000000000000000000x"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all seven population-count cycles. Exact trace: CYCLE 0 in_i=00000000000000000000000000000000 result_o=000000; CYCLE 1 in_i=11111111111111111111111111111111 result_o=100000; CYCLE 2 in_i=10100101101001011010010110100101 result_o=010000; CYCLE 3 in_i=10000000000000000000000000000000 result_o=000001; CYCLE 4 in_i=00000000000000010000000000000000 result_o=000001; CYCLE 5 in_i=00000000000000000000000000000111 result_o=000011; CYCLE 6 in_i=0000000000000000000000000000000x result_o=xxxxxx."
     },
     {
       "name": "alu_div_w32",
