@@ -6709,7 +6709,8 @@
           "a": "11111",
           "b": "11111"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all 96 mul2d N=5 sample cycles. The normalized CYCLE trace is byte-identical across both simulators and canonical run2 with SHA-256 7b23676714900b2457dfd05ac855ded0c1d0407dae76ce0131e7244e4263f1c2. First row: CYCLE 0 a=00000 b=00000 p=0000000000 pp=0000000000000000000000000 s=000000000000000000000000000000 c=000000000000000000000000000000 t=0000000000000000000000000. Last row: CYCLE 95 a=11111 b=11111 p=1111000001 pp=1111111111111111111111111 s=111100111010110110101110011111 c=111110111110111110111110000000 t=0001000100010001000000000."
     },
     {
       "name": "array_ranges",
