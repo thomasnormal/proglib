@@ -129,3 +129,28 @@ flat and hierarchical instantiation. The audit checks the following.
 The hierarchical package-function implementation and its proof repair have
 now landed through the audit-approved commits `0cbb9e065` and `bf855e721`.
 Further extensions of this family remain separate audit packages.
+
+## Proposal boundary classification
+
+The two clean-room reproducers for the current real-design wall are instances
+of this family rather than separate loader architectures.
+
+* `fifo_width.sv` binds a module parameter `DEPTH`, derives `PTR_W`, and uses
+  `PTR_W'(...)` in a localparam. This is the parameter-dependent explicit-cast
+  form in the shared family. The cast retains the parser expression for its
+  width and is evaluated after the concrete module parameter environment is
+  bound. A width observed at the extractor's default point is never reused as
+  the width at another instance point.
+* `const_invalid.sv` uses an unresolved package-qualified name in a localparam.
+  This is the unresolved package/default form. The parser envelope is retained
+  when diagnostics are allowed, and the ordinary loader reports the named
+  unresolved expression at the constant-context boundary. It does not import a
+  value from a package or from another instance.
+
+The first form shares the source-shaped width path with the size-cast work in
+the general SystemVerilog lane. The second form shares declaration-scope
+resolution with the audited hierarchical package-constant-function candidate.
+Both forms therefore use the one scope-aware environment described above. No
+semantic patch is implied by this classification. Any extension that admits a
+previously refused constant expression remains its own audit package with
+rows at at least two concrete parameter points and both pinned simulators.
