@@ -3633,7 +3633,8 @@
         {
           "a": "00z11"
         }
-      ]
+      ],
+      "measured": "2026-12-07: Xcelium 24.03-s004 agrees with the existing xrun-only declaration on all seven combinational case cycles. Icarus is intentionally excluded by the `xrun_only` receipt policy. The exact Xcelium trace is `CYCLE 0 a=00010 y=001`; `CYCLE 1 a=00101 y=010`; `CYCLE 2 a=1xx00 y=011`; `CYCLE 3 a=00001 y=100`; `CYCLE 4 a=01000 y=000`; `CYCLE 5 a=0x010 y=000`; `CYCLE 6 a=00z11 y=000`."
     },
     {
       "name": "t2_areset",
