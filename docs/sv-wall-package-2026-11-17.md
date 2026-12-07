@@ -1644,7 +1644,7 @@ no new enum-port semantics or REAL-BLOCKS transition is claimed.
 
 ## Typed port aggregate current-head remeasurement
 
-On 2026-12-05 at public head `77d84a40e`, the unchanged clean-room
+On 2026-12-07 at public head `6f0388245`, the unchanged clean-room
 `typed_port_repro.sv` receipt was rerun with
 `python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_port_repro`.
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
