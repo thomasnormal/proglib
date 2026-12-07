@@ -44,7 +44,8 @@ Icarus Verilog 13.0 and Xcelium 24.03-s004 agree:
 
 Static block locals retain the existing scoped-storage boundary. Automatic
 locals on the ordinary edge and implicit-process routes now use an
-activation-local four-state store. The current clean-room
+activation-local four-state store. At public head `1394d6374`, the current
+clean-room
 `proc_local_automatic.sv` receipt admits eight ordinary E cycles and matches
 Xcelium 24.03-s004. Icarus Verilog 13.0 reports its explicit automatic-lifetime
 frontend limitation, so no Icarus E/source match is claimed for that fixture.
