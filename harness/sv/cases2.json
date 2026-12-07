@@ -90,6 +90,18 @@
       "measured": "2026-12-07: a clean-room tri net declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_time_delayed_assign",
+      "example": "sem2/loader_time_family",
+      "file": "delayed_assign_fixture",
+      "top": "delayed_assign_fixture",
+      "refusal": "ContinuousAssignSymbol:delay",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room delayed continuous assignment remains a named time-publication refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "reset_event_iff_refuse",
       "example": "sem2/reset_event_iff",
       "top": "reset_event_iff",
