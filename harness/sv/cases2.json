@@ -3153,6 +3153,7 @@
           "lo": "1111"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-width streaming pack operations, including x/z propagation. Both report `CYCLE 0 hi=1010 lo=0101 ordered=10100101 sliced=10100101 wide=010110100000 procedural_wide=101001010000`, `CYCLE 1 hi=10xz lo=0110 ordered=10xz0110 sliced=10xz0110 wide=011010xz0000 procedural_wide=10xz01100000`, and `CYCLE 2 hi=0000 lo=1111 ordered=00001111 sliced=00001111 wide=111100000000 procedural_wide=000011110000`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable with the exact source-line-7 through line-10 streaming-syntax diagnostics.",
       "icarus_unavailable": {
         "id": "iverilog-streaming-pack-fixed",
         "declared": "2026-10-20",
@@ -3161,7 +3162,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "e86ccee095e2244f803a453ef8e4edd29e167ca7dd1a66e6faa8236456c68d99",
         "envelope_sha256": "31a3b205995e6257b4906e4f817c91d3fbd7b594e04a1a3c967b05fdd3da3c54",
-        "case_sha256": "953b42d887ee82041cca8f1c0a24ab135eef27f9c443e5f820293834e3265866",
+        "case_sha256": "492263fe2bf82eaf8d8942f5500c68fed37862fc22433b6ae995c035a3bdb8f1",
         "testbench_sha256": "3fb420ca5185b55263e6bca119c834f39b8a560e4a9c61343e3e989f52871fe2",
         "failures": [
           {
