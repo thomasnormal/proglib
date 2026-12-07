@@ -18,11 +18,11 @@ def main():
                 cwd=ROOT, capture_output=True, text=True, check=False)
             if result.returncode:
                 raise SystemExit(edition + ' native compile failed\n' + result.stderr)
-    rejected = subprocess.run(
-        [str(ROOT / 'tools/leanc'), '--lang', 'c++', '--std', 'c++20', str(source)],
-        cwd=ROOT, capture_output=True, text=True, check=False)
-    if rejected.returncode == 0 or 'invalid choice' not in rejected.stderr:
-        raise SystemExit('the front door must reject an unregistered c++20 profile')
+        rejected = subprocess.run(
+            [str(ROOT / 'tools/leanc'), '--lang', 'c++', '--std', 'c++20', str(source)],
+            cwd=ROOT, capture_output=True, text=True, check=False)
+        if rejected.returncode == 0 or 'invalid choice' not in rejected.stderr:
+            raise SystemExit('the front door must reject an unregistered c++20 profile')
     print('C++20 design: native C++20/C++23 compile agree; c++20 profile remains refused')
 
 if __name__ == '__main__':
