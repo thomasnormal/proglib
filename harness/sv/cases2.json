@@ -3446,7 +3446,8 @@
           "wi": "00",
           "wd": "00000000"
         }
-      ]
+      ],
+      "measured": "2026-12-07: Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on all seven clocked word-selection cycles. The exact trace is `CYCLE 0 wi=00 mem_o=xxxxxxxxxxxxxxxxxxxxxxxx00010001 slice_o=00010001`; `CYCLE 1 wi=01 mem_o=xxxxxxxxxxxxxxxx0010001000010001 slice_o=00100010`; `CYCLE 2 wi=xx mem_o=xxxxxxxxxxxxxxxx0010001000010001 slice_o=xxxxxxxx`; `CYCLE 3 wi=11 mem_o=01000100xxxxxxxx0010001000010001 slice_o=01000100`; `CYCLE 4 wi=01 mem_o=01000100xxxxxxxx0010001000010001 slice_o=00100010`; `CYCLE 5 wi=z0 mem_o=01000100xxxxxxxx0010001000010001 slice_o=xxxxxxxx`; `CYCLE 6 wi=00 mem_o=01000100xxxxxxxx0010001000010001 slice_o=00010001`. Canonical run2 reports the same seven-cycle source-shaped result."
     },
     {
       "name": "t2_combw",
