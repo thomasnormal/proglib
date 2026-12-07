@@ -1,5 +1,14 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head latch casez admission — 2026-12-07
+
+At public head `340075f54`, `latch_casez_e.sv` was rerun through the ordinary
+batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`1101,1101,0010,0010,0010,0010,0010,xxxx`, including the unknown final data
+row. The source-shaped `casez` in the latch process remains admitted. No new
+case or latch semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head edge casez reset admission — 2026-12-07
 
 At public head `99655c782`, `edge_casez_reset_e.sv` was rerun through the
