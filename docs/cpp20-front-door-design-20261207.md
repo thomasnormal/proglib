@@ -1,6 +1,6 @@
 # C++20 front-door design decision, 2026-12-07
 
-The C++20 report in `fleet2/artifacts/loader-walls-20261207` contains three
+The C++20 front-door report contains three
 families. The scalar translation unit is accepted by pinned Clang 21.1.8 in
 both C++20 and C++23. The report attributes the earlier structured-type failure
 to a producer/consumer schema skew, where a `TypeLayout` observation appeared
@@ -27,8 +27,8 @@ current tree. The dependent `std::array` crash remains a loud parser refusal
 with no semantic claim. No source-language lowering or silent acceptance is
 permitted to work around either family.
 
-The fresh reproduction in this worktree verified native Clang compilation of
-the scalar source under both `-std=c++20` and `-std=c++23`. The approved parser
+The fresh reproduction verified native Clang compilation of a scalar source under
+both `-std=c++20` and `-std=c++23`. The approved parser
 plugin was unavailable in this environment, so no new extractor result is
 claimed here. The artifact report remains the evidence for the schema fix and
 the dependent-layout crash.
