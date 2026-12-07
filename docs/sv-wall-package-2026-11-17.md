@@ -2253,7 +2253,7 @@ without inlining the function body.
 
 ## Nested generated assignment storage refusal
 
-On 2026-12-05 at public head `523321b13`, the clean-room
+On 2026-12-07 at public head `fda9aeb89`, the clean-room
 `nested_array_assign_20261119.sv` fixture was run through the ordinary batch
 harness at `W/R/C=8/2/2` and `8/3/2`. Canonical E retains the named
 `UnpackedDecl:rank` refusal for the two-rank generated storage target. Icarus
