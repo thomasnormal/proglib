@@ -403,7 +403,22 @@ def structured_type_records(records):
     """
     if not isinstance(records, list):
         die("structured type probe returned a non-array")
+    semantic = []
     for record in records:
+        if isinstance(record, dict) and record.get("kind") == "TypeLayout":
+            if (not isinstance(record.get("decl_id"), str) or
+                    type(record.get("offset")) is not int or
+                    record["offset"] < 0 or
+                    type(record.get("size_bytes")) is not int or
+                    record["size_bytes"] < 0 or
+                    type(record.get("alignment_bytes")) is not int or
+                    record["alignment_bytes"] < 0 or
+                    type(record.get("constant_layout")) is not bool or
+                    type(record.get("token_length")) is not int or
+                    record["token_length"] < 0 or
+                    not isinstance(record.get("type"), str)):
+                die("structured type probe returned an invalid layout record")
+            continue
         if (not isinstance(record, dict) or record.get("kind") not in ("StructuredType", "StructuredExprType", "StructuredExprArgType") or
                 (record.get("kind") == "StructuredType" and not isinstance(record.get("decl_id"), str)) or
                 (record.get("kind") in ("StructuredExprType", "StructuredExprArgType") and not isinstance(record.get("expr_id"), str)) or
@@ -445,12 +460,13 @@ def structured_type_records(records):
                                 validate_bound(item)
             if "bound_expr" in record:
                 validate_bound(record["bound_expr"])
+        semantic.append(record)
         # The approved Clang probe may report a parser-native QualType class
         # that this semantic tier does not model yet. Carry that observation
         # into the envelope so ingestion can refuse the use loudly. Dropping
         # the whole translation unit would turn a semantic boundary into an
         # extraction failure and make the survey non-replayable.
-    return records
+    return semantic
 
 
 def check_profile():
