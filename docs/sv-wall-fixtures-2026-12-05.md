@@ -692,7 +692,7 @@ an ordinary-E meaning for the refused target.
 
 ## Static procedural-local initializer boundary current-head measurement
 
-At public head `e44d1b34f`, `proc_local_static_init_e.sv` was rerun through
+At public head `694b10bbb`, `proc_local_static_init_e.sv` was rerun through
 the ordinary batch route. Canonical E admits the source-shaped static local
 initializer in `always_ff` and matches Icarus Verilog 13.0 on eight rows
 `xxxxxxxx,01011010,01011010,00011000,00011000,00011000,00011000,10010010`.
