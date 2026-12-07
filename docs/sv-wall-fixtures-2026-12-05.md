@@ -510,7 +510,7 @@ not generalize to multi-driver, strength, or partial-driver nets.
 
 ## Output-net z-startup current-head admission
 
-On 2026-12-06 at public head `cedbbfc1e`, the clean-room
+On 2026-12-07 at public head `d78c6f286`, the clean-room
 `wire_output_port.sv` fixture was remeasured through the ordinary batch route.
 The undriven four-state output wire follows IEEE 1800-2023 §6.6 and remains z
 in canonical E. All eight rows are `zzzzzzzz`, matching Icarus Verilog 13.0
