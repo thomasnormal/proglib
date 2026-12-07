@@ -5,6 +5,13 @@ This receipt exercises the family described in
 measurement used the audited hierarchical package-constant implementation,
 landed publicly as `0cbb9e065` with its proof repair `bf855e721`.
 
+At public head `7eebcae7f`, the same seven-family battery was rerun. It
+covered 12 parameter points and 96 ordinary cycles. Icarus Verilog 13.0 and
+Xcelium 24.03-s004 matched every ordinary cycle. The first batch encountered
+one transient Xcelium timeout at `constant_function_top` N=1. A focused retry
+of that fixture completed both N=1 and N=4 with all 32 simulator comparisons
+matching, including x/z rows.
+
 The command was run from the repository root with the approved clean-room
 fixtures:
 
