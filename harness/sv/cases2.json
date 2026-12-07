@@ -3008,6 +3008,7 @@
           "source": "x0101"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-unpacked-array streaming-concatenation target and x propagation. Both report `CYCLE 0 source=10101 hi=1010 out=1`, `CYCLE 1 source=x0101 hi=x010 out=1`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable with the exact compile diagnostics `Streaming concatenation not supported` and `Streaming concatenation not supported in l-values` at the source's line 10.",
       "icarus_unavailable": {
         "id": "iverilog-fixed-array-stream-target",
         "declared": "2026-10-20",
@@ -3016,7 +3017,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "390bfb6bd645182c80574b81845a5c93d9d4fc629130234bf7c6511a4d7ab9c3",
         "envelope_sha256": "b87e31e9e3507eb896377a2462764ede73291e1dbbb25b1060679b34ce3f227e",
-        "case_sha256": "d16797e68fa92eaa1e9347f7b552c82449b7a5bfd91191e5da4983e69fad1df5",
+        "case_sha256": "4c831759e969ee7edc6d9dd974392859835dbf878177289f67e0c1695733714e",
         "testbench_sha256": "4800a0e4664a1e519d7f6d5c3b60f39bfb2e56b1270ab1bc6c7a06999f6b95b2",
         "failures": [
           {
