@@ -2935,6 +2935,7 @@
           "source": "x0"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-unpacked-array noncanonical slice and x initialization. Icarus Verilog 13.0 (s20250103-64-gdad78d525) disagrees with the pinned trace, reporting `CYCLE 0 source=11 out=11zz`, `CYCLE 1 source=x0 out=x0zz`; canonical run2 and Xcelium report `CYCLE 0 source=11 out=11xx`, `CYCLE 1 source=x0 out=x0xx`.",
       "oracle_disagreement": {
         "id": "iverilog-fixed-array-noncanonical-slice-init",
         "sim": "iverilog",
@@ -2944,7 +2945,7 @@
         "retirement_condition": "When Icarus retains x in the untouched variable bits, this row must fail until its declaration is removed after review.",
         "source_sha256": "65a39ebd9650ef7f21c5dd45b20e5b663b2434ad640a097b193353968d989432",
         "envelope_sha256": "64a38e282898115c449af730f19cd3130f0b69bab351ad5acf7eedb3bebf2420",
-        "case_sha256": "cd8c7723dc3abd29633dc0cdfe9d110b2c51b6eca23794c1d663ca7bdd71c315",
+        "case_sha256": "c6746135360ff7b58e90c244cc0d1979252a739b03d62ddf3891ea6c490d3184",
         "testbench_sha256": "46f0c6aee915cea974b8f4e719d8691ded6470891d81fa7891a29c24234bfbf9",
         "sigma": "src",
         "sim_trace": [
