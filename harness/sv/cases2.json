@@ -3752,7 +3752,7 @@
           "in_i": "0000x100"
         }
       ],
-      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned refsim (Xcelium 26.09-s001) agree on all seven first-one scans at LEN=8. Exact trace: CYCLE 0 in_i=00000100 first_one_o=010 no_ones_o=0; CYCLE 1 in_i=00000000 first_one_o=111 no_ones_o=1; CYCLE 2 in_i=00000001 first_one_o=000 no_ones_o=0; CYCLE 3 in_i=10000000 first_one_o=111 no_ones_o=0; CYCLE 4 in_i=11111111 first_one_o=000 no_ones_o=0; CYCLE 5 in_i=10100000 first_one_o=101 no_ones_o=0; CYCLE 6 in_i=0000x100 first_one_o=010 no_ones_o=0."
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all seven first-one scans at LEN=8. Exact trace: CYCLE 0 in_i=00000100 first_one_o=010 no_ones_o=0; CYCLE 1 in_i=00000000 first_one_o=111 no_ones_o=1; CYCLE 2 in_i=00000001 first_one_o=000 no_ones_o=0; CYCLE 3 in_i=10000000 first_one_o=111 no_ones_o=0; CYCLE 4 in_i=11111111 first_one_o=000 no_ones_o=0; CYCLE 5 in_i=10100000 first_one_o=101 no_ones_o=0; CYCLE 6 in_i=0000x100 first_one_o=010 no_ones_o=0."
     },
     {
       "name": "popcnt",
