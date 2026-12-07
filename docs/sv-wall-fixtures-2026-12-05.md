@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head static local combinational admission — 2026-12-07
+
+At public head `b6dfd057d`, `proc_local_static_comb_e.sv` was rerun through
+the ordinary batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`1010,1010,0001,1110,xxxx,zzzz,1011,0010`, including unknown and high-
+impedance inputs. The source-shaped static local in the combinational process
+remains admitted. No new local-storage semantics or REAL-BLOCKS transition is
+claimed.
+
 ## Current-head packed arbiter loop boundaries — 2026-12-07
 
 At public head `72d3bb941`, `arbiter_packed_loop_unsigned_e.sv` was rerun
