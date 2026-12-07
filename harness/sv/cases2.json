@@ -3252,7 +3252,8 @@
       ],
       "stimulus": [
         {}
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source-shaped enum fixed-unpacked-array element. All report the pinned one-cycle trace `CYCLE 0 out=01`."
     },
     {
       "name": "packed_aggregate_array_member",
