@@ -390,7 +390,7 @@ resolved by either simulator trace.
 ## Implicit-process automatic local current-head admission
 
 The clean-room `proc_local_automatic_star_e.sv` shape now admits on the
-ordinary route at public head `06250e124`. Canonical E and Xcelium 24.03-s004
+ordinary route at public head `8eabd0440`. Canonical E and Xcelium 24.03-s004
 agree on eight rows
 `01110001`, `00110111`, `10111101`, `10110001`, `xxxxxxxx`, `zzzzzzzz`,
 `00011001`, and `01001111`. Icarus Verilog 13.0 refuses the unchanged
