@@ -3949,6 +3949,7 @@
       "name": "alu_div_w8",
       "example": "sem2/alu_div",
       "top": "cv32e40p_alu_div",
+      "refusal": "Schedule:preemptive",
       "clock": "Clk_CI",
       "params": {
         "C_WIDTH": 8,
