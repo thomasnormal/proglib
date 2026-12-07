@@ -258,6 +258,18 @@
       "measured": "2026-12-07: a clean-room trireg net declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_wand_declaration",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "wand_fixture",
+      "top": "wand_fixture",
+      "refusal": "NetSymbol:WAnd",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room wand net with a continuous driver remains a named wired-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
