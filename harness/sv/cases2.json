@@ -4532,7 +4532,7 @@
         }
       ],
       "refusal": "Constant:untyped-width",
-      "measured": "round 6 folds 2026-10-29 (row corrected, was a PASS row): the cv32e40p register file's untyped `localparam NUM_TOT_WORDS = FPU ? (ZFINX ? NUM_WORDS : NUM_WORDS + NUM_FP_WORDS) : NUM_WORDS` (and NUM_WORDS = 2 ** (ADDR_WIDTH - 1)) is built with + and **, which Icarus 12.0 types wider than the 32-bit int of slang and Yosys 0.53 (`N + 1` is 33 bits there, measured with $bits); here its width is only read in dimension and generate bounds, where it is unobservable, and Icarus agreed with the model through round 5 \u2014 a recorded over-refusal of the whole-class rule Constant:untyped-width"
+      "measured": "2026-12-07: canonical run2 refuses localparam NUM_WORDS with Constant:untyped-width. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and pinned Xcelium 26.09-s001 were run. xcheck reports an informational refusal mismatch because the envelope refuses the untyped localparam at the point; no model value is claimed."
     },
     {
       "name": "concat_add",
