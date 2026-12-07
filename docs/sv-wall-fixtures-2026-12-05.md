@@ -69,6 +69,15 @@ The two proposed ordinary-parameter fixtures were extracted at public head
 at the ordinary route. Their simulator receipts remain evidence for the
 existing string-literal and parameter-dependent declaration boundaries.
 
+## Current-head non-integer-localparam classification — 2026-12-07
+
+At public head `555b7b823`, both `second_layer/loader_nonint_localparam.sv`
+and `second_layer/structural_nonint_localparam.sv` extract and pass the
+ordinary-route census without a refusal. Their existing wall is the separate
+`sv_structure` v1 structural boundary for non-integer localparams. The pair is
+therefore one existing structural family, with no ordinary loader change
+claimed by this census.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
