@@ -3397,7 +3397,8 @@
         {
           "i": "zzzz"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all seven indexed-selection probe cycles at W=16. The exact trace is `CYCLE 0 a=0000000010100110 i=0010 bit_o=1 nib_o=0011 rep_o=00000000101001100000000010100110 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=00000000000010100110`; `CYCLE 1 a=0000000000000000 i=0000 bit_o=0 nib_o=0000 rep_o=00000000000000000000000000000000 ror_o=0 rand_o=0 rxor_o=0 rnor_o=1 ext_o=00000000000000000000`; `CYCLE 2 a=1111111111111111 i=1111 bit_o=1 nib_o=1111 rep_o=11111111111111111111111111111111 ror_o=1 rand_o=1 rxor_o=0 rnor_o=0 ext_o=00001111111111111111`; `CYCLE 3 a=0000000001010101 i=0011 bit_o=0 nib_o=1010 rep_o=00000000010101010000000001010101 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=00000000000001010101`; `CYCLE 4 a=x1x1x1x1x1x1x1x1 i=0001 bit_o=x nib_o=1x1x rep_o=x1x1x1x1x1x1x1x1x1x1x1x1x1x1x1x1 ror_o=1 rand_o=x rxor_o=x rnor_o=0 ext_o=0000x1x1x1x1x1x1x1x1`; `CYCLE 5 a=0000000000001100 i=xxxx bit_o=x nib_o=0110 rep_o=00000000000011000000000000001100 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=00000000000000001100`; `CYCLE 6 a=0000000000001100 i=zzzz bit_o=x nib_o=0110 rep_o=00000000000011000000000000001100 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=00000000000000001100`."
     },
     {
       "name": "t2_wsel",
