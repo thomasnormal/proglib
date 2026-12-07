@@ -7015,7 +7015,7 @@
           "u": "0x10"
         }
       ],
-      "measured": "2026-12-05: parameterized array hierarchy with default labels. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source row."
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 4 array_param_labels cycles, including the four-state input. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 8d1039115330b1dd62b77c5c2c9a7e3dfde0453e22458f1d1365b4582bb49a34. First row: CYCLE 0 x=10110110 u=1111 y=11 v=1 w=11. Last row: CYCLE 3 x=x0z11001 u=0x10 y=z1 v=1 w=10."
     },
     {
       "name": "array_param_labels_n4_l2",
