@@ -7,6 +7,14 @@ Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
 rows `0000,0111,0101,1101,0000,0000,1010,1100`.
 No new loop semantics or REAL-BLOCKS transition is claimed.
 
+## Current-head latch for-loop admission — 2026-12-08
+
+At public head `164ab0be0`, `latch_for_e.sv` was rerun at N=2 and N=4.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all 16
+ordinary/source rows. N=2 produced `xxxx,xxxx,0000,0000,0000,0000,0000,0000`
+and N=4 produced eight `0000` rows. No new latch-loop semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Current-head combinational for-loop admission — 2026-12-08
 
 At public head `d8db57ea3`, `comb_for_loop_e.sv` was rerun at N=2 and N=4.
