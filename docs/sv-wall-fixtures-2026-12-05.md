@@ -490,7 +490,7 @@ target semantics or two-simulator match is claimed.
 
 ## Unconditional generate-case boundary
 
-On 2026-12-06 at public head `895813bee`, the clean-room
+On 2026-12-07 at public head `9e2d6e8db`, the clean-room
 `unconditional_case2.sv` fixture was remeasured through the ordinary batch
 route. The parser-native generate-for case arms remain retained, but ordinary
 E refuses the first arm as `CaseGenerate:unsupported` under IEEE 1800-2023
