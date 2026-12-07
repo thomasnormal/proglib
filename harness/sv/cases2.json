@@ -3551,7 +3551,8 @@
           "a": "00000011",
           "b": "11111010"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five signed/unsigned comparison and arithmetic cycles. The exact trace is `CYCLE 0 a=11111111 b=00000001 slt_o=1 ult_o=0 sge_o=0 diff_o=11111110 neg_o=00000001`; `CYCLE 1 a=10000000 b=01111111 slt_o=1 ult_o=0 sge_o=0 diff_o=00000001 neg_o=10000000`; `CYCLE 2 a=00000101 b=00000101 slt_o=0 ult_o=0 sge_o=1 diff_o=00000000 neg_o=11111011`; `CYCLE 3 a=x1111111 b=01111111 slt_o=x ult_o=x sge_o=x diff_o=xxxxxxxx neg_o=xxxxxxxx`; `CYCLE 4 a=00000011 b=11111010 slt_o=0 ult_o=1 sge_o=1 diff_o=00001001 neg_o=11111101`."
     },
     {
       "name": "t2_case",
