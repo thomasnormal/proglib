@@ -49,6 +49,9 @@ clean-room
 `proc_local_automatic.sv` receipt admits eight ordinary E cycles and matches
 Xcelium 24.03-s004. Icarus Verilog 13.0 reports its explicit automatic-lifetime
 frontend limitation, so no Icarus E/source match is claimed for that fixture.
+The companion `proc_local_automatic_reentry.sv` shape also admits eight
+ordinary rows at this head and matches Xcelium on eight `xxxxxxxx` rows, with
+the same Icarus frontend refusal.
 The E edge executor's next explicit boundary remains
 `9.2.2.4: blocking assignment in always_ff is outside E-core-1` for the
 source shapes that reach it.
