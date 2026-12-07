@@ -54,6 +54,18 @@
       "measured": "2026-12-07: a clean-room procedural fork/join remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_initial_fatal",
+      "example": "sem2/loader_procedural_family",
+      "file": "initial_fatal_fixture",
+      "top": "initial_fatal_fixture",
+      "refusal": "Initial:runtime",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room runtime initial block with `$fatal` remains a named procedural-runtime refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",

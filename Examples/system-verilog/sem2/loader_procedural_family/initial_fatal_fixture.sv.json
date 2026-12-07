@@ -1,0 +1,103 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "initial_fatal_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_procedural_family/initial_fatal_fixture.sv",
+      "sha256": "b209e78fca3881d1993458d64db6bfc9cd5554437d5e0df41e86ca41005e5e86"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 5,
+          "end_col": 10
+        },
+        "name": "initial_fatal_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 5,
+                "end_line": 3,
+                "end_col": 22
+              },
+              "stmts": [
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 3,
+                    "col": 5,
+                    "end_line": 3,
+                    "end_col": 22
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 3,
+                        "col": 12,
+                        "end_line": 3,
+                        "end_col": 13
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    },
+                    {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 3,
+                        "col": 15,
+                        "end_line": 3,
+                        "end_col": 20
+                      },
+                      "width": 24,
+                      "bits": "011000100110000101100100"
+                    }
+                  ],
+                  "arg_signed": [
+                    true,
+                    false
+                  ],
+                  "fatal_task": true
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
