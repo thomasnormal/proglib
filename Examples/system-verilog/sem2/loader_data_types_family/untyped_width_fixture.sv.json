@@ -1,0 +1,162 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "untyped_width_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_data_types_family/untyped_width_fixture.sv",
+      "sha256": "934150a56facb22c83bd0d35f745f896ad1789a8b616f8b94c981feef3a508f8"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "untyped_width_fixture",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 2,
+              "col": 14,
+              "end_line": 2,
+              "end_col": 29
+            },
+            "name": "P",
+            "type": null,
+            "expr": {
+              "kind": "Binary",
+              "span": {
+                "line": 2,
+                "col": 18,
+                "end_line": 2,
+                "end_col": 29
+              },
+              "width": 8,
+              "op": "+",
+              "left": {
+                "kind": "Literal",
+                "span": {
+                  "line": 2,
+                  "col": 18,
+                  "end_line": 2,
+                  "end_col": 22
+                },
+                "width": 8,
+                "bits": "00000101"
+              },
+              "right": {
+                "kind": "Literal",
+                "span": {
+                  "line": 2,
+                  "col": 25,
+                  "end_line": 2,
+                  "end_col": 29
+                },
+                "width": 8,
+                "bits": "00000001"
+              }
+            },
+            "resolved": 6,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 49,
+              "end_line": 1,
+              "end_col": 50
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 44,
+                      "end_line": 1,
+                      "end_col": 45
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 46,
+                      "end_line": 1,
+                      "end_col": 47
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 3,
+              "col": 10,
+              "end_line": 3,
+              "end_col": 15
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 10,
+                "end_line": 3,
+                "end_col": 11
+              },
+              "width": 8,
+              "name": "y"
+            },
+            "value": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 3,
+                "col": 14,
+                "end_line": 3,
+                "end_col": 15
+              },
+              "name": "P"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
