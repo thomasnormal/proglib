@@ -98,6 +98,15 @@ envelope.
 
 ## Constant-expression family measurement
 
+## Current-head nested aggregate-port boundary — 2026-12-07
+
+At public head `0aa0c7642`, `typed_named_nested_repro.sv` was rerun through
+the ordinary batch route. Canonical E returned eight ordinary rows while its
+source-shaped aggregate port remained outside the scalar comparison path.
+Icarus Verilog 13.0 refused the unchanged unpacked-struct source, and Xcelium
+24.03-s004 refused the generated scalar testbench connection as an incompatible
+packed-array port. No simulator value or two-simulator match is claimed.
+
 On 2026-12-05, the nine constant-expression sources were re-extracted with
 pyslang 11.0.0 under IEEE 1800-2023 and passed through
 `harness/sv/refusal_census.py` and a temporary canonical-E step probe. The
