@@ -138,6 +138,18 @@
       "measured": "2026-12-07: a clean-room narrower net input connection remains a named port-width refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_ports_unsized_xz",
+      "example": "sem2/loader_ports_family",
+      "file": "unsized_xz_fixture",
+      "top": "unsized_xz_fixture",
+      "refusal": "PortConnection:unsized-xz",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room unsized x literal in a port actual remains a named four-state width refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_instance_array",
       "example": "sem2/loader_hierarchy_family",
       "file": "package_scope_fixture",

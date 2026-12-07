@@ -1,0 +1,287 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "unsized_xz_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_ports_family/unsized_xz_fixture.sv",
+      "sha256": "cda8125d1f46e181230f5a350b31fc8954a44aa200fa1094a054002e0eb7a9d3"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "unsized_xz_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 47,
+              "end_line": 5,
+              "end_col": 57
+            },
+            "name": "result_bus",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 41,
+                      "end_line": 5,
+                      "end_col": 43
+                    },
+                    "value": 39,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 44,
+                      "end_line": 5,
+                      "end_col": 45
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 40
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 6,
+              "col": 20,
+              "end_line": 6,
+              "end_col": 68
+            },
+            "name": "child",
+            "module": "unsized_xz_child",
+            "path": [],
+            "params": [],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 6,
+                  "col": 37,
+                  "end_line": 6,
+                  "end_col": 41
+                },
+                "port": "input_bus",
+                "dir": "in",
+                "expr": {
+                  "kind": "Unsupported",
+                  "span": {
+                    "line": 6,
+                    "col": 37,
+                    "end_line": 6,
+                    "end_col": 41
+                  },
+                  "sv_kind": "PortConnection:unsized-xz",
+                  "text": "'hx0"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 6,
+                  "col": 56,
+                  "end_line": 6,
+                  "end_col": 66
+                },
+                "port": "output_bus",
+                "dir": "out",
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 56,
+                    "end_line": 6,
+                    "end_col": 66
+                  },
+                  "width": 40,
+                  "name": "result_bus"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "unsized_xz_child",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 43,
+              "end_line": 1,
+              "end_col": 52
+            },
+            "name": "input_bus",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 38,
+                      "end_line": 1,
+                      "end_col": 39
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 40,
+                      "end_line": 1,
+                      "end_col": 41
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 74,
+              "end_line": 1,
+              "end_col": 84
+            },
+            "name": "output_bus",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 68,
+                      "end_line": 1,
+                      "end_col": 70
+                    },
+                    "value": 39,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 71,
+                      "end_line": 1,
+                      "end_col": 72
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 40
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 2,
+              "col": 10,
+              "end_line": 2,
+              "end_col": 32
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 2,
+                "col": 10,
+                "end_line": 2,
+                "end_col": 20
+              },
+              "width": 40,
+              "name": "output_bus"
+            },
+            "value": {
+              "kind": "Resize",
+              "span": {
+                "line": 2,
+                "col": 23,
+                "end_line": 2,
+                "end_col": 32
+              },
+              "width": 40,
+              "operand": {
+                "kind": "Ident",
+                "span": {
+                  "line": 2,
+                  "col": 23,
+                  "end_line": 2,
+                  "end_col": 32
+                },
+                "width": 8,
+                "name": "input_bus"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
