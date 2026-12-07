@@ -474,6 +474,18 @@
       "measured": "2026-12-07: a clean-room rcmos switch primitive driving a wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_rpmos_wire",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "rpmos_fixture",
+      "top": "rpmos_fixture",
+      "refusal": "NetSymbol:net-z",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room rpmos switch primitive driving a wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
