@@ -66,6 +66,30 @@
       "measured": "2026-12-07: a clean-room user-function call in an expression remains a named call-expression refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_primitive_wire",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "primitive_wire_fixture",
+      "top": "primitive_wire_fixture",
+      "refusal": "PortSymbol:net-z",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room primitive gate driving an output wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
+      "name": "loader_gates_nets_tri_declaration",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "tri_net_fixture",
+      "top": "tri_net_fixture",
+      "refusal": "NetSymbol:Tri",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room tri net declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "reset_event_iff_refuse",
       "example": "sem2/reset_event_iff",
       "top": "reset_event_iff",
