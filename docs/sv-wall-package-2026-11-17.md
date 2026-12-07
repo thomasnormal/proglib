@@ -1615,7 +1615,7 @@ REAL-BLOCKS transition is claimed.
 
 ## Typed union package-port current-head remeasurement
 
-On 2026-12-07 at public head `00de500dc`, the unchanged clean-room
+On 2026-12-07 at public head `ab724f819`, the unchanged clean-room
 `typed_port_union_pkg_repro.sv` receipt was rerun with
 `python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_port_union_pkg_repro`.
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
