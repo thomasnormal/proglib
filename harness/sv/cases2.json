@@ -3335,7 +3335,8 @@
         {
           "i": "zzz"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all seven indexed-selection probe cycles. The exact trace is `CYCLE 0 a=10100110 i=010 bit_o=1 nib_o=0011 rep_o=1010011010100110 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=000010100110`; `CYCLE 1 a=00000000 i=000 bit_o=0 nib_o=0000 rep_o=0000000000000000 ror_o=0 rand_o=0 rxor_o=0 rnor_o=1 ext_o=000000000000`; `CYCLE 2 a=11111111 i=111 bit_o=1 nib_o=1111 rep_o=1111111111111111 ror_o=1 rand_o=1 rxor_o=0 rnor_o=0 ext_o=000011111111`; `CYCLE 3 a=01010101 i=011 bit_o=0 nib_o=1010 rep_o=0101010101010101 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=000001010101`; `CYCLE 4 a=x1x1x1x1 i=001 bit_o=x nib_o=1x1x rep_o=x1x1x1x1x1x1x1x1 ror_o=1 rand_o=x rxor_o=x rnor_o=0 ext_o=0000x1x1x1x1`; `CYCLE 5 a=00001100 i=xxx bit_o=x nib_o=0110 rep_o=0000110000001100 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=000000001100`; `CYCLE 6 a=00001100 i=zzz bit_o=x nib_o=0110 rep_o=0000110000001100 ror_o=1 rand_o=0 rxor_o=0 rnor_o=0 ext_o=000000001100`."
     },
     {
       "name": "t2_sel_w16",
