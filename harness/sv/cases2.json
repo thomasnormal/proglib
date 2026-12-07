@@ -3714,7 +3714,8 @@
         {
           "in_i": "0000000000000000000000000000x100"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all seven first-one scans. Exact trace: CYCLE 0 in_i=00000000000000000000000000000100 first_one_o=00010 no_ones_o=0; CYCLE 1 in_i=00000000000000000000000000000000 first_one_o=11111 no_ones_o=1; CYCLE 2 in_i=00000000000000000000000000000001 first_one_o=00000 no_ones_o=0; CYCLE 3 in_i=10000000000000000000000000000000 first_one_o=11111 no_ones_o=0; CYCLE 4 in_i=11111111111111111111111111111111 first_one_o=00000 no_ones_o=0; CYCLE 5 in_i=00000000000000000000000010100000 first_one_o=00101 no_ones_o=0; CYCLE 6 in_i=0000000000000000000000000000x100 first_one_o=00010 no_ones_o=0."
     },
     {
       "name": "ff_one_len8",
