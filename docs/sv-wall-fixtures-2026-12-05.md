@@ -1,5 +1,20 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head packed arbiter loop boundaries — 2026-12-07
+
+At public head `72d3bb941`, `arbiter_packed_loop_unsigned_e.sv` was rerun
+through the ordinary batch route at N=2 and N=4. The current route does not
+produce ordinary E cycles at either point. N=2 stops at
+`Resize:target-narrower-than-expression`; N=4 stops at the named
+`ForLoopStatement: int32 range` boundary because the loop-header evaluators
+disagree outside the 32-bit `int` range under IEEE 1800-2023 §§5.7.1 and 6.11.
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 agree
+on the eight source rows at each point. N=2 is
+`11,11,11,00,xx,xz,11,11`; N=4 is
+`1000,1100,1111,1111,xxxx,xxxz,1100,0000`. No ordinary E value or paired
+match is claimed. This current-head boundary supersedes the older admission
+receipt for this fixture.
+
 ## Current-head child arbiter loop storage boundary — 2026-12-07
 
 At public head `85e95a1c3`, `arbiter_child_unpacked_loop_e.sv` reaches the
