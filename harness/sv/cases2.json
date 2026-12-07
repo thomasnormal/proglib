@@ -18,6 +18,18 @@
       "measured": "2026-12-06: four-state enum members preserve their x/z bits. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the one-cycle trace x=x010, z=z101, mixed=xz01, known=0011."
     },
     {
+      "name": "loader_system_tasks_display",
+      "example": "sem2/loader_system_tasks_family",
+      "file": "display_fixture",
+      "top": "display_fixture",
+      "refusal": "SysCall:$display",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room display system task remains a named output-task refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
