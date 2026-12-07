@@ -87,6 +87,15 @@ sidecar metadata variant, not the current parser envelope. This remains a
 loader cross-check/refinement family with a retained stale-envelope refusal,
 and no current ordinary-route implementation change is claimed.
 
+## Current-head aggregate/default classification — 2026-12-07
+
+At public head `81128bf4f`, `current_0241/invalid_default.sv` extracts and
+passes the ordinary-route census without refusal. The prior
+`InvalidExpression` diagnostic was tied to the older envelope/default
+cross-check. This remains the aggregate/default-expression family under
+§10.9, with no ordinary-route implementation change claimed by the current
+envelope.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
