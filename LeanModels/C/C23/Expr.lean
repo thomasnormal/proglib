@@ -469,6 +469,7 @@ def directDeclId : Expr → Option DeclarationId
   | .declRef id _ _ _ _ .. => id
   | .implicitCast _ sub _ _ .. => directDeclId sub
   | .cast _ sub _ _ .. => directDeclId sub
+  | .unop _ sub _ _ _ _ .. => directDeclId sub
   | .paren sub _ _ .. => directDeclId sub
   | _ => none
 
@@ -794,6 +795,12 @@ structure Ctx where
   env : Env
   /-- Declaration-identity bindings for real extracted references. -/
   idEnv : IdEnv := []
+  /-- C17 §6.7.6.2p2 stores each declarator's evaluated VLA extent. -/
+  vlaBounds : List (DeclarationId × Nat) := []
+  vlaPointeeBounds : List (DeclarationId × Nat) := []
+  /-- The parser-owned bound expression is evaluated once at its writing
+      declarator and reused by later typeof/sizeof declarations. -/
+  vlaBoundValues : List (DeclarationId × VlaBound × Int) := []
   /-- Enumeration constants, folded to integers by the ingester
   (`docs/c-envelope-schema.md` §3.1). Measured: 11 in the corpus. -/
   enums : List (String × Int) := []
@@ -837,6 +844,22 @@ structure Ctx where
   /-- Statement-layer aggregate initialization for compound literals. -/
   compoundInit : Nat → Env → IdEnv → Layout → Ptr → String → Expr → EvalM Unit :=
     fun _ _ _ _ _ _ _ => refuseUnsupported "compound literal initializer callback unavailable"
+
+def cachedVlaSize (ctx : Ctx) (operand : Option Expr) : Option Nat :=
+  operand.bind fun op => do
+    let type ← op.structuredType?.orElse (fun _ => ctx.layout.structuredTypeAt op)
+    let resolved := type.resolveTypedefs
+      (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type
+    match resolved.unqualified with
+    | .array _ none =>
+        let id ← directDeclId op
+        (Ctx.vlaPointeeBounds ctx).find? (fun row => row.1 == id) |>.map (·.2) |>.orElse
+          (fun _ => (Ctx.vlaBounds ctx).find? (fun row => row.1 == id) |>.map (·.2))
+    | _ => none
+
+def cachedVlaElementSize (ctx : Ctx) (operand : Option Expr) : Option Nat :=
+  operand.bind directDeclId |>.bind fun id =>
+    (ctx.layout.elementSizeDecl id)
 
 def isStdoutRef : Expr → Bool
   | .declRef _ "stdout" _ _ _ .. => true
@@ -2812,11 +2835,44 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
 
   -- N3220 §6.5.4.4p2–5: fixed-size operands and alignof operands are
   -- unevaluated. The pinned ABI supplies the size/alignment and size_t.
-  | .typeTrait trait _ _ _ _ _ operandSize operandAlignment structuredType => do
+  | .typeTrait trait _ sub _ _ structuredArgType operandSize operandAlignment structuredType => do
       let n ← match trait with
-        | "sizeof" => match operandSize with
-          | some n => pure n
-          | none => refuseUnsupported "sizeof: no static ABI size for operand"
+        | "sizeof" =>
+          let cached := structuredArgType.filter fun type =>
+            match type.resolveTypedefs
+                (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type |>.unqualified with
+            | .array _ none => true
+            | _ => false
+          match none, operandSize with
+          | some n, _ => pure n
+          | none, some n => pure n
+          | none, none => do
+              let some operand := sub
+                | refuseUnsupported "sizeof: VLA operand lacks parser-native type"
+              let some type := structuredArgType
+                | refuseUnsupported "sizeof: VLA operand lacks parser-native type"
+              let resolved := type.resolveTypedefs
+                (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type
+              match resolved.unqualified with
+              | .array element none =>
+                  let some elementSize := objectSizeOfStructured element
+                    (fun handle => ctx.layout.recordSizeDecl { value := handle.value })
+                    | refuseUnsupported "sizeof: VLA element lacks parser-native layout"
+                  let some id := directDeclId operand
+                    | refuseUnsupported "sizeof: VLA operand lacks parser-native bound identity"
+                  match ctx.vlaPointeeBounds.find? (fun row => row.1 == id) with
+                  | some (_, extent) => pure extent
+                  | none =>
+                      let some object := ctx.idEnv.lookup? id
+                        | refuseUnsupported "sizeof: VLA object is not in scope"
+                      let m ← get
+                      let some bytes := m.get? object |>.map CObj.size
+                        | refuseUnsupported "sizeof: VLA object has no allocated storage"
+                      pure bytes
+              | _ =>
+                  match objectSizeOfStructured resolved with
+                  | some n => pure n
+                  | none => refuseUnsupported "sizeof: operand lacks parser-native layout"
         | "alignof" | "__alignof" => match operandAlignment with
           | some n => pure n
           | none => refuseUnsupported s!"{trait}: no ABI alignment for operand"

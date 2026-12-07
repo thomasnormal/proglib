@@ -1112,6 +1112,35 @@ def evalVlaBound : Ctx → VlaBound → ExecM CVal
       | _ => pure value
   | _, .call callee _ => refuseUnsupported s!"VLA bound call '{callee}' is not modeled"
 
+def evalVlaBoundCached (ctx : Ctx) (declaration : Option DeclarationId)
+    (expression : Option VlaBound) :
+    ExecM (Ctx × Option CVal) :=
+  match declaration, expression with
+  | some declaration, some bound =>
+      match ctx.vlaBoundValues.find? (fun row => row.1 == declaration && row.2.1 == bound) with
+      | some (_, _, value) => pure (ctx, some (.int IntTy.int_ value))
+      | none => do
+          let value ← evalVlaBound ctx bound
+          match value with
+          | .int _ n => pure ({ ctx with vlaBoundValues := (declaration, bound, n) :: ctx.vlaBoundValues }, some value)
+          | _ => pure (ctx, some value)
+  | _, none => pure (ctx, none)
+  | _, some bound => do
+      let value ← evalVlaBound ctx bound
+      pure (ctx, some value)
+
+def vlaPointeeElementSize (layout : Layout)
+    (structured : Option LeanModels.Clang.QualType) : Option Nat :=
+  structured.bind fun type =>
+    match type.unqualified with
+    | .pointer (.array element none) =>
+        objectSizeOfStructured element
+          (fun handle => layout.recordSizeDecl { value := handle.value })
+    | .pointer (.pointer (.array element none)) =>
+        objectSizeOfStructured element
+          (fun handle => layout.recordSizeDecl { value := handle.value })
+    | _ => none
+
 def declare : Nat → Ctx → List Decl → ExecM Ctx
   | 0, _, _ => exhausted
   | _, ctx, [] => pure ctx
@@ -1153,9 +1182,14 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
             match type.unqualified with
             | .array _ none => true
             | _ => false
-          let boundValue ← match (ctx.layout.vlaBoundExprAt id).orElse (fun _ => ctx.layout.vlaBoundExprType ty) with
-            | some expression => some <$> evalVlaBound ctx expression
-            | none => pure none
+          let boundExpression := (ctx.layout.vlaBoundExprAt id).orElse
+            (fun _ => ctx.layout.vlaBoundExprType ty)
+          let (ctx, boundValue) ← evalVlaBoundCached ctx id boundExpression
+          let ctx := match id, boundValue, vlaPointeeElementSize ctx.layout structuredType with
+            | some declaration, some (.int _ count), some elementSize =>
+                { ctx with vlaPointeeBounds :=
+                    (declaration, count.toNat * elementSize) :: ctx.vlaPointeeBounds }
+            | _, _, _ => ctx
           let size? ← if vaList then pure (some 1) else if variableLength then
             match boundValue with
             | some value => do
@@ -1203,6 +1237,10 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                 refuseUnsupported
                   s!"variable-length array '{ty}' lacks parser-native bound expression"
           else pure (ctx.layout.sizeAt id ty)
+          let ctx := match id, size?, variableLength with
+            | some declaration, some size, true =>
+                { ctx with vlaBounds := (declaration, size) :: ctx.vlaBounds }
+            | _, _, _ => ctx
           match size? with
           | none => refuseUnsupported s!"no layout for declared type '{ty}'"
           | some sz => do

@@ -283,6 +283,12 @@ public:
     if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(
             type.getTypePtrOrNull()))
       return findVariableArray(paren->getInnerType());
+    if (const auto *typeofType = llvm::dyn_cast_or_null<clang::TypeOfType>(
+            type.getTypePtrOrNull()))
+      return findVariableArray(typeofType->getUnmodifiedType());
+    if (const auto *typeofExpr = llvm::dyn_cast_or_null<clang::TypeOfExprType>(
+            type.getTypePtrOrNull()))
+      return findVariableArray(typeofExpr->getUnderlyingExpr()->getType());
     return nullptr;
   }
 
@@ -320,8 +326,7 @@ public:
         item["element_size_bytes"] =
             static_cast<int64_t>(elementSize.getQuantity());
       }
-      if (const auto *variable = llvm::dyn_cast<clang::VariableArrayType>(
-              type.getTypePtrOrNull())) {
+      if (const auto *variable = findVariableArray(type)) {
         const auto *boundExpr = variable->getSizeExpr()->IgnoreParenImpCasts();
         if (auto boundPayload = boundExprJson(boundExpr, sources))
           item["bound_expr"] = std::move(*boundPayload);
@@ -384,14 +389,6 @@ public:
 
   bool VisitVarDecl(clang::VarDecl *decl) {
     if (decl->isImplicit() || llvm::isa<clang::ParmVarDecl>(decl)) return true;
-    if (hasTypeofVla(decl->getType())) {
-      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
-                              {"token_length", static_cast<int64_t>(1)},
-                              {"type", decl->getType().getAsString()}, {"size_bytes", 0},
-                              {"alignment_bytes", 1}, {"unsupported_typeof_vla", true}};
-      records.push_back(std::move(item));
-      return true;
-    }
     if (decl->getStorageClass() == clang::SC_Static && findVariableArray(decl->getType())) {
       llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
                               {"token_length", static_cast<int64_t>(1)},
@@ -491,6 +488,13 @@ public:
         {"size_bytes", static_cast<int64_t>(objectSize.getQuantity())},
         {"alignment_bytes", static_cast<int64_t>(objectAlign.getQuantity())},
         {"block_vla", true}};
+    const auto element = array->getElementType();
+    if (!element->isIncompleteType()) {
+      const auto elementSize = context->getTypeSizeInChars(element);
+      item["element_type"] = element.getAsString();
+      item["element_size_bytes"] =
+          static_cast<int64_t>(elementSize.getQuantity());
+    }
     const auto *bound = array->getSizeExpr()->IgnoreParenImpCasts();
     if (castContainment) item["unsupported_vla_cast"] = true;
     if (boundHasWrite(bound) &&
@@ -530,14 +534,6 @@ public:
 
   bool VisitTypedefNameDecl(clang::TypedefNameDecl *decl) {
     if (decl->isImplicit()) return true;
-    if (hasTypeofVla(decl->getUnderlyingType())) {
-      llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
-                              {"token_length", static_cast<int64_t>(1)},
-                              {"type", decl->getUnderlyingType().getAsString()}, {"size_bytes", 0},
-                              {"alignment_bytes", 1}, {"unsupported_typeof_vla", true}};
-      records.push_back(std::move(item));
-      return true;
-    }
     if (const auto *array = findVariableArray(decl->getUnderlyingType()); array &&
         boundHasWrite(array->getSizeExpr()))
       emitVlaDecl(decl->getUnderlyingType(), decl->getBeginLoc(), decl->getEndLoc(), false, true);
