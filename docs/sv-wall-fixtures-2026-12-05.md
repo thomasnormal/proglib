@@ -1,5 +1,12 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head combinational arbiter loop admission — 2026-12-08
+
+At public head `3167af904`, `arbiter_loop_comb_e.sv` was rerun at N=4.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all eight
+rows `0000,0111,0101,1101,0000,0000,1010,1100`.
+No new loop semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head combinational for-loop admission — 2026-12-08
 
 At public head `d8db57ea3`, `comb_for_loop_e.sv` was rerun at N=2 and N=4.
