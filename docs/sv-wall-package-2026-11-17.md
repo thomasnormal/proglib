@@ -1595,7 +1595,7 @@ cross-simulator match is claimed.
 
 ## Typed union variable current-head remeasurement
 
-On 2026-12-05 at public head `460c313f2`, the unchanged clean-room
+On 2026-12-07 at public head `c0de0f874`, the unchanged clean-room
 `typed_union_variable_repro.sv` receipt was rerun with
 `python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_union_variable_repro`.
 The ordinary route remained refusal-free. Canonical E, Icarus Verilog 13.0,
