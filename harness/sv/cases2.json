@@ -2892,7 +2892,8 @@
         {
           "source": "x0101"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the source-shaped fixed-unpacked-array concatenation target and x propagation. All report the pinned two-cycle trace `CYCLE 0 source=10101 hi=1010 lo=1`, `CYCLE 1 source=x0101 hi=x010 lo=1`."
     },
     {
       "name": "fixed_array_noncanonical_slice",
