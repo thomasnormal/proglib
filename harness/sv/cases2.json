@@ -6916,7 +6916,8 @@
         {
           "src": "xxxx10100101110000110001"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all 4 array_3d cycles, including the four-state input. The normalized CYCLE trace is byte-identical across both simulators and canonical run2 with SHA-256 8de34589fe9f08517ec6d58e19c941189eda72eea4d106c3aba7f89cd4b1a204. First row: CYCLE 0 src=100110100101110000110001 m_flat=100110100101110000110001 e12=1001 row0=110000110001 part=10100101 top_bit=1. Last row: CYCLE 3 src=xxxx10100101110000110001 m_flat=xxxx10100101110000110001 e12=xxxx row0=110000110001 part=10100101 top_bit=1."
     },
     {
       "name": "array_oob",
