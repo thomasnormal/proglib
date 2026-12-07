@@ -532,7 +532,7 @@ asynchronous reset guards or mixed edge controls.
 
 ## Automatic function in latch current-head admission
 
-At public head `153c97450`, the clean-room `latch_function_e.sv` fixture was
+At public head `8c9d9dd94`, the clean-room `latch_function_e.sv` fixture was
 remeasured through the ordinary batch route. Its source-shaped automatic
 function call in `always_latch` is admitted under IEEE 1800-2023 §§9.2.2.3
 and 13.4. Canonical E, Icarus Verilog 13.0
