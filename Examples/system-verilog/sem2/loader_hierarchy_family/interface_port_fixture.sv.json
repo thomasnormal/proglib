@@ -1,0 +1,103 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "interface_port_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_hierarchy_family/interface_port_fixture.sv",
+      "sha256": "1b240a40da05ed11cf32a8654be042f5ad1d0fdeb31721027c510b34886ddd5c"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "interface_port_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 60,
+              "end_line": 5,
+              "end_col": 61
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 6,
+              "col": 10,
+              "end_line": 6,
+              "end_col": 22
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 6,
+                "col": 10,
+                "end_line": 6,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 6,
+                "col": 14,
+                "end_line": 6,
+                "end_col": 22
+              },
+              "sv_kind": "HierarchicalValueExpression",
+              "text": "bus.data"
+            }
+          }
+        ],
+        "generates": [],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 5,
+              "col": 42,
+              "end_line": 5,
+              "end_col": 45
+            },
+            "sv_kind": "InterfacePortSymbol:InterfacePort",
+            "text": "bus"
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
