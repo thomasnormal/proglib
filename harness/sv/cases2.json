@@ -4576,7 +4576,8 @@
           "b": "0011",
           "cin": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 26.09-s001 agree on all six concat-add cycles. Exact trace: CYCLE 0 a=1011 b=0110 cin=1 s=0010 cout=1; CYCLE 1 a=1111 b=1111 cin=1 s=1111 cout=1; CYCLE 2 a=0000 b=0000 cin=0 s=0000 cout=0; CYCLE 3 a=0111 b=1000 cin=1 s=0000 cout=1; CYCLE 4 a=x000 b=0001 cin=0 s=xxxx cout=x; CYCLE 5 a=0101 b=0011 cin=z s=xxxx cout=x."
     },
     {
       "name": "concat_add_n1",
