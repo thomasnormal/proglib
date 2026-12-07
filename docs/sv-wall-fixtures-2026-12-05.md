@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head edge casez reset admission — 2026-12-07
+
+At public head `99655c782`, `edge_casez_reset_e.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`0000,1110,1110,1000,xxxx,xxxx,xxxx,1000`, including reset and unknown
+selector/data inputs. The source-shaped `casez` in the asynchronously reset
+edge process remains admitted under IEEE 1800-2023 §§9.4.2 and 12.5.4. No new
+case or edge semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head static local combinational admission — 2026-12-07
 
 At public head `b6dfd057d`, `proc_local_static_comb_e.sv` was rerun through
