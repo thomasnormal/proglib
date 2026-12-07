@@ -2635,15 +2635,16 @@
           "source": "x010"
         }
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped nested noncanonical packed-member concat and x propagation. Both report the pinned two-row trace for source = 1010, x010. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable and reports the current compile-time `Variable value cannot have multiple drivers` diagnostic, with return codes 2 and 4 observed across repeated runs, alongside the historical declaration outcomes.",
       "icarus_unavailable": {
         "id": "iverilog-nested-noncanonical-concat",
-        "declared": "2026-10-20",
+        "declared": "2026-12-07",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) reports source-bound compile failures for this nested noncanonical packed-member concat; the current Variable value multiple-driver diagnostics and historical outcomes are retained below.",
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "49a967236ba04ff57c355eb7272c400389591d6869b895b727fc9d1e8b29d4c9",
         "envelope_sha256": "5b66e12315f221037a4a610e7bf75be84fef88e870ffb12c29779d748fd647f9",
-        "case_sha256": "ab2194af24a8e1eedf953d444d8ef56eceb9ceeb7b3aa279d5a8b42a9c588223",
+        "case_sha256": "c3091e978b9a27869d0ffee0977dd4bb11f779510d0930f44b8c2ecbdeec0e2c",
         "testbench_sha256": "9c60e38ab0a84c01ba432d4beb0ebbab238fa906ddd3d6046624ddf07f72f002",
         "failures": [
           {
@@ -2663,6 +2664,18 @@
             "stage": "compile",
             "stderr": "<source>:14: error: Unresolved net/uwire value cannot have multiple drivers.\n2 error(s) during elaboration.\n",
             "stdout": ""
+      },
+      {
+        "stage": "compile",
+        "returncode": 2,
+        "stdout": "",
+        "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n2 error(s) during elaboration.\n"
+      },
+      {
+        "stage": "compile",
+        "returncode": 4,
+        "stdout": "",
+        "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n<source>:14: error: Variable 'value' cannot have multiple drivers.\n4 error(s) during elaboration.\n"
           }
         ]
       },
