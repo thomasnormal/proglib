@@ -1,0 +1,139 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "ibex_primitive_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/ibex_primitive_e/ibex_primitive_e.sv",
+      "sha256": "9231cdde8b1e0b34d5bbfe3daf205268e5e2a56fd151976e6c0385f81d8cfc12"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "ibex_primitive_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 37,
+              "end_line": 2,
+              "end_col": 41
+            },
+            "name": "left",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 55,
+              "end_line": 2,
+              "end_col": 60
+            },
+            "name": "right",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 75,
+              "end_line": 2,
+              "end_col": 81
+            },
+            "name": "result",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "primitives": [
+          {
+            "kind": "Primitive",
+            "span": {
+              "line": 3,
+              "col": 7,
+              "end_line": 3,
+              "end_col": 32
+            },
+            "name": "gate",
+            "op": "and",
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 3,
+                "col": 12,
+                "end_line": 3,
+                "end_col": 18
+              },
+              "width": 1,
+              "name": "result"
+            },
+            "inputs": [
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 20,
+                  "end_line": 3,
+                  "end_col": 24
+                },
+                "width": 1,
+                "name": "left"
+              },
+              {
+                "kind": "Ident",
+                "span": {
+                  "line": 3,
+                  "col": 26,
+                  "end_line": 3,
+                  "end_col": 31
+                },
+                "width": 1,
+                "name": "right"
+              }
+            ]
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
