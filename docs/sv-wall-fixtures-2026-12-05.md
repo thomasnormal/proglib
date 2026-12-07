@@ -60,6 +60,15 @@ and `current_0241/unbased_literal.sv`. The grouped family retains the
 existing simulator rows recorded above. This census changes no semantics and
 does not claim a new ordinary load or simulator result.
 
+## Current-head ordinary-parameter classification — 2026-12-07
+
+The two proposed ordinary-parameter fixtures were extracted at public head
+`555b7b823`. Both stop at the existing parser boundary
+`Syntax:StringLiteralExpression` on the default string parameter value
+`"on"`. They therefore do not isolate a new parameter-binding loader family
+at the ordinary route. Their simulator receipts remain evidence for the
+existing string-literal and parameter-dependent declaration boundaries.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
