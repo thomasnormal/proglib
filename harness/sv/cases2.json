@@ -306,6 +306,18 @@
       "measured": "2026-12-07: a clean-room trior net with a continuous driver remains a named wired-resolution refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_user_nettype",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "user_nettype_fixture",
+      "top": "user_nettype_fixture",
+      "refusal": "NetSymbol:UserDefined",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room user-defined nettype with a continuous driver remains a named nettype-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
