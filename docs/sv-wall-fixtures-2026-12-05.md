@@ -580,6 +580,15 @@ ordinary batch route. Canonical E returned zero cycles with the named
 refused the unchanged unpacked-struct source, while Xcelium 24.03-s004
 produced eight source-only `xxxx` rows. No ordinary match is claimed.
 
+## Current-head aggregate port-connection boundary — 2026-12-07
+
+At public head `bdb6542f1`, `port_connection_target_struct_array.sv` was
+rerun through the ordinary batch route. The route returned zero cycles before
+the batch marker, preserving the existing aggregate port-connection boundary.
+Icarus Verilog 13.0 refused the unchanged unpacked-struct source, while
+Xcelium 24.03-s004 produced source-only rows
+`0000,0000,0000,1111,xxxx,zzzz,1111,1111`. No ordinary match is claimed.
+
 At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
 through the ordinary batch route. Canonical E still executes eight rows for
 the source-shaped packed assignment-pattern node, while both pinned
