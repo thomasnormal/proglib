@@ -500,7 +500,7 @@ E refuses the first arm as `CaseGenerate:unsupported` under IEEE 1800-2023
 
 ## Internal net z-startup current-head admission
 
-On 2026-12-06 at public head `cecc928ab`, the clean-room
+On 2026-12-07 at public head `01bebe14c`, the clean-room
 `net_z_signal.sv` fixture was remeasured through the ordinary batch route.
 The undriven four-state internal wire follows IEEE 1800-2023 §6.6 and remains
 represented as z in canonical E. All eight rows are `zzzzzzzz`, matching
