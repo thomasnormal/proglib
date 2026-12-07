@@ -378,6 +378,18 @@
       "measured": "2026-12-07: a clean-room wire declaration with explicit drive strength remains a named net-value refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_declaration_delay",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "net_delay_fixture",
+      "top": "net_delay_fixture",
+      "refusal": "NetSymbol:delay",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room net declaration with a rise/fall delay remains a named timing refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
