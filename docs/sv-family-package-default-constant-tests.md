@@ -5,7 +5,7 @@ This receipt exercises the family described in
 measurement used the audited hierarchical package-constant implementation,
 landed publicly as `0cbb9e065` with its proof repair `bf855e721`.
 
-At public head `6dd2f0846`, the same seven-family battery was rerun. It
+At public head `a69417be9`, the same seven-family battery was rerun. It
 covered 12 parameter points and 96 ordinary cycles. Icarus Verilog 13.0 and
 Xcelium 24.03-s004 matched every ordinary cycle in this run, including the
 `constant_function_top` N=1 and N=4 points and all seeded x/z rows. The
