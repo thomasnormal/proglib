@@ -2821,23 +2821,24 @@
       "stimulus": [
         {}
       ],
-      "icarus_unavailable": {
-        "id": "iverilog-fixed-array-initializer",
-        "declared": "2026-10-20",
-        "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
-        "observed": "Exact-source probes with Icarus 12.0-2build2 on Ubuntu 24.04; repeated with default and zero core-size limits. Some noncanonical packed-member forms alternate between compiler rejection and runtime assertion.",
-        "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped fixed-unpacked-array declaration initializer. Icarus Verilog 13.0 (s20250103-64-gdad78d525) compiles the source but leaves both array cells at x. The pinned one-cycle traces are `CYCLE 0 first=0001 second=xxxx` for canonical run2/Xcelium and `CYCLE 0 first=xxxx second=xxxx` for Icarus.",
+      "oracle_disagreement": {
+        "id": "iverilog-fixed-array-initializer-value",
+        "sim": "iverilog",
+        "declared": "2026-12-07",
+        "reference": "IEEE 1800-2023 §§6.8 and 10.9; docs/sv-oracle-disagreements.md#fixed-array-initializer",
+        "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) compiles the fixed-unpacked-array declaration initializer but leaves both array cells at x, producing first=xxxx and second=xxxx. Canonical run2 and Xcelium 24.03-s004 apply the positional assignment pattern, producing first=0001 and second=xxxx.",
+        "retirement_condition": "When Icarus applies this positional fixed-unpacked-array declaration initializer and produces the pinned canonical trace, this declaration must fail until it is retired after review.",
         "source_sha256": "6e495fced3045d464447d199f4a3ef2bbcfd3a28477275b220953ac8a44cf919",
         "envelope_sha256": "8cb6d6538e029fea3a0589e8ee0bf04493e9a6c61cfd741a1e0dd74bd5c038d2",
-        "case_sha256": "74fa020ebc85d355d24b3fc41950dacb99da5fcaf407f40296ecee4999b2e8e2",
+        "case_sha256": "abb8574c40efc425fa1f4afc687f98754fd8dd9324c4c13fbca97b2daec10f3a",
         "testbench_sha256": "22f8aded0c4a328e6a73ea6094b59574df85f7b22d64e3f4b8e0de9d4e472820",
-        "failures": [
-          {
-            "stage": "compile",
-            "returncode": 1,
-            "stdout": "",
-            "stderr": "<source>:6: sorry: Assignment to an entire array or to an array slice is not yet supported.\n1 error(s) during elaboration.\n"
-          }
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 first=xxxx second=xxxx"
+        ],
+        "lean_trace": [
+          "CYCLE 0 first=0001 second=xxxx"
         ]
       },
       "_edge_inputs": []
