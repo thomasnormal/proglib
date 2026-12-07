@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head edge synchronous case admission — 2026-12-07
+
+At public head `faacd1c02`, `edge_case_sync_e.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`xxxx,1000,1000,xxxx,xxxx,xxxx,xxxx,xxxx`, including unknown synchronous
+reset and selector/data inputs. The source-shaped case in the synchronous edge
+process remains admitted. No new case or edge semantics or REAL-BLOCKS
+transition is claimed.
+
 ## Current-head edge case reset admission — 2026-12-07
 
 At public head `a5c606edd`, `edge_case_reset_e.sv` was rerun through the
