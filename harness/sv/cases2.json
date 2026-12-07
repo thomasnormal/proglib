@@ -402,6 +402,18 @@
       "measured": "2026-12-07: a clean-room uwire declaration remains a named net-kind refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_tranif_wire",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "tran_fixture",
+      "top": "tran_fixture",
+      "refusal": "NetSymbol:net-z",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-07: a clean-room tranif1 primitive driving a wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_time_delayed_assign",
       "example": "sem2/loader_time_family",
       "file": "delayed_assign_fixture",
