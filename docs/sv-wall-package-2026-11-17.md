@@ -1115,6 +1115,10 @@ the packed-dimension and cross-check boundaries under IEEE 1800-2023 section
 
 ## Typed net current-head check — 2026-11-18T02:08Z
 
+At public head `d8db57ea3`, `typed_unpacked_net.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004
+matched all eight rows `10000011,10000000,10111101,01111111,xxxxxxxx,zzzzzzzz,00111000,10100011`.
+
 Fresh Slang extraction and ordinary census of typed_unpacked_net.sv at public
 master 46362fb43 report zero refusals. The fixed unpacked typed net remains
 admitted by the canonical storage representation under IEEE 1800-2023 section
