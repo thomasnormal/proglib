@@ -50,6 +50,16 @@ the eight grouped new families above. The new batch adds no unclassified wall
 family and no semantic implementation request. Its simulation receipts remain
 sidecar evidence only, so no load, run, or simulator result is claimed here.
 
+## Current-head grouped constant-expression census — 2026-12-07
+
+At public head `55a591c52`, the approved extractor and ordinary-route census
+returned zero refusals for `current_0241/constant_reduction.sv`,
+`current_0241/division_expression.sv`, `current_0241/int32_range.sv`,
+`current_0241/int32_boundary_loop.sv`, `current_0241/invalid_default.sv`,
+and `current_0241/unbased_literal.sv`. The grouped family retains the
+existing simulator rows recorded above. This census changes no semantics and
+does not claim a new ordinary load or simulator result.
+
 ## Constant-expression family measurement
 
 On 2026-12-05, the nine constant-expression sources were re-extracted with
