@@ -1,5 +1,12 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head combinational for-loop admission — 2026-12-08
+
+At public head `d8db57ea3`, `comb_for_loop_e.sv` was rerun at N=2 and N=4.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all 16
+ordinary/source rows. The N=2 rows are `0010` and the N=4 rows are `0100`.
+No new loop semantics or REAL-BLOCKS transition is claimed.
+
 This inventory covers the 51 source fixtures in the current clean-room wall
 drop. The parser boundary used for the measurements is pyslang 11.0.0 in
 `LanguageVersion.v1800_2023`, corresponding to IEEE 1800-2023. Include search
