@@ -137,6 +137,104 @@ void collectVariableArrays(clang::QualType type,
     collectVariableArrays(paren->getInnerType(), result);
 }
 
+const clang::VarDecl *lvalueObject(const clang::Expr *expression) {
+  if (!expression) return nullptr;
+  expression = expression->IgnoreParenImpCasts();
+  if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression))
+    return llvm::dyn_cast<clang::VarDecl>(ref->getDecl());
+  if (const auto *subscript = llvm::dyn_cast<clang::ArraySubscriptExpr>(expression))
+    return lvalueObject(subscript->getBase());
+  if (const auto *member = llvm::dyn_cast<clang::MemberExpr>(expression))
+    return lvalueObject(member->getBase());
+  if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression))
+    if (unary->getOpcode() == clang::UO_Deref)
+      return lvalueObject(unary->getSubExpr());
+  return nullptr;
+}
+
+void appendWriter(std::vector<const clang::VarDecl *> &writers,
+                  const clang::VarDecl *writer) {
+  if (writer && std::find(writers.begin(), writers.end(), writer) == writers.end())
+    writers.push_back(writer);
+}
+
+bool containsDerefLvalue(const clang::Expr *expression) {
+  if (!expression) return false;
+  expression = expression->IgnoreParenImpCasts();
+  if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression))
+    if (unary->getOpcode() == clang::UO_Deref) return true;
+  if (const auto *subscript = llvm::dyn_cast<clang::ArraySubscriptExpr>(expression))
+    return containsDerefLvalue(subscript->getBase());
+  if (const auto *member = llvm::dyn_cast<clang::MemberExpr>(expression))
+    return containsDerefLvalue(member->getBase());
+  return false;
+}
+
+void collectBoundWriters(const clang::Expr *expression,
+                         std::vector<const clang::VarDecl *> &writers,
+                         bool &unresolvedDeref) {
+  if (!expression) return;
+  expression = expression->IgnoreParenImpCasts();
+  if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
+    if (unary->isIncrementDecrementOp()) {
+      unresolvedDeref = unresolvedDeref || containsDerefLvalue(unary->getSubExpr());
+      appendWriter(writers, lvalueObject(unary->getSubExpr()));
+    }
+  }
+  if (const auto *compound = llvm::dyn_cast<clang::CompoundAssignOperator>(expression)) {
+    unresolvedDeref = unresolvedDeref || containsDerefLvalue(compound->getLHS());
+    appendWriter(writers, lvalueObject(compound->getLHS()));
+  }
+  if (const auto *binary = llvm::dyn_cast<clang::BinaryOperator>(expression)) {
+    if (binary->isAssignmentOp()) {
+      unresolvedDeref = unresolvedDeref || containsDerefLvalue(binary->getLHS());
+      appendWriter(writers, lvalueObject(binary->getLHS()));
+    }
+  }
+  for (const clang::Stmt *child : expression->children())
+    if (const auto *childExpr = llvm::dyn_cast_or_null<clang::Expr>(child))
+      collectBoundWriters(childExpr, writers, unresolvedDeref);
+}
+
+class BoundReader : public clang::RecursiveASTVisitor<BoundReader> {
+public:
+  explicit BoundReader(const clang::VarDecl *target) : target(target) {}
+  bool VisitDeclRefExpr(clang::DeclRefExpr *ref) {
+    found = found || ref->getDecl() == target;
+    return true;
+  }
+  const clang::VarDecl *target;
+  bool found = false;
+};
+
+bool boundReads(const clang::Expr *expression, const clang::VarDecl *target) {
+  BoundReader reader(target);
+  reader.TraverseStmt(const_cast<clang::Expr *>(expression));
+  return reader.found;
+}
+
+bool boundOrderConflict(const std::vector<const clang::Expr *> &bounds) {
+  for (size_t left = 0; left < bounds.size(); ++left) {
+    std::vector<const clang::VarDecl *> writers;
+    bool unresolvedDeref = false;
+    collectBoundWriters(bounds[left], writers, unresolvedDeref);
+    if (unresolvedDeref) return true;
+    for (const auto *writer : writers) {
+      for (size_t right = 0; right < bounds.size(); ++right) {
+        if (left == right) continue;
+        std::vector<const clang::VarDecl *> rightWriters;
+        bool rightUnresolvedDeref = false;
+        collectBoundWriters(bounds[right], rightWriters, rightUnresolvedDeref);
+        if (rightUnresolvedDeref) return true;
+        if (boundReads(bounds[right], writer) ||
+            std::find(rightWriters.begin(), rightWriters.end(), writer) != rightWriters.end())
+          return true;
+      }
+    }
+  }
+  return false;
+}
+
 // Traversal stops at the first variable bound, including bounds in nested
 // casts where the whole operand can still have a fixed-size type.
 class FixedSizeOperand : public clang::RecursiveASTVisitor<FixedSizeOperand> {
@@ -397,11 +495,19 @@ class Visitor : public clang::RecursiveASTVisitor<Visitor> {
 public:
   llvm::json::Array rows;
   const clang::ASTContext *context = nullptr;
+  std::vector<const clang::Expr *> parameterBounds;
 
   // Array and aggregate initialization contains parser-owned
   // ImplicitValueInitExpr nodes.  They are part of Clang's AST and carry the
   // element QualType needed to preserve positional zero-initialization.
   bool shouldVisitImplicitCode() const { return true; }
+
+  bool VisitFunctionDecl(clang::FunctionDecl *decl) {
+    // C17 §6.9.1p10 bounds are ordered only within one function's parameter
+    // list. Never carry a writer/reader pair across function declarations.
+    parameterBounds.clear();
+    return true;
+  }
 
   bool VisitStmt(clang::Stmt *stmt) {
     // DesignatedInitUpdateExpr is a parser-owned expression that appears in
@@ -486,6 +592,27 @@ public:
     }
     if (const auto *constant = llvm::dyn_cast<clang::EnumConstantDecl>(decl)) {
       row["enum_value"] = static_cast<int64_t>(constant->getInitVal().getSExtValue());
+    }
+    if (const auto *parameter = llvm::dyn_cast<clang::ParmVarDecl>(decl)) {
+      const auto *function = llvm::dyn_cast<clang::FunctionDecl>(
+          parameter->getDeclContext());
+      // C17 §6.9.1p10 orders evaluations in a function definition's
+      // parameter list.  A prototype's array bounds describe its function
+      // type and are not an evaluated parameter-bound sequence.
+      if (!function || !function->isThisDeclarationADefinition()) {
+        if (sourceFile) row["source_file"] = *sourceFile;
+        rows.push_back(std::move(row));
+        return true;
+      }
+      std::vector<const clang::VariableArrayType *> arrays;
+      collectVariableArrays(parameter->getOriginalType(), arrays);
+      std::vector<const clang::Expr *> bounds;
+      for (const auto *array : arrays)
+        if (array->getSizeExpr()) bounds.push_back(array->getSizeExpr());
+      std::vector<const clang::Expr *> allBounds = parameterBounds;
+      allBounds.insert(allBounds.end(), bounds.begin(), bounds.end());
+      if (boundOrderConflict(allBounds)) row["unsupported_unsequenced_bound"] = true;
+      parameterBounds.insert(parameterBounds.end(), bounds.begin(), bounds.end());
     }
     if (sourceFile) row["source_file"] = *sourceFile;
     rows.push_back(std::move(row));

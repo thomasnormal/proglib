@@ -446,6 +446,9 @@ def structured_type_records(records):
             if ("unsupported_bound_kind" in record and
                     not isinstance(record["unsupported_bound_kind"], str)):
                 die("structured VLA bound probe returned an invalid refusal kind")
+            if (record.get("unsupported_unsequenced_bound") is not None and
+                    record.get("unsupported_unsequenced_bound") is not True):
+                die("structured VLA bound probe returned an invalid sequencing marker")
             def validate_bound(value):
                 if not isinstance(value, dict):
                     die("structured VLA bound probe returned a non-object node")
@@ -1813,6 +1816,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
         return value
 
     for record in ex.type_layouts:
+        if record.get("unsupported_unsequenced_bound"):
+            die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
         if record.get("unsupported_vla"):
             die("parser-provided '*' VLA bound is not modeled")
         if record.get("unsupported_static_vla"):
@@ -1891,6 +1896,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 return [join_type(item) for item in value]
             return value
         for record in structured_types:
+            if record.get("unsupported_unsequenced_bound"):
+                die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
             if record.get("kind") in ("StructuredExprType", "StructuredExprArgType"):
                 for compute_key in ("compute_lhs_type", "compute_result_type"):
                     if compute_key in record and not isinstance(record[compute_key], dict):
@@ -1909,7 +1916,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                                              "overridden_initializers": record.get("overridden_initializers", False),
                                              **{key: record[key] for key in
                                                 ("operand_size_bytes", "operand_alignment_bytes",
-                                                 "bound_expr", "bound_count", "unsupported_bound_kind")
+                                                 "bound_expr", "bound_count", "unsupported_bound_kind",
+                                                 "unsupported_unsequenced_bound")
                                                 if key in record}})
                 continue
             structured_rows.append({"decl_id": record["decl_id"],
