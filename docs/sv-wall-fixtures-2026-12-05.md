@@ -622,7 +622,7 @@ ordinary batch route. Canonical E retained
 refused the unchanged unpacked-struct source, while Xcelium 24.03-s004
 produced eight source-only `xxxx` rows. No ordinary match is claimed.
 
-At public head `a6b71b434`, `assignment_pattern_replicated_e.sv` was rerun
+At public head `16ecb093d`, `assignment_pattern_replicated_e.sv` was rerun
 through the ordinary batch route. Canonical E still executes eight rows for
 the source-shaped packed assignment-pattern node, while both pinned
 simulators reject the unchanged legal-looking source. Icarus Verilog 13.0
