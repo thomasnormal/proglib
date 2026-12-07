@@ -3266,6 +3266,7 @@
       "stimulus": [
         {}
       ],
+      "measured": "2026-12-07: canonical run2 and Xcelium 24.03-s004 agree on the source-shaped packed aggregate array member. Both report the pinned one-cycle trace `CYCLE 0 struct_out=01 union_out=1010`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) remains unavailable with the exact compile failure `Can not assign non-array expression 2'd1 to array` followed by the internal assertion `elab_expr.cc:2678: failed assertion base_index.size()+1 == net->packed_dimensions()`.",
       "icarus_unavailable": {
         "id": "iverilog-packed-aggregate-array-member",
         "declared": "2026-10-20",
@@ -3274,14 +3275,14 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "106383331f28194a7f01e63570bde319ca74a1d3c21406525cccfd8ae60259f3",
         "envelope_sha256": "d54c2530649410fd6e78c4d8099c6b9f63ab19e554e01ff014dc3a3381adfd9d",
-        "case_sha256": "149092dfe73a44eece29460c9d55cf766194dc7948b5d0188ce742f9b165cd8d",
+        "case_sha256": "ef1a0648d3ebe9c19c440935826b90671a1dccb9718ab5809599cd86a4d4f781",
         "testbench_sha256": "d4b0018f62638ee80f2cfcf17bedddb4526d252a92346a5e3e6555a3abd63e8f",
         "failures": [
           {
             "stage": "compile",
             "returncode": 134,
             "stdout": "<source>:11: error: Can not assign non-array expression `2'd1` to array.\n",
-            "stderr": "<source>:12: assert: elab_expr.cc:2487: failed assertion base_index.size()+1 == net->packed_dimensions()\nAborted (core dumped)\n"
+            "stderr": "<source>:12: assert: elab_expr.cc:2678: failed assertion base_index.size()+1 == net->packed_dimensions()\n"
           }
         ]
       },
