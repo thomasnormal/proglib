@@ -2,9 +2,8 @@
 
 This receipt exercises the family described in
 `docs/sv-family-package-default-constant-design.md`. The ordinary-route
-measurement used the held hierarchical package-constant candidate
-`247daa17d`. It does not claim that these rows are admitted by public master
-until that candidate's audit returns.
+measurement used the audited hierarchical package-constant implementation,
+landed publicly as `0cbb9e065` with its proof repair `bf855e721`.
 
 The command was run from the repository root with the approved clean-room
 fixtures:
@@ -39,4 +38,5 @@ admits them.
 The rows cover package declaration-scope values, per-instance defaults,
 forwarded child parameters, parameter-dependent widths, and a package
 constant function. The source remains parser-shaped throughout the ordinary
-route. No source text is reparsed by the receipt harness.
+route. No source text is reparsed by the receipt harness. The audited
+implementation and its proof repair are both on public master.

@@ -126,6 +126,6 @@ flat and hierarchical instantiation. The audit checks the following.
   A simulator syntax or elaboration rejection is recorded as a refusal and is
   never copied into the other simulator column.
 
-The candidate implementation will be a separate audit package. This design
-slice changes no Lean semantics and lands independently of the held
-hierarchical package-function candidate.
+The hierarchical package-function implementation and its proof repair have
+now landed through the audit-approved commits `0cbb9e065` and `bf855e721`.
+Further extensions of this family remain separate audit packages.
