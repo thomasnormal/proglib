@@ -3558,6 +3558,7 @@
       "name": "t2_case",
       "example": "sem2/probes",
       "top": "t2_case",
+      "refusal": "CaseCheck:unique",
       "clock": "clk",
       "signals": [
         "rst_n",
