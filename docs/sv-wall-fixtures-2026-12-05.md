@@ -1,5 +1,14 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head typed enum port admission — 2026-12-08
+
+At public head `db5331048`, `typed_port_enum_repro.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004
+matched all eight rows `11,00,11,01,xx,zz,00,11`, including unknown and
+high-impedance inputs. The parser-shaped enum port remains admitted under
+IEEE 1800-2023 §§6.8 and 6.19. No new enum semantics or REAL-BLOCKS transition
+is claimed.
+
 ## Current-head typed-port and package-typed-port admissions — 2026-12-08
 
 At public head `b6eb2e3ad`, `typed_port_repro.sv` and
