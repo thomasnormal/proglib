@@ -1,5 +1,12 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head multi-output asynchronous edge admission — 2026-12-08
+
+At public head `f99f05ce6`, `edge_multi_output_async_e.sv` was rerun through
+the ordinary batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`0000 0000 0, 0001 1101 1, 0001 1101 1, 0001 1101 0, 0001 1101 0, 0001 1101 0, 0001 1101 0, 0001 1101 0`, including asynchronous reset and data inputs. The multi-output asynchronous edge process remains admitted. No new edge semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head multi-output synchronous edge admission — 2026-12-08
 
 At public head `c4ae4c83f`, `edge_multi_output_sync_e.sv` was rerun through
