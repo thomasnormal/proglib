@@ -162,6 +162,18 @@
       "measured": "2026-12-08: a clean-room while loop with continue remains a named procedural-loop refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_repeat_loop",
+      "example": "sem2/loader_procedural_family",
+      "file": "repeat_fixture",
+      "top": "repeat_fixture",
+      "refusal": "RepeatLoopStatement",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-08: a clean-room repeat loop remains a named procedural-loop refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
