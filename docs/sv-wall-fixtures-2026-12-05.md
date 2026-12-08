@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head register-file edge admission — 2026-12-08
+
+At public head `dd7a103c4`, `register_file_edge_e.sv` was rerun through the
+ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows.
+N=2 produced `0000,1100,1100,0000,xxxx,xxxx,0000,0000`; N=4 produced
+`0000,0000,0000,0000,xxxx,xxxx,0000,0000`, including unknown reset/data
+inputs. The source-shaped register-file edge process remains admitted. No new
+edge-storage semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head multi-case asynchronous edge admission — 2026-12-08
 
 At public head `308b7df95`, `edge_case_multi_async_e.sv` was rerun through the
