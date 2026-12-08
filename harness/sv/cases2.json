@@ -8958,7 +8958,8 @@
           "CYCLE 16 v=01001110 s=x010 b32=z0000000000000000000000000000001 minus2=xxxx minus2_dn=xxxx m32=xxxx o32=xxxx d32=xxxx",
           "CYCLE 17 v=1x0z1100 s=01z0 b32=z0000000000000000000000000000001 minus2=xxxx minus2_dn=xxxx m32=xxxx o32=xxxx d32=xxxx"
         ]
-      }
+      },
+      "measured": "2026-12-08: canonical run2 and Icarus Verilog 13.0 agree on all 18 dyn32 cycles, while pinned Xcelium 24.03-s004 and 26.09-s001 retain the declared runtime partial-part-select all-x disagreement. The canonical normalized CYCLE trace has SHA-256 ffba03a640d93ca608c6606366af9279f1e61235751738eaf216759dee28fc46. First row: CYCLE 0 v=10110111 s=0000 b32=11111111111111111111111111111110 minus2=xxxx minus2_dn=xxxx m32=xxxx o32=xxxx d32=xxxx. Last row: CYCLE 17 v=1x0z1100 s=01z0 b32=z0000000000000000000000000000001 minus2=xxxx minus2_dn=xxxx m32=xxxx o32=xxxx d32=xxxx."
     },
     {
       "name": "param_types",
