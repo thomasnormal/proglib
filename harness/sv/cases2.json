@@ -7824,7 +7824,8 @@
           "b": "0110",
           "sub": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 15 addsub_comb cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 60816b70e877d523f1bcd3163d008214d7c8dbc1ac85881c5539d20df52ee243. First row: CYCLE 0 a=0111 b=1001 sub=0 y=0000 z=1. Last row: CYCLE 14 a=0110 b=0110 sub=z y=1100 z=0."
     },
     {
       "name": "addsub_comb_n1",
