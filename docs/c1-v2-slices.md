@@ -64,3 +64,15 @@ open until that identity-based implementation exists.
 ## S7 current recut status (2026-12-08)
 
 The first S7 implementation recut was rejected because it changed `indexAddr` even though the accepted design `16c5f0a0a` limits this slice to pointer subtraction. The current candidate is `536b2391b` on its named public base and changes only the pointer-subtraction arm of `evalArith`. It uses the existing parser-native VLA extent cache for C23 §6.5.7p9–10 pointer differences and leaves `indexAddr` byte-identical to base. Array indexing and array-to-pointer decay remain a separate future slice with its own rule, rows, and audit.
+
+## S7b indexing recut status (2026-12-08)
+
+The deferred indexing candidate is frozen at `1a3d5a925` on exact public base
+`74964b556`. Its packet is `/var/tmp/thomas-ahle/fleet2/audits/c1-s7b-index-recut2/`.
+The candidate changes only `indexAddr`. The dedicated 40-row battery covers
+row-subobject bounds, array-to-pointer decay, fixed controls, and refusal
+boundaries. The corrected replay reports 22 intended refusal-to-value
+admissions, all matching pinned Clang/GCC O0 and O2, with sanitizer compilation
+clean for all 40 rows. The candidate gate completed all 42 jobs and the packet
+checksums pass. This remains an audit offer until a verdict is present. It must
+not be combined with the accepted S7a pointer-difference patch.
