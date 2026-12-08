@@ -128,5 +128,43 @@
     "id": "c-audit/audit7/att2/b01_vla_bound_from_header_global/b01_vla_bound_from_header_global.c",
     "return_value": 0,
     "source_file": "harness/c_audit_battery/audit7/att2/b01_vla_bound_from_header_global/b01_vla_bound_from_header_global.c"
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "refuse",
+    "id": "c-audit/audit10/s6_r10_deref_assign.c",
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_deref_assign.c"
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "refuse",
+    "id": "c-audit/audit10/s6_r10_deref_compound.c",
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_deref_compound.c"
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "refuse",
+    "id": "c-audit/audit10/s6_r10_deref_reverse.c",
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_deref_reverse.c"
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "match",
+    "id": "c-audit/audit10/s6_r10_nested_unrelated.c",
+    "return_value": 0,
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_nested_unrelated.c"
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "match",
+    "id": "c-audit/audit10/s6_r10_array_assign.c",
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_array_assign.c",
+    "return_value": 0
+  },
+  {
+    "audit_set": "audit10-s6-r10",
+    "expect": "refuse",
+    "id": "c-audit/audit10/s6_r10_member_assign.c",
+    "source_file": "harness/c_audit_battery/audit10/s6_r10_member_assign.c"
   }
 ]
