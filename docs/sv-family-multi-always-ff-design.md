@@ -86,13 +86,12 @@ longest-static-prefix relation. Disjoint constant slices may be discharged as
 non-overlapping. Overlapping slices, a whole write paired with a slice, and
 dynamic bases create the obligation.
 
-Blocking writes in an `always_ff` process violate the separate blocking-write
-restriction of §9.2.2.4. They remain a loud refusal until that restriction has
-its own named deviation and exact scheduling design. A multi-writer deviation
-does not authorize blocking writes. A blocking write in another process is
-still a write collision when its selected bit intersects an admitted process's
-write. A continuous driver together with a procedural variable writer remains
-a separate §6.5 mixed-driver refusal.
+Blocking assignments are not prohibited by §9.2.2.4 merely because they occur
+in an `always_ff` process. Two such writers therefore use the same active-region
+order-independence obligation. A blocking write in another process is still a
+write collision when its selected bit intersects an admitted process's write.
+A continuous driver together with a procedural variable writer remains a
+separate §6.5 mixed-driver refusal.
 
 ## Differential row matrix
 
@@ -104,7 +103,7 @@ when its gate accepts the construct.
 | row | required observation |
 |---|---|
 | two memory writers, different constant addresses | both simulators' source traces, no overlap obligation |
-| same address, same data | source traces plus an explicit same-address obligation |
+| same address, same four-state data | defined value, because every admissible order agrees |
 | same address, different data | no selected value, obligation over every write order and four-state resolution |
 | dynamic x address | no guessed address, obligation or loud unresolved status |
 | reset with two writers | reset and first-edge rows, including x/z reset, with overlap classified per address |
@@ -133,3 +132,51 @@ The implementation package requires the parser/diagnostic decision, envelope
 schema and status output, the canonical process relation, memory-prefix
 overlap obligations, all rows above, and an audit report with fresh simulator
 versions and hashes. No semantic implementation starts from this design note.
+
+## Version 2 parser decision and diagnostic allow-list
+
+The approved frontend runs Slang's analysis pass after elaboration. Relevant
+codes are `MultipleAlwaysAssigns` for §§9.2.2.2 and 9.2.2.4,
+`MixedVarAssigns` for §6.5, `MultipleContAssigns` for repeated continuous
+drivers, `InputPortAssign` for §23.3.3.2, and `AlwaysWithoutTimingControl`
+for §9.2.2.1. Only `MultipleAlwaysAssigns` belongs to this deviation.
+
+Slang has no downgrade option usable here. Its analysis manager still returns
+the complete parser tree and continues checking later processes. Route A is
+therefore preferred. The extractor may retain an envelope only when every
+error-severity analysis diagnostic is in an explicit allow-list owned by this
+design. Today that list contains only `MultipleAlwaysAssigns`. Any unrelated
+analysis error refuses the envelope. A clean-room row must combine an allowed
+writer diagnostic with a later unrelated error and show that the unrelated
+error still refuses.
+
+Route B would patch Slang's diagnostic severities behind a named option. The
+patch would be kept against the pinned upstream commit, the extractor would
+print the upstream version and patch set, and patched and unpatched Slang
+would need byte-identical envelopes over the existing corpus. Route B adds a
+second parser build and a larger audit surface without improving the tree, so
+Route A is selected.
+
+## Version 2 order-independence obligation
+
+The semantic condition is that every admissible process order gives the same
+observable result. Same-element writes with equal four-state data are defined
+and yield that data. For dynamic writes, sufficient discharge lemmas are
+`a ≠ b`, not both enables, or equal written data. These are sufficient forms
+of one order-independence condition. Different data at one element remains an
+obligation with no selected value. Reads beside a nonblocking write remain
+ordinary sequential logic and create no obligation.
+
+Static disjointness is discharged by the write-window intersection lemma. A
+generate loop that creates `N` writers to `N` constant words remains a
+parametric loop in the envelope. The lemma proves the generated indices
+different from their ordinal hypotheses. It is never unrolled during
+ingestion or semantic evaluation.
+
+Every receipt names the single pinned reference simulator used by its command
+and prints that tool's version. “Reference simulator” never hides a second
+unspecified oracle.
+
+The design marker is `MULTI-ALWAYS-FF DESIGN v2 READY`. No implementation,
+parser patch, or fixture rewrite is authorized by this note. The full master
+build and push gate must be green before semantic work begins.
