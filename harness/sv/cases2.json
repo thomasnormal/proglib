@@ -4004,7 +4004,8 @@
           "op": "0x",
           "go": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2 loudly refuses the source-shaped fifo-style `unique case (1'b1)` with `CaseCheck:unique` when the symbolic overlap is admitted. This is a refusal-only row, so no simulator result or trace is claimed."
     },
     {
       "name": "t2_ci",
