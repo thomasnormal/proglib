@@ -13575,7 +13575,8 @@
           "b": "111",
           "cin": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 128 N=3 cycles. Exact trace begins `CYCLE 0 a=000 b=000 cin=0 s=000 cout=0` and ends `CYCLE 127 a=111 b=111 cin=1 s=111 cout=1`."
     },
     {
       "name": "ripple_fa_n8",
