@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head child triple memory storage boundary — 2026-12-08
+
+At public head `898e29310`, `memory_child_triple_read_e.sv` was rerun through
+the ordinary batch route at N=2 and N=4. Canonical E stops at
+`decl 'mem': unpacked array storage outside E (UnpackedDecl:memory)` at both
+points. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agree on all source rows. N=2 is
+`0001 0001 0001, 0010 0010 0010, 0010 0001 0001, 0010 0001 0010, xxxx xxxx xxxx, xxxx xxxx xxxx, 0010 0010 0001, 0001 0010 0001`; N=4 is
+`0010 0011 0001, 0010 0011 0100, 0011 0011 0011, 0001 0011 0001, xxxx xxxx xxxx, xxxx xxxx xxxx, 0010 0001 0010, 0011 0001 0010`. No ordinary E cycles or paired matches are claimed. The child triple read remains behind the canonical unpacked-storage route.
+
 ## Current-head triple dynamic memory read admission — 2026-12-08
 
 At public head `97c4940b1`, `memory_triple_dynamic_read_e.sv` was rerun
