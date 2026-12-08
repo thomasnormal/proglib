@@ -242,6 +242,18 @@
       "measured": "2026-12-08: a clean-room named-event declaration remains a named declaration-type refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_immediate_assertion",
+      "example": "sem2/loader_procedural_family",
+      "file": "assert_fixture",
+      "top": "assert_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "ImmediateAssertion:implicit-error",
+      "measured": "2026-12-08: a clean-room immediate assertion with implicit failure handling remains a named assertion refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
