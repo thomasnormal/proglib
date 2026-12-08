@@ -8442,6 +8442,7 @@
       "params": {
         "L": 1
       },
+      "refusal": "Schedule:preemptive",
       "signals": [
         "a",
         "w_flat",
@@ -8460,7 +8461,8 @@
         {
           "a": "0101"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2 refuses the in-range twin with `Schedule:preemptive` because processes 0 and 2 can observe an intermediate blocking write under IEEE 1800-2023 §4.7. The source-shaped row has simulator traces in the pinned Xcelium and Icarus records, but no canonical model value is claimed for the unresolved schedule."
     },
     {
       "name": "const_wrap",
