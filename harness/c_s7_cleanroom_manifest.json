@@ -1,0 +1,642 @@
+[
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local01_index_last.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local01_index_last.c",
+    "source_sha256": "6b3c0208d958970a560b0449fb6591273f77c3b6bef5a653f735e3cba3d914ab",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 6,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local02_index_first.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local02_index_first.c",
+    "source_sha256": "f9c83eeceb8228a4a6a6399596864c7b0b716963e4fdd0f19f2bf5c3777d91e6",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 8,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local03_index_mid.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local03_index_mid.c",
+    "source_sha256": "e71c01d0e1684ee5228c49229025ee4b235753b975184c7ce70ae31a20004589",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 109,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local04_ptr_add.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local04_ptr_add.c",
+    "source_sha256": "bca67ea0776e352e201af2f38b1ca90257b2467db1bee102da66178ecd05db99",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 0,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local05_ptr_sub.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local05_ptr_sub.c",
+    "source_sha256": "514084dff3b5e1899efe2c630376208fc04ef68258e44a264b581e644e388009",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 2,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local06_ptr_preinc.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local06_ptr_preinc.c",
+    "source_sha256": "95c607fc373afb0c1a524d9bfb83196d991a01947bbac8a42f15098c77ad10e5",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 0,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local07_ptr_postinc.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local07_ptr_postinc.c",
+    "source_sha256": "f0d5fef215c599917a4cee627492f632ef0f686922badf91cf91ca734424216a",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 112,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local08_deref_add.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local08_deref_add.c",
+    "source_sha256": "ad55df364762827cd60f18fc2a2b2ec94b8de5262886f4dc5f34e8a88c5b6ba3",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 113,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local09_deref_second.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local09_deref_second.c",
+    "source_sha256": "ff4152802abf6bb44d4a9ddc19981dee4f47361d8959b3881bc392bbaa9b3a63",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 114,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local10_alias.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local10_alias.c",
+    "source_sha256": "070c42a25e1874e2e4ee0c99b6539ab58db70f5f1e0ea9fae5ed671ab589b88f",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 115,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local11_alias_add.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local11_alias_add.c",
+    "source_sha256": "5e162393e8537ec5b692327205da0a8fd2c2cfd54ae76a0c2e8a29c87b5dff53",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 116,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local12_change_after.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local12_change_after.c",
+    "source_sha256": "6a800548ae2972f22f532f3c9c14353dc336346fca9a28bd47e06c52b0f525f1",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 117,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local13_change_before.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local13_change_before.c",
+    "source_sha256": "1a16d7dac7a373b6e14ac8daea1065e76e178ff4af22305cbef45f30c3eb2900",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 118,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local14_sizeof_row.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local14_sizeof_row.c",
+    "source_sha256": "d165b4dc30bc112f2194d401d6df98795de4d610a59656f517c58cb762a16df1",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 12,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local15_sizeof_deref.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local15_sizeof_deref.c",
+    "source_sha256": "31ec99e45b3ebc72d154d9851dcfc938b23184aa00f09f6beeff16601dca05f2",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 12,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local16_ptrdiff_rows.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local16_ptrdiff_rows.c",
+    "source_sha256": "05c1b1fd82ca9a35d19c33ae6270c6fc92a3336d70d9b6baec92b7a48b9b98da",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 2,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local17_element_diff.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local17_element_diff.c",
+    "source_sha256": "b7e1eb4de5d7ae538993b8951f53b990dc38fa30c8c74cff35b675db5322d796",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 4,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local18_char.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local18_char.c",
+    "source_sha256": "66625fd0901393416deb20713412721280ba8e83b5b6aea31a40200f834d5395",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 119,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local19_short.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local19_short.c",
+    "source_sha256": "7796dc9f2bcce1033469eb6d05da16c6675a808280cbdca8225981b911efa6c0",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 120,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local20_long.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local20_long.c",
+    "source_sha256": "166a46658d86e40bc2c8ccdf29152ae6c9b0830683981ecc4d09749ede4903b7",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 121,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local21_struct.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local21_struct.c",
+    "source_sha256": "59e9f54f1a40944cb2833a3b53eefbfef7574edc1caa71cfe2a2deecf6a29f5b",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 122,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local22_union.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local22_union.c",
+    "source_sha256": "bad4e42363ea1bbed32156e06a39b6e401ea23add2a30aa076605a6d29addca2",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 123,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local23_const.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local23_const.c",
+    "source_sha256": "8665a2ac7297ece14b3fa6e720d00dd95ac7b8ddb1869d6757fec0349d247f86",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 124,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local24_volatile.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local24_volatile.c",
+    "source_sha256": "5fc355a4d7a0f12955b54aaeb65f3b5fa4f0890f25540989536ae29f7ba1638f",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 125,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local25_expr_bound.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local25_expr_bound.c",
+    "source_sha256": "d8676e61bff360daf9bf7594e98f4b7c71bdaf12c87dd1ca5a7e63f200569a23",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 126,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local26_mul_bound.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local26_mul_bound.c",
+    "source_sha256": "3a228edf02a3adaf3f10d9afed405e3c9399697d8d68f0214eff9beaa20c9c31",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 127,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local27_cond_bound.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local27_cond_bound.c",
+    "source_sha256": "013b05fda5cc8dab5f7fb86873270343d3187f850261ce1ff79a5884e17227a0",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 128,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local28_unsigned.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local28_unsigned.c",
+    "source_sha256": "f6ca5a5e17bff7650019346b8827102fce54f10275e1e1613f74bdbc3a261867",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 129,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local29_copy_after.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local29_copy_after.c",
+    "source_sha256": "e064a74cc6dd3114daf40ab79fc9eebc2490ff06e235c7d167089a8b50ed8851",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 0,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local30_copy_second.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local30_copy_second.c",
+    "source_sha256": "7a1e91ebb80e546f4ece9473eefb6e5c320623c5484ab4db076c1d1c5d4ea336",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 131,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local31_nested_inner.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local31_nested_inner.c",
+    "source_sha256": "99cf892c1a40e72483ef379365d42cc5de6ed8e191b9aa7bdd5f2f5686eb51cd",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 132,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local32_nested_outer.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local32_nested_outer.c",
+    "source_sha256": "14c6786f2e2bd04be879d49cbae11df272a36b70e4d6829031a700e66f9c2507",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 133,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local33_loop.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local33_loop.c",
+    "source_sha256": "794ae592336eab4b5a3f809f5324d06d61fe7b9966a2f58eac133c351f55bbb5",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 13,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local34_while.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local34_while.c",
+    "source_sha256": "f8fd25d6cc0e2b2040b0c3a9cbc8b8b70fb8b7d4cda71e3372e527bdffa001be",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 17,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local35_reassign.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local35_reassign.c",
+    "source_sha256": "89fe38f6224acfa54cd637d139a945a859bfbbaeb50da29bd717e59fe4b280f2",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 140,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local36_pointer_cast.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local36_pointer_cast.c",
+    "source_sha256": "3edc7ce67828b6b26b44d546bd0d2f2eb2c719133ca4752a6d7f9ae5fd3265f1",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 140,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local37_function_arg.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local37_function_arg.c",
+    "source_sha256": "80f880b0c59ee58a936f4d277576050e35c89fe2d67a9ae68fed713dae39e770",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 141,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local38_return_ptrdiff.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local38_return_ptrdiff.c",
+    "source_sha256": "8989052e3390331d06cdf3831c3917e62bad6b8be2ec1dca10b17a57cc51f09f",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 2,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local39_zero_offset.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local39_zero_offset.c",
+    "source_sha256": "f57c8810556854177f1e760822a0f1347138f13e4c02c2eca4f67e1b87f1e736",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 142,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  },
+  {
+    "id": "c-audit/audit12/s7_cleanroom/local40_reversed_source.c",
+    "source_file": "harness/c_audit_battery/audit12/s7_cleanroom/local40_reversed_source.c",
+    "source_sha256": "eeda6c5c91f157c3889fb144df2cc996184931bc726275dee88d4c80e363f0b1",
+    "standard": "C23 N3220 \u00a76.5.7p8\u201310",
+    "native_return": 143,
+    "native_stdout": "",
+    "native_compilers": [
+      "clang-21.1.8",
+      "gcc"
+    ],
+    "native_optimizations": [
+      "-O0",
+      "-O2"
+    ]
+  }
+]
