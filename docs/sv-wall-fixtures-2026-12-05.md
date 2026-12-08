@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head child triple latch storage boundary — 2026-12-08
+
+At public head `fd7a11ec2`, `latch_child_triple_read_e.sv` was rerun through
+the ordinary batch route at N=2 and N=4. Canonical E stops at
+`decl 'mem': unpacked array storage outside E (UnpackedDecl:memory)` at both
+points. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 agree on all source rows. N=2 is
+`xxxx xxxx 1101, 0101 0101 xxxx, 1011 1011 1011, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx 0011 0011, xxxx 0011 0011`; N=4 is
+`xxxx xxxx xxxx, xxxx xxxx xxxx, 1000 1000 xxxx, 0000 xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx xxxx`. No ordinary E cycles or paired matches are claimed. The child triple latch read remains behind the canonical unpacked-storage route.
+
 ## Current-head latch memory read admission — 2026-12-08
 
 At public head `35fe681f1`, `latch_memory_read_e.sv` was rerun through the
