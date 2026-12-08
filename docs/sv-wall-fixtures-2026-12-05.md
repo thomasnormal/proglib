@@ -1,5 +1,13 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head interface-instance boundary — 2026-12-08
+
+At public head `48fba5ba6`, `interface_repro.sv` was rerun through the
+ordinary batch route. Canonical E retained `InstanceSymbol:interface: bus(clock)`.
+Icarus Verilog 13.0 rejected the faithful interface port declaration, while
+Xcelium 24.03-s004 executed source-only rows `1,0,0,0,x,z,1,1`. No E value or
+cross-simulator match is claimed.
+
 ## Current-head inout resolution boundary — 2026-12-08
 
 At public head `c73ec2424`, the freshly extracted `inout_repro.sv` envelope
