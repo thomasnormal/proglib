@@ -1,5 +1,14 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head typed net admission — 2026-12-08
+
+At public head `6477c06ef`, `typed_unpacked_net.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004
+matched all eight rows `10000011,10000000,10111101,01111111,xxxxxxxx,
+zzzzzzzz,00111000,10100011`, including the unknown and high-impedance input
+rows. The parser-shaped typed net declaration remains admitted under IEEE
+1800-2023 §6.8. No new type semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head primitive and specify boundaries — 2026-12-08
 
 At public head `456ef6a60`, `primitive_repro.sv` was rerun through the
