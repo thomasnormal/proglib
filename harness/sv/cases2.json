@@ -2869,6 +2869,7 @@
         }
       ],
       "icarus_unavailable": {
+        "match": "stage",
         "id": "iverilog-noncanonical-typedef-union-subrange",
         "declared": "2026-10-20",
         "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
@@ -2876,7 +2877,7 @@
         "retirement_condition": "Successful Icarus simulation must fail this declaration until it is retired after review.",
         "source_sha256": "953e4aa70c62065a57845ee5906e6993a9eceda585860b2afbf51e862563cd05",
         "envelope_sha256": "5cb79871f6cf4160b8b4a8847578bbafa3ddbb78e31aa3715dead389ae2f5c6c",
-        "case_sha256": "7fb09d2df09645024664eb0ddf08970c69f2599a3ad043e268a0f13057b2051e",
+        "case_sha256": "38c21b41be0feafec090a34fe508d671b8161b72fd3091ce494299d9328100db",
         "testbench_sha256": "c55f015bdfd06024b450294b1d2210c9ccd29d9981cc6cfa435936d9ed893ad3",
         "failures": [
           {
@@ -2893,7 +2894,8 @@
           }
         ]
       },
-      "_edge_inputs": []
+      "_edge_inputs": [],
+      "measured": "2026-12-08: canonical run2 and Xcelium 24.03-s004 agree on the two-cycle trace `CYCLE 0 source=11 out=11xx`, `CYCLE 1 source=x0 out=x0xx`; the normalized Xcelium trace has SHA-256 a2c4ff474ef2536b28eadb0ca7f7604c41a78e1841d5d65035a52b0505d9aa78. Pinned Xcelium 26.09-s001 matches through the versioned golden. Icarus Verilog 13.0 (s20250103-64-gdad78d525) is unavailable for this source-shaped noncanonical typedef union slice and reproduces the declared compile-time multiple-driver failure, so no Icarus trace is claimed."
     },
     {
       "name": "noncanonical_typedef_bit",
