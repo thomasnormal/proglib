@@ -206,6 +206,18 @@
       "measured": "2026-12-08: a clean-room do-while procedural loop remains a named loop refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_foreach_loop",
+      "example": "sem2/loader_procedural_family",
+      "file": "foreach_fixture",
+      "top": "foreach_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "ForeachLoopStatement",
+      "measured": "2026-12-08: a clean-room foreach procedural loop remains a named loop refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
