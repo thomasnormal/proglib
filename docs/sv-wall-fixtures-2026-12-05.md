@@ -1,5 +1,12 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head multi-case asynchronous edge admission — 2026-12-08
+
+At public head `308b7df95`, `edge_case_multi_async_e.sv` was rerun through the
+ordinary batch route. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all eight rows
+`0000 0000, xxxx xxxx, xxxx xxxx, xxxx xxxx, xxxx xxxx, xxxx xxxx, xxxx xxxx, 1011 0000`, including asynchronous reset and unknown selector/data inputs. The multi-case asynchronous edge process remains admitted. No new case or edge semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head multi-output asynchronous edge admission — 2026-12-08
 
 At public head `f99f05ce6`, `edge_multi_output_async_e.sv` was rerun through
