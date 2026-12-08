@@ -1,0 +1,5 @@
+# S7 pointer-difference recut
+
+C23 §6.5.7p9–10 makes pointer subtraction a difference in array element positions. Both pointers must designate elements of the same array object or its one-past position. Their pointed-to types must be compatible complete object types (§6.5.7p3). For a VLA row, the number of bytes between positions comes from the declaration-time bound (§6.7.7.3), even after the bound variable changes.
+
+The rejected packet's modulo test only compared a byte span against a proposed stride. Different row types can divide the same span. For this pointer-difference slice, use the existing S3 declaration cache for both operands and check it against the fixed row element of the allocation's parser-attested array type. Require full-object array provenance and validate both offsets, including one-past. The ordinary fixed-type rule remains the route for fixed-type operands. This brings a pointer-difference implementation to audit before the separate indexing work, which needs row-subobject bounds and review of array-to-pointer decay.
