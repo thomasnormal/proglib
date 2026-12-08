@@ -7553,7 +7553,8 @@
           "en": "0",
           "d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 8 latch_comb cycles, including x inputs and held state. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 3710a85d777c4c0b0fe328ae374ddaf925baf383c19e4b86c583d76e45a149cb. First row: CYCLE 0 en=0 d=1 q=x. Last row: CYCLE 7 en=0 d=0 q=x."
     },
     {
       "name": "onehot_dec",
