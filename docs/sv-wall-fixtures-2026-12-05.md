@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head unpacked typed-variable always-comb boundary — 2026-12-08
+
+At public head `a0d4eaef8`, `typed_variable_unpacked_repro.sv` was rerun
+through the ordinary batch route. Canonical E retained the source-shaped
+unpacked aggregate update and refused it as
+`9.2.2.2: aggregate always_comb target path is invalid`. Icarus Verilog 13.0
+refused the unchanged source with `Unpacked structs not supported`; Xcelium
+24.03-s004 produced source-only rows `1100,1011,1110,0010,xxxx,zzzz,0100,1100`.
+No ordinary aggregate-path semantics or two-simulator match is claimed.
+
 ## Current-head unpacked scalar typed-variable admission — 2026-12-08
 
 At public head `7459eb4d2`, `typed_variable_unpacked_scalar_repro.sv` was
