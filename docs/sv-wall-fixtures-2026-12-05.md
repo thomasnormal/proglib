@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head dynamic memory read admission — 2026-12-08
+
+At public head `cd28863eb`, `memory_dynamic_read_e.sv` was rerun through the
+ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows.
+N=2 produced `0001,0001,0010,0001,xxxx,xxxx,0001,0010`; N=4 produced
+`0100,0001,0001,0011,xxxx,xxxx,0011,0001`, including unknown index/data
+inputs. The source-shaped dynamic memory read in the edge process remains
+admitted. No new memory semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head register-file edge admission — 2026-12-08
 
 At public head `dd7a103c4`, `register_file_edge_e.sv` was rerun through the
