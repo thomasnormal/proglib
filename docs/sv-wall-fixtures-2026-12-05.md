@@ -1,5 +1,16 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head packed typed-variable and typed-value admissions — 2026-12-08
+
+At public head `4cbe9c22c`, `typed_variable_repro.sv` and
+`typed_value_repro.sv` were rerun through the ordinary batch route. Canonical
+E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all sixteen rows.
+`typed_variable_repro` produced
+`0111,0001,1001,1111,xxxx,zzzz,0111,1111`; `typed_value_repro` produced
+`0110,1010,1001,0010,xxxx,zzzz,0110,1100`. The parser-shaped typed aggregate
+declarations remain admitted under IEEE 1800-2023 §§7.2 and 11.8. No new type
+semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head unpacked typed-variable always-comb boundary — 2026-12-08
 
 At public head `a0d4eaef8`, `typed_variable_unpacked_repro.sv` was rerun
