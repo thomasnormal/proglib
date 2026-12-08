@@ -34,9 +34,11 @@ status 0 and a 51,964,889-byte AST dump, and completes `-std=c++23` with exit
 status 0 and a 56,485,461-byte AST dump. Both runs use `-fsyntax-only`, produce
 no diagnostics, and finish within the 120-second bound. This establishes that
 the parser and template syntax are accepted. It does not establish structured
-probe success because the local environment has no Clang development headers
-or built structured-type plugin. The template remains an extraction/plugin wall
-until a pinned plugin build emits and validates its records.
+probe success because the local environment has Clang source headers and the
+pinned shared libraries but is missing generated Clang headers required by the
+plugin build, including `DiagnosticGroups.inc`, and has no built structured-type
+plugin. The template remains an extraction/plugin wall until a complete pinned
+plugin build emits and validates its records.
 
 ## Decision
 
