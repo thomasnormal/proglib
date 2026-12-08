@@ -8575,7 +8575,8 @@
         "K": 0,
         "U": 1,
         "UI": 0
-      }
+      },
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 6 const_wrap_k0_u1 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 e61f2e66bcc3bb817473d52f96166dcdb469321c20b2c253598999bae85141be. First row: CYCLE 0 v=1011001110001111 nz=0110101100111010 r=10110110 o_add=00 o_sub=11 o_bit=0 o_elem=1 o_rng=01 o_canon=00 o_wide=00 o_u=1111 o_ui=1 o_gen=1 w_add=0000000000100000. Last row: CYCLE 5 v=001z1010x1110101 nz=1101011010010110 r=00111010 o_add=11 o_sub=10 o_bit=1 o_elem=0 o_rng=11 o_canon=11 o_wide=11 o_u=0101 o_ui=0 o_gen=1 w_add=0000000000100000."
     },
     {
       "name": "const_wrap_k1_u15",
