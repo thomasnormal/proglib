@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head inout resolution boundary — 2026-12-08
+
+At public head `c73ec2424`, the freshly extracted `inout_repro.sv` envelope
+still reaches the named ordinary boundary
+`decl 'pad': bidirectional inout net requires IEEE 1800-2023 §6.6 driver
+resolution (PortSymbol:InOut)`. The ordinary route makes no bidirectional-net
+choice. The unchanged source rows remain `z,1,x,x,0,1,x,1` for the driven pad
+and observed value in both Icarus Verilog 13.0 and Xcelium 24.03-s004, as
+recorded by the prior source receipt. No ordinary E load or match is claimed.
+
 ## Current-head typed union variable admission — 2026-12-08
 
 At public head `1a6688a76`, `typed_union_variable_repro.sv` was rerun through
