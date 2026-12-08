@@ -7346,7 +7346,8 @@
           "a": "x01z",
           "src": "1111111111111111"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 6 gvcat cycles, including the four-state inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 aef8e4783dbdddc2d58ca454cffd39f3c60d82676fadf45b0637313a09f37eb2. First row: CYCLE 0 a=1111 src=x01zx01zx01zx01z y=0101 z=1100 o_flat=x10xx10xx01xx01x. Last row: CYCLE 5 a=x01z src=1111111111111111 y=x00x z=x000 o_flat=0000000011111111."
     },
     {
       "name": "gvcat_n6",
