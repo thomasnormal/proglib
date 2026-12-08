@@ -763,7 +763,7 @@ class StageMatchTests(unittest.TestCase):
     setUp = UnavailableOracleTests.setUp
     run_main = UnavailableOracleTests.run_main
     STAGE_ROWS = {"pea_oob", "pea_neg", "pea_neg1", "pea_oor_bits", "pea_oor_param",
-                  "pea_oor_comb", "pea_oor_ff", "pea_oor_read"}
+                  "pea_oor_comb", "pea_oor_ff", "pea_oor_read", "noncanonical_typedef_subrange"}
     # Icarus 12.0 (conda-forge build) on pea_oob, measured 2026-12-01: an internal
     # assertion where Icarus 13.0 reports an out-of-range index and a second driver.
     ICARUS12_PEA_OOB = dict(stage="compile", returncode=134, stdout="",
@@ -776,10 +776,10 @@ class StageMatchTests(unittest.TestCase):
         self.assertEqual({c["name"] for c in self.stage_cases()}, self.STAGE_ROWS)
         for case in self.stage_cases():
             with self.subTest(name=case["name"]):
-                # The observed failures stay recorded as evidence, every one at the compile stage.
+                # Each recorded failure stage is evidence for this declaration.
                 failures = case["icarus_unavailable"]["failures"]
                 self.assertTrue(failures)
-                self.assertEqual({f["stage"] for f in failures}, {"compile"})
+                self.assertTrue({f["stage"] for f in failures} <= {"compile", "runtime"})
 
     def test_any_failure_at_the_recorded_stage_is_recognized(self):
         for case in self.stage_cases():
@@ -795,7 +795,10 @@ class StageMatchTests(unittest.TestCase):
 
     def test_a_failure_at_another_stage_stays_hard(self):
         for case in self.stage_cases():
-            record = dict(case["icarus_unavailable"]["failures"][0], stage="runtime")
+            recorded_stages = {f["stage"] for f in case["icarus_unavailable"]["failures"]}
+            observed_stage = next(stage for stage in ("compile", "runtime", "link")
+                                  if stage not in recorded_stages)
+            record = dict(case["icarus_unavailable"]["failures"][0], stage=observed_stage)
             with self.subTest(name=case["name"]):
                 status, output = self.run_main(case, record)
                 self.assertEqual(status, 1, output)
