@@ -288,7 +288,15 @@ def main (args : List String) : IO UInt32 := do
   let useCanonical ← match args with
   | envPath :: _ =>
       let envText ← IO.FS.readFile envPath
-      pure (envText.contains "\"schema_version\": \"sv-0.2\"")
+      -- Inspect the parser-owned JSON field rather than matching one
+      -- pretty-printing layout.  The differential harness may receive
+      -- compact or differently indented envelopes, and all sv-0.2 inputs
+      -- must reach the one canonical E runner.
+      pure <| match Json.parse envText with
+        | .ok j =>
+            (j.getObjVal? "schema_version").toOption.bind
+              (·.getStr?.toOption) == some "sv-0.2"
+        | .error _ => false
   | [] => pure false
   if useCanonical then
     let child ← IO.Process.output {

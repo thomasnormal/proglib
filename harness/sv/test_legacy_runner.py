@@ -2,6 +2,7 @@
 """Exercise the legacy command's sv-0.2 delegation boundary."""
 
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,6 +43,10 @@ class LegacyRunnerRouting(unittest.TestCase):
         environment = os.environ.copy()
         scratch = REPO / "tmp"
         scratch.mkdir(exist_ok=True)
+        compact_envelope = scratch / "legacy-runner-compact.sv.json"
+        compact_envelope.write_text(
+            json.dumps(json.loads(ENVELOPE.read_text()), separators=(",", ":"))
+        )
         environment["TMPDIR"] = str(scratch)
         result = subprocess.run(
             [
@@ -50,7 +55,7 @@ class LegacyRunnerRouting(unittest.TestCase):
                 "lean",
                 "--run",
                 "harness/sv/runner.lean",
-                str(ENVELOPE),
+                str(compact_envelope),
                 str(CASES),
                 "issue13_staged_e",
                 "src",
