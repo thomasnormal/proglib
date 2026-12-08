@@ -7145,27 +7145,8 @@
           "a": "1001"
         }
       ],
-      "oracle_disagreement": {
-        "id": "iverilog-packed-inner-index-linearized",
-        "sim": "iverilog",
-        "declared": "2026-10-27",
-        "reference": "IEEE 1800-2023 7.4.6 (an index out of its own dimension is invalid: reads x, writes perform no operation) and 11.5.1 (out-of-range bit-select of the packed element m[0] reads x); slang 11 constant evaluation of the same select gives 1'bx; docs/sv-oracle-disagreements.md#linearized-packed-array-indices",
-        "observed": "Icarus 12.0 (macOS, Homebrew) linearizes a multidimensional packed select: m[0][4] reads m[1][0] and the write w[0][5] = 1 lands in w[1][1]. Yosys 0.53 eval on the same source agrees with Icarus (w_flat = 00100000, z = ~a[0]). Xcelium 24.03-s004 (the reference simulator; pinned in harness/sv/xcelium_golden.json, row array_oob_inner; xmelab warns BNDWRN on the constant selects) range-checks each packed dimension on its own, like the model: w_flat = 00000000 and z = x, exactly the model's trace, so Icarus and the Yosys front end are the outliers (Verilator, 2-state, masks the index: a third behaviour; docs/sv-xcelium-audit.md, D2). This confirmation is for the BIT-SELECT row only: for a part-select that overhangs an inner dimension Xcelium equals neither the model nor Icarus (docs/sv-xcelium-audit.md, DX1).",
-        "retirement_condition": "When Icarus checks each packed dimension separately (z reads x and w stays 00000000), this row must fail until its declaration is removed after review.",
-        "source_sha256": "39cb070d2c3bc98db2b95a5e459f708a1b071b38e79d3e2be12391d3b562b92c",
-        "envelope_sha256": "fbda6a47f2ad824c0edd7652c2ce4cadcb4dd1d796ff4d7764af47e2b0249508",
-        "case_sha256": "af271ee941cb15a6a17e7c341db4c6f571fc82e3f14a4317beee5127747b514c",
-        "testbench_sha256": "a916cee6158dc811311a952c2a93e991202cdbfc49110573eb8c8648517b4f66",
-        "sigma": "src",
-        "sim_trace": [
-          "CYCLE 0 a=0110 w_flat=00100000 z=1",
-          "CYCLE 1 a=1001 w_flat=00100000 z=0"
-        ],
-        "lean_trace": [
-          "CYCLE 0 a=0110 w_flat=00000000 z=x",
-          "CYCLE 1 a=1001 w_flat=00000000 z=x"
-        ]
-      }
+      "refusal": "Schedule:preemptive",
+      "measured": "2026-12-08: canonical run2 refuses the source-shaped inner packed-array out-of-range select at `Schedule:preemptive` because processes can observe an intermediate blocking write under IEEE 1800-2023 §4.7. The declaration `iverilog-packed-inner-index-linearized` is retired because the row no longer reaches simulation. No canonical model value is claimed for the unresolved schedule."
     },
     {
       "name": "array_param_labels",
