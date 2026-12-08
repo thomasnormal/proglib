@@ -1,5 +1,16 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head interface port and connection boundaries — 2026-12-08
+
+At public head `7f6f24ade`, the fresh ordinary census of `interface_repro.sv`
+retained `InterfacePortSymbol:InterfacePort` at the interface declaration and
+`PortConnection:InterfacePortSymbol` at the `bus` connection before the named
+`InstanceSymbol:interface: bus(clock)` refusal. The source also retains the
+parser-native `HierarchicalValueExpression` for `bus.request`. The faithful
+source receipt remains Icarus Verilog 13.0 frontend refusal and Xcelium
+24.03-s004 source-only rows `1,0,0,0,x,z,1,1`; no ordinary interface semantics
+or cross-simulator match is claimed.
+
 ## Current-head interface-instance boundary — 2026-12-08
 
 At public head `48fba5ba6`, `interface_repro.sv` was rerun through the
