@@ -15736,7 +15736,8 @@
         {
           "a": "1x0z"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on both N=1 cycles. Exact trace: `CYCLE 0 o1=111 o2=101 o3=000 o4=111 o5=011 o6=001 o7=101 o8=101 o9=111 o10=010 o11=100 o12=001 o13=010 o14=010 o15=000 o16=101 o17=110 o18=110`; `CYCLE 1 o1=111 o2=101 o3=000 o4=111 o5=011 o6=001 o7=101 o8=101 o9=111 o10=010 o11=100 o12=001 o13=010 o14=010 o15=000 o16=101 o17=110 o18=110`."
     },
     {
       "name": "int_const_flat_n2",
