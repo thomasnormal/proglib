@@ -1,5 +1,13 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head typed union variable admission — 2026-12-08
+
+At public head `1a6688a76`, `typed_union_variable_repro.sv` was rerun through
+the ordinary batch route. Canonical E, Icarus Verilog 13.0, and Xcelium
+24.03-s004 matched all eight rows `1110,1110,1000,1010,xxxx,zzzz,0011,0101`,
+including unknown and high-impedance inputs. The parser-shaped union variable
+remains admitted. No new union semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head union-port admissions — 2026-12-08
 
 At public head `10c19d2cc`, `typed_port_union_repro.sv`,
