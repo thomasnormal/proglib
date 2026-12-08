@@ -7230,7 +7230,8 @@
           "src": "00000100",
           "u": "1000000000"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 8 array_gvshadow_k1_w5 cycles, including the four-state input. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 a74f6f1b3df006bb5a48e34da7f6fc62a7a02df6b8a4b9f8cebd361bac11c396. First row: CYCLE 0 src=11111111 u=1111111111 y=1 z=11 t_flat=11111111. Last row: CYCLE 7 src=00000100 u=1000000000 y=1 z=00 t_flat=00001000."
     },
     {
       "name": "array_gvshadow_k3_w4",
