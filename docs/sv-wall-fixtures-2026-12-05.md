@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head aggregate-member boundaries — 2026-12-08
+
+At public head `54b2e38b1`, `typed_named_value_repro.sv` and
+`member_nested_repro.sv` were rerun through the ordinary batch route. Canonical
+E retained the named `MemberAccessExpression:aggregate: unknown index`
+refusal for both parser-shaped aggregate member paths. Icarus Verilog 13.0
+refused both unchanged sources with `Unpacked structs not supported`, while
+Xcelium 24.03-s004 produced eight source-only `xxxx` rows for each fixture.
+No ordinary aggregate-member semantics or two-simulator match is claimed.
+
 ## Current-head typed net admission — 2026-12-08
 
 At public head `6477c06ef`, `typed_unpacked_net.sv` was rerun through the
