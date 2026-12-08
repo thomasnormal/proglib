@@ -53,6 +53,15 @@ def main():
             expected = (entry["native_return"], entry["native_stdout"], "")
             if observations[0] != expected:
                 raise SystemExit(source.name + ": native result differs from manifest")
+            sanitizer = work / (source.stem + "-sanitizer")
+            built = run([clang, "-std=c23", "-O0", "-g", "-D_FORTIFY_SOURCE=0",
+                         "-fno-strict-aliasing", "-fsanitize=undefined,address",
+                         "-fno-sanitize-recover=all", str(source), "-o", str(sanitizer)], ROOT)
+            if built.returncode:
+                raise SystemExit(source.name + ": sanitizer compile failed\n" + built.stderr)
+            result = run([str(sanitizer)], ROOT)
+            if result.returncode != entry["native_return"] or result.stdout != entry["native_stdout"] or result.stderr:
+                raise SystemExit(source.name + ": sanitizer result differs or reports diagnostics")
     print("C1-S7 clean-room rows: 40 source programs, Clang/GCC O0/O2 agree")
     return 0
 
