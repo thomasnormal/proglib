@@ -4348,7 +4348,8 @@
         {},
         {},
         {}
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2 loudly refuses the source-shaped 32-bit divider at `Schedule:preemptive`; xcheck agrees at the declared parameter point. This is a refusal-only row, so no simulator result or trace is claimed."
     },
     {
       "name": "alu_div_w8",
