@@ -28,6 +28,16 @@ self-tests and determinism checks cover `TypeLayout` validation and malformed
 rows. The stale proposal that simply filters `TypeLayout` rows would discard
 layout evidence needed by the C VLA route, so it is not applied.
 
+A bounded local replay of the pinned Clang frontend's JSON AST dump now separates
+this from the plugin wall. The template source completes `-std=c++20` with exit
+status 0 and a 51,964,889-byte AST dump, and completes `-std=c++23` with exit
+status 0 and a 56,485,461-byte AST dump. Both runs use `-fsyntax-only`, produce
+no diagnostics, and finish within the 120-second bound. This establishes that
+the parser and template syntax are accepted. It does not establish structured
+probe success because the local environment has no Clang development headers
+or built structured-type plugin. The template remains an extraction/plugin wall
+until a pinned plugin build emits and validates its records.
+
 ## Decision
 
 The front door remains strict C++23. We do not add a flag that parses C++20 and
