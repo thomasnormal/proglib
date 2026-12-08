@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head nested type-alias boundary — 2026-12-08
+
+At public head `1b845ed62`, `type_alias_nested_repro.sv` was rerun through the
+ordinary batch route. Canonical E retained the named
+`TypeAliasType:TypeAlias` refusal for the parser-native nested typedef struct.
+Icarus Verilog 13.0 refused the unchanged source with `Unpacked structs not
+supported`, while Xcelium 24.03-s004 produced source-only rows
+`11,10,01,01,xx,zz,00,10`. No ordinary E match or two-simulator match is
+claimed.
+
 ## Current-head aggregate-member boundaries — 2026-12-08
 
 At public head `54b2e38b1`, `typed_named_value_repro.sv` and
