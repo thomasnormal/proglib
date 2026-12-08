@@ -1,5 +1,16 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head union-port admissions — 2026-12-08
+
+At public head `10c19d2cc`, `typed_port_union_repro.sv`,
+`typed_port_union_output_repro.sv`, and `typed_port_union_pkg_repro.sv` were
+rerun through the ordinary batch route. Canonical E, Icarus Verilog 13.0, and
+Xcelium 24.03-s004 matched all 24 rows. The input union produced
+`1000,1101,1100,0010,xxxx,zzzz,0010,0100`; the output union produced
+`0001,1101,1001,0001,xxxx,zzzz,1011,1001`; the package union produced
+`1101,1101,1111,0011,xxxx,zzzz,1001,0111`. No new union semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Current-head typed enum port admission — 2026-12-08
 
 At public head `db5331048`, `typed_port_enum_repro.sv` was rerun through the
