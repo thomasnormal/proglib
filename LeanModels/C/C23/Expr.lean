@@ -1594,6 +1594,31 @@ def chooseCond : Expr → Option Bool
   | .paren sub _ _ .. => chooseCond sub
   | _ => none
 
+/-! Resolve the parser-owned runtime byte extent of a declaration-backed
+pointer to a VLA row.  This lookup is used only by pointer subtraction in
+this slice.  Missing cache entries retain the fixed-size route and refuse
+when no parser-native stride is available. -/
+def dynamicVlaPointeeSizeAt (ctx : Ctx) (base : Option Expr) : Option Nat :=
+  base.bind fun expression => do
+    let type ← ctx.layout.structuredTypeAt expression
+    let resolved := type.resolveTypedefs
+      (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type
+    match resolved.unqualified with
+    | .pointer pointee =>
+        match pointee.unqualified with
+        | .array _ none =>
+            let declaration ← directDeclId expression
+            (ctx.vlaPointeeBounds.find? (fun row => row.1 == declaration)).map (·.2)
+        | _ => none
+    | _ => none
+
+/-! Before this slice pointer subtraction had no dynamic VLA extent route. -/
+def dynamicVlaPointeeSizeAtLegacy (_ctx : Ctx) (_base : Option Expr) : Option Nat := none
+
+theorem dynamicVlaPointeeSizeAtLegacy_conservative (ctx : Ctx) (base : Option Expr) :
+    dynamicVlaPointeeSizeAtLegacy ctx base = none := by
+  rfl
+
 /-- The non-short-circuit binary rules, once both operands have values. -/
 def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
     (elemTy : Option String := none) (base : Option Expr := none)
@@ -1652,7 +1677,8 @@ def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
             if ao != bo || ab != bb then
               refuseUnsupported "operator '-' on pointers from different arrays"
             else
-              match elemTy.bind (ctx.layout.pointeeSizeAt base) with
+              match (dynamicVlaPointeeSizeAt ctx base).orElse (fun _ =>
+                  elemTy.bind (ctx.layout.pointeeSizeAt base)) with
               | none => refuseUnsupported "operator '-' on pointers with unknown element size"
               | some esz =>
                   if esz == 0 then
