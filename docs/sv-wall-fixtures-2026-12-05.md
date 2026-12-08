@@ -1,5 +1,13 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head dual dynamic memory read admission — 2026-12-08
+
+At public head `d5c674f54`, `memory_dual_dynamic_read_e.sv` was rerun through
+the ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows,
+including unknown index/data inputs. N=2 produced paired rows
+`0010 0010, 0010 0001, 0001 0010, 0010 0010, xxxx xxxx, xxxx xxxx, 0010 0001, 0001 0010`; N=4 produced `0010 0011, 0011 0100, 0011 0010, 0011 0100, xxxx xxxx, xxxx xxxx, 0010 0100, 0011 0100`. The source-shaped dual dynamic memory read remains admitted. No new memory semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head dynamic memory read admission — 2026-12-08
 
 At public head `cd28863eb`, `memory_dynamic_read_e.sv` was rerun through the
