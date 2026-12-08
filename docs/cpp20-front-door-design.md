@@ -41,9 +41,16 @@ plugins from the current public-master probe sources succeeds under the pinned
 8 GiB gate. The source hashes are `679083fc`, `943453b7`, `6d40842b`, and
 `14e999df` for string, record-layout, floating-bits, and structured-type probes.
 The resulting plugin hashes are recorded by the build receipt and all extractor,
-structured-type, record-layout, floating-bits, and `leanc` self-tests pass. The
-template remains an extraction/plugin wall only until its rebuilt structured
-probe is run on that source.
+structured-type, record-layout, floating-bits, and `leanc` self-tests pass. A
+fresh replay with those rebuilt public-master plugins separates the remaining
+wall further. The scalar source now extracts successfully. The template source
+still makes Clang exit 139 inside `structured_type_probe.so`, while the same
+pinned Clang AST dump without the plugin exits 0 and produces a 56,485,461-byte
+JSON AST with no diagnostics. The crash stack terminates in the structured probe
+before it emits a record. This is a plugin traversal crash on the template AST,
+not a C++20 edition refusal or a parser syntax failure. Until the traversal is
+made total for template declarations and `std::array`, the extractor must keep
+refusing this source and must not consume a partial AST.
 
 ## Decision
 
