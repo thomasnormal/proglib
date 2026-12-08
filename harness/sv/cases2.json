@@ -102,6 +102,18 @@
       "measured": "2026-12-08: a clean-room procedural wait fork remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_fork_join_disable_named",
+      "example": "sem2/loader_fork_join_family",
+      "file": "disable_named_fixture",
+      "top": "disable_named_fixture",
+      "refusal": "DisableStatement",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-08: a clean-room named-block disable remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_procedural_initial_fatal",
       "example": "sem2/loader_procedural_family",
       "file": "initial_fatal_fixture",
