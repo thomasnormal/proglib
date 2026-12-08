@@ -4805,7 +4805,8 @@
           "pop_i": "1",
           "data_i": "00000000"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2 loudly refuses the source-shaped 4-depth, 8-bit FIFO at `Schedule:preemptive`; xcheck agrees at the declared parameter point. This is a refusal-only row, so no simulator result or trace is claimed."
     },
     {
       "name": "register_file_ff",
