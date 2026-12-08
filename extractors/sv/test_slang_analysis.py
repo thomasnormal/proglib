@@ -64,6 +64,23 @@ class SlangAnalysisErrors(unittest.TestCase):
                 self.assertIn(fragment, mine[0]["text"])
                 self.assertGreaterEqual(mine[0]["span"]["line"], 2)
 
+    def test_allowed_writer_diagnostic_does_not_mask_later_error(self):
+        source = design("always_comb y = a;\n  always_comb y = b;\n  assign a = b;")
+        retained = kinds(self.envelope(source))
+        self.assertEqual(
+            [n["sv_kind"] for n in retained],
+            ["SlangAnalysis:MultipleAlwaysAssigns", "SlangAnalysis:InputPortAssign"],
+        )
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "combined.sv"
+            out = Path(td) / "combined.sv.json"
+            src.write_text(source)
+            with self.assertRaises(extract.ExtractError) as caught:
+                extract.process_symbolic("top", [str(src)], [], str(out),
+                                         allow_errors=False)
+            self.assertIn("cannot be written to by any other process", str(caught.exception))
+            self.assertIn("cannot assign to input port", str(caught.exception))
+
     def test_getalldiagnostics_alone_is_silent_on_these_shapes(self):
         # the reason for the rule: nothing in the elaboration diagnostics shows them
         from pyslang.ast import Compilation
