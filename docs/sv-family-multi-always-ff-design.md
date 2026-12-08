@@ -141,6 +141,16 @@ codes are `MultipleAlwaysAssigns` for §§9.2.2.2 and 9.2.2.4,
 drivers, `InputPortAssign` for §23.3.3.2, and `AlwaysWithoutTimingControl`
 for §9.2.2.1. Only `MultipleAlwaysAssigns` belongs to this deviation.
 
+The parser evidence packet must contain two source-shaped rows. The first has
+two `always_ff` writers and one `MultipleAlwaysAssigns` diagnostic. The second
+adds an unrelated error after those processes, such as an assignment to an
+input port, and must refuse even when `MultipleAlwaysAssigns` is present. A
+third control with only the unrelated error must also refuse. The extractor
+compares the complete error-severity diagnostic set with the allow-list before
+retaining an envelope. It never uses blanket `--allow-diagnostics`. Slang's
+analysis manager continues over the elaborated tree, so later variables and
+later diagnostics remain visible in this comparison.
+
 Slang has no downgrade option usable here. Its analysis manager still returns
 the complete parser tree and continues checking later processes. Route A is
 therefore preferred. The extractor may retain an envelope only when every
