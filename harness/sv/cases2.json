@@ -7508,7 +7508,8 @@
           "sel": "10",
           "d": "x1x0"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 8 mux4_case cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 a35944739c18f6cd743fa0048963b6566b507eafab48c8ecee94a8e78d6cf268. First row: CYCLE 0 sel=00 d=0101 y=1. Last row: CYCLE 7 sel=10 d=x1x0 y=1."
     },
     {
       "name": "latch_comb",
