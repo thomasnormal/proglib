@@ -1,5 +1,14 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head constant-width conversion admission — 2026-12-08
+
+At public head `be803cee4`, `constant_width_conversion.sv` was rerun through
+the ordinary batch route at E=8 and E=4. Canonical E, Icarus Verilog 13.0, and
+Xcelium 24.03-s004 matched all sixteen paired rows. E=8 produced
+`0,0,0,1,x,x,0,1`; E=4 produced `0,1,1,1,x,x,0,1`. The rows include the
+known and x/z inputs from the clean-room receipt. No new conversion semantics
+or REAL-BLOCKS transition is claimed.
+
 ## Current-head latch casex multi admission — 2026-12-08
 
 At public head `a4561d2c0`, `latch_casex_multi_e.sv` was rerun through the
