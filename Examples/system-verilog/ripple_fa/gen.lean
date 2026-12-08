@@ -273,7 +273,8 @@ theorem fa_flatten (env : IEnv) (k : Nat) :
       (faProcs k).take 5 := by
     simp only [faDesign, faInst, connProcs, List.toList_toArray, List.flatMap_cons,
       List.flatMap_nil, List.find?, PConn.port, faProcs]
-    sv2_inst_simp [portInOk, PExpr.portSafe, portOut, rippleElems]
+    sv2_inst_simp [portInOk, PExpr.portSafe, portOut, rippleElems,
+      signedPortInputWidthViol, signedPortWidthMsg, faDesign]
   simp only [flattenInst, hports, hbare, hstray, List.nil_append]
   rw [hwire]
   simp [faDesign, instBodyProc, Process2.clock?, Process2.rename, Lhs2.rename, Expr2.rename,
