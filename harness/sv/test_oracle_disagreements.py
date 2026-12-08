@@ -763,7 +763,8 @@ class StageMatchTests(unittest.TestCase):
     setUp = UnavailableOracleTests.setUp
     run_main = UnavailableOracleTests.run_main
     STAGE_ROWS = {"pea_oob", "pea_neg", "pea_neg1", "pea_oor_bits", "pea_oor_param",
-                  "pea_oor_comb", "pea_oor_ff", "pea_oor_read", "noncanonical_typedef_subrange"}
+                  "pea_oor_comb", "pea_oor_ff", "pea_oor_read", "noncanonical_typedef_subrange",
+                  "noncanonical_typedef_union_subrange"}
     # Icarus 12.0 (conda-forge build) on pea_oob, measured 2026-12-01: an internal
     # assertion where Icarus 13.0 reports an out-of-range index and a second driver.
     ICARUS12_PEA_OOB = dict(stage="compile", returncode=134, stdout="",
