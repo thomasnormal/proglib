@@ -7614,7 +7614,8 @@
           "sel": "10",
           "en": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 12 onehot_dec cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 b06ce82d4387cdc5cefb491c2483f04d96557d67852e3377295236f9362ecb9a. First row: CYCLE 0 sel=00 en=1 y=0001. Last row: CYCLE 11 sel=10 en=z y=0000."
     },
     {
       "name": "addsub_comb",
