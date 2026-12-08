@@ -1,0 +1,91 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "fork_join_any_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_fork_join_family/fork_join_any_fixture.sv",
+      "sha256": "0a3b0f2046c2d4a7b07ee711cf9fc02ae324f4a676766960a0b487205591d783"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "fork_join_any_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 43,
+              "end_line": 1,
+              "end_col": 44
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 4,
+                "col": 7,
+                "end_line": 4,
+                "end_col": 16
+              },
+              "stmts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "line": 4,
+                    "col": 7,
+                    "end_line": 4,
+                    "end_col": 16
+                  },
+                  "sv_kind": "BlockStatement:JoinAny",
+                  "text": "fork\n      y = 1'b1;\n    join_any"
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
