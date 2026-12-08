@@ -54,6 +54,18 @@
       "measured": "2026-12-07: a clean-room procedural fork/join remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_fork_join_join_none",
+      "example": "sem2/loader_fork_join_family",
+      "file": "fork_join_none_fixture",
+      "top": "fork_join_none_fixture",
+      "refusal": "BlockStatement:JoinNone",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-08: a clean-room procedural fork/join_none remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_procedural_initial_fatal",
       "example": "sem2/loader_procedural_family",
       "file": "initial_fatal_fixture",
