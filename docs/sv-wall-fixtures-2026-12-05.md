@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head latch memory read admission — 2026-12-08
+
+At public head `35fe681f1`, `latch_memory_read_e.sv` was rerun through the
+ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 rows.
+N=2 produced `xxxx,xxxx,1110,xxxx,xxxx,xxxx,1000,xxxx`; N=4 produced eight
+`xxxx` rows, including unknown enable/index/data inputs. The source-shaped
+latch memory read remains admitted. No new latch-memory semantics or
+REAL-BLOCKS transition is claimed.
+
 ## Current-head child triple memory storage boundary — 2026-12-08
 
 At public head `898e29310`, `memory_child_triple_read_e.sv` was rerun through
