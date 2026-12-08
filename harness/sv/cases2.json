@@ -11306,7 +11306,8 @@
           "b": "1111",
           "cin": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 256 cycles. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 6ab203bb12f082da9a7ceb7891bec33b54d3d9025bbdc6d91b028276f6259d20. First row: `CYCLE 0 a=0000 b=0000 cin=0 s=0000 cout=0`. Last row: `CYCLE 255 a=1111 b=1111 cin=0 s=1110 cout=1`."
     },
     {
       "name": "ripple_fa_n4_cin1",
