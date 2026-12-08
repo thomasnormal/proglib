@@ -1,5 +1,15 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head unpacked scalar typed-variable admission — 2026-12-08
+
+At public head `7459eb4d2`, `typed_variable_unpacked_scalar_repro.sv` was
+rerun through the ordinary batch route. Canonical E and Xcelium 24.03-s004
+matched all eight rows, each `xxxx`, because the source-shaped unpacked
+struct member is uninitialized. Icarus Verilog 13.0 retained its expected
+`Unpacked structs not supported` frontend refusal. This remains an ordinary
+admission with a simulator-specific source limitation, so no two-simulator
+match is claimed.
+
 ## Current-head nested type-alias boundary — 2026-12-08
 
 At public head `1b845ed62`, `type_alias_nested_repro.sv` was rerun through the
