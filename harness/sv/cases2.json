@@ -210,6 +210,18 @@
       "measured": "2026-12-07: a clean-room primitive gate driving an output wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_gates_nets_tran_wire",
+      "example": "sem2/loader_gates_nets_family",
+      "file": "tran_wire_fixture",
+      "top": "tran_wire_fixture",
+      "refusal": "NetSymbol:net-z",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-08: a clean-room tran switch primitive driving a wire remains a named net-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_gates_nets_undriven_wire",
       "example": "sem2/loader_gates_nets_family",
       "file": "undriven_wire_fixture",
