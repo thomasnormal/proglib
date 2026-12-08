@@ -1,5 +1,16 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head typed-port and package-typed-port admissions — 2026-12-08
+
+At public head `b6eb2e3ad`, `typed_port_repro.sv` and
+`typed_port_pkg_repro.sv` were rerun through the ordinary batch route.
+Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 matched all sixteen
+rows. `typed_port_repro` produced
+`1100,1011,0101,0000,xxxx,zzzz,0111,1100`; `typed_port_pkg_repro` produced
+`0101,0001,0110,0000,xxxx,zzzz,1100,0010`. The parser-shaped typed port
+declarations remain admitted under IEEE 1800-2023 §6.8. No new port-type
+semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head packed typed-variable and typed-value admissions — 2026-12-08
 
 At public head `4cbe9c22c`, `typed_variable_repro.sv` and
