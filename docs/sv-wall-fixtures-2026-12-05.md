@@ -1,5 +1,13 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head latch triple memory read admission — 2026-12-08
+
+At public head `1d72179d6`, `latch_memory_triple_read_e.sv` was rerun through
+the ordinary batch route at N=2 and N=4. Canonical E, Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`), and Xcelium 24.03-s004 matched all 16 three-output
+rows, including unknown enable/index/data inputs. N=2 produced
+`xxxx xxxx xxxx, xxxx xxxx 1110, 1110 1110 xxxx, xxxx 1110 1110, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx 1110 1110, 0010 xxxx xxxx`; N=4 produced `xxxx 0011 0011, xxxx xxxx 0011, 0011 xxxx 0011, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx xxxx, xxxx xxxx 0001, xxxx 0001 0001`. The source-shaped triple latch memory read remains admitted. No new latch-memory semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head latch dual memory read admission — 2026-12-08
 
 At public head `f15e2e547`, `latch_memory_dual_read_e.sv` was rerun through
