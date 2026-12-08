@@ -12635,7 +12635,8 @@
           "b": "1000",
           "cin": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all five four-state cycles. Exact trace: `CYCLE 0 a=x011 b=0101 cin=0 s=x000 cout=x`; `CYCLE 1 a=1010 b=0z00 cin=1 s=1x11 cout=0`; `CYCLE 2 a=0000 b=0000 cin=x s=000x cout=0`; `CYCLE 3 a=1111 b=0000 cin=z s=xxxx cout=x`; `CYCLE 4 a=0111 b=1000 cin=0 s=1111 cout=0`."
     },
     {
       "name": "ripple_fa_n1",
