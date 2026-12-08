@@ -59,3 +59,7 @@ offset fallbacks. The S2 implementation must therefore be written against the
 current parser-native identity path. A cherry-pick of the held S2 history is
 not an admissible recut. The no-drop gate and the bound-expression rows remain
 open until that identity-based implementation exists.
+
+## S7 current recut status (2026-12-08)
+
+The first S7 implementation recut was rejected because it changed `indexAddr` even though the accepted design `16c5f0a0a` limits this slice to pointer subtraction. The current candidate is `536b2391b` on its named public base and changes only the pointer-subtraction arm of `evalArith`. It uses the existing parser-native VLA extent cache for C23 §6.5.7p9–10 pointer differences and leaves `indexAddr` byte-identical to base. Array indexing and array-to-pointer decay remain a separate future slice with its own rule, rows, and audit.
