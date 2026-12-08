@@ -266,6 +266,30 @@
       "measured": "2026-12-08: a clean-room randcase procedural statement remains a named nondeterministic-choice refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_force",
+      "example": "sem2/loader_procedural_family",
+      "file": "force_fixture",
+      "top": "force_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "ProceduralAssignStatement",
+      "measured": "2026-12-08: a clean-room procedural force remains a named procedural-assignment refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
+      "name": "loader_procedural_release",
+      "example": "sem2/loader_procedural_family",
+      "file": "release_fixture",
+      "top": "release_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "ProceduralDeassignStatement",
+      "measured": "2026-12-08: a clean-room procedural release remains a named procedural-deassignment refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
