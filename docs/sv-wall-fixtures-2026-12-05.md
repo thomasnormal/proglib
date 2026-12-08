@@ -1,5 +1,20 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head primitive and specify boundaries — 2026-12-08
+
+At public head `456ef6a60`, `primitive_repro.sv` was rerun through the
+ordinary batch route. Canonical E and Xcelium 24.03-s004 matched eight rows
+`0,0,0,0,x,x,0,1`. Icarus Verilog 13.0 retained its source-level refusal
+because the primitive output terminal uses a variable declaration with a
+non-default strength. This remains a named simulator frontend boundary under
+IEEE 1800-2023 §28, with no two-simulator match claimed.
+
+The same rerun covered `specify_repro.sv`. Canonical E retained the named
+`SpecifyBlockSymbol:SpecifyBlock` refusal under IEEE 1800-2023 §30. Icarus
+Verilog 13.0 and Xcelium 24.03-s004 agreed on all eight source rows
+`0,0,0,1,x,z,0,0`; no ordinary E load or simulator match is claimed while
+zero-delay canonical E omits path-delay timing.
+
 ## Current-head localparam shift and packed shift-register admissions — 2026-12-08
 
 At public head `aa3270625`, `localparam_shift.sv` was rerun through the
