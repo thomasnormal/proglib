@@ -34,11 +34,16 @@ status 0 and a 51,964,889-byte AST dump, and completes `-std=c++23` with exit
 status 0 and a 56,485,461-byte AST dump. Both runs use `-fsyntax-only`, produce
 no diagnostics, and finish within the 120-second bound. This establishes that
 the parser and template syntax are accepted. It does not establish structured
-probe success because the local environment has Clang source headers and the
-pinned shared libraries but is missing generated Clang headers required by the
-plugin build, including `DiagnosticGroups.inc`, and has no built structured-type
-plugin. The template remains an extraction/plugin wall until a complete pinned
-plugin build emits and validates its records.
+probe success because the first rebuild attempt used the stale held-branch
+probe sources and an incomplete header path. The pinned development environment
+contains the generated Clang headers and matching libraries. Rebuilding the four
+plugins from the current public-master probe sources succeeds under the pinned
+8 GiB gate. The source hashes are `679083fc`, `943453b7`, `6d40842b`, and
+`14e999df` for string, record-layout, floating-bits, and structured-type probes.
+The resulting plugin hashes are recorded by the build receipt and all extractor,
+structured-type, record-layout, floating-bits, and `leanc` self-tests pass. The
+template remains an extraction/plugin wall only until its rebuilt structured
+probe is run on that source.
 
 ## Decision
 
