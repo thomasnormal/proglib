@@ -68,7 +68,7 @@ The first S7 implementation recut was rejected because it changed `indexAddr` ev
 ## S7b indexing recut status (2026-12-08)
 
 The deferred indexing candidate is frozen at `1a3d5a925` on exact public base
-`74964b556`. Its packet is `/var/tmp/thomas-ahle/fleet2/audits/c1-s7b-index-recut2/`.
+`74964b556`. Its audit packet is identified by the candidate and base hashes in the lane audit record.
 The candidate changes only `indexAddr`. The dedicated 40-row battery covers
 row-subobject bounds, array-to-pointer decay, fixed controls, and refusal
 boundaries. The corrected replay reports 22 intended refusal-to-value
