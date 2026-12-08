@@ -9622,7 +9622,8 @@
       ],
       "params": {
         "N": 3
-      }
+  },
+  "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_3 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 b8fb6710a1e468c9e8d76b0506188c1154e3454b89a2764956d079f435953fb7. First row: CYCLE 0 a=100 v=00011011 b=0010 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1101 o_snot=1100 o_ov=1110 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010. Last row: CYCLE 9 a=100 v=z0100001 b=0000 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1111 o_snot=1110 o_ov=1001 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010."
     },
     {
       "name": "ctx_width_6",
