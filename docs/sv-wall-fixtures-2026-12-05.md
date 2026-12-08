@@ -1,5 +1,20 @@
 # Clean-room loader-wall fixture inventory — 2026-12-05
 
+## Current-head localparam shift and packed shift-register admissions — 2026-12-08
+
+At public head `aa3270625`, `localparam_shift.sv` was rerun through the
+ordinary batch route at E=8 and E=4. Canonical E, Icarus Verilog 13.0, and
+Xcelium 24.03-s004 matched all sixteen rows. E=8 produced
+`11111110,10001110,10100010,10101100,xxxxxxxx,xxxxxxxx,10101100,00100101`;
+E=4 produced `0011,0011,0110,1100,xxxx,xxxx,0111,0000`.
+
+The same rerun covered `packed_shift_register_canonical_e` at N=4 and N=8.
+All sixteen rows matched both pinned simulators. N=4 produced
+`xxxx,xxx1,xxx1,xx11,xx11,xx11,xx11,x110`; N=8 produced
+`xxxxxxxx,xxxxxxx0,xxxxxxx0,xxxxxx00,xxxxxx00,xxxxxx00,xxxxxx00,xxxxx001`.
+The rows include the first-cycle unknown register state and the seeded input
+sequence. No new shift semantics or REAL-BLOCKS transition is claimed.
+
 ## Current-head constant-width conversion admission — 2026-12-08
 
 At public head `be803cee4`, `constant_width_conversion.sv` was rerun through
