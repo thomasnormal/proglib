@@ -1,0 +1,201 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "for_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_procedural_family/for_fixture.sv",
+      "sha256": "f66999dbde9d9fc1faf4e680cad89739565b23c20a5e49ac90083090e3feebb1"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "for_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 38,
+              "end_line": 1,
+              "end_col": 43
+            },
+            "name": "limit",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 33,
+                      "end_line": 1,
+                      "end_col": 34
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 35,
+                      "end_line": 1,
+                      "end_col": 36
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 58,
+              "end_line": 1,
+              "end_col": 59
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 5,
+                "end_line": 5,
+                "end_col": 8
+              },
+              "stmts": [
+                {
+                  "kind": "Block",
+                  "span": {
+                    "line": 3,
+                    "col": 5,
+                    "end_line": 5,
+                    "end_col": 8
+                  },
+                  "stmts": [
+                    {
+                      "kind": "LocalDecl",
+                      "span": {
+                        "line": 3,
+                        "col": 14,
+                        "end_line": 3,
+                        "end_col": 15
+                      },
+                      "name": "i",
+                      "width": 32,
+                      "two_state": true,
+                      "init": {
+                        "kind": "Squash2",
+                        "span": null,
+                        "width": 32,
+                        "operand": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 3,
+                            "col": 18,
+                            "end_line": 3,
+                            "end_col": 19
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      },
+                      "signed": true,
+                      "lifetime": "automatic",
+                      "lexical_path": "for_fixture.i",
+                      "hierarchical_path": "for_fixture.i",
+                      "decl_type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 31,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 32
+                      }
+                    },
+                    {
+                      "kind": "Unsupported",
+                      "span": {
+                        "line": 3,
+                        "col": 5,
+                        "end_line": 5,
+                        "end_col": 8
+                      },
+                      "sv_kind": "ForLoopStatement",
+                      "text": "for (int i = 0; i < limit; i++) begin\n      y = 1'b1;\n    end"
+                    }
+                  ],
+                  "scope": {
+                    "name": "",
+                    "lexical_path": "for_fixture",
+                    "hierarchical_path": "for_fixture",
+                    "default_lifetime": "static"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
