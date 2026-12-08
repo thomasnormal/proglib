@@ -1,19 +1,12 @@
 {
-  "schema_version": "sv-0.2",
+  "schema_version": "sv-0.1",
   "language": "systemverilog",
   "frontend": {
     "name": "pyslang",
     "family": "pyslang-11"
   },
-  "mode": "symbolic",
-  "top": "assert_fixture",
-  "source_files": [
-    {
-      "path": "Examples/system-verilog/sem2/loader_procedural_family/assert_fixture.sv",
-      "sha256": "f1878105c2087becd36bc265753272fdb27fce50de4238cca1b8001ff6435962"
-    }
-  ],
-  "packages": [],
+  "source_file": "Examples/system-verilog/sem2/loader_procedural_family/assert_fixture.sv",
+  "source_sha256": "054429c3f13bcf0653ceb9553b3388e8e0fba140f3d9214abf32cea4332ac83d",
   "design": {
     "kind": "Design",
     "modules": [
@@ -26,9 +19,6 @@
           "end_col": 10
         },
         "name": "assert_fixture",
-        "imports": [],
-        "params": [],
-        "types": [],
         "ports": [
           {
             "kind": "Port",
@@ -40,11 +30,7 @@
             },
             "name": "y",
             "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [],
-              "resolved": 1
-            }
+            "width": 1
           }
         ],
         "decls": [],
@@ -83,7 +69,7 @@
                       "end_col": 17
                     },
                     "width": 1,
-                    "bits": "1"
+                    "bits": "0"
                   },
                   "then": {
                     "kind": "BlockingAssign",
@@ -134,7 +120,6 @@
             }
           }
         ],
-        "generates": [],
         "others": []
       }
     ],
