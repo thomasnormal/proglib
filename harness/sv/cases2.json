@@ -254,6 +254,18 @@
       "measured": "2026-12-08: a clean-room immediate assertion with implicit failure handling remains a named assertion refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_randcase",
+      "example": "sem2/loader_procedural_family",
+      "file": "randcase_fixture",
+      "top": "randcase_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "RandCaseStatement",
+      "measured": "2026-12-08: a clean-room randcase procedural statement remains a named nondeterministic-choice refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
