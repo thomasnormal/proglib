@@ -114,6 +114,18 @@
       "measured": "2026-12-08: a clean-room named-block disable remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_fork_join_forever_break",
+      "example": "sem2/loader_fork_join_family",
+      "file": "break_fixture",
+      "top": "break_fixture",
+      "refusal": "ForeverLoopStatement",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-08: a clean-room forever loop with break remains a named process-control refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_procedural_initial_fatal",
       "example": "sem2/loader_procedural_family",
       "file": "initial_fatal_fixture",
