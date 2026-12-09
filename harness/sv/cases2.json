@@ -509,6 +509,18 @@
       "measured": "2026-12-09: a clean-room reference port remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_module_elab",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "module_elab_fixture",
+      "top": "module_elab_fixture",
+      "refusal": "ModuleDefinition:elaboration",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-09: a clean-room parameterized child without an independently elaborated definition remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",
