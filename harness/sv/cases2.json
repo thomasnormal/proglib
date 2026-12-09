@@ -17534,7 +17534,8 @@
         {
           "a": "00"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped `case ... inside` width mismatch at `Case:inside-width`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 are not used for a trace because canonical execution does not reach simulation. The row has parameter N=2 and no additional parameter-point xcheck applies."
     },
     {
       "name": "signed_operand",
