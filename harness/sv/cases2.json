@@ -374,6 +374,18 @@
       "measured": "2026-12-07: a clean-room bidirectional port remains a named driver-resolution refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_ports_ref_port",
+      "example": "sem2/loader_ports_family",
+      "file": "ref_port_fixture",
+      "top": "ref_port_fixture",
+      "refusal": "PortSymbol:Ref",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-09: a clean-room reference module port remains a named port-direction refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_ports_explicit_port",
       "example": "sem2/loader_ports_family",
       "file": "explicit_port_fixture",
