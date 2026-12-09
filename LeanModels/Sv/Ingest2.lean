@@ -2159,6 +2159,16 @@ private def unsupMemberText : String := r#"{
 #guard (Json.parse r#"{"kind": "Break", "span": null}"# >>= parsePStmt).toOption
         == some (.unsupported "BreakStatement"
           "break transfers control to the nearest loop; the frozen Stmt2 tier has no loop-transfer constructor")
+-- Event `iff` guards cannot be dropped while the event AST is frozen.
+#guard match (Json.parse r#"{"kind":"AlwaysEvent","events":[{"signal":"clk","edge":"posedge","iff":{"kind":"Ident","name":"en"}}],"body":{"kind":"Empty"}}"#
+    >>= parsePProcess) with
+  | .error msg => msg != ""
+  | _ => false
+#guard match (Json.parse r#"{"kind":"AlwaysPosedge","style":"always_ff","clock":"clk","iff":{"kind":"Ident","name":"en"},"body":{"kind":"Empty"}}"#
+    >>= parsePProcess) with
+  | .error msg => msg != ""
+  | _ => false
+
 -- Reset-event guards cannot be dropped while the event AST is frozen.
 #guard match (Json.parse r#"{"kind":"AlwaysPosedge","style":"always_ff","clock":"clk",
   "areset_n":"rst_n","reset_iff":{"kind":"Ident","name":"en"},"body":{"kind":"Empty"}}"#
