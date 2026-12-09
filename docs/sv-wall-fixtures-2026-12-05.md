@@ -1517,3 +1517,14 @@ The ordinary route retained the named `InterfacePortSymbol:InterfacePort`
 refusal. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 were printed by the command, and no executor value or simulator
 match is claimed for this refusal-only row.
+
+## Current-head aggregate output-port refusal receipt — 2026-12-09
+
+At checked-out source `2653d21e5` (public master advanced afterward), the
+registered clean-room `loader_hierarchy_aggregate_output_port` row was
+checked with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/diff_test2.py --case loader_hierarchy_aggregate_output_port --sim both --backend run2 --workdir <lane-local>/tmp/aggregate-output --no-xcheck --verbose`.
+The ordinary route retained the named `PortSymbol:type` refusal. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
+by the command, and no executor value or simulator match is claimed for this
+refusal-only row.
