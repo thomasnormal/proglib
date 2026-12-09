@@ -110,7 +110,7 @@ contexts, giving twelve context rows before parameter and four-state variants.
 | --- | --- | --- | --- | --- |
 | direct member | `localparam int W = $bits(pkg::z.a)` | port range `[W-1:0]` | explicit cast `W'(x)` | generate bound `for (genvar i=0; i<W; ++i)` |
 | nested member | `pkg::z.outer.inner` | port range `[W-1:0]` | explicit cast `W'(x)` | generate bound |
-| packed-array member element | `pkg::z.words[IDX].a` with a constant packed-array element | port range `[W-1:0]` | explicit cast `W'(x)` | generate bound |
+| packed-array member element | `pkg::z.words[IDX]` where `words` is a packed array member and `IDX` is constant | port range `[W-1:0]` | explicit cast `W'(x)` | generate bound |
 | struct-typed parameter | `parameter pkg::t P = pkg::z; $bits(P.a)` | port range `[W-1:0]` | explicit cast `W'(x)` | generate bound |
 
 Every family has a fixed-width point and a parameterized point. The
@@ -139,19 +139,22 @@ sent for review rather than resolved by selecting one output.
 
 ### Source-only pilot
 
-Before loader work, a temporary source containing all four expression families
-was compiled and run directly with `iverilog -g2012` followed by `vvp`, and
-with `/opt/cadence/installs/XCELIUM2403/tools/bin/64bit/xrun -sv -q`.
-Icarus Verilog 13.0 printed
-`WIDTHS 4 6 4 4 4 4`. Xcelium 24.03-s004 printed
-`WIDTHS 4 4 2 4 4 4`. The direct-member, struct-parameter, and x/z rows agree
-at width 4. The nested-member row and packed-array-element row diverge between
-the pinned simulators. This is an oracle disagreement, not an accepted result,
-and the implementation audit must resolve the exact standard interpretation
-before any loader answer is claimed. The extractor on the same source retained
-the direct, nested, parameter, and x/z queries as the existing `PartSel` over a
-qualified `ParamRef`; it retained the packed-array member chain as the existing
-`MemberAccessExpression:packed-array-chain` refusal.
+Before loader work, a temporary source containing the direct member, nested
+member, packed-array member element, struct-parameter, and x/z rows was compiled
+and run directly with `iverilog -g2012` followed by `vvp`, and with
+`/opt/cadence/installs/XCELIUM2403/tools/bin/64bit/xrun -sv -q`. The valid
+packed-array declaration was
+`typedef struct packed { logic [1:0][3:0] words; } array_t`. Both pinned
+simulators printed `WIDTHS 4 4 4 4 4 4`, and the whole packed aggregate width
+row printed 8. The extractor retained all six queries as the existing
+`PartSel` over a qualified `ParamRef`.
+
+A preliminary source used a post-type dimension of a packed-struct element,
+which is an unpacked member shape outside this family. That probe produced
+Icarus `6,4` versus Xcelium `4,2` for the nested and array expressions. It is
+retained only as a boundary observation and is not an oracle row for this
+design. The packed-array member row above is the standard-supported shape and
+has no simulator disagreement.
 
 ## Audit package and acceptance
 
