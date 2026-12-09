@@ -246,9 +246,110 @@ def SelfCheck.SProc.hasUnsupported : SProc → Bool
       SExpr.hasUnsupported index || SExpr.hasUnsupported value
   | .other _ _ => false
 
+private def isDeferredImmediateAssertion (kind : String) : Bool :=
+  kind == "ImmediateAssertion:implicit-error"
+
+partial def Expr.hasTimedUnsupported : Expr → Bool
+  | .unsupported kind _ => !isDeferredImmediateAssertion kind
+  | .lit _ | .ident _ => false
+  | .unary _ a | .reduce _ a | .resizeSigned _ a | .squash2 a => a.hasTimedUnsupported
+  | .binary _ a b => a.hasTimedUnsupported || b.hasTimedUnsupported
+  | .ternary c a b => c.hasTimedUnsupported || a.hasTimedUnsupported || b.hasTimedUnsupported
+  | .concat ps => ps.toList.any Expr.hasTimedUnsupported
+
+partial def Stmt.hasTimedUnsupported : Stmt → Bool
+  | .unsupported kind _ => !isDeferredImmediateAssertion kind
+  | .blockingAssign _ e | .nbaAssign _ e => e.hasTimedUnsupported
+  | .ifStmt c t e => c.hasTimedUnsupported || t.hasTimedUnsupported ||
+      (e.map Stmt.hasTimedUnsupported |>.getD false)
+  | .block body => body.toList.any Stmt.hasTimedUnsupported
+
+private partial def sExprHasTimedUnsupported : SExpr → Bool
+  | .m0 e => e.hasTimedUnsupported
+  | .unary _ arg | .resize _ arg | .signedResize _ arg | .squash2 arg
+  | .clog2 arg | .enumName arg _ _ => sExprHasTimedUnsupported arg
+  | .binary _ left right | .scmp _ left right | .caseEq left right
+  | .caseNe left right | .caseMatch _ left right | .logAnd left right
+  | .logOr left right => sExprHasTimedUnsupported left || sExprHasTimedUnsupported right
+  | .ternary cond thenE elseE =>
+      sExprHasTimedUnsupported cond || sExprHasTimedUnsupported thenE || sExprHasTimedUnsupported elseE
+  | .concat parts => parts.toList.any sExprHasTimedUnsupported
+  | .selectRead _ _ _ value index | .compoundRead _ _ _ value index =>
+      sExprHasTimedUnsupported value || sExprHasTimedUnsupported index
+  | .bitQuery _ operand controls =>
+      sExprHasTimedUnsupported operand || controls.toList.any sExprHasTimedUnsupported
+  | .sformatf _ operand _ => sExprHasTimedUnsupported operand
+  | .arrayDisplay elements => elements.toList.any (fun (element, _) => sExprHasTimedUnsupported element)
+  | .aggregateMember _ path => path.toList.any (fun (_, index) =>
+      index.map sExprHasTimedUnsupported |>.getD false)
+
+private partial def SStmt.hasTimedUnsupported : SStmt → Bool
+  | .m0 s => s.hasTimedUnsupported
+  | .assign _ _ value => sExprHasTimedUnsupported value
+  | .selectedAssign _ _ _ _ _ index value
+  | .selectedNbaAssign _ _ _ _ _ index value =>
+      sExprHasTimedUnsupported index || sExprHasTimedUnsupported value
+  | .distUniformAssign _ _ _ _ _ => false
+  | .packedAssign targets value | .packedNbaAssign targets value =>
+      targets.any (fun target => match target with
+        | .whole _ _ _ => false
+        | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index) ||
+      sExprHasTimedUnsupported value
+  | .scanf input _ outputs result =>
+      sExprHasTimedUnsupported input ||
+        (outputs ++ [result]).any (fun targets => targets.any (fun target => match target with
+          | .whole _ _ _ => false
+          | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index))
+  | .ifStmt cond thenBranch elseBranch =>
+      sExprHasTimedUnsupported cond || SStmt.hasTimedUnsupported thenBranch ||
+        (elseBranch.map SStmt.hasTimedUnsupported |>.getD false)
+  | .block body => body.toList.any SStmt.hasTimedUnsupported
+  | .forLoop initializers condition steps body =>
+      initializers.toList.any SStmt.hasTimedUnsupported || sExprHasTimedUnsupported condition ||
+        steps.toList.any SStmt.hasTimedUnsupported || SStmt.hasTimedUnsupported body
+  | .forAfterInit condition steps body | .forHeader condition steps body
+  | .forAfterBody condition steps body | .forAfterStep condition steps body =>
+      sExprHasTimedUnsupported condition || steps.toList.any SStmt.hasTimedUnsupported ||
+        SStmt.hasTimedUnsupported body
+  | .repeatLoop count _ body | .doWhileLoop count body =>
+      sExprHasTimedUnsupported count || SStmt.hasTimedUnsupported body
+  | .repeatBody _ body | .repeatAfterBody _ body => SStmt.hasTimedUnsupported body
+  | .localDecl _ _ _ init => init.map sExprHasTimedUnsupported |>.getD false
+  | .sysCall _ _ args | .strobe _ args | .monitor _ args | .severity args | .fatal args =>
+      args.toList.any (fun (arg, _) => sExprHasTimedUnsupported arg)
+  | .breakLoop | .continueLoop | .finish | .skip | .delay _ | .waitEvent _ _
+  | .triggerEvent _ => false
+  | .waitCond cond | .waitExpr cond _ => sExprHasTimedUnsupported cond
+
+private def SelfCheck.SProc.hasTimedUnsupported : SProc → Bool
+  | .initial body | .alwaysBody body | .alwaysPosedge _ body | .alwaysNegedge _ body
+  | .alwaysFF _ body | .alwaysFFNegedge _ body | .alwaysImplicit body | .alwaysComb body
+  | .alwaysLatch body | .alwaysNamedEvent _ body => SStmt.hasTimedUnsupported body
+  | .alwaysFFGuarded _ _ guard body | .alwaysFFResetGuarded _ _ guard body
+  | .alwaysFFResetGuardedReset _ _ guard body | .alwaysFFResetHighGuarded _ _ guard body
+  | .alwaysFFResetHighGuardedReset _ _ guard body =>
+      sExprHasTimedUnsupported guard || SStmt.hasTimedUnsupported body
+  | .alwaysFFResetDualGuarded _ _ clockGuard resetGuard body
+  | .alwaysFFResetHighDualGuarded _ _ clockGuard resetGuard body =>
+      sExprHasTimedUnsupported clockGuard || sExprHasTimedUnsupported resetGuard ||
+        SStmt.hasTimedUnsupported body
+  | .alwaysFFReset _ _ body | .alwaysFFResetHigh _ _ body => SStmt.hasTimedUnsupported body
+  | .alwaysFFExprReset clock _ reset _ body =>
+      sExprHasTimedUnsupported clock || sExprHasTimedUnsupported reset || SStmt.hasTimedUnsupported body
+  | .alwaysFFExprEvents events body =>
+      events.any (fun (event, _) => sExprHasTimedUnsupported event) || SStmt.hasTimedUnsupported body
+  | .alwaysFFExprEvent event _ body => sExprHasTimedUnsupported event || SStmt.hasTimedUnsupported body
+  | .alwaysEvent events body | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
+      events.any (fun (_, _, guard) => guard.map sExprHasTimedUnsupported |>.getD false) ||
+        SStmt.hasTimedUnsupported body
+  | .assign _ value => sExprHasTimedUnsupported value
+  | .assignSelected _ _ _ _ _ index value =>
+      sExprHasTimedUnsupported index || sExprHasTimedUnsupported value
+  | .other _ _ => false
+
 def hasUnsupportedTimedNode (d : SelfCheck.Design) : Bool :=
   d.decls.toList.any (fun decl => decl.init.map SExpr.hasUnsupported |>.getD false) ||
-    d.procs.toList.any SelfCheck.SProc.hasUnsupported
+    d.procs.toList.any SelfCheck.SProc.hasTimedUnsupported
 
 def hasExplicitBothEdge (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
