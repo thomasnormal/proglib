@@ -21,15 +21,15 @@ class AggregateTests(unittest.TestCase):
             self.assertTrue(any(f["item"] == "missing phase result"
                                 for f in report["failures"]))
 
-    def test_failed_phase_is_red_even_when_known_red_could_explain_it(self):
+    def test_known_red_phase_is_allowed_by_aggregate(self):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
             for name in ci_aggregate.expected_phases("fast"):
                 phase(fast, name)
-            phase(fast, "tool-self-tests", status="fail", rc=1,
-                  items=["known item"])
+            phase(fast, "lean-smoke-build", status="fail", rc=1,
+                  items=["LeanModels/Sv/SeqCycleObl.lean"])
             report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
-            self.assertEqual(report["status"], "failure")
-            self.assertEqual(report["failures"][-1]["phase"], "tool-self-tests")
+            self.assertEqual(report["status"], "success")
+            self.assertFalse(report["failures"])
 
     def test_complete_green_fast_run_succeeds(self):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:

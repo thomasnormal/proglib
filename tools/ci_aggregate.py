@@ -14,6 +14,8 @@ import os
 import sys
 import subprocess
 
+import ci_known_red
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHASE_FILE = os.path.join(ROOT, "tools", "ci_phases.tsv")
 
@@ -60,11 +62,26 @@ def _result_files(directory):
     return found
 
 
+def _known_red_phases(directory):
+    """Return phases whose failed results are fully covered by the ledger.
+
+    Phase-level checking remains the authority for deciding whether a red is
+    new or stale.  The aggregate must use the same verdict, otherwise a
+    pre-existing red can make the job fail again after the phase checker has
+    correctly accepted it.
+    """
+    results = ci_known_red.load_results(directory)
+    known = ci_known_red.read_known()
+    return {verdict["phase"] for verdict in ci_known_red.judge(results, known)
+            if verdict["verdict"] == "KNOWN-RED"}
+
+
 def evaluate_lane(kind, job_result, directory, active, excluded=None):
     expected = expected_phases(kind) - set(excluded or ())
     if kind == "fast" and active:
         expected.add("lean-smoke-build")
     results = _result_files(directory)
+    known_red = _known_red_phases(directory)
     failures = []
     if job_result == "skipped":
         if active:
@@ -88,10 +105,13 @@ def evaluate_lane(kind, job_result, directory, active, excluded=None):
                "items": list(result.get("items") or [])}
         phase_rows.append(row)
         if status == "fail":
-            item = row["items"][0] if row["items"] else "*"
-            failures.append({"phase": phase, "item": item,
-                             "rc": result.get("rc"),
-                             "seconds": result.get("seconds")})
+            if phase in known_red:
+                row["known_red"] = True
+            else:
+                item = row["items"][0] if row["items"] else "*"
+                failures.append({"phase": phase, "item": item,
+                                 "rc": result.get("rc"),
+                                 "seconds": result.get("seconds")})
         elif status not in ("pass", "skip"):
             failures.append({"phase": phase, "item": "invalid phase status " + str(status),
                              "rc": result.get("rc"),
