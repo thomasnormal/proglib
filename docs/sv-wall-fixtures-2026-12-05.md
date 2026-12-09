@@ -1507,3 +1507,13 @@ The ordinary route retained the named `InstanceArraySymbol:InstanceArray`
 refusal. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 were printed by the command, and no executor value or simulator
 match is claimed for this refusal-only row.
+
+## Current-head interface-port refusal receipt — 2026-12-09
+
+At public head `8d5502e00`, the registered clean-room
+`loader_hierarchy_interface_port` row was checked with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/diff_test2.py --case loader_hierarchy_interface_port --sim both --backend run2 --workdir <lane-local>/tmp/interface-port --no-xcheck --verbose`.
+The ordinary route retained the named `InterfacePortSymbol:InterfacePort`
+refusal. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 were printed by the command, and no executor value or simulator
+match is claimed for this refusal-only row.
