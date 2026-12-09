@@ -1594,9 +1594,24 @@ def chooseCond : Expr → Option Bool
   | .paren sub _ _ .. => chooseCond sub
   | _ => none
 
+/-! Find the declaration-backed base under an array-to-pointer-decay wrapper
+    around a nested subscript.  Clang retains the inner `ArraySubscriptExpr`
+    as a node, so this follows AST nodes rather than reconstructing a type
+    spelling. -/
+def nestedIndexBase : Expr → Option Expr
+  | .index base .. => some base
+  | .implicitCast _ sub .. => nestedIndexBase sub
+  | .cast _ sub .. => nestedIndexBase sub
+  | .cppCast _ sub .. => nestedIndexBase sub
+  | .paren sub .. => nestedIndexBase sub
+  | .exprWithCleanups sub .. => nestedIndexBase sub
+  | .materializeTemporary sub .. => nestedIndexBase sub
+  | _ => none
+
 /-! Resolve the parser-owned runtime byte extent of a declaration-backed
 pointer to a VLA row.  This lookup is used only by pointer subtraction in
-this slice.  Missing cache entries retain the fixed-size route and refuse
+this slice.  The nested route also supplies row bounds for indexing.
+Missing cache entries retain the fixed-size route and refuse
 when no parser-native stride is available. -/
 def dynamicVlaPointeeSizeAt (ctx : Ctx) (base : Option Expr) : Option Nat :=
   base.bind fun expression => do
@@ -1611,6 +1626,11 @@ def dynamicVlaPointeeSizeAt (ctx : Ctx) (base : Option Expr) : Option Nat :=
             (ctx.vlaPointeeBounds.find? (fun row => row.1 == declaration)).map (·.2)
         | _ => none
     | _ => none
+
+def dynamicVlaNestedPointeeSizeAt (ctx : Ctx) (base : Option Expr) : Option Nat :=
+  base.bind fun expression =>
+    nestedIndexBase expression |>.bind (fun nested =>
+      dynamicVlaPointeeSizeAt ctx (some nested))
 
 /-! Before this slice pointer subtraction had no dynamic VLA extent route. -/
 def dynamicVlaPointeeSizeAtLegacy (_ctx : Ctx) (_base : Option Expr) : Option Nat := none
@@ -3053,11 +3073,39 @@ def indexAddr (ctx : Ctx) (base idx : Expr) (ty : String) : EvalM Ptr := do
   | none => pure ()
   let bv ← evalExpr ctx base
   let bp ← asPtr bv
+  let dynamicStride := dynamicVlaPointeeSizeAt ctx (some base)
+  let nestedRowExtent := dynamicVlaNestedPointeeSizeAt ctx (some base)
   let iv ← evalExpr ctx idx
   let (_, i) ← asInt iv
-  let elementSize := ctx.layout.elementSizeAt base ty
+  let elementSize := dynamicStride.orElse (fun _ =>
+    ctx.layout.elementSizeAt base ty)
   match elementSize with
-  | some esz => readMem (fun m => Mem.subscript m bp esz i)
+  | some esz =>
+      readMem (fun m => do
+        let q ← Mem.subscript m bp esz i
+        match dynamicStride, nestedRowExtent, q.obj with
+        | some stride, _, some o =>
+            match m.get? o with
+            | none => .error (.memUB (.nullDeref q.off))
+            | some c =>
+                let parentEnd := bp.bound.getD (c.size : Int)
+                let rowEnd := q.off + (stride : Int)
+                if q.off < bp.off then
+                  .error (.memUB (.outOfBounds o q.off stride c.size))
+                else if rowEnd > parentEnd then
+                  .error (.memUB (.outOfBounds o q.off stride c.size))
+                else
+                  .ok { q with bound := some rowEnd }
+        | none, some rowExtent, some o =>
+            match m.get? o with
+            | none => .error (.memUB (.nullDeref q.off))
+            | some c =>
+                let rowEnd := bp.off + (rowExtent : Int)
+                if q.off < bp.off || q.off + (esz : Int) > rowEnd then
+                  .error (.memUB (.outOfBounds o q.off esz c.size))
+                else
+                  .ok { q with bound := some rowEnd }
+        | _, _, _ => .ok q)
   | none => refuseUnsupported s!"no size for element type '{ty}'"
   termination_by 2 * (base.size + idx.size) + 2
   decreasing_by all_goals (simp_wf <;> omega)
