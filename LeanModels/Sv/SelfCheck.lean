@@ -249,8 +249,7 @@ def SExpr.mkConcat (parts : Array SExpr) : SExpr :=
   if m0s.size == parts.size then .m0 (.concat m0s) else .concat parts
 
 private def asciiVec (text : String) : LVec :=
-  if text.isEmpty then LVec.ofNat 8 0
-  else LVec.concatMany (text.toList.toArray.map fun c => LVec.ofNat 8 c.toNat)
+  LVec.concatMany (text.toList.toArray.map fun c => LVec.ofNat 8 c.toNat)
 
 /-! ## Self-check statements -/
 
@@ -793,6 +792,22 @@ def evalSExpr (fuel : Nat) (st : SvState) (e : SExpr) : Res LVec :=
     | .aggregateMember base path => evalAggregateMember fuel st base path.toList
     | .unary op a => do
         return evalUnaryOp op (← evalSExpr fuel st a)
+    | .binary .eq l r => do
+        let left ← evalSExpr fuel st l
+        let right ← evalSExpr fuel st r
+        let leftEmptyName := match l with
+          | .enumName .. => left.width == 0
+          | _ => false
+        let rightEmptyName := match r with
+          | .enumName .. => right.width == 0
+          | _ => false
+        let emptyStringLiteral := fun value =>
+          value.width == 8 && value.bits.all (· == .l0)
+        if (leftEmptyName && emptyStringLiteral right) ||
+            (rightEmptyName && emptyStringLiteral left) then
+          return .ofLogic .l1
+        else
+          return evalBinOp .eq left right
     | .binary op l r => do
         return evalBinOp op (← evalSExpr fuel st l) (← evalSExpr fuel st r)
     | .scmp op l r => do
