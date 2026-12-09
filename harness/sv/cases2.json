@@ -17610,7 +17610,8 @@
           "a": "1111",
           "b": "0000"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all three generate-for disjoint-driver cycles. Exact trace: CYCLE 0 y=01110010; CYCLE 1 y=11xx00z1; CYCLE 2 y=10101010."
     },
     {
       "name": "drv_genvar_disj_n1",
