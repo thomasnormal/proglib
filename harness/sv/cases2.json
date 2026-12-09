@@ -138,6 +138,18 @@
       "measured": "2026-12-07: a clean-room runtime initial block with `$fatal` remains a named procedural-runtime refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_finish",
+      "example": "sem2/loader_procedural_family",
+      "file": "finish_fixture",
+      "top": "finish_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "Initial:runtime",
+      "measured": "2026-12-08: a clean-room initial block with `$finish` remains a named procedural-runtime refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_procedural_wait",
       "example": "sem2/loader_procedural_family",
       "file": "wait_fixture",
