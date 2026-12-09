@@ -16521,7 +16521,8 @@
         {
           "a": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped net-part port at PortSymbol:net-z. The parameter-point xcheck agrees. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "bits_labels",
