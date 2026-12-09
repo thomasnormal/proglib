@@ -17786,7 +17786,8 @@
         {
           "a": "z1"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all four default K=1 parameter-dependent-window rows. Exact trace: CYCLE 0 y=01; CYCLE 1 y=10; CYCLE 2 y=1x; CYCLE 3 y=z1."
     },
     {
       "name": "drv_pw_par_k0",
