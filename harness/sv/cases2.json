@@ -16883,7 +16883,8 @@
           "a": "11",
           "b": "11"
         }
-      ]
+    ],
+    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=2 cycles. Exact trace: CYCLE 0 a=00 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00 b=00 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=10 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=00 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=11 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n3",
