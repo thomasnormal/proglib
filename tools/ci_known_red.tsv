@@ -17,6 +17,7 @@
 #
 # phase	item	owner	since	first_bad	note
 # --- long job: lake-build (S2, P4) ---
+lean-smoke-build	LeanModels/Sv/SeqCycleObl.lean	sv-semantics	2026-12-04	b745c819d	pre-existing full-build proof red; smoke phase was added later and now exposes the same unresolved obligations
 # --- long job: C differential ---
 # --- long job: SV harness (S4); the rows before the crash at memory_edge_loop_e (S4a); the rows behind it are not measured ---
 sv2-harness	plain_always_profile	sv-semantics	2026-12-01	79bea93e2	ERROR run2: unsupported: unsupported process 'ProceduralBlockSymbol:Always' [ProceduralBlockSymbol:Always: source-level event-controlled always is retained; the frozen process A... (first named by long run 46687396383; the phase's reds date back to 466d26522, 2026-11-01; not bisected per row)
