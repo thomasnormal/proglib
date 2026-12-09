@@ -1328,3 +1328,20 @@ DEPTH=4 and produce dout=01011010 for the source test row. Both simulators
 reject const_invalid.sv because the referenced package cannot be bound. Icarus
 reports an invalid module item and Xcelium reports NOPBIND. These source
 boundaries remain separate from the ordinary loader diagnostics.
+
+## Current-head wall remeasurement — 2026-12-09
+
+At the current public head, the bounded command
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only always_latch_e primitive_repro specify_repro struct_port_assign_e ibex_lockstep_offset_e typed_nested_repro`
+used Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004. `always_latch_e` returned eight ordinary rows and matched both
+simulators on every row. `primitive_repro` returned eight ordinary rows and
+Xcelium matched all rows, while Icarus refused the unchanged output-logic
+primitive terminal at its frontend. `specify_repro` retained the named
+`SpecifyBlockSymbol:SpecifyBlock` ordinary refusal under IEEE 1800-2023 §30
+and both simulators matched all eight functional source rows. The
+`typed_nested_repro` ordinary route retained
+`MemberAccessExpression:aggregate: path in 'state' is invalid`; Icarus and
+Xcelium both refused the unchanged unpacked-struct testbench source. The
+struct-port and package-function probes in the same bounded batch remained
+unchanged. No real-design admission transition is claimed.
