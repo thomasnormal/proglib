@@ -15901,7 +15901,8 @@
         {
           "a": "0011"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on the one cycle. Exact trace: CYCLE 0 neg=111111 gv=111101 gm=101101."
     },
     {
       "name": "int_const_hier",
