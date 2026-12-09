@@ -53,12 +53,15 @@ def main():
             )
             payload = json.loads(result.stdout) if result.stdout.strip().startswith("{") else None
             model = (payload or {}).get("evidence", {}).get("model", {})
+            detail = model.get("detail", result.stderr.strip())
+            if detail:
+                detail = detail.splitlines()[0]
             rows.append({
                 "id": name,
                 "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                 "native": native_rows,
                 "model": {"verdict": model.get("verdict", "EXTRACT"),
-                          "detail": model.get("detail", result.stderr.strip())},
+                          "detail": detail},
             })
     output = Path(__file__).with_name("class_by_value_matrix.json")
     output.write_text(json.dumps({"format": "cpp-class-by-value-matrix-1", "rows": rows}, indent=2, sort_keys=True) + "\n")
