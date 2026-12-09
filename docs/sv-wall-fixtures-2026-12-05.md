@@ -1436,3 +1436,13 @@ The ordinary route produced eight rows. Icarus Verilog 13.0
 including x and z values. This current receipt covers the parser-shaped typed
 net declaration under IEEE 1800-2023 §6.8 and claims no unrelated aggregate
 or multi-driver net semantics.
+
+## Current-head inout-port refusal receipt — 2026-12-09
+
+At public head `d242f6719`, the clean-room `inout_port_fixture.sv` row was
+rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/diff_test2.py --case loader_ports_inout_port --sim both --backend run2 --workdir <lane-local>/tmp/inout --no-xcheck --verbose`.
+The ordinary route retained the named `PortSymbol:InOut` refusal. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
+by the command, and no executor value or simulator match is claimed for this
+refusal-only row.
