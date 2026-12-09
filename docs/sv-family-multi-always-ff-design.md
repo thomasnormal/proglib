@@ -1,192 +1,166 @@
-# Multi-`always_ff` writer deviation design
+# General multi-process writer deviation design v3
 
-## Scope and current parser boundary
+## Decision and scope
 
-The source family is a module containing two parser-native
-`always_ff` processes that write one variable. The clean-room scalar witness
-is `wall_multiple_always_assigns.sv` from the 2026-12-03 handoff. IEEE
-1800-2023 §9.2.2.4 requires a variable written by an `always_ff` procedure to
-not be written by another process. The scalar witness violates that rule.
+This package covers a general multi-process-writer deviation for IEEE
+1800-2023 §§9.2.2.2 (`always_comb`), 9.2.2.3 (`always_latch`), and 9.2.2.4
+(`always_ff`). Those clauses impose writer-legality and intent restrictions. The
+package removes that legality gate for a named source construct and prints the
+departure wherever the construct appears. It introduces no value semantics.
 
-The approved Slang frontend reports the analysis diagnostic
-`MultipleAlwaysAssigns` with the message that variable `q` driven by an
-`always_ff` procedure cannot be written by another process. The extractor must
-retain Slang's parser tree and diagnostic. The current frontend path needs
-`--allow-diagnostics` to retain an envelope for this illegal source. No
-frontend option currently downgrades this analysis diagnostic into a legal
-source. If a future Slang option changes that fact, the option and its exact
-diagnostic behavior must be recorded before this design is implemented.
+A design without the deviation keeps the current envelope bytes, loader status,
+and behavior. A design with the deviation carries `general-multi-process-writer`
+with the affected variable or lvalue paths and the departed clause numbers.
+Every loader status, run result, receipt, and theorem-facing report prints that
+status. Hierarchy and generate expansion preserve it.
 
-## General write-collision rule
+The meaning of each admitted process is the existing meaning of its
+parser-shaped process with the corresponding event control. The process body is
+not lowered into another construct. The active-region choices follow IEEE
+1800-2023 §§4.6 and 4.7. Nonblocking updates preserve their issue order inside
+one process under §10.4.2, while updates from different processes remain
+available to the existing scheduling relation.
 
-This is one rule for `always_comb`, `always_ff`, and `always_latch`. IEEE
-1800-2023 §9.2.2.2 gives the no-other-process writer restriction for
-`always_comb`, §9.2.2.4 gives it for `always_ff`, and §9.2.2.3 gives it for
-`always_latch`. These are legality and intent rules. They do not define a new
-value computation. Each parser-shaped block means the corresponding plain
-`always` process with its event control and the standard active and NBA
-regions.
+The deviation applies to writes. A process that only reads a bit written by a
+nonblocking assignment in the same step remains ordinary sequential logic and
+creates no writer obligation. Read/write behavior left open by a physical
+memory belongs to that design's contract.
 
-The named deviation extends the static-prefix check to a run-time bit
-relation. IEEE 1800-2023 §11.5.3 supplies the longest static-prefix rule for
-selects. Statically disjoint bits discharge the collision obligation by
-computation. For `mem[a]` and `mem[b]`, the run-time relation is `a = b`,
-including four-state index resolution. A dynamic index leaves one named
-residual unless the design contract proves the addresses cannot coincide.
-Overlapping part-selects and a whole-variable write use the same bit-
-intersection relation. Different enables on one whole variable still overlap
-when both enables can be true in one time step.
+## Parser and diagnostic boundary
 
-The relation is about writes only. A process that reads a bit another process
-writes with a nonblocking assignment in the same step creates no collision
-obligation. That is ordinary sequential logic under §§4.6, 4.7, and 10.4.2.
-Read/write behavior that a physical memory leaves undefined belongs to the
-design contract and is not invented by this language-level rule.
+Slang remains the approved parser. Its analysis pass reports
+`MultipleAlwaysAssigns` for the writer restriction. The current analysis also
+names `MixedVarAssigns` for §6.5 mixed continuous and procedural variable
+assignments, `MultipleContAssigns` for repeated continuous drivers,
+`InputPortAssign` for §23.3.3.2, and `AlwaysWithoutTimingControl` for §9.2.2.1.
+Only `MultipleAlwaysAssigns` is owned by this deviation. `MixedVarAssigns`,
+`MultipleContAssigns`, and every unrelated error remain refusals.
 
-## Named deviation and envelope status
+The extractor compares the complete error-severity analysis set with the
+explicit allow-list before retaining an envelope. The allow-list contains
+`MultipleAlwaysAssigns` for this package. The extractor never uses a blanket
+allow-diagnostics switch. A source with two allowed writers and a later input
+port assignment retains both Slang diagnostics in the evidence path and refuses
+under the normal path. A source with only the unrelated error also refuses.
+Slang continues analysis over the elaborated tree, so later variables and later
+diagnostics participate in that comparison.
 
-The deviation is named `multi-always-ff-writer` and cites IEEE 1800-2023
-§9.2.2.4. The envelope carries the deviation per affected variable, including
-the variable's parser path and the participating process paths. The loader
-prints the deviation in every status report, ordinary census result, run
-summary, and theorem or receipt that mentions the design.
+Route A uses the pinned, unpatched Slang tree and its diagnostic names. A
+patched Slang route would require a pinned upstream revision, a repository patch
+file, an extractor record of both revision and patch set, and byte-identical
+comparison against unpatched envelopes over the corpus. Route A has the smaller
+trusted surface and is selected.
 
-An envelope without this construct remains byte-identical to the current
-envelope. A design that carries the deviation is never silently treated as a
-single-writer design. The status is a user-visible property of the loaded
-design and survives hierarchy and generate expansion.
+## Existing relational semantics
 
-## Meaning of an admitted process
+The implementation reuses the definitions already present in the repository.
 
-Each admitted process keeps its parser-shaped body and has the meaning of the
-corresponding plain `always` process under IEEE 1800-2023 §§4.6, 4.7, 9.4.2,
-and 10.4.2. The deviation changes the legality gate for the writer relation.
-It does not create a second sequential semantics or lower either process into
-an assignment to a shared scalar.
+* `LeanModels.Sv.Scheduler.oneStep` is the one-step relation over active and NBA
+  scheduler states. `TerminalPath` quantifies its finite paths.
+  `ScheduleConfluence.diamond` is the existing local order-join condition, and
+  `ScheduleConfluence.terminal_unique` proves equal terminal states for every
+  admissible path under that condition.
+* The Sem2 route uses `Runs2` with a `ScheduleOracle`. `Deterministic2` states
+  equality of traces for every pair of schedules. `Runs2.functional` handles
+  fuel uniqueness at one schedule, while `Deterministic2` handles the
+  cross-schedule property.
+* `SlotState.refusal` is the existing loud status field. `SchedulerTerminal`
+  treats a refusal as terminal, so a schedule race reaches a status rather than
+  an invented value. The executor continues to print that status for a
+  same-bit, different-data step.
+* `commitNba2` is the existing NBA commit. `NbaDisj`, `nbaStep_comm`,
+  `commitNba2_swap`, and `commitNba2_perm` already prove commutation for
+  disjoint update windows and families of disjoint process queues.
 
-Two nonblocking writes to the same element in one time step remain a
-scheduling race. The model emits an obligation over every admissible active
-and nonblocking-update order and prints a loud status. It never chooses the
-last source-order write and never returns a value when the specification does
-not permit all such orders. An assumption such as “the two ports never write
-one address in one cycle” discharges the obligation for a memory design.
+The deviation reuses these relations and statuses. It adds no collision
+relation, race resolver, source-order preference, or second scheduler.
 
-For an unpacked memory, two writes overlap at run time when their selected
-bits intersect under IEEE 1800-2023 §11.5.3. Literal writes to disjoint
-constant words have disjoint prefixes and do not create an obligation. A
-dynamic index has the memory object as its longest static prefix, so the
-generated obligation names the address equality needed to prove disjointness.
-Simultaneous edges are included in the obligation.
+## Derived write sets and order independence
 
-## Other write shapes
+The write set of one lvalue is derived from the existing resolver. In Sem2,
+`resolveLhs2` returns `(String × Option (Nat × Nat))`. An identifier resolves to
+its full signal window. A slice resolves to its declared window. An indexed
+write evaluates its index with `evalExpr2` and resolves a literal in-range
+index to its element window.
 
-Whole-variable writes from two `always_ff` processes are the direct deviation
-case and create an overlap obligation. Part-select writes use the same
-longest-static-prefix relation. Disjoint constant slices may be discharged as
-non-overlapping. Overlapping slices, a whole write paired with a slice, and
-dynamic bases create the obligation.
+An x/z index and an out-of-range index resolve to `none`, which is the existing
+no-write result. The statement still evaluates its RHS before the write is
+omitted. This is the current single-writer behavior and remains the behavior of
+a writer in this package. `LVec.insertAt` is the existing bit update for a
+resolved window. The derived write set is the set of `(signal, bit)` positions
+updated by those existing operations. Two writes overlap exactly when their
+derived sets intersect.
 
-Blocking assignments are not prohibited by §9.2.2.4 merely because they occur
-in an `always_ff` process. Two such writers therefore use the same active-region
-order-independence obligation. A blocking write in another process is still a
-write collision when its selected bit intersects an admitted process's write.
-A continuous driver together with a procedural variable writer remains a
-separate §6.5 mixed-driver refusal.
+The semantic condition for a defined step is order independence. Every
+admissible active-event order and every permitted NBA commit order must produce
+the same observable terminal state. The following are lemmas about that
+condition.
 
-## Differential row matrix
+* Disjoint derived write sets imply order independence. The existing
+  `NbaDisj` and `commitNba2_perm` lemmas discharge the NBA part.
+* If the two writes cannot both be enabled, every admissible order has the same
+  result.
+* If the writes overlap and their four-state data are equal at every shared
+  bit, every admissible order has the same result and that data is the value.
 
-The audit package uses neutral clean-room sources and leaves the downstream
-source unchanged. Each row runs through Slang, canonical E at the permitted
-boundary, Icarus Verilog 13.0, Xcelium 24.03-s004, and the reference simulator
-when its gate accepts the construct.
+A statically disjoint write window is discharged by the first lemma without
+user work. A generated family with parameter `N` keeps its loop and symbolic
+index in the envelope. The proof relates distinct generated indices to
+`NbaDisj` and never unrolls the loop.
 
-| row | required observation |
+When a same-bit write carries different data, the relation allows the outcomes
+of its admissible orders. The executor emits the existing `SlotState.refusal`
+race status and emits no selected value. A differential row records the set of
+values permitted by the relation. Each simulator result must belong to that
+set. A simulator result never becomes the definition by itself.
+
+## Construct matrix
+
+The audit packet contains one result for every row below. Each row prints the
+Slang version, Icarus Verilog 13.0 version, Xcelium 24.03-s004 version, and the
+single pinned reference simulator used by that command.
+
+| row | required result |
 |---|---|
-| two memory writers, different constant addresses | both simulators' source traces, no overlap obligation |
-| same address, same four-state data | defined value, because every admissible order agrees |
-| same address, different data | no selected value, obligation over every write order and four-state resolution |
-| dynamic x address | no guessed address, obligation or loud unresolved status |
-| reset with two writers | reset and first-edge rows, including x/z reset, with overlap classified per address |
-| reversed source order | unchanged obligation set, demonstrating no source-order selection |
+| two `always_ff` writers to disjoint static bits | defined result, no writer obligation |
+| two `always_ff` writers to different constant memory elements | defined result, no writer obligation |
+| two `always_ff` writers to one element with equal four-state data | defined result equal to that data |
+| two `always_ff` writers to one element with different data | existing race status, no value, allowed-value set recorded |
+| two `always_ff` writers with dynamic indices | derived overlap classification, with one residual such as `a ≠ b`, not-both-enabled, or equal data |
+| x/z index | existing single-writer no-write result, then the existing schedule relation |
+| out-of-range index | existing single-writer no-write result, then the existing schedule relation |
+| overlapping part-selects | derived bit-set intersection and the existing order condition |
+| whole-variable writes under different enables | order condition when both enables can hold |
+| two `always_comb` writers | same general rule and printed §§9.2.2.2 deviation |
+| two `always_latch` writers | same general rule and printed §§9.2.2.3 deviation |
+| `always_ff` plus `always_comb` writer | same general rule and both departed clauses printed |
+| `always_ff` plus `always_latch` writer | same general rule and both departed clauses printed |
+| blocking writes in two `always_ff` blocks | active-region order relation, with no invented blocking-write refusal |
+| blocking and nonblocking writers together | existing active/NBA relation and order condition |
+| procedural writer beside a continuous variable driver | §6.5 `MixedVarAssigns` refusal remains |
+| process reads a bit another process writes by NBA | ordinary sequential logic, no writer obligation |
+| reset and first edge | reset rows retain x/z values and classify writes through the same relation |
+| reversed source order | unchanged relation, status, and allowed-value set |
 
-The audit matrix also includes disjoint static bits, dynamic indices,
-overlapping part-selects, a whole-variable write under different enables, an
-`always_ff` plus `always_comb` writer, an `always_ff` plus continuous driver,
-blocking versus nonblocking writes, and a process that only reads a written
-bit. The last case must produce no write-collision obligation. The continuous
-driver case remains a §6.5 refusal.
-
-The scalar witness remains a source-accepted/Icarus versus Xcelium-divergent
-boundary until the reference gate supplies a defined deviation row. The
-disagreement is recorded and never resolved by copying one simulator's value.
+For rows whose standard result is order-open, Icarus and Xcelium observations
+are membership checks against the relation's allowed set. The audit does not
+copy either simulator's source order or value into the semantics.
 
 ## Conservativity and audit package
 
-The previous definition refuses every multi-`always_ff` writer. The candidate
-must prove that every design accepted before this change has byte-identical
-envelopes, statuses, and rows. The only newly admitted envelopes are those
-carrying the explicit deviation field. Designs with the field but without a
-discharged overlap obligation do not produce a value theorem.
+The previous loader refused every multi-process writer. The candidate must
+show byte-identical envelopes, statuses, and rows for every design accepted by
+that loader. Only envelopes with the named deviation become newly admitted.
+The deviation status remains printed when an order condition is unresolved.
 
-The implementation package requires the parser/diagnostic decision, envelope
-schema and status output, the canonical process relation, memory-prefix
-overlap obligations, all rows above, and an audit report with fresh simulator
-versions and hashes. No semantic implementation starts from this design note.
+The audit package contains parser evidence for the complete diagnostic
+allow-list, the envelope and status schema, the source-shaped process relation,
+derived lvalue write sets, the existing order-independence lemmas, and the full
+matrix above. It includes a fresh 40-row battery per construct family, both open
+simulators, the pinned reference simulator, tool versions, source hashes, and
+conservativity comparisons.
 
-## Version 2 parser decision and diagnostic allow-list
-
-The approved frontend runs Slang's analysis pass after elaboration. Relevant
-codes are `MultipleAlwaysAssigns` for §§9.2.2.2 and 9.2.2.4,
-`MixedVarAssigns` for §6.5, `MultipleContAssigns` for repeated continuous
-drivers, `InputPortAssign` for §23.3.3.2, and `AlwaysWithoutTimingControl`
-for §9.2.2.1. Only `MultipleAlwaysAssigns` belongs to this deviation.
-
-The parser evidence packet must contain two source-shaped rows. The first has
-two `always_ff` writers and one `MultipleAlwaysAssigns` diagnostic. The second
-adds an unrelated error after those processes, such as an assignment to an
-input port, and must refuse even when `MultipleAlwaysAssigns` is present. A
-third control with only the unrelated error must also refuse. The extractor
-compares the complete error-severity diagnostic set with the allow-list before
-retaining an envelope. It never uses blanket `--allow-diagnostics`. Slang's
-analysis manager continues over the elaborated tree, so later variables and
-later diagnostics remain visible in this comparison.
-
-Slang has no downgrade option usable here. Its analysis manager still returns
-the complete parser tree and continues checking later processes. Route A is
-therefore preferred. The extractor may retain an envelope only when every
-error-severity analysis diagnostic is in an explicit allow-list owned by this
-design. Today that list contains only `MultipleAlwaysAssigns`. Any unrelated
-analysis error refuses the envelope. A clean-room row must combine an allowed
-writer diagnostic with a later unrelated error and show that the unrelated
-error still refuses.
-
-Route B would patch Slang's diagnostic severities behind a named option. The
-patch would be kept against the pinned upstream commit, the extractor would
-print the upstream version and patch set, and patched and unpatched Slang
-would need byte-identical envelopes over the existing corpus. Route B adds a
-second parser build and a larger audit surface without improving the tree, so
-Route A is selected.
-
-## Version 2 order-independence obligation
-
-The semantic condition is that every admissible process order gives the same
-observable result. Same-element writes with equal four-state data are defined
-and yield that data. For dynamic writes, sufficient discharge lemmas are
-`a ≠ b`, not both enables, or equal written data. These are sufficient forms
-of one order-independence condition. Different data at one element remains an
-obligation with no selected value. Reads beside a nonblocking write remain
-ordinary sequential logic and create no obligation.
-
-Static disjointness is discharged by the write-window intersection lemma. A
-generate loop that creates `N` writers to `N` constant words remains a
-parametric loop in the envelope. The lemma proves the generated indices
-different from their ordinal hypotheses. It is never unrolled during
-ingestion or semantic evaluation.
-
-Every receipt names the single pinned reference simulator used by its command
-and prints that tool's version. “Reference simulator” never hides a second
-unspecified oracle.
-
-The design marker is `MULTI-ALWAYS-FF DESIGN v2 READY`. No implementation,
-parser patch, or fixture rewrite is authorized by this note. The full master
-build and push gate must be green before semantic work begins.
+The marker for this document is `MULTI-WRITER DESIGN v3 READY`. No parser,
+envelope, semantics, or fixture implementation starts from this document. The
+implementation remains held until the owner accepts the design and
+`MASTER-RED CLEAR` is present.
