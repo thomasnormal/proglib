@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 ROW_DIR = Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ def run(row):
     source = ROW_DIR / row
     result = subprocess.run(
         ["python3", str(ROOT / "tools/leanc"), "--lang", "c++", "--compare",
-         "--fuel", "20000", "--cache", str(cache), "--json", str(source)],
+         "--fuel", "200000", "--cache", str(cache), "--json", str(source)],
         cwd=ROOT, text=True, capture_output=True, timeout=300,
     )
     payload = None
@@ -56,9 +57,19 @@ def run(row):
     }
 
 def main():
+    origin_master = subprocess.run(
+        ["git", "rev-parse", "origin/master"], cwd=ROOT, check=True,
+        text=True, capture_output=True,
+    ).stdout.strip()
     rows = [run(row) for row in ROWS]
     output = ROW_DIR / "rows.json"
-    output.write_text(json.dumps({"format": "cpp-proof-surface-rows-1", "rows": rows}, indent=2, sort_keys=True) + "\n")
+    payload = {
+        "format": "cpp-proof-surface-rows-1",
+        "origin_master": origin_master,
+        "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "rows": rows,
+    }
+    output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     matches = sum(row["verdict"] == "MATCH" for row in rows)
     refusals = sum(row["verdict"] == "REFUSE" for row in rows)
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
