@@ -138,6 +138,7 @@ SIGMA_NAMES = ("src", "rev")
 # the full parser-node name for this connection shape.
 REFUSAL_KIND_ALIASES = {
     "PortConn:net-width": ("PortConn:net-width", "PortConnection:net-width"),
+    "Initial:runtime": ("Initial:runtime", "T2:Initial"),
 }
 
 
