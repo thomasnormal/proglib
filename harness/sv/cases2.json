@@ -302,6 +302,18 @@
       "measured": "2026-12-08: a clean-room file-open system call remains a named call-expression refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_readmemh_missing_file",
+      "example": "sem2/loader_procedural_family",
+      "file": "readmemh_fixture",
+      "top": "readmemh_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "SystemTask:readmemh:missing-file",
+      "measured": "2026-12-09: a clean-room readmemh call with no adjacent image file remains a named system-task refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_hierarchy_interface_port",
       "example": "sem2/loader_hierarchy_family",
       "file": "interface_port_fixture",
