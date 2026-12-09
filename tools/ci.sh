@@ -464,27 +464,7 @@ STUB
 # one per source file.  `--list-targets` prints the same list (a lane's
 # pre-push builds from it), filtered by lane and by --changed-from.
 lake_target_groups() {
-  local group_dir lane python_example
-  printf 'lib\tLeanModels\n'
-  for group_dir in Examples/*; do
-    [ -d "$group_dir" ] || continue
-    case "${group_dir#Examples/}" in
-      system-verilog) lane=sv ;;
-      mixed-signal|spice|verilog-a) lane=spice ;;
-      *) lane="${group_dir#Examples/}" ;;
-    esac
-    if [ "$group_dir" = "Examples/python" ]; then
-      for python_example in "$group_dir"/*; do
-        [ -d "$python_example" ] || continue
-        find "$python_example" -type f -name '*.lean' | sort | sed 's/^/python\t/'
-      done
-      continue
-    fi
-    mapfile -t targets < <(find "$group_dir" -type f -name '*.lean' | sort)
-    [ "${#targets[@]}" -gt 0 ] || continue
-    printf '%s\t%s\n' "$lane" "${targets[*]}"
-  done
-  printf 'python\tleanmodels-run\nspice\tcircuit-dc-runner\nc\tc-torture-run\n'
+  python3 tools/ci_target_groups.py
 }
 
 # THE SV SMOKE SET (tools/sv_smoke_targets.txt): built FIRST by the long job, in

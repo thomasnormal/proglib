@@ -115,8 +115,83 @@ jobs:
           path: .ci/results
           retention-days: 14
 
-  long:
+  target-groups:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.groups.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: groups
+        name: Enumerate target groups
+        run: echo "matrix=$(python3 tools/ci_target_groups.py --json)" >> "$GITHUB_OUTPUT"
+
+  group-build:
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.target-groups.result == 'success' }}
+    needs: target-groups
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.target-groups.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan (pinned toolchain comes from lean-toolchain)
+        run: |
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore Lake build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ matrix.id }}-${{ github.sha }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ matrix.id }}-
+      - name: Restore Mathlib build cache
+        run: lake exe cache get
+      - name: Build target group
+        id: build
+        continue-on-error: true
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set +e
+          started=$SECONDS
+          mkdir -p .ci/group
+          lake -q --log-level=error build ${{ join(matrix.targets, ' ') }} > .ci/group/${{ matrix.id }}.log 2>&1
+          rc=$?
+          echo "seconds=$((SECONDS - started))" >> "$GITHUB_OUTPUT"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - name: Record target group result
+        if: always()
+        run: |
+          python3 tools/ci_group_build.py \
+            --group "${{ matrix.id }}" \
+            --log ".ci/group/${{ matrix.id }}.log" \
+            --rc "${{ steps.build.outputs.rc || 1 }}" \
+            --seconds "${{ steps.build.outputs.seconds || 0 }}" \
+            --output ".ci/group/${{ matrix.id }}.json" || true
+      - name: Upload target group result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-lake-group-${{ matrix.id }}-${{ github.run_id }}
+          path: .ci/group
+          retention-days: 30
+      - name: Save target group build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ matrix.id }}-${{ github.sha }}
+      - name: Fail target group job when build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
+
+  long:
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.group-build.result != 'cancelled' }}
+    needs: [group-build]
     runs-on: ubuntu-24.04
     # The step limits are below the job limit so that the build is still
     # saved when a step runs out of time.
@@ -204,16 +279,6 @@ jobs:
         env:
           LEAN_NUM_THREADS: 1
         run: tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"
-      # The hosted runner terminates the complete build with SIGTERM at the
-      # final Python targets when two Lean workers overlap.  Keep the full
-      # target set and all gates, but serialize Lean's elaboration so the
-      # peak stays below the runner's resource limit.
-      - name: "long: lake build (library, every example, runners)"
-        if: ${{ !cancelled() }}
-        timeout-minutes: 240
-        env:
-          LEAN_NUM_THREADS: 1
-        run: tools/ci.sh --phase lake-build --results "$CI_RESULTS"
       - name: "long: Python harnesses"
         if: ${{ !cancelled() }}
         timeout-minutes: 60
@@ -251,7 +316,7 @@ jobs:
 
   aggregate:
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    needs: [fast, long]
+    needs: [fast, long, target-groups, group-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -272,6 +337,14 @@ jobs:
         with:
           name: ci-long-${{ github.run_id }}
           path: .ci/aggregate/long
+      - name: Download target group results
+        if: ${{ always() && needs.group-build.result != 'skipped' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ci-lake-group-*-${{ github.run_id }}
+          merge-multiple: true
+          path: .ci/aggregate/groups
       - name: Aggregate phase results
         run: >-
           python3 tools/ci_aggregate.py
@@ -280,6 +353,8 @@ jobs:
           --fast-results .ci/aggregate/fast
           --long-result "${{ needs.long.result }}"
           --long-results .ci/aggregate/long
+          --group-result "${{ needs.group-build.result }}"
+          --group-results .ci/aggregate/groups
           --output .ci/aggregate/report.json
           --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload aggregate report

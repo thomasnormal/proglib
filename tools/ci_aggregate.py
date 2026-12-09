@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import sys
+import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHASE_FILE = os.path.join(ROOT, "tools", "ci_phases.tsv")
@@ -35,6 +36,13 @@ def expected_phases(kind):
     return {phase for phase, klass in classes.items() if klass in wanted}
 
 
+def expected_groups():
+    output = subprocess.check_output(
+        [sys.executable, os.path.join(ROOT, "tools", "ci_target_groups.py"), "--json"],
+        text=True)
+    return {entry["id"] for entry in json.loads(output)["include"]}
+
+
 def _result_files(directory):
     if not directory or not os.path.isdir(directory):
         return {}
@@ -52,8 +60,8 @@ def _result_files(directory):
     return found
 
 
-def evaluate_lane(kind, job_result, directory, active):
-    expected = expected_phases(kind)
+def evaluate_lane(kind, job_result, directory, active, excluded=None):
+    expected = expected_phases(kind) - set(excluded or ())
     results = _result_files(directory)
     failures = []
     if job_result == "skipped":
@@ -90,11 +98,35 @@ def evaluate_lane(kind, job_result, directory, active):
             "failures": failures}
 
 
-def aggregate(event, fast_result, fast_dir, long_result, long_dir):
+def aggregate(event, fast_result, fast_dir, long_result, long_dir,
+              group_result="skipped", group_dir=""):
     fast_active = event in ("push", "pull_request")
     long_active = event in ("schedule", "workflow_dispatch")
     lanes = [evaluate_lane("fast", fast_result, fast_dir, fast_active),
-             evaluate_lane("long", long_result, long_dir, long_active)]
+             evaluate_lane("long", long_result, long_dir, long_active,
+                           excluded={"lake-build"})]
+    if long_active:
+        group_failures = []
+        if group_result != "success":
+            group_failures.append({"phase": "lake-build/groups",
+                                   "item": "job result " + group_result,
+                                   "rc": None, "seconds": None})
+        groups = _result_files(group_dir)
+        expected = expected_groups()
+        seen = {result.get("group") for result in groups.values()}
+        for group in sorted(expected - seen):
+            group_failures.append({"phase": "lake-build/" + group,
+                                   "item": "missing group result",
+                                   "rc": None, "seconds": None})
+        for result in groups.values():
+            if result.get("status") == "fail":
+                group_failures.append({
+                    "phase": result.get("phase", "lake-build/unknown"),
+                    "item": (result.get("items") or ["*"])[0],
+                    "rc": result.get("rc"),
+                    "seconds": result.get("seconds")})
+        lanes.append({"kind": "groups", "job_result": group_result,
+                      "phases": [], "failures": group_failures})
     failures = [failure for lane in lanes for failure in lane["failures"]]
     return {"status": "failure" if failures else "success",
             "lanes": lanes, "failures": failures}
@@ -125,11 +157,14 @@ def main(argv=None):
     parser.add_argument("--fast-results", required=True)
     parser.add_argument("--long-result", required=True)
     parser.add_argument("--long-results", required=True)
+    parser.add_argument("--group-result", default="skipped")
+    parser.add_argument("--group-results", default="")
     parser.add_argument("--output", required=True)
     parser.add_argument("--summary")
     args = parser.parse_args(argv)
     report = aggregate(args.event, args.fast_result, args.fast_results,
-                       args.long_result, args.long_results)
+                       args.long_result, args.long_results,
+                       args.group_result, args.group_results)
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as output:
         json.dump(report, output, indent=2)

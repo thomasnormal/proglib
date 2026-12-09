@@ -44,6 +44,25 @@ class AggregateTests(unittest.TestCase):
             self.assertEqual(report["status"], "failure")
             self.assertIn("job result cancelled", report["failures"][0]["item"])
 
+    def test_scheduled_build_requires_all_target_group_results(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long, tempfile.TemporaryDirectory() as groups:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            for name in ci_aggregate.expected_phases("long") - {"lake-build"}:
+                phase(long, name)
+            expected = sorted(ci_aggregate.expected_groups())
+            for index, name in enumerate(expected):
+                with open(os.path.join(groups, name + ".json"), "w", encoding="utf-8") as output:
+                    json.dump({"group": name, "phase": "lake-build/" + name,
+                               "status": "fail" if index == 0 else "pass",
+                               "rc": 1 if index == 0 else 0,
+                               "seconds": 7, "items": ["bad.lean"] if index == 0 else []}, output)
+            report = ci_aggregate.aggregate("schedule", "skipped", fast,
+                                            "success", long, "success", groups)
+            self.assertEqual(report["status"], "failure")
+            self.assertTrue(any(f["phase"] == "lake-build/" + expected[0]
+                                for f in report["failures"]))
+
 
 class IssueTests(unittest.TestCase):
     def test_issue_body_contains_only_required_failure_fields(self):
