@@ -12,9 +12,8 @@ harness/sv/cases2.json `issue13_comb_default_override_e`.  Restated pin: before 
 `instantiateE2` refused with `Event:time-zero: 4.7/9.2.2.2.2: ...`; the
 retained pre-change route still does. -/
 #guard match PDesign.instantiateE2 wall.pdesign [] (PDesign.surfaceFuel []) with
-  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) == []
-  -- Round 5: no obligation.  The always_comb's write window is read only by the flop,
-  -- which runs on the clock's own step, never in a round with the comb (E3).
+  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) ==
+      [("Schedule:cross-step", "nxt")]
   | _ => false
 #guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
     wall.pdesign [] (PDesign.surfaceFuel []) with
