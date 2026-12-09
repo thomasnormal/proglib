@@ -12,7 +12,7 @@ def fixtureReceipt : IO Unit := do
   let .ok design := SelfCheck.loadEnvelopeDesign text
     | throw (IO.userError "continuous-conditional-history-drivers fixture failed to load")
   unless match SelfCheck.runSelfCheck design 4096 with
-    | .unsupported msg => msg.startsWith "Initial:order:"
+    | .unsupported msg => msg.startsWith "non-initial process 'Assign'"
     | _ => false do
     throw (IO.userError "continuous_conditional_history_drivers fixture disagrees")
 
