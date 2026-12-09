@@ -17804,7 +17804,8 @@
         {
           "a": "01"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the K=0 overlapping always_comb drivers at `PortConn:driver`, and the default-point xcheck reports Slang's same-point elaboration error. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 are not used for a trace because canonical execution does not reach simulation."
     },
     {
       "name": "drv_mix",
