@@ -76,12 +76,28 @@ def _known_red_phases(directory):
             if verdict["verdict"] == "KNOWN-RED"}
 
 
+def _red_verdicts(directory):
+    results = ci_known_red.load_results(directory)
+    known = ci_known_red.read_known()
+    return {verdict["phase"]: verdict
+            for verdict in ci_known_red.judge(results, known)}
+
+
+def _last_error_line(result):
+    lines = result.get("tail") or []
+    matching = [line.strip() for line in lines
+                if line.strip() and any(word in line.lower()
+                                        for word in ("error", "failed", "failure"))]
+    return matching[-1] if matching else (lines[-1].strip() if lines else "")
+
+
 def evaluate_lane(kind, job_result, directory, active, excluded=None):
     expected = expected_phases(kind) - set(excluded or ())
     if kind == "fast" and active:
         expected.add("lean-smoke-build")
     results = _result_files(directory)
     known_red = _known_red_phases(directory)
+    verdicts = _red_verdicts(directory)
     failures = []
     if job_result == "skipped":
         if active:
@@ -102,16 +118,20 @@ def evaluate_lane(kind, job_result, directory, active, excluded=None):
         status = result.get("status")
         row = {"phase": phase, "status": status,
                "rc": result.get("rc"), "seconds": result.get("seconds"),
-               "items": list(result.get("items") or [])}
+               "items": list(result.get("items") or []),
+               "last_error": _last_error_line(result)}
         phase_rows.append(row)
         if status == "fail":
             if phase in known_red:
                 row["known_red"] = True
+                row["known_items"] = list(verdicts.get(phase, {}).get("known") or [])
             else:
                 item = row["items"][0] if row["items"] else "*"
+                row["new_red"] = True
                 failures.append({"phase": phase, "item": item,
                                  "rc": result.get("rc"),
-                                 "seconds": result.get("seconds")})
+                                 "seconds": result.get("seconds"),
+                                 "last_error": row["last_error"]})
         elif status not in ("pass", "skip"):
             failures.append({"phase": phase, "item": "invalid phase status " + str(status),
                              "rc": result.get("rc"),

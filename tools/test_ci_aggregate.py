@@ -7,10 +7,10 @@ import ci_aggregate
 import ci_scheduled_issue
 
 
-def phase(path, name, status="pass", rc=0, items=None):
+def phase(path, name, status="pass", rc=0, items=None, tail=None):
     with open(os.path.join(path, name + ".json"), "w", encoding="utf-8") as output:
         json.dump({"phase": name, "status": status, "rc": rc,
-                   "seconds": 3, "items": items or []}, output)
+                   "seconds": 3, "items": items or [], "tail": tail or []}, output)
 
 
 class AggregateTests(unittest.TestCase):
@@ -53,6 +53,18 @@ class AggregateTests(unittest.TestCase):
             self.assertEqual(report["status"], "failure")
             self.assertIn("job result cancelled", report["failures"][0]["item"])
 
+    def test_new_red_and_known_red_details_are_retained(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            phase(fast, "lean-smoke-build", status="fail", rc=1,
+                  items=["LeanModels/Sv/New.lean"], tail=["error: target failed"])
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            row = next(row for row in report["lanes"][0]["phases"]
+                       if row["phase"] == "lean-smoke-build")
+            self.assertTrue(row["new_red"])
+            self.assertEqual(row["last_error"], "error: target failed")
+
     def test_scheduled_build_requires_all_target_group_results(self):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long, tempfile.TemporaryDirectory() as groups:
             for name in ci_aggregate.expected_phases("fast"):
@@ -74,13 +86,16 @@ class AggregateTests(unittest.TestCase):
 
 
 class IssueTests(unittest.TestCase):
-    def test_issue_body_contains_only_required_failure_fields(self):
+    def test_issue_body_lists_new_and_known_red_details(self):
         body = ci_scheduled_issue._issue_body(
-            {"failures": [{"phase": "lake-build", "item": "Foo.lean",
-                            "rc": 1, "seconds": 42}]}, "abc123")
-        self.assertEqual(body, "Commit: abc123\nPhase: lake-build\n"
-                         "First failing target: Foo.lean\nExit code: 1\n"
-                         "Elapsed time: 42 seconds\n")
+            {"lanes": [{"phases": [
+                {"phase": "lake-build", "new_red": True,
+                 "items": ["Foo.lean"], "last_error": "error: bad proof"},
+                {"phase": "sv", "known_red": True},
+            ]}]}, "abc123")
+        self.assertEqual(body, "Commit: abc123\nNEW-RED phases:\n"
+                         "- lake-build: Foo.lean; last error: error: bad proof\n"
+                         "Known-red phases still red: sv\n")
 
     def test_issue_lifecycle_opens_updates_and_closes(self):
         calls = []
@@ -91,6 +106,8 @@ class IssueTests(unittest.TestCase):
             if method == "GET":
                 return state["issues"]
             if method == "POST":
+                if url.endswith("/comments"):
+                    return {"body": payload["body"]}
                 issue = {"title": payload["title"], "state": "open",
                          "url": "https://api.github.test/issues/1"}
                 state["issues"] = [issue]
@@ -108,7 +125,7 @@ class IssueTests(unittest.TestCase):
         self.assertEqual(ci_scheduled_issue.update_issue(failure, "abc", "org/repo", "t"), "opened")
         self.assertEqual(ci_scheduled_issue.update_issue(failure, "def", "org/repo", "t"), "updated")
         self.assertEqual(ci_scheduled_issue.update_issue({"status": "success"}, "ghi", "org/repo", "t"), "closed")
-        self.assertEqual([call[0] for call in calls], ["GET", "POST", "GET", "PATCH", "GET", "PATCH"])
+        self.assertEqual([call[0] for call in calls], ["GET", "POST", "GET", "POST", "GET", "PATCH"])
 
 
 if __name__ == "__main__":

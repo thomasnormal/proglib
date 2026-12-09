@@ -25,13 +25,31 @@ def _request(method, url, token, payload=None):
 
 
 def _issue_body(report, commit):
-    failure = (report.get("failures") or [{"phase": "aggregate",
-                                           "item": "missing aggregate report",
-                                           "rc": "", "seconds": ""}])[0]
-    return ("Commit: %s\nPhase: %s\nFirst failing target: %s\n"
-            "Exit code: %s\nElapsed time: %s seconds\n" %
-            (commit, failure["phase"], failure["item"],
-             failure.get("rc", ""), failure.get("seconds", "")))
+    lines = ["Commit: %s" % commit]
+    new_red = []
+    known_red = []
+    for lane in report.get("lanes", []):
+        for phase in lane.get("phases", []):
+            if phase.get("new_red"):
+                target = (phase.get("items") or ["*"])[0]
+                new_red.append("%s: %s; last error: %s" %
+                               (phase["phase"], target,
+                                phase.get("last_error", "")))
+            elif phase.get("known_red"):
+                known_red.append(phase["phase"])
+    if not new_red:
+        failures = report.get("failures") or [{"phase": "aggregate",
+                                                "item": "missing aggregate report",
+                                                "rc": "", "seconds": ""}]
+        new_red = ["%s: %s; last error: %s" %
+                   (failure["phase"], failure["item"],
+                    failure.get("last_error", ""))
+                   for failure in failures]
+    lines.append("NEW-RED phases:")
+    lines.extend("- " + row for row in new_red)
+    lines.append("Known-red phases still red: %s" %
+                 (", ".join(known_red) if known_red else "none"))
+    return "\n".join(lines) + "\n"
 
 
 def update_issue(report, commit, repository, token):
@@ -51,7 +69,9 @@ def update_issue(report, commit, repository, token):
     if issue:
         if issue.get("state") != "open":
             payload["state"] = "open"
-        _request("PATCH", issue["url"], token, payload)
+            _request("PATCH", issue["url"], token, payload)
+        else:
+            _request("POST", issue["url"] + "/comments", token, {"body": body})
         return "updated"
     _request("POST", api + "/issues", token, payload)
     return "opened"
