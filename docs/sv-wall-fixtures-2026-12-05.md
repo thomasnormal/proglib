@@ -1528,3 +1528,14 @@ The ordinary route retained the named `PortSymbol:type` refusal. Icarus
 Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
 by the command, and no executor value or simulator match is claimed for this
 refusal-only row.
+
+## Current-head packed-enum parameter/case refusal receipt — 2026-12-09
+
+At checked-out source `937a7b3bb` (public master advanced afterward), the
+parameterized packed-enum fixtures were rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_enum_param_e packed_enum_case_e`.
+Both fixtures at W=2 and W=4 retained the ordinary named refusal
+`unsupported expression 'ConversionExpression:parameter-dependent-width'`.
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004
+matched all 32 source rows, including x inputs. No ordinary enum value or
+parameter-dependent packed-width semantics is claimed.
