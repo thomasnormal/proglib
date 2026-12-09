@@ -119,6 +119,13 @@ admissible active-event order and every permitted NBA commit order must produce
 the same observable terminal state. The following are separate lemmas about
 that condition.
 
+For a fixed pre-step state and stimulus, the allowed outcome set is the
+terminal observation set of the existing relation, written here as
+`{ o | ∃ path, TerminalPath path ∧ path is a legal oneStep path ∧ observe path = o }`.
+An `OrderOpen` report carries exactly this set. A `DefinedValue` report carries
+the sole member of this set after the existing uniqueness theorem proves that
+there is one.
+
 * Disjoint derived write sets imply a `DefinedValue`. The existing `NbaDisj`
   and `commitNba2_perm` lemmas discharge the NBA part.
 * A row whose enables are mutually exclusive has a `DefinedValue` because only
