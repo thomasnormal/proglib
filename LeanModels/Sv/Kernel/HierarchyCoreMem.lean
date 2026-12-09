@@ -516,7 +516,7 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
     match fuel with
     | 0 => .unsupported "23.3: hierarchy expansion fuel exhausted"
     | fuel + 1 =>
-    let here ← parent.instances.mapM fun (i, ie) => childFor topEnv lib i parent.pfx
+    let here ← parent.instances.mapM fun (i, ie) => childFor ie lib i parent.pfx
     let tails ← here.mapM (nested fuel)
     .ok (here ++ tails.flatten)
   let tails ← direct.mapM (nested (PDesign.surfaceFuel args))
