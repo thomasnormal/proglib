@@ -17672,7 +17672,7 @@
           "a": "1x0z"
         }
       ],
-      "measured": "2026-12-05: parameter-dependent disjoint packed assignment windows at the default K=2. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on both source rows, including the x/z input."
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on both default K=2 parameter-dependent disjoint-window rows. Exact trace: CYCLE 0 y=0110; CYCLE 1 y=1x0z."
     },
     {
       "name": "drv_param_ov_k1",
