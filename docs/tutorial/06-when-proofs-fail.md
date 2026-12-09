@@ -319,7 +319,7 @@ it*: you cannot accidentally prove anything about an off-tier program (a
 [`Surface.lean`](../../LeanModels/Python/Surface.lean) `PartialTo.iff_obs`
 docstring — the `stuck` outcome). The message names the construct
 (`'**' with a negative exponent`); current tier gaps are the "v0 limitations" list in the
-[README](../../README.md#v0-limitations-honest-list) and the supported-tier
+[README](../walkthrough-python.md#python-tier-limitations-honest-list) and the supported-tier
 table in [../DESIGN.md](../DESIGN.md). Check what the extractor kept vs
 flagged: [../howto/check-what-the-extractor-supports.md](../howto/check-what-the-extractor-supports.md).
 

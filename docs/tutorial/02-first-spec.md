@@ -152,7 +152,7 @@ not cover Python, it says so loudly (`Res.unsupported`) instead of guessing.
 So the honest reading is: **proved about the model; the model is
 CPython-tested on the supported tier; off-tier behavior is impossible to
 state, not silently wrong.** The tier boundaries are the "v0 limitations"
-list in the [README](../../README.md#v0-limitations-honest-list).
+list in the [README](../walkthrough-python.md#python-tier-limitations-honest-list).
 
 ## 4. What `#py_check` buys — non-vacuity
 

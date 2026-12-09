@@ -109,8 +109,9 @@ def render_table() -> str:
             f"| C++ | {_bar(_percent(cpp_match, cpp_total))} | "
             f"{cpp_match:,} / {cpp_total:,} differential rows "
             f"([coverage](docs/cpp-coverage.md)) |",
-            f"| Rust | {_bar('0.0')} | Lane planned, implementation not started "
-            f"([roadmap](#roadmap-not-built--do-not-expect-it-in-this-tree)) |",
+            "| Rust | not measured | Experimental and paused: one slice of rustc MIR; "
+            "its 30-program audit is not a coverage measurement "
+            "([slice 1](docs/rust-slice1.md)) |",
             f"| SystemVerilog | {_bar(_percent(sv_match, sv_total))} | "
             f"{sv_match:,} / {sv_total:,} differential self-check rows "
             f"([coverage](docs/sv-coverage.md)) |",
