@@ -1007,6 +1007,13 @@ private def cppScalarUpdateOperand : Expr → Bool
         (type == .int || type == .unsignedInt)
   | _ => false
 
+private def cppScalarCompoundOperand : Expr → Bool
+  | .paren sub .. => cppScalarCompoundOperand sub
+  | .declRef (some _) _ kind _ _ (some (.cBuiltinKind type)) =>
+      (kind == "VarDecl" || kind == "ParmVarDecl") &&
+        (type == .int || type == .unsignedInt)
+  | _ => false
+
 def cppDoorExpressionReason : Expr → Option String
   | .call .. => some "C++ direct call has no C++ call rule"
   | .memberCall .. => some "C++ member call has no sequencing rule"
@@ -1023,7 +1030,10 @@ def cppDoorExpressionReason : Expr → Option String
       if op == "=" || op == "<<" || op == ">>" then
         some "C++ assignment or shift semantics are not converted"
       else none
-  | .compoundAssign .. => some "C++ compound assignment semantics are not converted"
+  | .compoundAssign op lhs _ .. =>
+      if cppScalarCompoundOperand lhs &&
+          ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="].contains op then none
+      else some "C++ compound assignment semantics are not converted"
   | .unop op operand _ _ _ .. =>
       if (op == "++" || op == "--") && !cppScalarUpdateOperand operand then
         some "C++ increment semantics are not converted"
