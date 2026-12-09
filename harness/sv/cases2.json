@@ -17896,7 +17896,8 @@
         {
           "a": "0z"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree at parameter D=1, including the default-point xcheck. Exact trace: CYCLE 0 y=01; CYCLE 1 y=10; CYCLE 2 y=11; CYCLE 3 y=x0; CYCLE 4 y=0z."
     },
     {
       "name": "cell_genvar",
