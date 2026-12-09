@@ -16018,7 +16018,8 @@
         {
           "a": "0011"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped signed constant at ConversionExpression:signed-constant. The parameter-point xcheck agrees. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "label_k0",
