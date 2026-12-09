@@ -13,9 +13,8 @@ the refusal's condition is kept as the coarse schedule detector `Schedule:input-
 the status is "not established".  Restated pin: before the change `.e` refused with the
 message below; the retained pre-change loader still does. -/
 #guard match time_zero_comb_no_input_wall.e with
-  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) == []
-  -- Round 5: no obligation (the coarse input-edge entry of earlier rounds was an
-  -- over-report: a run starts with no input changing at time zero).
+  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) ==
+      [("Schedule:cross-step", "next_q")]
   | _ => false
 #guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
     time_zero_comb_no_input_wall.pdesign [] (PDesign.surfaceFuel []) with
