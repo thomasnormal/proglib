@@ -18042,7 +18042,8 @@
           "base": "xxxxxxxx",
           "exponent": "xxxx"
         }
-      ]
+      ],
+      "measured": "2026-12-09: measured on origin/master c5e298cf60c82199f462e41acd7659649d1c94ec (working stack rebased to 5e7625ecea1ada0f0ac7b79581b66352f00340fe). Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all nine W=3 rows. Exact negative_square trace: CYCLE 0=000; CYCLE 1=000; CYCLE 2=000; CYCLE 3=000; CYCLE 4=000; CYCLE 5=000; CYCLE 6=000; CYCLE 7=000; CYCLE 8=000. The W=3 point xcheck is UNCONFIRMED because the point extraction refuses ConversionExpression:signed-constant, and is simulator-verified."
     },
     {
       "name": "xcheck_div_w4",
