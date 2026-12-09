@@ -473,6 +473,17 @@
       "measured": "2026-12-09: a clean-room function with an output formal remains a named subroutine refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_tasks_functions_empty_task",
+      "example": "sem2/loader_tasks_functions_family",
+      "file": "empty_task_fixture",
+      "top": "empty_task_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-09: a clean-room empty input-only task is admitted by canonical E and matches both pinned simulators with y=0; no obligation is reported."
+    },
+    {
       "name": "loader_gates_nets_primitive_wire",
       "example": "sem2/loader_gates_nets_family",
       "file": "primitive_wire_fixture",
