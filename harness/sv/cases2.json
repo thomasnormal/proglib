@@ -16665,7 +16665,8 @@
           "v": "11zz0z0000x1zxzzx1011z0x1100xzz1",
           "c": "001"
         }
-      ]
+    ],
+    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=4 cycles. Exact trace: CYCLE 0 a=1110 c=110 o=1110110001 o1=11 o2=11 x=110 m1=0001 y=000010000000; CYCLE 1 a=1000 c=010 o=1000010101 o1=00 o2=01 x=010 m1=0111 y=000010000000; CYCLE 2 a=0110 c=100 o=0110100011 o1=00 o2=10 x=100 m1=1001 y=000000000000; CYCLE 3 a=x111 c=001 o=x111001110 o1=11 o2=xz x=001 m1=x000 y=000001000000. The parameter-point xcheck agrees."
     },
     {
       "name": "bits_struct_fixed_n1",
