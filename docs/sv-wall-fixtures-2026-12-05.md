@@ -1413,3 +1413,15 @@ Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched all
 64 ordinary rows per simulator, including x/z rows where the source exposes
 those values. This covers the admitted §11.2/§11.4 constant-expression and
 width-conversion paths without claiming a new unsupported constant context.
+
+## Current-head packed-enum dimension receipt — 2026-12-09
+
+At public head `269a6fb77`, the clean-room packed-enum fixtures were rerun
+with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only packed_enum_dimension packed_enum_dimension_repro`.
+The ordinary `packed_enum_dimension.sv` route produced eight rows and matched
+Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 on all
+rows, including x inputs. The repro fixture remained a named ordinary refusal
+`EnumValueSymbol:unsized-literal-member` at W=2 and W=4; both simulators
+matched all 16 source rows, including x inputs. No packed-enum dimension
+semantics were admitted by the refusal fixture.
