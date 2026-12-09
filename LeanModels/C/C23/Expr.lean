@@ -1878,6 +1878,11 @@ def assignmentWriteTargets : Expr → List (Option String)
   | .binop "," _ rhs .. => assignmentWriteTargets rhs
   | expression => directWriteTargets expression
 
+private def isPrefixUpdate : Expr → Bool
+  | .paren sub .. => isPrefixUpdate sub
+  | .unop op _ false .. => op == "++" || op == "--"
+  | _ => false
+
 def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let target := lvalueKey lhs
   let writes := assignmentWriteTargets rhs
@@ -2328,7 +2333,11 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   | .implicitCast ck sub ty span structuredType
   | .cast ck sub ty span structuredType =>
       if ck == "LValueToRValue" then do
-        if isStdoutRef sub then
+        -- C++23 [expr.pre.incr], [expr.ass], [conv.lval]: Clang wraps a
+        -- prefix update in this conversion when its stored value is needed.
+        -- The update rule computes that value while evaluating the operand once.
+        if isPrefixUpdate sub then evalExpr ctx sub
+        else if isStdoutRef sub then
           match ctx.stdoutObj with
           | some o => pure (.ptr (Ptr.toObject o))
           | none => pure (.ptr (Ptr.toObject 0))

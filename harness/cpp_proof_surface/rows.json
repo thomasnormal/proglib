@@ -1,10 +1,10 @@
 {
   "format": "cpp-proof-surface-rows-1",
-  "origin_master": "7c8a78dda71e58a2f9272684f1bd0ea55a2bff0c",
+  "origin_master": "2b5019fb83c4eba8327c8f166fd9000664599497",
   "rows": [
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
-      "detail": "unsupported\tC++ increment semantics are not converted",
+      "detail": "unsupported\tC++ compound assignment semantics are not converted",
       "exit_code": 3,
       "id": "while_break",
       "native": {
@@ -23,7 +23,7 @@
     },
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
-      "detail": "unsupported\tC++ increment semantics are not converted",
+      "detail": "unsupported\tC++ compound assignment semantics are not converted",
       "exit_code": 3,
       "id": "for_init_scope",
       "native": {
@@ -42,8 +42,8 @@
     },
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
-      "detail": "unsupported\tC++ increment semantics are not converted",
-      "exit_code": 3,
+      "detail": "",
+      "exit_code": 0,
       "id": "short_circuit_side_effects",
       "native": {
         "returncode": 1,
@@ -57,7 +57,7 @@
       },
       "source": "short_circuit_side_effects.cpp",
       "source_sha256": "7c33581377e79507d951befc9dcaba2a1b353781124e49a248694722e6be4828",
-      "verdict": "REFUSE"
+      "verdict": "MATCH"
     },
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
@@ -90,5 +90,5 @@
       "verdict": "REFUSE"
     }
   ],
-  "run_at_utc": "2026-12-09T17:19:40+00:00"
+  "run_at_utc": "2026-12-09T20:05:14+00:00"
 }
