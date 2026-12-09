@@ -71,6 +71,19 @@ jobs:
           python-version: |
             ${{ env.CI_PYTHON_ORACLE }}
             ${{ env.CI_PYTHON_TOOLS }}
+      - name: Install elan for per-push smoke
+        run: |
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore Lake build cache for smoke
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-
+      - name: Restore Mathlib cache for smoke
+        run: lake exe cache get
       - name: Python packages (SV frontend)
         run: python3.12 -m pip install --user "$CI_PYSLANG"
       # The C lane's Lean-free self-tests (tools/leanc --self-test among the tool
@@ -92,6 +105,11 @@ jobs:
           printf 'int main(void) { const char *s = "x"; return s[0] == 120 ? 0 : 1; }\n' > "$source_file"
           python3 harness/c_string_bytes_determinism.py "$source_file" \
             --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRING_BYTES_PLUGIN"
+      - name: "fast: cached Lean smoke"
+        timeout-minutes: 20
+        env:
+          LEAN_NUM_THREADS: 1
+        run: tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"
       - name: "fast: infrastructure (CI, docs, private names, tool self-tests)"
         if: ${{ !cancelled() }}
         run: tools/ci.sh --fast --lane infra --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
@@ -114,6 +132,12 @@ jobs:
           name: ci-fast-${{ github.run_id }}
           path: .ci/results
           retention-days: 14
+      - name: Save Lake build cache after smoke
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
 
   target-groups:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

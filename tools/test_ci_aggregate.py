@@ -35,8 +35,17 @@ class AggregateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
             for name in ci_aggregate.expected_phases("fast"):
                 phase(fast, name)
+            phase(fast, "lean-smoke-build")
             report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
             self.assertEqual(report["status"], "success")
+
+    def test_push_requires_smoke_result(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertTrue(any(f["phase"] == "lean-smoke-build" for f in report["failures"]))
 
     def test_timeout_or_cancellation_is_red_without_artifact(self):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:

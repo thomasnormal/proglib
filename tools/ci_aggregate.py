@@ -62,6 +62,8 @@ def _result_files(directory):
 
 def evaluate_lane(kind, job_result, directory, active, excluded=None):
     expected = expected_phases(kind) - set(excluded or ())
+    if kind == "fast" and active:
+        expected.add("lean-smoke-build")
     results = _result_files(directory)
     failures = []
     if job_result == "skipped":
