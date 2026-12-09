@@ -1466,3 +1466,13 @@ The ordinary route retained the named `PortConn:signed-width` refusal. Icarus
 Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
 by the command, and no executor value or simulator match is claimed for this
 refusal-only row.
+
+## Current-head net-width port refusal receipt — 2026-12-09
+
+At public head `7050746cd`, the registered clean-room
+`loader_ports_net_width` fixture was checked with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/diff_test2.py --case loader_ports_net_width --sim both --backend run2 --workdir <lane-local>/tmp/net-width --no-xcheck --verbose`.
+The ordinary route retained the named `PortConn:net-width` refusal. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
+by the command, and no executor value or simulator match is claimed for this
+refusal-only row.
