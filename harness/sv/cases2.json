@@ -509,6 +509,18 @@
       "measured": "2026-12-07: a clean-room user-function call in an expression remains a named call-expression refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_tasks_functions_function_body",
+      "example": "sem2/loader_tasks_functions_family",
+      "file": "function_body_fixture",
+      "top": "function_body_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "SubroutineSymbol:body",
+      "measured": "2026-12-09: a clean-room function with a statement body remains a named subroutine-body refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_output_formal",
       "example": "sem2/loader_tasks_functions_family",
       "file": "output_formal_fixture",
