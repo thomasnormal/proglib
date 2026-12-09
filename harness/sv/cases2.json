@@ -18090,7 +18090,8 @@
         {
           "numerator": "xxxxxxxx"
         }
-      ]
+      ],
+      "measured": "2026-12-09: measured on origin/master 5b306aee83e4742c8e6f2f5763ffe6bd61fbe3a0 (working stack rebased to a35d01bcb29951d3a179d22ddd174afefcf30c4c). Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all nine W=4 rows. The W=4 point xcheck is UNCONFIRMED because point extraction refuses ConversionExpression:signed-constant, and is simulator-verified. Exact signals per cycle: C0 unsigned_neg=0100 signed_constant=0000 equal_value=0001 less_value=0001 not_value=0001 and_value=0000 or_value=0000 conditional_value=0010; C1 1101,0000,0001,0001,0001,0000,0000,0010; C2 1010,0000,0001,0001,0001,0000,0000,0010; C3 1010,0000,0001,0001,0001,0000,0000,0010; C4 1010,0000,0001,0001,0001,0000,0000,0010; C5 0010,0000,0001,0001,0001,0000,0000,0010; C6 1100,0000,0001,0001,0001,0000,0000,0010; C7 1010,0000,0001,0001,0001,0000,0000,0010; C8 xxxx,0000,0001,0001,0001,0000,0000,0010."
     },
     {
       "name": "rbw_bits",
