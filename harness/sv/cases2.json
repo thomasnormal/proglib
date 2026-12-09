@@ -18392,7 +18392,8 @@
           "en": "0",
           "d": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-09: measured on origin/master 045367bf7c19b1229d0a01344c4e9551aac06896. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all eight rows. Exact trace: C0 en=0 d=1 q=x y=x; C1 en=1 d=1 q=1 y=1; C2 en=0 d=0 q=1 y=1; C3 en=1 d=0 q=0 y=0; C4 en=0 d=1 q=0 y=0; C5 en=x d=1 q=0 y=0; C6 en=1 d=x q=x y=x; C7 en=0 d=0 q=x y=x. The latch retains q when en is 0, and an unknown en follows the deterministic if semantics for this row."
     },
     {
       "name": "acg_temp_all",
