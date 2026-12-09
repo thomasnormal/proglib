@@ -17866,7 +17866,8 @@
         {
           "a": "01"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the default D=2 generate-loop `always_ff` overlap at `PortConn:driver`. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 are not used for a trace because canonical execution does not reach simulation."
     },
     {
       "name": "drv_pw_ff_d1",
