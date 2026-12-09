@@ -17434,7 +17434,8 @@
           "b": "01",
           "v": "10110100101101001011010010110100"
         }
-      ]
+    ],
+    "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped bits aggregate default-point variable at VariableSymbol:default-point-aggregate. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "bits_expr_label",
