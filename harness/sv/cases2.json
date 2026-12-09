@@ -17572,7 +17572,8 @@
         {
           "a": "0"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped parameter-dependent packed aggregate localparam at `unrecoverable packed dimensions` for N=8. The multi-point xcheck reports the same refusal at the declared point. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 are not used for a trace because canonical execution does not reach simulation."
     },
     {
       "name": "drv_genvar_ov",
