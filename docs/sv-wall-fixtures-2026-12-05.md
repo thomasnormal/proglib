@@ -1425,3 +1425,14 @@ rows, including x inputs. The repro fixture remained a named ordinary refusal
 `EnumValueSymbol:unsized-literal-member` at W=2 and W=4; both simulators
 matched all 16 source rows, including x inputs. No packed-enum dimension
 semantics were admitted by the refusal fixture.
+
+## Current-head typed net receipt — 2026-12-09
+
+At public head `6e4ece4e6`, the clean-room `typed_unpacked_net.sv` fixture
+was rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only typed_unpacked_net`.
+The ordinary route produced eight rows. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched every row,
+including x and z values. This current receipt covers the parser-shaped typed
+net declaration under IEEE 1800-2023 §6.8 and claims no unrelated aggregate
+or multi-driver net semantics.
