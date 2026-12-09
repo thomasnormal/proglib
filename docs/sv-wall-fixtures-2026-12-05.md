@@ -1345,3 +1345,14 @@ and both simulators matched all eight functional source rows. The
 Xcelium both refused the unchanged unpacked-struct testbench source. The
 struct-port and package-function probes in the same bounded batch remained
 unchanged. No real-design admission transition is claimed.
+
+## Current-head multi-output latch receipt — 2026-12-09
+
+At public head `e8962a853`, the clean-room `latch_multi_e.sv` fixture was
+rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only latch_multi_e`.
+The ordinary route produced eight rows. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched every row,
+including the initial unknown values and the later multi-output captures
+`1010/1011` and `0000/1110`. No new semantic admission or REAL-BLOCKS
+transition is claimed.
