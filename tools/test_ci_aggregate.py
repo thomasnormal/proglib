@@ -1,0 +1,87 @@
+import json
+import os
+import tempfile
+import unittest
+
+import ci_aggregate
+import ci_scheduled_issue
+
+
+def phase(path, name, status="pass", rc=0, items=None):
+    with open(os.path.join(path, name + ".json"), "w", encoding="utf-8") as output:
+        json.dump({"phase": name, "status": status, "rc": rc,
+                   "seconds": 3, "items": items or []}, output)
+
+
+class AggregateTests(unittest.TestCase):
+    def test_fast_requires_every_fast_phase(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertTrue(any(f["item"] == "missing phase result"
+                                for f in report["failures"]))
+
+    def test_failed_phase_is_red_even_when_known_red_could_explain_it(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            phase(fast, "tool-self-tests", status="fail", rc=1,
+                  items=["known item"])
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertEqual(report["failures"][-1]["phase"], "tool-self-tests")
+
+    def test_complete_green_fast_run_succeeds(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "success")
+
+    def test_timeout_or_cancellation_is_red_without_artifact(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            report = ci_aggregate.aggregate("push", "cancelled", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertIn("job result cancelled", report["failures"][0]["item"])
+
+
+class IssueTests(unittest.TestCase):
+    def test_issue_body_contains_only_required_failure_fields(self):
+        body = ci_scheduled_issue._issue_body(
+            {"failures": [{"phase": "lake-build", "item": "Foo.lean",
+                            "rc": 1, "seconds": 42}]}, "abc123")
+        self.assertEqual(body, "Commit: abc123\nPhase: lake-build\n"
+                         "First failing target: Foo.lean\nExit code: 1\n"
+                         "Elapsed time: 42 seconds\n")
+
+    def test_issue_lifecycle_opens_updates_and_closes(self):
+        calls = []
+        state = {"issues": []}
+
+        def request(method, url, token, payload=None):
+            calls.append((method, url, payload))
+            if method == "GET":
+                return state["issues"]
+            if method == "POST":
+                issue = {"title": payload["title"], "state": "open",
+                         "url": "https://api.github.test/issues/1"}
+                state["issues"] = [issue]
+                return issue
+            if method == "PATCH":
+                state["issues"][0]["state"] = payload.get("state", "open")
+                return state["issues"][0]
+            raise AssertionError(method)
+
+        old = ci_scheduled_issue._request
+        ci_scheduled_issue._request = request
+        self.addCleanup(setattr, ci_scheduled_issue, "_request", old)
+        failure = {"status": "failure", "failures": [{"phase": "lake-build",
+                    "item": "Foo.lean", "rc": 1, "seconds": 42}]}
+        self.assertEqual(ci_scheduled_issue.update_issue(failure, "abc", "org/repo", "t"), "opened")
+        self.assertEqual(ci_scheduled_issue.update_issue(failure, "def", "org/repo", "t"), "updated")
+        self.assertEqual(ci_scheduled_issue.update_issue({"status": "success"}, "ghi", "org/repo", "t"), "closed")
+        self.assertEqual([call[0] for call in calls], ["GET", "POST", "GET", "PATCH", "GET", "PATCH"])
+
+
+if __name__ == "__main__":
+    unittest.main()

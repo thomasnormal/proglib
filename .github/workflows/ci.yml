@@ -249,6 +249,94 @@ jobs:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
 
+  aggregate:
+    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    needs: [fast, long]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download fast phase results
+        if: ${{ always() && needs.fast.result != 'skipped' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-fast-${{ github.run_id }}
+          path: .ci/aggregate/fast
+      - name: Download long phase results
+        if: ${{ always() && needs.long.result != 'skipped' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-long-${{ github.run_id }}
+          path: .ci/aggregate/long
+      - name: Aggregate phase results
+        run: >-
+          python3 tools/ci_aggregate.py
+          --event "${{ github.event_name }}"
+          --fast-result "${{ needs.fast.result }}"
+          --fast-results .ci/aggregate/fast
+          --long-result "${{ needs.long.result }}"
+          --long-results .ci/aggregate/long
+          --output .ci/aggregate/report.json
+          --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload aggregate report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-aggregate-${{ github.run_id }}
+          path: .ci/aggregate/report.json
+          retention-days: 30
+
+  scheduled-issue:
+    if: ${{ always() && github.event_name == 'schedule' }}
+    needs: aggregate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download aggregate report
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-aggregate-${{ github.run_id }}
+          path: .ci/aggregate
+      - name: Update scheduled full-build issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGGREGATE_RESULT: ${{ needs.aggregate.result }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .ci/aggregate/report.json ]; then
+            printf '{"status":"failure","failures":[{"phase":"aggregate","item":"missing aggregate report","rc":"","seconds":""}]}\n' > .ci/aggregate/report.json
+          fi
+          if [ "$AGGREGATE_RESULT" != success ]; then
+            python3 - <<'PY'
+          import json
+          p = ".ci/aggregate/report.json"
+          with open(p, encoding="utf-8") as f:
+              report = json.load(f)
+          report["status"] = "failure"
+          if not report.get("failures"):
+              report["failures"] = [{"phase": "aggregate", "item": "job result " + __import__("os").environ["AGGREGATE_RESULT"], "rc": "", "seconds": ""}]
+          with open(p, "w", encoding="utf-8") as f:
+              json.dump(report, f)
+          PY
+          fi
+          python3 tools/ci_scheduled_issue.py \
+            --report .ci/aggregate/report.json \
+            --commit "$GITHUB_SHA" \
+            --repository "$GITHUB_REPOSITORY" \
+            --token "$GH_TOKEN"
+
   # The README quickstart, verbatim, on both platforms it promises. Nothing
   # else: the long job above is Linux-only. A red macOS row here means the
   # first command a newcomer types is broken there.  It builds Lean, so it
