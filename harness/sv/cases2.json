@@ -17903,7 +17903,7 @@
       "name": "cell_genvar",
       "example": "sem2/cell_genvar",
       "top": "cell_genvar",
-      "refusal": "ElementSelect:default-point-index",
+      "refusal": "ArraySel",
       "signals": [
         "y"
       ],
@@ -17911,7 +17911,8 @@
         {
           "a": "0110"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped unpacked-memory genvar read as `ArraySel` (`unsupported expression 'ArraySel'`). This is the exact current refusal kind; the previous `ElementSelect:default-point-index` label was stale. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "cell_param",
