@@ -1446,3 +1446,13 @@ The ordinary route retained the named `PortSymbol:InOut` refusal. Icarus
 Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 were printed
 by the command, and no executor value or simulator match is claimed for this
 refusal-only row.
+
+## Current-head explicit port-expression refusal receipt — 2026-12-09
+
+At source commit `c6c47bcea`, the registered clean-room
+`loader_ports_explicit_port` fixture was checked with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/diff_test2.py --case loader_ports_explicit_port --sim both --backend run2 --workdir <lane-local>/tmp/explicit-port --no-xcheck --verbose`.
+The ordinary route retained the named `PortSymbol:explicit-expression`
+refusal. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 were printed by the command, and no executor value or simulator
+match is claimed for this refusal-only row.
