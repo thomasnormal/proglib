@@ -1,0 +1,92 @@
+{
+  "format": "cpp-proof-surface-rows-1",
+  "rows": [
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "unsupported\tC++ increment semantics are not converted",
+      "exit_code": 3,
+      "id": "while_break",
+      "native": {
+        "returncode": 3,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 3,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "while_break.cpp",
+      "source_sha256": "f3b4ef141e0c1d46c2c695213617353f4a5be8bbf8720e5c0599778d9a0722a8",
+      "verdict": "REFUSE"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "unsupported\tC++ increment semantics are not converted",
+      "exit_code": 3,
+      "id": "for_init_scope",
+      "native": {
+        "returncode": 6,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 6,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "for_init_scope.cpp",
+      "source_sha256": "c841ec233e213da06330dd236c1bda9cc468ecea5998f9e8216216a2d35d157b",
+      "verdict": "REFUSE"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "unsupported\tC++ increment semantics are not converted",
+      "exit_code": 3,
+      "id": "short_circuit_side_effects",
+      "native": {
+        "returncode": 1,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 1,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "short_circuit_side_effects.cpp",
+      "source_sha256": "7c33581377e79507d951befc9dcaba2a1b353781124e49a248694722e6be4828",
+      "verdict": "REFUSE"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "unsupported\tC++ construction semantics are not converted",
+      "exit_code": 3,
+      "id": "class_by_value_copy_move",
+      "native": {
+        "returncode": 4,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 4,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "class_by_value_copy_move.cpp",
+      "source_sha256": "0b87a47bed2916458b86be019fce82873890efc3a65372872c17606fd1cf6682",
+      "verdict": "REFUSE"
+    },
+    {
+      "compiler": "",
+      "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+      "exit_code": 2,
+      "id": "destructor_scope_exits",
+      "native": {},
+      "sanitizer": {},
+      "source": "destructor_scope_exits.cpp",
+      "source_sha256": "2a8a62a07d5ac9d0d8fd20464cdc2b81e2fcd73dae823dc2e747c88aee971b8f",
+      "verdict": "REFUSE"
+    }
+  ]
+}
