@@ -1864,9 +1864,23 @@ def readKeys (e : Expr) : List String :=
           if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
     | _ => []
 
+/-! C23 §6.5.17 sequences the left operand of the comma operator before the
+right operand and the value of the whole expression.  An outer assignment's
+store therefore cannot conflict with a write that occurs only in the comma's
+left operand.  This helper is deliberately narrow: it peels parser-owned
+parentheses and casts, and recognizes a comma at the expression boundary.
+Other operators retain the complete direct-write set and stay on the
+conservative refusal path. -/
+def assignmentWriteTargets : Expr → List (Option String)
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub ..
+  | .exprWithCleanups sub .. | .materializeTemporary sub .. =>
+      assignmentWriteTargets sub
+  | .binop "," _ rhs .. => assignmentWriteTargets rhs
+  | expression => directWriteTargets expression
+
 def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let target := lvalueKey lhs
-  let writes := directWriteTargets rhs
+  let writes := assignmentWriteTargets rhs
   if hasIndirectWrite rhs &&
       (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) then
     true
