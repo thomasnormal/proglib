@@ -163,7 +163,8 @@ reference simulator used by its command.
 | `always_ff` plus `always_comb` writer | same relation and both departed clauses printed |
 | `always_ff` plus `always_latch` writer | same relation and both departed clauses printed |
 | blocking writes in two `always_ff` blocks | active-region relation, no invented blocking-write refusal |
-| blocking and nonblocking writers together | existing active/NBA relation with one `DefinedValue` or `OrderOpen` result |
+| blocking and nonblocking writers to the same packed window with equal four-state data | `DefinedValue` equal to that data, because the existing active/NBA relation's terminal states agree |
+| blocking and nonblocking writers to the same packed window with different data | `OrderOpen` with the existing active/NBA relation's terminal outcome set, no value |
 | procedural writer beside a continuous variable driver | §6.5 `MixedVarAssigns` refusal remains |
 | process reads a bit another process writes by NBA | ordinary sequential logic, no writer obligation |
 | reset and first edge in the supported packed boundary | reset and x/z rows use the same relation |
@@ -188,7 +189,7 @@ simulator, tool versions, source hashes, and conservativity comparisons.
 Unpacked-memory rows remain a later package after their parser and resolver
 representation exists.
 
-The marker for this document is `MULTI-WRITER DESIGN v4 READY`. No parser,
+The marker for this document is `MULTI-WRITER DESIGN v5 READY`. No parser,
 envelope, semantics, or fixture implementation starts from this document. The
 implementation remains held until the owner accepts the design and
 `MASTER-RED CLEAR` is present.
