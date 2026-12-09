@@ -545,6 +545,18 @@
       "measured": "2026-12-09: a clean-room wide integer actual bound to a child port remains a named port-width refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_override_untyped_width",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "override_untyped_width_fixture",
+      "top": "override_untyped_width_fixture",
+      "refusal": "InstanceSymbol:override-untyped-width",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-09: a clean-room arithmetic override into an untyped child parameter remains a named width-resolution refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",
