@@ -17468,7 +17468,8 @@
           "d": "1011",
           "clk": "0"
         }
-      ]
+    ],
+    "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped unpacked memory declaration at UnpackedDecl:memory. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "case_inside_width",
