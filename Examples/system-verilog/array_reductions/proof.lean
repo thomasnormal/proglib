@@ -103,11 +103,10 @@ def fixtureReceipt : IO Unit := do
     let .ok design := loadEnvelopeDesign
         (← IO.FS.readFile s!"Examples/system-verilog/array_reductions/{name}.sv.json")
       | throw (IO.userError s!"{name} load failed")
-    let .ok world := elabTimedDesign 32768 design
-      | throw (IO.userError s!"{name} timed load failed")
-    match SvM.exec (slotStep ρ_src 32768) world with
-    | .ok (.ok _, _) => throw (IO.userError s!"{name} lost refusal")
-    | _ => pure ()
+    unless match elabTimedDesign 32768 design with
+      | .error _ => true
+      | .ok _ => false do
+      throw (IO.userError s!"{name} lost refusal")
 
 #eval fixtureReceipt
 end Examples.systemVerilog.arrayReductions.proof
