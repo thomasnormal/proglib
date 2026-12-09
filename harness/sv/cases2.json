@@ -18509,7 +18509,8 @@
           "a": "x",
           "b": "z"
         }
-      ]
+      ],
+      "measured": "2026-12-09: measured on origin/master 7050746cdaa4bcfd30e5944b52ca4b3e13439b88. Canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five rows. Exact trace: C0 a=0 b=0 y=0 z=0; C1 a=1 b=0 y=1 z=0; C2 a=1 b=1 y=1 z=1; C3 a=0 b=1 y=0 z=1; C4 a=x b=z y=x z=z."
     },
     {
       "name": "acg_part_ok",
