@@ -422,6 +422,21 @@
       "measured": "2026-12-09: a clean-room aggregate-typed child output port remains a named port-type refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_inactive_child",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "inactive_child_fixture",
+      "top": "inactive_child_fixture",
+      "params": {
+        "USE_OPTIONAL": 1
+      },
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "UninstantiatedDefSymbol:ports",
+      "measured": "2026-12-09: a clean-room inactive generate branch with an undeclared optional child remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",

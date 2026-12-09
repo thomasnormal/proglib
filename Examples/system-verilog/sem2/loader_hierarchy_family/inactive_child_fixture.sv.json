@@ -1,0 +1,197 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "inactive_child_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_hierarchy_family/inactive_child_fixture.sv",
+      "sha256": "8e9260a1cb8edb28486250ae632e6e6245468ad5cfaa76e5399d6f067f5d71a9"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 14,
+          "end_col": 10
+        },
+        "name": "inactive_child_fixture",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 19,
+              "end_line": 2,
+              "end_col": 35
+            },
+            "name": "USE_OPTIONAL",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 19,
+                      "end_line": 2,
+                      "end_col": 35
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 19,
+                      "end_line": 2,
+                      "end_col": 35
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 2,
+                "col": 34,
+                "end_line": 2,
+                "end_col": 35
+              },
+              "value": 0,
+              "resolved_width": 32
+            },
+            "resolved": 0,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 17,
+              "end_line": 4,
+              "end_col": 18
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 18,
+              "end_line": 5,
+              "end_col": 19
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 8,
+              "col": 5,
+              "end_line": 12,
+              "end_col": 8
+            },
+            "label": "optional",
+            "else_label": "portable",
+            "cond": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 8,
+                "col": 9,
+                "end_line": 8,
+                "end_col": 21
+              },
+              "name": "USE_OPTIONAL"
+            },
+            "then": [
+              {
+                "kind": "Unsupported",
+                "span": {
+                  "line": 9,
+                  "col": 30,
+                  "end_line": 9,
+                  "end_col": 49
+                },
+                "sv_kind": "UninstantiatedDefSymbol:ports",
+                "text": "child(.a(a), .y(y))"
+              }
+            ],
+            "else": [
+              {
+                "kind": "Assign",
+                "span": {
+                  "line": 11,
+                  "col": 14,
+                  "end_line": 11,
+                  "end_col": 19
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 14,
+                    "end_line": 11,
+                    "end_col": 15
+                  },
+                  "width": 1,
+                  "name": "y"
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 18,
+                    "end_line": 11,
+                    "end_col": 19
+                  },
+                  "width": 1,
+                  "name": "a"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
