@@ -1,6 +1,6 @@
 # Held-stack disposition
 
-This table is measured from the held worktree `fleet/vipng/ls-cpp` against
+This table is measured from the C lane's held branch against
 `origin/master` `116f287ae975bce074c4ef1efb13e3be263d50a8` after fetching the
 current source. The counts come from `git rev-list` and `git cherry`, not from
 commit-message estimates.
