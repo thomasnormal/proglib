@@ -1400,3 +1400,16 @@ The ordinary route produced eight rows at N=1 and N=4. Icarus Verilog 13.0
 including x and z inputs. This covers the parameterized child and
 unconditional generate-local hierarchy path under IEEE 1800-2023 §§23.2.2
 and 27.4.
+
+## Current-head constant-width arithmetic receipt — 2026-12-09
+
+At public head `c5e298cf6`, the constant-width arithmetic family was rerun
+with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only constant_width_conversion localparam_shift parameterized_size_cast_canonical_e parameterized_constant_cast_e`.
+The ordinary route produced eight rows for each parameter point. The
+parameterized-size cast ran at W=2 and W=12, the constant cast at N=1 and
+N=4, and the two localparam arithmetic fixtures at E=8 and E=4. Icarus
+Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched all
+64 ordinary rows per simulator, including x/z rows where the source exposes
+those values. This covers the admitted §11.2/§11.4 constant-expression and
+width-conversion paths without claiming a new unsupported constant context.
