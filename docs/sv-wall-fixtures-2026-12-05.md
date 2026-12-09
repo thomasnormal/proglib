@@ -1378,3 +1378,14 @@ The ordinary route produced eight rows. Icarus Verilog 13.0
 with the undriven eight-bit output net remaining `zzzzzzzz` throughout.
 This remeasures the plain §6.6 output-net startup shape and claims no new
 multi-driver or strength semantics.
+
+## Current-head generate-local parameter receipt — 2026-12-09
+
+At public head `d0efa2a16`, the clean-room generate-local parameter fixtures
+were rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generate_parameter generate_typed_localparam generate_typed_localparam_param`.
+The ordinary route produced eight rows at each W=8 and W=3 point for all
+three fixtures. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
+24.03-s004 matched every ordinary row, including x inputs. The measured
+family covers untyped and typed generate-local parameter declarations and the
+parameterized typed counterpart under IEEE 1800-2023 §27.4.
