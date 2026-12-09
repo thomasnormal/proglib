@@ -17944,7 +17944,8 @@
         {
           "a": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the K=1 parameter-indexed unpacked-memory select at `ElementSelect:default-point-index`, and the default-point xcheck agrees. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 are not used for a trace because canonical execution does not reach simulation."
     },
     {
       "name": "cell_fixed",
