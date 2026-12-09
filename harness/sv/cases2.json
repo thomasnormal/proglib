@@ -17541,15 +17541,21 @@
       "name": "signed_operand",
       "example": "sem2/signed_operand",
       "top": "signed_operand",
-      "refusal": "ConversionExpression:width",
       "signals": [
         "o"
       ],
       "stimulus": [
         {
           "a": "1111"
+        },
+        {
+          "a": "1000"
+        },
+        {
+          "a": "x01z"
         }
-      ]
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all three signed-operand cycles. Exact trace: CYCLE 0 o=00000010; CYCLE 1 o=00010000; CYCLE 2 o=xxxxxxxx."
     },
     {
       "name": "aggregate_param",

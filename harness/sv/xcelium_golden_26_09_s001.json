@@ -7110,9 +7110,11 @@
   },
   "signed_operand": {
    "cycles": [
-    "CYCLE 0 o=00000010"
+    "CYCLE 0 o=00000010",
+    "CYCLE 1 o=00010000",
+    "CYCLE 2 o=xxxxxxxx"
    ],
-   "hash": "fe1a6dc9273512cf30a845cf311363e0173d27a3be62fc298ea62462c83a09f8",
+   "hash": "69fff68392ca32ecff43f423e2bc1d25133b483e5c969c30abd998a28c86b2b5",
    "status": "ok"
   },
   "signed_param_fixed": {
