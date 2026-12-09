@@ -1389,3 +1389,14 @@ three fixtures. Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium
 24.03-s004 matched every ordinary row, including x inputs. The measured
 family covers untyped and typed generate-local parameter declarations and the
 parameterized typed counterpart under IEEE 1800-2023 §27.4.
+
+## Current-head generate-local hierarchy receipt — 2026-12-09
+
+At public head `7dd583c3d`, the clean-room `generate_local_hierarchy.sv`
+fixture was rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only generate_local_top`.
+The ordinary route produced eight rows at N=1 and N=4. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched all 16 rows,
+including x and z inputs. This covers the parameterized child and
+unconditional generate-local hierarchy path under IEEE 1800-2023 §§23.2.2
+and 27.4.
