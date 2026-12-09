@@ -1356,3 +1356,14 @@ The ordinary route produced eight rows. Icarus Verilog 13.0
 including the initial unknown values and the later multi-output captures
 `1010/1011` and `0000/1110`. No new semantic admission or REAL-BLOCKS
 transition is claimed.
+
+## Current-head internal net z receipt — 2026-12-09
+
+At public head `2148810c8`, the clean-room `net_z_signal.sv` fixture was
+rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only net_z_signal`.
+The ordinary route produced eight rows. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched every row,
+with the undriven eight-bit net remaining `zzzzzzzz` throughout. This
+remeasures the plain §6.6 startup-metadata shape and claims no new
+multi-driver or strength semantics.
