@@ -1,0 +1,348 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "port_int_width_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_hierarchy_family/port_int_width_fixture.sv",
+      "sha256": "fa650f894e3387f58d4d1f549706a991226b9800c92c781ef0af3e73a008d942"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 9,
+          "end_col": 10
+        },
+        "name": "port_int_width_fixture",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 6,
+              "col": 22,
+              "end_line": 6,
+              "end_col": 38
+            },
+            "name": "L",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 22,
+                      "end_line": 6,
+                      "end_col": 38
+                    },
+                    "value": 63,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 22,
+                      "end_line": 6,
+                      "end_col": 38
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 64
+            },
+            "expr": {
+              "kind": "Binary",
+              "span": {
+                "line": 6,
+                "col": 26,
+                "end_line": 6,
+                "end_col": 38
+              },
+              "width": 64,
+              "op": "<<",
+              "left": {
+                "kind": "Literal",
+                "span": {
+                  "line": 6,
+                  "col": 26,
+                  "end_line": 6,
+                  "end_col": 32
+                },
+                "width": 64,
+                "bits": "0000000000000000000000000000000000000000000000000000000000000001",
+                "signed": true
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 6,
+                  "col": 36,
+                  "end_line": 6,
+                  "end_col": 38
+                },
+                "value": 40,
+                "resolved_width": 32
+              }
+            },
+            "resolved": 1099511627776,
+            "string": false,
+            "signed": true
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 44,
+              "end_line": 5,
+              "end_col": 45
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 8,
+              "col": 10,
+              "end_line": 8,
+              "end_col": 21
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 8,
+                "col": 10,
+                "end_line": 8,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 8,
+                "col": 14,
+                "end_line": 8,
+                "end_col": 21
+              },
+              "width": 1,
+              "name": "child.y"
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 7,
+              "col": 24,
+              "end_line": 7,
+              "end_col": 36
+            },
+            "name": "child",
+            "module": "port_int_width_child",
+            "path": [],
+            "params": [],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 7,
+                  "col": 33,
+                  "end_line": 7,
+                  "end_col": 34
+                },
+                "port": "p",
+                "dir": "in",
+                "expr": {
+                  "kind": "Unsupported",
+                  "span": {
+                    "line": 7,
+                    "col": 33,
+                    "end_line": 7,
+                    "end_col": 34
+                  },
+                  "sv_kind": "PortConnection:int-width",
+                  "text": "L"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 7,
+                  "col": 24,
+                  "end_line": 7,
+                  "end_col": 36
+                },
+                "port": "y",
+                "dir": "out",
+                "target": null
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "port_int_width_child",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 48,
+              "end_line": 1,
+              "end_col": 49
+            },
+            "name": "p",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 42,
+                      "end_line": 1,
+                      "end_col": 44
+                    },
+                    "value": 63,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 45,
+                      "end_line": 1,
+                      "end_col": 46
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 64
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 64,
+              "end_line": 1,
+              "end_col": 65
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 2,
+              "col": 10,
+              "end_line": 2,
+              "end_col": 18
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 2,
+                "col": 10,
+                "end_line": 2,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "BitSel",
+              "span": {
+                "line": 2,
+                "col": 14,
+                "end_line": 2,
+                "end_col": 18
+              },
+              "width": 1,
+              "value": {
+                "kind": "Ident",
+                "span": {
+                  "line": 2,
+                  "col": 14,
+                  "end_line": 2,
+                  "end_col": 15
+                },
+                "width": 64,
+                "name": "p"
+              },
+              "index": {
+                "kind": "Int",
+                "span": {
+                  "line": 2,
+                  "col": 16,
+                  "end_line": 2,
+                  "end_col": 17
+                },
+                "value": 0,
+                "resolved_width": 32
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

@@ -533,6 +533,18 @@
       "measured": "2026-12-09: a clean-room child port with a default value remains a named port-default refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_port_int_width",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "port_int_width_fixture",
+      "top": "port_int_width_fixture",
+      "refusal": "PortConnection:int-width",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-09: a clean-room wide integer actual bound to a child port remains a named port-width refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",
