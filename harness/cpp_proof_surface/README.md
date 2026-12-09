@@ -10,3 +10,9 @@ counted as a match.
 The current C++ front door has no admitted execution for these constructs. The
 rows therefore record the refusal boundary and native result without turning a
 witness into a semantic claim.
+
+`class_by_value_matrix.py` adds eight parser-node combinations for direct,
+copy, move, parameter, return, temporary, and multiple-object construction.
+Its receipt is `class_by_value_matrix.json`. All rows remain loud REFUSE or
+EXTRACT on the current tip. Native Clang O0/O2 and ASan+UBSan runs are retained
+for each row.

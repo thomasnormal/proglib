@@ -1,0 +1,205 @@
+{
+  "format": "cpp-class-by-value-matrix-1",
+  "rows": [
+    {
+      "id": "direct_ctor",
+      "model": {
+        "detail": "unsupported\tC++ construction semantics are not converted",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "aae22b5b78bb1cdc919d4f3e7e852ed494f9bd843a503019a050451ec71d3db2"
+    },
+    {
+      "id": "copy_ctor",
+      "model": {
+        "detail": "unsupported\tC++ construction semantics are not converted",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "120252b3073c3338eed1f8dc86b9fc57292cf7bcf71a72d1be05d8e8059b202d"
+    },
+    {
+      "id": "move_ctor",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: clang rejected /tmp/cpp-class-matrix-_eci62wn/move_ctor.cpp (exit 1).  A partial AST is a DIFFERENT program, not a smaller one:\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace, preprocessed source, and associated run script.\nStack dump:\n0.\tProgram arguments: /scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/clang++ -std=c++23 -D_FORTIFY_SOURCE=0 -fsyntax-only -Xclang -ast-dump=json -Xclang -load -Xclang /scratch/thomas-ahle/tools/clangdev-21.1.8/plugins/structured_type_probe.so -Xclang -add-plugin -Xclang lean-c-structured-types /tmp/cpp-class-matrix-_eci62wn/move_ctor.cpp\n1.\t<eof> parser at end of file\n #0 0x00007f81f447f40a llvm::sys::PrintStackTrace(llvm::raw_ostream&, int) (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libLLVM.so.21.1+0xc7f40a)\n #1 0x00007f81f447cef4 llvm::sys::CleanupOnSignal(unsigned long) (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libLLVM.so.21.1+0xc7cef4)\n #2 0x00007f81f435bf01 CrashRecoverySignalHandler(int) CrashRecoveryContext.cpp:0:0\n #3 0x00007f81f303fb30 __restore_rt (/lib64/libc.so.6+0x3fb30)\n #4 0x00007f81fe400fe5 clang::ASTContext::getTypeInfoImpl(clang::Type const*) const (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libclang-cpp.so.21.1+0xe00fe5)\n #5 0x00007f81fe3ea8b3 clang::ASTContext::getTypeInfo(clang::Type const*) const (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libclang-cpp.so.21.1+0xdea8b3)\n #6 0x00007f81fe3ea8b3 clang::ASTContext::getTypeInfo(clang::Type const*) const (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libclang-cpp.so.21.1+0xdea8b3)\n #7 0x00007f81fe402306 clang::ASTContext::getTypeAlignInChars(clang::QualType) const (/scratch/thomas-ahle/tools/clangdev-21.1.8/env/bin/../lib/libclang-cpp.so.21.1+0xe02306)\n #8 0x00007f81f0631a2c (anonymous namespace)::Visitor::VisitExpr(clang::Expr*) structured_type_probe.cpp:0:0\n #9 0x00007f81f0630320 clang::RecursiveASTVisitor<(anonymous namespace)::Visitor>::WalkUpFromExpr(clang::Expr*) structured_type_probe.cpp:0:0\n#10 0x00007f81f060684d clang::RecursiveASTVisitor<(anonymous",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "0062dba90876a1ca1c39eacdfd60915bfc4ea0c368216d342570a7552b78ae05"
+    },
+    {
+      "id": "by_value_parameter",
+      "model": {
+        "detail": "unsupported\tC++ direct call has no C++ call rule",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "29861998bfa91213728e266d96bfd1442d94ccb15397ed80c6f57a93c1667120"
+    },
+    {
+      "id": "return_by_value",
+      "model": {
+        "detail": "unsupported\tC++ static or functional cast is not converted",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "a3f0d21607d511120fd0eab9f72a8a5c9d7d2a2beb77274b1cdbc2911de78a93"
+    },
+    {
+      "id": "temporary_argument",
+      "model": {
+        "detail": "unsupported\tC++ direct call has no C++ call rule",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "9d6ed0d72551f3bdd98a09ac3ad2cfb8e7177e03ab3c85506514d9ccd36bce90"
+    },
+    {
+      "id": "two_objects",
+      "model": {
+        "detail": "unsupported\tC++ construction semantics are not converted",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "ba85c655ab48da3ef5793304f8050362ba2d06d29fe95ae2afe18a598b3cd28c"
+    },
+    {
+      "id": "copy_and_move",
+      "model": {
+        "detail": "unsupported\tC++ construction semantics are not converted",
+        "verdict": "REFUSE"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "o2": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "sanitizer": {
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source_sha256": "eb66185f3d051ab6bd3a31c88b6bd05eab42fa8950eb139f58e6cfbe0cdf600c"
+    }
+  ]
+}
