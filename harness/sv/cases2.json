@@ -485,6 +485,18 @@
       "measured": "2026-12-09: a clean-room program-block instance remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_ref_port",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "ref_port_fixture",
+      "top": "ref_port_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "PortConnection:Ref",
+      "measured": "2026-12-09: a clean-room reference port remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",
