@@ -1367,3 +1367,14 @@ The ordinary route produced eight rows. Icarus Verilog 13.0
 with the undriven eight-bit net remaining `zzzzzzzz` throughout. This
 remeasures the plain §6.6 startup-metadata shape and claims no new
 multi-driver or strength semantics.
+
+## Current-head output-net z receipt — 2026-12-09
+
+At public head `54204e9f8`, the clean-room `wire_output_port.sv` fixture was
+rerun with
+`TMPDIR=<lane-local>/tmp python3 harness/sv/batch_receipt.py --cleanroom-dir <cleanroom> --ordinary-timeout 180 --lean-group-size 1 --only wire_output_port`.
+The ordinary route produced eight rows. Icarus Verilog 13.0
+(`s20250103-64-gdad78d525`) and Xcelium 24.03-s004 matched every row,
+with the undriven eight-bit output net remaining `zzzzzzzz` throughout.
+This remeasures the plain §6.6 output-net startup shape and claims no new
+multi-driver or strength semantics.
