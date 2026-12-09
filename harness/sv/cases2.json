@@ -410,6 +410,18 @@
       "measured": "2026-12-07: a minimal clean-room child-instance array remains a named hierarchy refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_hierarchy_aggregate_output_port",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "aggregate_output_port_fixture",
+      "top": "aggregate_output_port_fixture",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "PortSymbol:type",
+      "measured": "2026-12-09: a clean-room aggregate-typed child output port remains a named port-type refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_tasks_functions_task_call",
       "example": "sem2/loader_tasks_functions_family",
       "file": "task_call_fixture",

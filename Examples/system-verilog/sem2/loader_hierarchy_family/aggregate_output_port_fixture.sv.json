@@ -1,0 +1,432 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "aggregate_output_port_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_hierarchy_family/aggregate_output_port_fixture.sv",
+      "sha256": "e3a4ab5276678ddcb753c334088fb428d5f22e3d4bbb998459b97f1f6343a137"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 9,
+          "end_col": 10
+        },
+        "name": "aggregate_output_port_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 50,
+              "end_line": 5,
+              "end_col": 51
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 72,
+              "end_line": 5,
+              "end_col": 73
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 67,
+                      "end_line": 5,
+                      "end_col": 68
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 69,
+                      "end_line": 5,
+                      "end_col": 70
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 6,
+              "col": 10,
+              "end_line": 6,
+              "end_col": 15
+            },
+            "sv_kind": "VariableSymbol:type",
+            "text": "state",
+            "metadata": {
+              "name": "state",
+              "aggregate": {
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 1,
+                                "col": 25,
+                                "end_line": 1,
+                                "end_col": 26
+                              },
+                              "value": 3,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 1,
+                                "col": 27,
+                                "end_line": 1,
+                                "end_col": 28
+                              },
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 4
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
+              },
+              "signed": false,
+              "two_state": false
+            }
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 8,
+              "col": 10,
+              "end_line": 8,
+              "end_col": 25
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 8,
+                "col": 10,
+                "end_line": 8,
+                "end_col": 11
+              },
+              "width": 4,
+              "name": "y"
+            },
+            "value": {
+              "kind": "AggregateMember",
+              "span": {
+                "line": 8,
+                "col": 14,
+                "end_line": 8,
+                "end_col": 25
+              },
+              "base": "state",
+              "path": [
+                {
+                  "field": "value"
+                }
+              ],
+              "width": 4
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 7,
+              "col": 25,
+              "end_line": 7,
+              "end_col": 54
+            },
+            "name": "leaf",
+            "module": "aggregate_output_leaf",
+            "path": [],
+            "params": [],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 7,
+                  "col": 33,
+                  "end_line": 7,
+                  "end_col": 34
+                },
+                "port": "d",
+                "dir": "in",
+                "expr": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 7,
+                    "col": 33,
+                    "end_line": 7,
+                    "end_col": 34
+                  },
+                  "width": 1,
+                  "name": "d"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 7,
+                  "col": 47,
+                  "end_line": 7,
+                  "end_col": 52
+                },
+                "port": "out_word",
+                "dir": "out",
+                "target": {
+                  "kind": "AggregateMember",
+                  "span": {
+                    "line": 7,
+                    "col": 47,
+                    "end_line": 7,
+                    "end_col": 52
+                  },
+                  "base": "state",
+                  "path": [],
+                  "width": 0
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "aggregate_output_leaf",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 42,
+              "end_line": 2,
+              "end_col": 43
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 59,
+              "end_line": 2,
+              "end_col": 67
+            },
+            "sv_kind": "PortSymbol:type",
+            "text": "out_word",
+            "metadata": {
+              "name": "out_word",
+              "aggregate": {
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 1,
+                                "col": 25,
+                                "end_line": 1,
+                                "end_col": 26
+                              },
+                              "value": 3,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": {
+                                "line": 1,
+                                "col": 27,
+                                "end_line": 1,
+                                "end_col": 28
+                              },
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 4
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
+              },
+              "dir": "out",
+              "signed": false,
+              "two_state": false
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 3,
+              "end_col": 39
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 3,
+                "col": 15,
+                "end_line": 3,
+                "end_col": 39
+              },
+              "target": {
+                "kind": "AggregateMember",
+                "span": {
+                  "line": 3,
+                  "col": 15,
+                  "end_line": 3,
+                  "end_col": 29
+                },
+                "base": "out_word",
+                "path": [
+                  {
+                    "field": "value"
+                  }
+                ],
+                "width": 4
+              },
+              "value": {
+                "kind": "Repl",
+                "span": {
+                  "line": 3,
+                  "col": 32,
+                  "end_line": 3,
+                  "end_col": 38
+                },
+                "width": 4,
+                "count": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 3,
+                    "col": 33,
+                    "end_line": 3,
+                    "end_col": 34
+                  },
+                  "value": 4,
+                  "resolved_width": 32
+                },
+                "operand": {
+                  "kind": "Concat",
+                  "span": {
+                    "line": 3,
+                    "col": 34,
+                    "end_line": 3,
+                    "end_col": 37
+                  },
+                  "width": 1,
+                  "parts": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 3,
+                        "col": 35,
+                        "end_line": 3,
+                        "end_col": 36
+                      },
+                      "width": 1,
+                      "name": "d"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
