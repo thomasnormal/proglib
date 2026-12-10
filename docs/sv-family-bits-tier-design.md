@@ -4,7 +4,7 @@
 
 This document is the design gate for the loader wall reported on 2026-12-09.
 It is a design-only slice. No extractor, envelope, or Lean implementation is
-included. The design is based on public master `d4bf05e5862301453eb682c7c1c144e25b272151`.
+included. The design is based on public master `618864426e4c49ba5e4b17e55a25fb78db9c142b`.
 
 ## Boundary and standard meaning
 
@@ -64,13 +64,23 @@ path rooted at a package constant. `evalInt` therefore reaches its existing
 fallback error for this `$bits` argument. The value payload must remain
 irrelevant to the width query, including x and z payloads.
 
-The implementation should retain a distinct source-shaped package aggregate
-member node because `aggregateMember` denotes a declared signal and
-`packageAggElem` denotes an array element. The node records the package,
-constant, and member path. Its type width is supplied by the parser-side
-`type_width_2s` result and checked by the existing `PType.width`/
-`coreMemTypeWidth` path. The node is not a lowered signal, a flattened value,
-or a source-text fragment.
+The current extractor already retains this source through its existing
+`PartSel` representation over a qualified `ParamRef`. In the neutral
+reproducer, `_packed_struct_member` obtains the Slang member type and emits a
+four-bit `PartSel` with the parser's member window. The loader change must use
+that existing representation. It must not add a package-specific AST node,
+flatten the value into a synthetic signal, or introduce a second member-width
+calculator. `aggregateMember` remains the source-shaped path for a declared
+aggregate signal, and `packageAggElem` remains the source-shaped path for a
+package array element. The package-constant member case is the existing
+`PartSel`/`ParamRef` case with a missing `$bits` query branch.
+
+On the Lean side, `ctype` already computes the self-determined width of a
+`PartSel` from its base and constant bounds, while `PDim.width` and
+`PType.width` provide the retained declaration-type calculation. The repair
+should route `$bits` of a retained `PartSel` through those definitions and
+then through `coreMemTypeWidth` where a declaration type must be checked. It
+must never inspect the package value payload to answer `$bits`.
 
 ## Declaration-order and refusal rules
 
