@@ -1,4 +1,5 @@
 import LeanModels.Refine.Cycle
+import LeanModels.Sv.Semantics
 
 /-!
 # RVFI-shaped retirement observations
@@ -530,6 +531,32 @@ structure RvfiCycleMachine (State : Type) where
   init : State
   step : State → Input → State × RvfiObservation
 
+/-! ## Linking a partial executor to the cycle relation -/
+
+/-- A source executor may refuse or exhaust while producing one packed RVFI
+row.  The executor remains partial at this boundary. -/
+structure RvfiExecutor (State : Type) where
+  init : State
+  run : State → Input → LeanModels.Sv.Res (State × RvfiObservation)
+
+/-- A total cycle machine is the relational view of a partial executor once a
+caller has proved that every admitted step returns the designated row. -/
+def RvfiExecutor.Refines {State : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State) : Prop :=
+  executor.init = machine.init ∧
+    ∀ state input, executor.run state input = .ok (machine.step state input)
+
+/-- Execute a finite input window while retaining every packed observation,
+including bubbles.  A timeout or unsupported step is preserved as a failed
+result and cannot be treated as an empty trace. -/
+def runRvfiExecutor {State : Type} (executor : RvfiExecutor State) :
+    State → List Input → LeanModels.Sv.Res (State × List RvfiObservation)
+  | state, [] => .ok (state, [])
+  | state, input :: inputs => do
+      let (state', observation) ← executor.run state input
+      let (finalState, observations) ← runRvfiExecutor executor state' inputs
+      .ok (finalState, observation :: observations)
+
 /-- Adapt an RVFI cycle port to the generic cycle-to-retirement bridge.
 Invalid or non-valid records become bubbles; a core-specific admission proof
 must establish `wellFormed` whenever `valid` is asserted. -/
@@ -854,6 +881,30 @@ def rvfiStateAfter {State : Type} (machine : RvfiCycleMachine State) :
   | state, [] => state
   | state, input :: inputs =>
       rvfiStateAfter machine (machine.step state input).1 inputs
+
+theorem runRvfiExecutor_eq_cycleMachine
+    {State : Type} (executor : RvfiExecutor State)
+    (machine : RvfiCycleMachine State)
+    (hrefines : executor.Refines machine) (state : State) (inputs : List Input) :
+    runRvfiExecutor executor state inputs =
+      .ok (rvfiStateAfter machine state inputs,
+        rvfiObservations machine state inputs) := by
+  induction inputs generalizing state with
+  | nil => rfl
+  | cons input inputs ih =>
+      have hrun := hrefines.2 state input
+      cases hstep : machine.step state input with
+      | mk state' observation =>
+          simp only [runRvfiExecutor, hrun, hstep]
+          change (do
+            let (finalState, observations) ← runRvfiExecutor executor state' inputs
+            LeanModels.Sv.Res.ok (finalState, observation :: observations)) = _
+          rw [ih state']
+          change (match (rvfiStateAfter machine state' inputs,
+              rvfiObservations machine state' inputs) with
+            | (finalState, observations) =>
+                LeanModels.Sv.Res.ok (finalState, observation :: observations)) = _
+          simp [hstep, rvfiStateAfter, rvfiObservations]
 
 theorem RvfiCycleMachine.toCycleMachine_stateAfter {State : Type}
     (machine : RvfiCycleMachine State) (state : State) (inputs : List Input) :
