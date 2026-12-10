@@ -93,6 +93,13 @@ class ElaboratedGenerate(unittest.TestCase):
         self.assertNotIn('ContinuousAssignSymbol:InvalidExpression', walls(d))
         self.assertTrue(any(n.get('kind') == 'GenerateIf' for n in nodes(d)))
 
+    def test_selected_invalid_generate_arm_stays_loud(self):
+        d = symbolic('module divider #(parameter int N=1) '
+                     '(input logic [3:0] a, output logic [3:0] y); '
+                     'generate if (N==0) begin : good assign y=a; end '
+                     'else begin : bad assign y=a[-1:0]; end endgenerate')
+        self.assertIn('ContinuousAssignSymbol:InvalidExpression', walls(d))
+
     def test_dynamic_generated_hierarchy_remains_loud(self):
         d = symbolic('module divider #(parameter int N=4) '
                      '(input logic [N-1:0] a, output logic [N-1:0] y); '
