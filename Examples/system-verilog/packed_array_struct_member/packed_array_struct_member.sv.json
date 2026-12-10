@@ -5,7 +5,7 @@
     "name": "pyslang",
     "family": "pyslang-11"
   },
-  "source_file": "Examples/system-verilog/packed_array_struct_member/packed_array_struct_member.sv",
+  "source_file": "tmp/regen-roundtrip/packed_array_struct_member.sv",
   "source_sha256": "2e37151c95d896c7bff3b89a19b9af95e58586f9bbaf21ae7cc3cbf8799d052a",
   "design": {
     "kind": "Design",
@@ -61,7 +61,7 @@
                     "end_col": 22
                   },
                   "target": {
-                    "kind": "SelectTarget",
+                    "kind": "ArraySel",
                     "span": {
                       "line": 16,
                       "col": 5,
@@ -69,30 +69,43 @@
                       "end_col": 14
                     },
                     "width": 4,
-                    "value": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 16,
-                        "col": 5,
-                        "end_line": 16,
-                        "end_col": 8
+                    "name": "arr",
+                    "indices": [
+                      {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 16,
+                          "col": 9,
+                          "end_line": 16,
+                          "end_col": 10
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 16,
+                          "col": 5,
+                          "end_line": 16,
+                          "end_col": 14
+                        },
+                        "value": 7
                       },
-                      "width": 32,
-                      "name": "arr"
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 16,
+                          "col": 5,
+                          "end_line": 16,
+                          "end_col": 14
+                        },
+                        "value": 4
+                      }
                     },
-                    "index": {
-                      "kind": "Literal",
-                      "span": {
-                        "line": 16,
-                        "col": 5,
-                        "end_line": 16,
-                        "end_col": 14
-                      },
-                      "width": 32,
-                      "bits": "00000000000000000000000000000100"
-                    },
-                    "index_signed": false,
-                    "descending": false,
                     "two_state": false
                   },
                   "value": {
@@ -116,7 +129,7 @@
                     "end_col": 22
                   },
                   "target": {
-                    "kind": "SelectTarget",
+                    "kind": "ArraySel",
                     "span": {
                       "line": 17,
                       "col": 5,
@@ -124,30 +137,43 @@
                       "end_col": 14
                     },
                     "width": 4,
-                    "value": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 17,
-                        "col": 5,
-                        "end_line": 17,
-                        "end_col": 8
+                    "name": "arr",
+                    "indices": [
+                      {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 17,
+                          "col": 9,
+                          "end_line": 17,
+                          "end_col": 10
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 17,
+                          "col": 5,
+                          "end_line": 17,
+                          "end_col": 14
+                        },
+                        "value": 3
                       },
-                      "width": 32,
-                      "name": "arr"
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 17,
+                          "col": 5,
+                          "end_line": 17,
+                          "end_col": 14
+                        },
+                        "value": 0
+                      }
                     },
-                    "index": {
-                      "kind": "Literal",
-                      "span": {
-                        "line": 17,
-                        "col": 5,
-                        "end_line": 17,
-                        "end_col": 14
-                      },
-                      "width": 32,
-                      "bits": "00000000000000000000000000000000"
-                    },
-                    "index_signed": false,
-                    "descending": false,
                     "two_state": false
                   },
                   "value": {
@@ -171,7 +197,7 @@
                     "end_col": 22
                   },
                   "target": {
-                    "kind": "SelectTarget",
+                    "kind": "ArraySel",
                     "span": {
                       "line": 18,
                       "col": 5,
@@ -179,30 +205,43 @@
                       "end_col": 14
                     },
                     "width": 4,
-                    "value": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 18,
-                        "col": 5,
-                        "end_line": 18,
-                        "end_col": 8
+                    "name": "arr",
+                    "indices": [
+                      {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 18,
+                          "col": 9,
+                          "end_line": 18,
+                          "end_col": 10
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000011"
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 18,
+                          "col": 5,
+                          "end_line": 18,
+                          "end_col": 14
+                        },
+                        "value": 7
                       },
-                      "width": 32,
-                      "name": "arr"
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 18,
+                          "col": 5,
+                          "end_line": 18,
+                          "end_col": 14
+                        },
+                        "value": 4
+                      }
                     },
-                    "index": {
-                      "kind": "Literal",
-                      "span": {
-                        "line": 18,
-                        "col": 5,
-                        "end_line": 18,
-                        "end_col": 14
-                      },
-                      "width": 32,
-                      "bits": "00000000000000000000000000011100"
-                    },
-                    "index_signed": false,
-                    "descending": false,
                     "two_state": false
                   },
                   "value": {
@@ -226,7 +265,7 @@
                     "end_col": 22
                   },
                   "target": {
-                    "kind": "SelectTarget",
+                    "kind": "ArraySel",
                     "span": {
                       "line": 19,
                       "col": 5,
@@ -234,30 +273,43 @@
                       "end_col": 14
                     },
                     "width": 4,
-                    "value": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 19,
-                        "col": 5,
-                        "end_line": 19,
-                        "end_col": 8
+                    "name": "arr",
+                    "indices": [
+                      {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 19,
+                          "col": 9,
+                          "end_line": 19,
+                          "end_col": 10
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000011"
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 19,
+                          "col": 5,
+                          "end_line": 19,
+                          "end_col": 14
+                        },
+                        "value": 3
                       },
-                      "width": 32,
-                      "name": "arr"
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 19,
+                          "col": 5,
+                          "end_line": 19,
+                          "end_col": 14
+                        },
+                        "value": 0
+                      }
                     },
-                    "index": {
-                      "kind": "Literal",
-                      "span": {
-                        "line": 19,
-                        "col": 5,
-                        "end_line": 19,
-                        "end_col": 14
-                      },
-                      "width": 32,
-                      "bits": "00000000000000000000000000011000"
-                    },
-                    "index_signed": false,
-                    "descending": false,
                     "two_state": false
                   },
                   "value": {
