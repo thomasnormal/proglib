@@ -1633,13 +1633,6 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
       let mv ← evalAt env (← ctype env m) m
       let lv ← evalAt env (← ctype env l) l
       if lv ≤ mv then .ok ((mv - lv).toNat + 1, false) else .error "bad part-select bounds"
-  | .arrayElem n [idx] =>
-      match env.packageAggByName? n with
-      | some (_, agg) =>
-          match agg.elements.head? with
-          | some v => .ok (v.width, agg.signed)
-          | none => .error s!"package aggregate '{n}' has no elements"
-      | none => .error s!"signal '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
   | .packageAggElem pkg n _ =>
@@ -1887,18 +1880,6 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
         .ok (convertConst fw ty.1 ty.2
           (Int.ofNat (((bv.emod ((2 : Int) ^ wb)).toNat >>> lv.toNat) % 2 ^ fw)))
   | .functionCall n _ => .error s!"function '{n}' in a constant context"
-  | .arrayElem n [idx] =>
-      match env.packageAggByName? n with
-      | some (_, agg) => do
-          let i ← evalAt env (← ctype env idx) idx
-          match (packageAggLabels agg.msb agg.lsb).zip agg.elements |>.find?
-              (fun (label, _) => label == i) with
-          | some (_, v) =>
-              match v.toNat? with
-              | some k => .ok (convertConst v.width ty.1 ty.2 k)
-              | none => .error s!"package aggregate '{n}' contains x/z bits in a constant context"
-          | none => .error s!"package aggregate '{n}' index {i} is out of range"
-      | none => .error s!"signal '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
   | .packageAggElem pkg n index =>
@@ -2629,7 +2610,10 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
           | some x => do
               let i ← evalAt env (← ctype env idx) idx
               localSelect x idx.isLiteralIndex i i
-          | none => .ok (.arrayElem n is')
+          | none =>
+              match env.packageAggByName? n with
+              | some (pkg, _) => .ok (.packageAggElem pkg n idx)
+              | none => .ok (.arrayElem n is')
       | _ => .ok (.arrayElem n is')
   | .arrayPart n is mode a b => do
       .ok (.arrayPart n (← PExpr.elabConstList env exact stub call σ is) mode
@@ -6153,6 +6137,22 @@ private def pkgWide : List (String × PParam) :=
 #guard pkgVal pkgWide "X" == some ("00001x0z", 8, false)
 #guard pkgVal pkgWide "U" == some ("".pushn '1' 32, 32, true)
 #guard ((bindPackageParamsState {} pkgWide).env.packageVal "p" "U") == some (-1)
+
+private def pkgArrayEnv : IEnv :=
+  ({} : IEnv).bindPackageAgg "p" "ROM"
+    { msb := 1, lsb := 0, signed := false,
+      elements := [LVec.ofInt 2 1, LVec.ofInt 2 2] }
+
+-- An unqualified ArraySel for a package aggregate is normalized to the
+-- parser-owned package aggregate node before constant evaluation.  Keeping
+-- that distinction preserves the runtime signal recognizer's theorem.
+#guard match constCalls pkgArrayEnv (.arrayElem "ROM" [.int 0]) with
+  | .ok (.packageAggElem "p" "ROM" (.int 0)) => true
+  | _ => false
+#guard match constCalls pkgArrayEnv (.arrayElem "ROM" [.int 0]) with
+  | .ok e => (evalSized pkgArrayEnv e).toOption == some 2
+  | _ => false
+
 -- The package table joins the differential: a `resolved` that disagrees is reported.
 #guard checkPackageParams (bindPackageParamsState {} pkgWide).env
     [("p", { name := "U", resolved? := some (-1) }), ("p", { name := "N", resolved? := some 5 })] ==
