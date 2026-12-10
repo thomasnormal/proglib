@@ -15,7 +15,7 @@ load_design_sv2 invalidChain2Wall
 
 #guard invalidChain2Wall.pdesign.others == []
 #guard match invalidChain2Wall.pdesign.processes with
-  | [.assign "result" (.unsupported "HierarchicalValueExpression" "chain[3].running_sum")] => true
+  | [.assign "result" (.ident "chain[3].running_sum")] => true
   | _ => false
 
 #guard match invalidChain2Wall.pdesign.generates with

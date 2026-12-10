@@ -258,15 +258,15 @@
               "name": "result"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "Ident",
               "span": {
                 "line": 12,
                 "col": 19,
                 "end_line": 12,
                 "end_col": 39
               },
-              "sv_kind": "HierarchicalValueExpression",
-              "text": "chain[3].running_sum"
+              "width": 4,
+              "name": "chain[3].running_sum"
             }
           }
         ],
@@ -500,15 +500,72 @@
                 ],
                 "else": [
                   {
-                    "kind": "Unsupported",
+                    "kind": "Assign",
                     "span": {
                       "line": 8,
                       "col": 16,
                       "end_line": 8,
                       "end_col": 69
                     },
-                    "sv_kind": "ContinuousAssignSymbol:InvalidExpression",
-                    "text": "running_sum = terms[row] | chain[row - 1].running_sum"
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 8,
+                        "col": 16,
+                        "end_line": 8,
+                        "end_col": 27
+                      },
+                      "width": 4,
+                      "name": "chain[$genvar:row].running_sum"
+                    },
+                    "value": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 8,
+                        "col": 30,
+                        "end_line": 8,
+                        "end_col": 69
+                      },
+                      "width": 4,
+                      "op": "|",
+                      "left": {
+                        "kind": "ArraySel",
+                        "span": {
+                          "line": 8,
+                          "col": 30,
+                          "end_line": 8,
+                          "end_col": 40
+                        },
+                        "width": 4,
+                        "name": "terms",
+                        "indices": [
+                          {
+                            "kind": "GenvarRef",
+                            "span": {
+                              "line": 8,
+                              "col": 36,
+                              "end_line": 8,
+                              "end_col": 39
+                            },
+                            "name": "row"
+                          }
+                        ],
+                        "part": null,
+                        "unpacked": true
+                      },
+                      "right": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 8,
+                          "col": 43,
+                          "end_line": 8,
+                          "end_col": 69
+                        },
+                        "width": 4,
+                        "name": "chain[$genvar:row].running_sum"
+                      }
+                    },
+                    "continuous_net_target": true
                   }
                 ]
               }
