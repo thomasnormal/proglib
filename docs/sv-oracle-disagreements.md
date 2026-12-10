@@ -6,6 +6,16 @@ and print both complete traces. Their count is separate from verified
 simulator matches. The source programs, observation signals and stimuli
 remain unchanged.
 
+## Current status of the bit-split row — 2026-12-10
+
+The current pinned Icarus Verilog 13.0 build
+`s20250103-64-gdad78d525` still reproduces the bit-split sensitivity
+departure for `acg_xproc_bits` on origin/master
+`c881871c47840601595f9a962e7ef1748aff1851`. Its declaration is live with a refreshed
+generated-testbench binding in `harness/sv/cases2.json`. Icarus produces
+`00, 00, 11, 11, 11, 11, 00`, while canonical run2 and Xcelium 24.03-s004
+produce `00, 01, 11, 10, 11, 1x, 00`. The retirement condition remains open.
+
 ## Runtime part-select overhang (`c36`, `c84`, `c101`) — 2026-12-01
 
 IEEE 1800-2023 §11.5.1 specifies that a run-time indexed part-select returns
