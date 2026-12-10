@@ -1,4 +1,5 @@
 import LeanModels.Refine.RvfiPorts
+import LeanModels.Refine.RvfiAddi
 import LeanModels.Sv.Kernel.CoreMemFast
 
 /-!
@@ -136,4 +137,87 @@ theorem rvfiStep_ok_iff_step_and_decode
   rw [rvfiStep_ok_iff_fast_and_decode]
   rw [d.fastStepCanonical_eq_step]
 
+/-! The adapter's partial executor is parameterized by the caller's mapping
+from architectural inputs to the canonical SV entry.  Keeping that mapping
+explicit prevents the port adapter from inventing a memory or reset model. -/
+def rvfiExecutor (d : CoreMemDesign) (initial : CoreMemState)
+    (entryOf : Input → SvState) : RvfiExecutor CoreMemState where
+  init := initial
+  run state input := rvfiStep d state (entryOf input)
+
+theorem rvfiExecutor_run_ok_iff
+    {d : CoreMemDesign} {initial : CoreMemState}
+    {entryOf : Input → SvState} {st next : CoreMemState}
+    {input : Input} {row : RvfiObservation} :
+    (rvfiExecutor d initial entryOf).run st input = .ok (next, row) ↔
+      d.step st (entryOf input) = .ok next ∧
+        rvfiObservation d next = some row := by
+  simpa [rvfiExecutor] using
+    (rvfiStep_ok_iff_step_and_decode (d := d) (st := st)
+      (next := next) (entry := entryOf input) (row := row))
+
+theorem rvfiExecutor_refines_of_step
+    {d : CoreMemDesign} {initial : CoreMemState}
+    {entryOf : Input → SvState}
+    {machine : RvfiCycleMachine CoreMemState}
+    (hinit : initial = machine.init)
+    (hstep : ∀ (state : CoreMemState) (input : Input),
+      rvfiStep d state (entryOf input) = .ok (machine.step state input)) :
+    (rvfiExecutor d initial entryOf).Refines machine := by
+  constructor
+  · exact hinit
+  · intro state input
+    exact hstep state input
+
+theorem rvfiExecutor_addi_normalized
+    (profile : LeanModels.Rv.PlatformProfile)
+    (machine : RvfiCycleMachine CoreMemState)
+    (rel : CoreMemState → RvMemoryState → Prop) (admit : Input → Prop)
+    (d : CoreMemDesign)
+    (initial : CoreMemState) (entryOf : Input → SvState)
+    (hinit : rel machine.init (rvMemoryMachineWith profile).init)
+    (haddi : ∀ (state : CoreMemState) (memoryState : RvMemoryState) (input : Input),
+      rel state memoryState → admit input →
+      let (state', observation) := machine.step state input
+      if observation.valid then
+        ∃ w rd rs1 imm,
+          input.memory = memoryState.memory ∧
+          observation.addiBoundary memoryState.arch input w rd rs1 imm ∧
+          rel state'
+            { arch := addiNext memoryState.arch rd rs1 imm,
+              memory := memoryState.memory }
+      else rel state' memoryState)
+    (hinitial : initial = machine.init)
+    (hstep : ∀ (state : CoreMemState) (input : Input),
+      rvfiStep d state (entryOf input) =
+        .ok (machine.step state input)) :
+    ∀ (state : CoreMemState) (memoryState : RvMemoryState)
+      (isaInputs : List Input),
+      rel state memoryState →
+      (∀ i ∈ isaInputs, admit i) →
+      ∀ {start : Nat} {retirements : List Retirement},
+        normalizeRvfiTrace? start
+          (rvfiObservations machine state isaInputs) = some retirements →
+        runRvfiExecutor (rvfiExecutor d initial entryOf)
+            state isaInputs =
+            .ok (rvfiStateAfter machine state isaInputs,
+              rvfiObservations machine state isaInputs) ∧
+          retirements = trace (rvMemoryMachineWith profile) memoryState
+            (retireInputs machine.toCycleMachine state isaInputs) ∧
+          rel (rvfiStateAfter machine state isaInputs)
+            (machineStateAfter (rvMemoryMachineWith profile) memoryState
+              (retireInputs machine.toCycleMachine state isaInputs)) := by
+  intro state memoryState isaInputs hrel hall start retirements hnorm
+  have hexec := rvfiExecutor_refines_of_step hinitial hstep
+  have hcontract := rvfiCycleStepRefines_of_addi_memory profile machine rel admit
+    hinit haddi
+  exact runRvfiExecutor_normalized
+    (rvfiExecutor d initial entryOf) machine
+    (rvMemoryMachineWith profile) rel admit hexec hcontract
+    state memoryState isaInputs hrel hall hnorm
+
 end Examples.«system-verilog».cores.picorv32.rvfi_core_adapter
+
+#print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_run_ok_iff
+#print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_refines_of_step
+#print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_addi_normalized

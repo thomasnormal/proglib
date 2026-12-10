@@ -1208,6 +1208,38 @@ theorem cycleStepRefines_normalized
     (fun state _ input _ _ hvalid => hwell state input hvalid)
     state isaState inputs hrel hall hnorm
 
+/-! A partial executor can consume the strict normalized RVFI contract once
+its successful runs have been linked to the total cycle machine.  The result
+keeps executor success, wire normalization, the ISA retirement stream, and
+the carried relation in one theorem.  In particular, a timeout or refusal
+cannot be turned into an empty trace by this bridge. -/
+theorem runRvfiExecutor_normalized
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : RvfiCycleStepRefines machine isa rel admit)
+    (state : State) (isaState : IsaState) (inputs : List Input)
+    {start : Nat} {retirements : List Retirement}
+    (hrel : rel state isaState)
+    (hall : ∀ i ∈ inputs, admit i)
+    (hnorm : normalizeRvfiTrace? start
+      (rvfiObservations machine state inputs) = some retirements) :
+    runRvfiExecutor executor state inputs =
+        .ok (rvfiStateAfter machine state inputs,
+          rvfiObservations machine state inputs) ∧
+      (retirements = trace isa isaState
+          (retireInputs machine.toCycleMachine state inputs)) ∧
+      rel (rvfiStateAfter machine state inputs)
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state inputs)) := by
+  have hexec := runRvfiExecutor_eq_cycleMachine executor machine hrefines
+    state inputs
+  have htrace := rvfiCycleStepRefines_normalized hcontract state isaState
+    inputs hrel hall hnorm
+  exact ⟨hexec, htrace⟩
+
 /-- Adjacent raw-normalized RVFI windows compose through the strict boundary.
 The second certificate starts at the first window's retirement count, while
 the strict step proof is applied once to the concatenated cycle input stream. -/
@@ -1678,3 +1710,5 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.normalizeRvfiCycleTrace_append
 #print axioms LeanModels.Refine.normalizeRvfiCycleTrace
 #print axioms LeanModels.Refine.normalizeRvfiCycleTrace_input_length
+#print axioms LeanModels.Refine.runRvfiExecutor_eq_cycleMachine
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized
