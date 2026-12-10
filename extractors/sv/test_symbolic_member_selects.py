@@ -164,7 +164,13 @@ class SymbolicMemberSelects(unittest.TestCase):
         # the select is still lowered, and must be right.)
         self.assertEqual(sv_kinds(assigns(module)["an0"]), [])
         # arr[1] = [23:12]; n inside it is [23:16]; n[0] = [19:16].
-        self.assertEqual(window(assigns(module)["an0"]), (19, 16, 4, "arr"))
+        value = assigns(module)["an0"]
+        self.assertEqual(value["kind"], "ArraySel")
+        self.assertEqual(value["name"], "arr")
+        self.assertEqual(value["indices"][0]["value"], 1)
+        self.assertEqual((value["part"]["left"]["value"],
+                          value["part"]["right"]["value"],
+                          value["width"]), (7, 4, 4))
 
     def test_nested_indexed_select_over_wide_element(self):
         module = self.extract(

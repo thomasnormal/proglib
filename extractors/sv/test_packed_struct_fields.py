@@ -58,16 +58,17 @@ class PackedStructFields(unittest.TestCase):
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 
-    def test_packed_array_element_member_stays_loud_until_select_window(self):
+    def test_packed_array_element_member_uses_select_window(self):
         design = extract_source(
             "module top; typedef struct packed { logic [3:0] hi; "
             "logic [3:0] lo;} T; T [3:0] value; "
             "initial begin value[0].hi = 4'ha; "
             "if (value[0].hi === 4'ha) $display(\"PASS\"); end endmodule")
-        refusals = [node for node in nodes(design)
-                    if node.get("kind") == "Unsupported"
-                    and node.get("sv_kind") == "MemberAccessExpression:packed-array-member"]
-        self.assertEqual(len(refusals), 1)
+        selects = [node for node in nodes(design)
+                   if node.get("kind") == "ArraySel"]
+        self.assertEqual(len(selects), 2)
+        self.assertTrue(all(node["name"] == "value" for node in selects))
+        self.assertTrue(all(node["width"] == 4 for node in selects))
 
     def test_packed_array_dynamic_element_member_stays_loud(self):
         design = extract_source(

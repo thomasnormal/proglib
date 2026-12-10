@@ -8740,10 +8740,14 @@ def _convert_expr(sm, e):
         return unsupported(sm, e, "AssignmentPattern:default-point")
     if cname == "MemberAccessExpression":
         if (_SYM is not None
+                and type(e.value).__name__ == "MemberAccessExpression"
                 and _packed_struct_array_member_chain(e)):
             return unsupported(
                 sm, e, "MemberAccessExpression:packed-array-chain",
-                "packed-array element member chain is outside the aggregate-target contract")
+                "packed-array nested member chain is outside the admitted select geometry")
+        packed_member_window = _packed_member_array_window(sm, e, "SelectRead")
+        if packed_member_window is not None:
+            return packed_member_window
         retained = _convert_unpacked_aggregate_member(sm, e)
         if retained is not None:
             return retained
@@ -8751,7 +8755,9 @@ def _convert_expr(sm, e):
             return unsupported(sm, e, "MemberAccessExpression:aggregate",
                                "source-shaped aggregate member path is retained until the E aggregate relation")
         packed_array_member = _packed_array_struct_member_refusal(sm, e)
-        if packed_array_member is not None:
+        if (packed_array_member is not None
+                and _packed_struct_member(sm, e) is None
+                and _unpacked_struct_member(sm, e) is None):
             return packed_array_member
         unpacked_member = _unpacked_struct_member(sm, e)
         if unpacked_member is not None:
@@ -12189,6 +12195,114 @@ def _packed_array_struct_member_refusal(sm, expression):
         return None
 
 
+def _packed_member_array_window(sm, expression, result_kind):
+    """Keep a constant packed-array/member path as one source-shaped window.
+
+    A packed array of packed structs is one packed value.  Its element and
+    member steps therefore compose into the same declared dimensions as an
+    ordinary packed-array select; retain that geometry as ``ArraySel`` rather
+    than fabricating a name such as ``value[0]`` and applying scalar offsets.
+    """
+    try:
+        if type(expression).__name__ != "MemberAccessExpression":
+            return None
+        member = _packed_struct_member(sm, expression)
+        if member is None:
+            return None
+        base, width, offset, two_state = member
+        packed = base.type.canonicalType
+        if (type(packed).__name__ != "PackedArrayType"
+                or type(packed.elementType.canonicalType).__name__ not in
+                ("PackedStructType", "PackedUnionType")):
+            return None
+        selected = expression.value
+        selectors = []
+        while type(selected).__name__ == "ElementSelectExpression":
+            if _constant_dimension_selector(selected.selector) is None:
+                return None
+            selectors.insert(0, _convert_expr(sm, selected.selector))
+            selected = selected.value
+        if not _storage_expression(selected):
+            return None
+        normalized = _packed_constant_index(sm, packed, expression.value.selector)
+        if normalized is None:
+            return None
+        element_offset = int(normalized[0]["bits"], 2)
+        local_offset = offset - element_offset
+        if local_offset < 0 or local_offset + width > int(packed.elementType.canonicalType.bitWidth):
+            return None
+        span = node_span(sm, expression)
+        part = {
+            "mode": "range",
+            "left": {"kind": "Int", "span": span,
+                     "value": local_offset + width - 1},
+            "right": {"kind": "Int", "span": span,
+                      "value": local_offset},
+        }
+        result = {"kind": "ArraySel", "span": span, "width": width,
+                  "name": _storage_name(base.symbol), "indices": selectors,
+                  "part": part}
+        if result_kind == "SelectTarget":
+            result["two_state"] = bool(two_state)
+        return result
+    except Exception:
+        return None
+
+
+def _packed_member_array_window(sm, expression, result_kind):
+    """Keep a constant packed-array/member path as one source-shaped window.
+
+    A packed array of packed structs is one packed value.  Its element and
+    member steps therefore compose into the same declared dimensions as an
+    ordinary packed-array select; retain that geometry as ``ArraySel`` rather
+    than fabricating a name such as ``value[0]`` and applying scalar offsets.
+    """
+    try:
+        if type(expression).__name__ != "MemberAccessExpression":
+            return None
+        member = _packed_struct_member(sm, expression)
+        if member is None:
+            return None
+        base, width, offset, two_state = member
+        packed = base.type.canonicalType
+        if (type(packed).__name__ != "PackedArrayType"
+                or type(packed.elementType.canonicalType).__name__ not in
+                ("PackedStructType", "PackedUnionType")):
+            return None
+        selected = expression.value
+        selectors = []
+        while type(selected).__name__ == "ElementSelectExpression":
+            if _constant_dimension_selector(selected.selector) is None:
+                return None
+            selectors.insert(0, _convert_expr(sm, selected.selector))
+            selected = selected.value
+        if not _storage_expression(selected):
+            return None
+        normalized = _packed_constant_index(sm, packed, expression.value.selector)
+        if normalized is None:
+            return None
+        element_offset = int(normalized[0]["bits"], 2)
+        local_offset = offset - element_offset
+        if local_offset < 0 or local_offset + width > int(packed.elementType.canonicalType.bitWidth):
+            return None
+        span = node_span(sm, expression)
+        part = {
+            "mode": "range",
+            "left": {"kind": "Int", "span": span,
+                     "value": local_offset + width - 1},
+            "right": {"kind": "Int", "span": span,
+                      "value": local_offset},
+        }
+        result = {"kind": "ArraySel", "span": span, "width": width,
+                  "name": _storage_name(base.symbol), "indices": selectors,
+                  "part": part}
+        if result_kind == "SelectTarget":
+            result["two_state"] = bool(two_state)
+        return result
+    except Exception:
+        return None
+
+
 def _legacy_member_select_window(sm, expression, expression_kind, result_kind):
     """Flatten a constant selection chain rooted at a packed member.
 
@@ -12245,6 +12359,38 @@ def _legacy_member_select_window(sm, expression, expression_kind, result_kind):
 
     if expression_kind not in ("ElementSelectExpression", "RangeSelectExpression"):
         return None
+    if type(expression.value).__name__ == "MemberAccessExpression":
+        base_window = _packed_member_array_window(sm, expression.value, result_kind)
+        if base_window is not None:
+            local = base_window["part"]
+            selection = str(expression.selectionKind).split(".")[-1]
+            if selection == "Simple":
+                left = _constant_dimension_selector(expression.left)
+                right = _constant_dimension_selector(expression.right)
+                if left is None or right is None or left < right:
+                    return None
+                lo = int(local["right"]["value"]) + right
+                hi = int(local["right"]["value"]) + left
+            elif selection in ("IndexedUp", "IndexedDown"):
+                base = _constant_dimension_selector(expression.left)
+                width = int(expression.type.bitWidth)
+                if base is None or width <= 0:
+                    return None
+                if selection == "IndexedUp":
+                    lo, hi = int(local["right"]["value"]) + base, int(local["right"]["value"]) + base + width - 1
+                else:
+                    lo, hi = int(local["right"]["value"]) + base - width + 1, int(local["right"]["value"]) + base
+            else:
+                return None
+            if lo < int(local["right"]["value"]) or hi > int(local["left"]["value"]):
+                return None
+            base_window["width"] = int(expression.type.bitWidth)
+            base_window["part"] = {
+                "mode": "range",
+                "left": {"kind": "Int", "span": node_span(sm, expression), "value": hi},
+                "right": {"kind": "Int", "span": node_span(sm, expression), "value": lo},
+            }
+            return base_window
     window = member_window(expression)
     if window is None:
         return None
@@ -12330,6 +12476,10 @@ def _convert_selected_read(sm, expr, expression_kind):
                 "bits": ("0" if two_state else "x") * width,
                 "unpacked_array_oob_read": True,
             }, expr.type)
+    if type(expr.value).__name__ == "MemberAccessExpression":
+        member_window = _legacy_member_select_window(sm, expr, expression_kind, "SelectRead")
+        if member_window is not None and member_window.get("kind") == "ArraySel":
+            return member_window
     nested_window = _nested_packed_constant_window(sm, expr, "SelectRead")
     if nested_window is not None:
         return nested_window
@@ -15040,6 +15190,43 @@ def _sym_member_select_window(sm, e, cname):
         window_width = step_width
     if window_width != _safe_width(e):
         return unsupported(sm, e, cname + ":window-mismatch")
+    selected = node.value
+    selectors = []
+    while type(selected).__name__ == "ElementSelectExpression":
+        if _constant_dimension_selector(selected.selector) is None:
+            break
+        selectors.insert(0, selected.selector)
+        selected = selected.value
+    root_type = getattr(getattr(selected, "type", None), "canonicalType", None)
+    if (selectors and len(selectors) == 1 and _storage_expression(selected)
+            and type(root_type).__name__ == "PackedArrayType"
+            and type(root_type.elementType.canonicalType).__name__ in
+            ("PackedStructType", "PackedUnionType")):
+        normalized = _packed_constant_index(sm, selected.type, selectors[0])
+        if normalized is not None:
+            element_offset = int(normalized[0]["bits"], 2)
+            local_offset = window_offset - element_offset
+            element_width = int(root_type.elementType.canonicalType.bitWidth)
+            if 0 <= local_offset and local_offset + window_width <= element_width:
+                with _SymPos():
+                    indices = [_convert_expr(sm, selector) for selector in selectors]
+                if all(isinstance(index, dict)
+                       and index.get("kind") != "Unsupported" for index in indices):
+                    span = node_span(sm, e)
+                    return {
+                        "kind": "ArraySel",
+                        "span": span,
+                        "width": window_width,
+                        "name": _storage_name(selected.symbol),
+                        "indices": indices,
+                        "part": {
+                            "mode": "range",
+                            "left": {"kind": "Int", "span": span,
+                                     "value": local_offset + window_width - 1},
+                            "right": {"kind": "Int", "span": span,
+                                      "value": local_offset},
+                        },
+                    }
     return {
         "kind": "PartSel",
         "span": node_span(sm, e),
@@ -22739,6 +22926,10 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
                 target["two_state"] = assoc_cell["two_state"]
             return target, True
     if expression_kind in ("ElementSelectExpression", "RangeSelectExpression"):
+        if type(lhs.value).__name__ == "MemberAccessExpression":
+            member_window = _legacy_member_select_window(sm, lhs, expression_kind, "SelectTarget")
+            if member_window is not None and member_window.get("kind") == "ArraySel":
+                return member_window, True
         nested_window = _nested_packed_constant_window(
             sm, lhs, "SelectTarget")
         if nested_window is not None:
@@ -22759,6 +22950,15 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
                 and _packed_struct_member(sm, lhs.value) is not None):
             return unsupported(sm, lhs, expression_kind + ":member-select"), False
     if expression_kind == "MemberAccessExpression":
+        if (_SYM is not None
+                and type(lhs.value).__name__ == "MemberAccessExpression"
+                and _packed_struct_array_member_chain(lhs)):
+            return unsupported(
+                sm, lhs, "MemberAccessExpression:packed-array-chain",
+                "packed-array nested member chain is outside the admitted select geometry"), False
+        packed_member_window = _packed_member_array_window(sm, lhs, "SelectTarget")
+        if packed_member_window is not None:
+            return packed_member_window, True
         unpacked_member = _unpacked_struct_member(sm, lhs)
         if unpacked_member is not None:
             target = {

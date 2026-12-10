@@ -80786,6 +80786,63 @@
         }
       ],
       "measured": "2026-12-10: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the package-scoped aggregate-member $bits width. Exact trace: CYCLE 0 b=0000."
+    },
+    {
+      "name": "select_chain_array_member_comb",
+      "example": "sem2/select_chain_array_member_comb",
+      "top": "ctx_select",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: constant packed-array member range read in an always_comb process; no target change beyond the existing shared ArraySel target."
+    },
+    {
+      "name": "select_chain_array_member_ff",
+      "example": "sem2/select_chain_array_member_ff",
+      "top": "ctx_ff",
+      "clock": "clk",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: constant packed-array member range read and NBA target in always_ff; oracle row exercises the retained ArraySel path."
+    },
+    {
+      "name": "select_chain_array_member_fn_refuse",
+      "example": "sem2/select_chain_array_member_fn",
+      "top": "ctx_fn",
+      "refusal": "SubroutineSymbol:body",
+      "signals": [
+        "out"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-12-10: function body with a local packed aggregate and member select remains a named function-body refusal; no oracle value is claimed."
     }
   ]
 }

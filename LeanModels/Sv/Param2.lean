@@ -698,6 +698,133 @@ def arrayPartGeom (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
       else
         .ok (base, ok, dimsStride inner, dimCount l r, min o₁ o₂, max o₁ o₂)
 
+/-! A single source of select geometry for both value and target positions.
+
+The V0 equations above are retained as the real previous definitions.  The
+dispatcher is deliberately source-shaped: it chooses only the parser's final
+select form and does not flatten a member or manufacture a signal name.
+IEEE 1800-2023 §§7.4 and 11.5.1 give the same declared-range geometry to the
+read and write rules; the callers below reuse their existing x/no-effect
+handling after this operation returns.
+-/
+inductive SelectShape where
+  | element (name : String) (indices : List PExpr)
+  | part (name : String) (indices : List PExpr) (mode : PartMode) (a b : PExpr)
+
+inductive SelectGeom where
+  | element (offset : Int) (width : Nat) (inRange : Bool)
+  | part (baseOffset : Int) (inRange : Bool) (stride count : Nat) (lo hi : Int)
+
+def selectGeom (env : IEnv) : SelectShape → Except String SelectGeom
+  | .element n is => do
+      let (lo, width, inRange) ← arrayElemWindow env n is
+      .ok (.element lo width inRange)
+  | .part n is mode a b => do
+      let (baseOffset, inRange, stride, count, lo, hi) ←
+        arrayPartGeom env n is mode a b
+      .ok (.part baseOffset inRange stride count lo hi)
+
+def arrayElemWindowV0 (env : IEnv) (n : String) (is : List PExpr) :
+    Except String (Int × Nat × Bool) := do
+  let ds ← arrayDims env n
+  let (base, ok, rest) ← walkIndices env ds is
+  .ok (base, dimsStride rest, ok)
+
+def arrayPartGeomV0 (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
+    (a b : PExpr) : Except String (Int × Bool × Nat × Nat × Int × Int) := do
+  let ds ← arrayDims env n
+  let (base, ok, rest) ← walkIndices env ds is
+  match rest with
+  | [] => .error "part select below the last packed dimension"
+  | (l, r) :: inner =>
+      let (k₁, k₂) ← partLabels env mode a b
+      let o₁ := labelOffset l r k₁
+      let o₂ := labelOffset l r k₂
+      if mode == .range && o₁ < o₂ then
+        .error "part-select direction contradicts the declared range"
+      else
+        .ok (base, ok, dimsStride inner, dimCount l r, min o₁ o₂, max o₁ o₂)
+
+theorem selectGeom_element_eq_V0 (env : IEnv) (n : String) (is : List PExpr) :
+    selectGeom env (.element n is) =
+      (arrayElemWindowV0 env n is).map (fun (lo, width, inRange) =>
+        SelectGeom.element lo width inRange) := by
+  rfl
+
+theorem selectGeom_part_eq_V0 (env : IEnv) (n : String) (is : List PExpr)
+    (mode : PartMode) (a b : PExpr) :
+    selectGeom env (.part n is mode a b) =
+      (arrayPartGeomV0 env n is mode a b).map
+        (fun (baseOffset, inRange, stride, count, lo, hi) =>
+          SelectGeom.part baseOffset inRange stride count lo hi) := by
+  rfl
+
+theorem arrayElemWindow_eq_V0 (env : IEnv) (n : String) (is : List PExpr) :
+    arrayElemWindow env n is = arrayElemWindowV0 env n is := by
+  rfl
+
+theorem arrayPartGeom_eq_V0 (env : IEnv) (n : String) (is : List PExpr)
+    (mode : PartMode) (a b : PExpr) :
+    arrayPartGeom env n is mode a b = arrayPartGeomV0 env n is mode a b := by
+  rfl
+
+def selectGeomElementWindow (env : IEnv) (n : String) (is : List PExpr) :
+    Except String (Int × Nat × Bool) := do
+  match ← selectGeom env (.element n is) with
+  | .element lo width inRange => pure (lo, width, inRange)
+  | .part .. => throw "select geometry returned a part for an element select"
+
+def selectGeomPartWindow (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
+    (a b : PExpr) : Except String (Int × Bool × Nat × Nat × Int × Int) := do
+  match ← selectGeom env (.part n is mode a b) with
+  | .part baseOffset inRange stride count lo hi =>
+      pure (baseOffset, inRange, stride, count, lo, hi)
+  | .element .. => throw "select geometry returned an element for a part select"
+
+@[simp] theorem selectGeomElementWindow_eq (env : IEnv) (n : String) (is : List PExpr) :
+    selectGeomElementWindow env n is = arrayElemWindow env n is := by
+  cases h : arrayElemWindow env n is with
+  | error e =>
+      unfold selectGeomElementWindow
+      rw [selectGeom_element_eq_V0]
+      have hv : arrayElemWindowV0 env n is = .error e := by
+        rw [← arrayElemWindow_eq_V0]
+        exact h
+      rw [hv]
+      rfl
+  | ok x =>
+      obtain ⟨lo, width, inRange⟩ := x
+      unfold selectGeomElementWindow
+      rw [selectGeom_element_eq_V0]
+      have hv : arrayElemWindowV0 env n is = .ok (lo, width, inRange) := by
+        rw [← arrayElemWindow_eq_V0]
+        exact h
+      rw [hv]
+      rfl
+
+@[simp] theorem selectGeomPartWindow_eq (env : IEnv) (n : String) (is : List PExpr)
+    (mode : PartMode) (a b : PExpr) :
+    selectGeomPartWindow env n is mode a b = arrayPartGeom env n is mode a b := by
+  cases h : arrayPartGeom env n is mode a b with
+  | error e =>
+      unfold selectGeomPartWindow
+      rw [selectGeom_part_eq_V0]
+      have hv : arrayPartGeomV0 env n is mode a b = .error e := by
+        rw [← arrayPartGeom_eq_V0]
+        exact h
+      rw [hv]
+      rfl
+  | ok x =>
+      obtain ⟨baseOffset, inRange, stride, count, lo, hi⟩ := x
+      unfold selectGeomPartWindow
+      rw [selectGeom_part_eq_V0]
+      have hv : arrayPartGeomV0 env n is mode a b =
+          .ok (baseOffset, inRange, stride, count, lo, hi) := by
+        rw [← arrayPartGeom_eq_V0]
+        exact h
+      rw [hv]
+      rfl
+
 /-- The DYNAMIC indexed part-select plan. IEEE 1800-2023 §11.5.1 lets the
 base of `x[e +: w]` / `x[e -: w]` be a run-time expression (only the width
 `w` must be a positive constant). `none` = the base is not dynamic (it
@@ -734,11 +861,11 @@ def dynPartPlan (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
 out of range). -/
 def arraySelWidth (env : IEnv) : PExpr → Option Nat
   | .arrayElem n is =>
-      match arrayElemWindow env n is with
+      match selectGeomElementWindow env n is with
       | .ok (_, w, _) => some w
       | .error _ => none
   | .arrayPart n is mode a b =>
-      match arrayPartGeom env n is mode a b with
+      match selectGeomPartWindow env n is mode a b with
       | .ok (_, _, s, _, lo, hi) => some ((hi - lo + 1).toNat * s)
       | .error _ =>
           match dynPartPlan env n is mode a b with
@@ -758,7 +885,7 @@ def partOffsetsWild (lo hi : Int) : Bool :=
 
 /-- Read lowering of an element-select path. -/
 def arrayElemRead (env : IEnv) (n : String) (is : List PExpr) : Expr2 :=
-  match arrayElemWindow env n is with
+  match selectGeomElementWindow env n is with
   | .ok (lo, w, true) => .slice (.ident n) lo.toNat w
   | .ok (_, w, false) => .lit (LVec.xVec w)
   | .error e => .unsupported "ArraySel" e
@@ -783,7 +910,7 @@ fill for exactly the out-of-range bits (the LRM reading, Icarus and Yosys),
 which Xcelium contradicts. -/
 def arrayPartRead (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
     (a b : PExpr) : Expr2 :=
-  match arrayPartGeom env n is mode a b with
+  match selectGeomPartWindow env n is mode a b with
   | .error e => .unsupported "ArraySel" e
   | .ok (pb, ok, s, c, lo, hi) =>
       let w := (hi - lo + 1).toNat * s
@@ -850,7 +977,7 @@ def dynBaseRead (n : String) (w q c bw : Nat) (e : Expr2) : Expr2 :=
 width)`; out of range is the zero-width (no-op) window. -/
 def arrayElemTarget (env : IEnv) (n : String) (is : List PExpr) :
     Except String (Lhs2 × Nat) :=
-  match arrayElemWindow env n is with
+  match selectGeomElementWindow env n is with
   | .ok (lo, w, true) => .ok (.slice n lo.toNat w, w)
   | .ok (_, w, false) => .ok (.slice n 0 0, w)
   | .error e => .error e
@@ -876,7 +1003,7 @@ instead, so the tools split. A dynamic (signal) base is loud too — the write
 tier has no run-time-offset window. -/
 def arrayPartTarget (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
     (a b : PExpr) : Except String (Lhs2 × Nat) :=
-  match arrayPartGeom env n is mode a b with
+  match selectGeomPartWindow env n is mode a b with
   | .error e =>
       match dynPartPlan env n is mode a b with
       | some _ => .error s!"dynamic indexed part-select target (run-time base): {e}"

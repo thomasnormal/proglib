@@ -1507,7 +1507,7 @@ private theorem arrayPartTarget_desc0_window {n : String} {m : PartMode} {a b : 
       (hi - lo + 1).toNat) := by
   have hc : (dimCount mm 0 : Int) = mm + 1 := dimCount_desc0 hm
   have h0 : (0 : Int) + lo * ((1 : Nat) : Int) = lo := by omega
-  simp only [arrayPartTarget, hg]
+  simp only [arrayPartTarget, selectGeomPartWindow_eq, hg]
   rw [if_pos (by simp; omega), h0, Nat.mul_one]
 
 /-- The in-range window of a 1-D part with geometry `(0, true, 1, c, lo, hi)`:
@@ -1518,7 +1518,7 @@ private theorem arrayPartRead_desc0_window {n : String} {m : PartMode} {a b : PE
     arrayPartRead env n [] m a b = .slice (.ident n) lo.toNat (hi - lo + 1).toNat := by
   have hc : (dimCount mm 0 : Int) = mm + 1 := dimCount_desc0 hm
   have h0 : (0 : Int) + lo * ((1 : Nat) : Int) = lo := by omega
-  simp only [arrayPartRead, hg]
+  simp only [arrayPartRead, selectGeomPartWindow_eq, hg]
   rw [if_pos (by simp; omega), h0, Nat.mul_one]
 
 /-- **`x[b +: w]` target over `[m:0]`, in range** (`0 ≤ b`, `b + w ≤ m + 1`):
