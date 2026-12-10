@@ -221,6 +221,19 @@ theorem Oracle.reads_complete {sources concrete : List LVec}
       refine ⟨o, ?_⟩
       simp only [Oracle.reads, hHead, hTail]
 
+/-- Threading an oracle through two adjacent read traces is the same as
+reading their concatenation.  The result preserves the per-read boundary
+between the two lists, so no witness is reused across the join. -/
+theorem Oracle.reads_append (o : Oracle) (left right : List LVec) :
+    let (leftConcrete, middle) := Oracle.reads o left
+    let (rightConcrete, finish) := Oracle.reads middle right
+    Oracle.reads o (left ++ right) = (leftConcrete ++ rightConcrete, finish) := by
+  induction left generalizing o with
+  | nil => simp [Oracle.reads]
+  | cons source sources ih =>
+      simp only [Oracle.reads, List.cons_append]
+      rw [ih (o := (o.read source).2)]
+
 theorem Oracle.bits_known (o : Oracle) (bs : List Logic)
     (h : bs.all Logic.isKnown = true) : o.bits bs = (bs, o) := by
   induction bs with
@@ -234,6 +247,25 @@ answer. -/
 theorem Oracle.read_known (o : Oracle) (v : LVec)
     (h : v.bits.toList.all Logic.isKnown = true) : o.read v = (v, o) := by
   simp [Oracle.read, Oracle.bits_known o _ h]
+
+/-- A sequence of known reads leaves both the values and the oracle unchanged.
+This is the executable counterpart of the known-read case of `XReadRun`.
+It lets a consumer discharge an entire all-known prefix without choosing a
+fresh oracle segment for each source value. -/
+theorem Oracle.reads_known (o : Oracle) (sources : List LVec)
+    (h : ∀ source ∈ sources, source.bits.toList.all Logic.isKnown = true) :
+    Oracle.reads o sources = (sources, o) := by
+  induction sources generalizing o with
+  | nil => rfl
+  | cons source sources ih =>
+      have hsource := h source (List.mem_cons_self ..)
+      have htail : ∀ value ∈ sources,
+          value.bits.toList.all Logic.isKnown = true := by
+        intro value hvalue
+        exact h value (List.mem_cons_of_mem _ hvalue)
+      simp only [Oracle.reads]
+      rw [Oracle.read_known o source hsource]
+      rw [ih o htail]
 
 theorem Oracle.zero_bits (bs : List Logic) :
     (Oracle.zero.bits bs).2 = Oracle.zero ∧
@@ -911,6 +943,8 @@ theorem ndOpenStmt_if_unknown_twice (E : CoreMemDesign) (st : CoreMemState) (loc
 #print axioms Oracle.read_xread
 #print axioms Oracle.read_complete
 #print axioms Oracle.read_known
+#print axioms Oracle.reads_append
+#print axioms Oracle.reads_known
 #print axioms Oracle.zero_read_condTrue
 #print axioms Nd.Step.not_settled
 #print axioms Nd.Run.invariant
