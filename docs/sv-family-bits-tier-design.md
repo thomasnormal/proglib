@@ -158,6 +158,14 @@ simulator disagreement. A separate preliminary source used a post-type
 dimension of a packed-struct element, which is an unpacked-member shape outside
 this family. That source remains a boundary observation only.
 
+A minimal nested matrix isolates the disagreement. For nested packed structs
+with field widths 4, 4, and 2, Icarus Verilog 13.0 prints
+`NESTED 6 6 6 6 6 6` for both the inner member and the inner member's field.
+Xcelium 24.03-s004 prints `NESTED 4 4 2 4 4 2`. The Xcelium values follow the
+self-determined member types in §7.2.1 and §20.6.2. This matrix is included in
+the audit evidence as an Icarus oracle disagreement. The loader follows the
+standard member type and records both simulator results.
+
 ## Audit package and acceptance
 
 This is a loader change and requires audit before implementation lands. The
