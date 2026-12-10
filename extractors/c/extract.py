@@ -1430,44 +1430,6 @@ def extract(path, source_name=None, standard="c23", language="c"):
             for child in value:
                 linkage_conflict(child)
     linkage_conflict(tu)
-    # The record-layout plugin runs in its own Clang invocation, so its
-    # pointer identities cannot equal the JSON dump's process addresses.
-    # Both are parser traversals, however, and the plugin records the stable
-    # RecordDecl traversal ordinal. Join that ordinal to the JSON node id.
-    # Count every located RecordDecl, including incomplete declarations and
-    # redeclarations. The plugin's visitor increments its ordinal before its
-    # complete-definition/source-file filters, so filtering here would shift
-    # every later layout observation. Clang's JSON also contains implicit
-    # built-in records with no source location. RecursiveASTVisitor does not
-    # visit those, while anonymous header records can carry their location in
-    # spellingLoc or expansionLoc. Count the latter and exclude the former.
-    record_ids = []
-    def has_record_location(value):
-        if not isinstance(value, dict):
-            return False
-        if isinstance(value.get("offset"), int):
-            return True
-        return (has_record_location(value.get("spellingLoc")) or
-                has_record_location(value.get("expansionLoc")))
-    def collect_record_ids(value):
-        if isinstance(value, dict):
-            if (value.get("kind") in ("RecordDecl", "CXXRecordDecl") and
-                    isinstance(value.get("id"), str) and
-                    has_record_location(value.get("loc"))):
-                record_ids.append(value["id"])
-            for child in value.values():
-                collect_record_ids(child)
-        elif isinstance(value, list):
-            for child in value:
-                collect_record_ids(child)
-    collect_record_ids(tu)
-    for bucket in joined["layouts"]["layouts"].values():
-        for record in bucket:
-            index = record.get("record_index")
-            if index is not None:
-                if index >= len(record_ids):
-                    die("record layout probe returned an out-of-range RecordDecl traversal index")
-                record["decl_id"] = record_ids[index]
     member_record_ids = {}
     def collect_member_records(node, record_id=None):
         if isinstance(node, dict):
