@@ -637,15 +637,11 @@ def layoutFor (envl : Envelope) : Layout :=
             | none => none
         | _ => none
       fromRecord did
-  let observedTypeSize := fun t : String =>
-    envl.typeLayouts.find? (fun row => row.ty == t) |>.map (·.sizeBytes)
   let observedDeclSize := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind fun row =>
       if row.boundDeclaration.isSome || row.boundExpression.isSome then none else some row.sizeBytes
   let observedRecordSizeDecl := fun id : DeclarationId =>
     observedRecordLayout? envl id |>.map (·.sizeBytes)
-  let observedPointeeSize := fun t : String =>
-    envl.typeLayouts.find? (fun row => row.ty == t) |>.bind (·.pointeeSizeBytes)
   let observedDeclPointeeSize := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.pointeeSizeBytes)
   let observedDeclElementSize := fun id : DeclarationId =>
@@ -677,18 +673,6 @@ def layoutFor (envl : Envelope) : Layout :=
     match rows with
     | [row] => some row.type
     | _ => none
-  /- A subscript asks for the element stride, while Clang's parser-native
-     TypeLayout observation is attached to the declared array object.  Keep
-     the observation as the source of the stride: divide the observed array
-     extent by its constant element count only when the division is exact.
-     This is only a bridge between two AST-derived views; no ABI size is
-     reconstructed here. -/
-  let observedArrayElem := fun t : String =>
-    -- Parser TypeLayout carries the exact element stride. Missing parser
-    -- evidence remains absent here rather than triggering a spelling scan.
-    envl.typeLayouts.find? (fun row => row.ty == t) |>.bind (·.elementSizeBytes)
-  let observedUnion := fun t : String =>
-    (observed.find? (fun row => row.1 == t)).map (·.2.2.tagKind == "union") |>.getD false
   let observedUnionDeclFor := fun (did : DeclarationId) =>
     match observedParentRecordFor did with
     | some (.record _ _ fields (some layout) ..) =>
