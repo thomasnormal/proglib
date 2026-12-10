@@ -591,7 +591,7 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
   match PDesign.instantiateCoreMem merged [] with
   | .ok d => .ok d
   | .timeout => .timeout
-  | .unsupported e => .unsupported s!"hierarchy merged: {e}"
+  | .unsupported e => .unsupported e
 
 /-! Ordinary hierarchy entry: the same canonical memory representation is
 used after parser-native child elaboration and port connection merging. -/

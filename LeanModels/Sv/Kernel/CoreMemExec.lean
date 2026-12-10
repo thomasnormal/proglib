@@ -1951,9 +1951,38 @@ def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
   let hasRegionOrder := coreMemBlockingDerivedClockViol d generated
-  if !hasRegionOrder &&
+  /- IEEE 1800-2023 §§4.7 and 9.2.2.2.2 leave the relative activation of
+     independent `always_comb` processes open at time zero.  When two such
+     processes feed an explicit edge source through a comb dependency, the
+     edge process can observe either intermediate value; refuse this exact
+     parser-shaped family rather than selecting one reactive order. -/
+  let combCount := d.processes.foldl (fun n p =>
+    match p with
+    | .alwaysComb _ => n + 1
+    | _ => n) 0
+  let hasImplicit := d.processes.any (fun p =>
+    match p with
+    | .alwaysImplicit _ => true
+    | _ => false)
+  let topCombGlitch := generated.isEmpty && !hasImplicit &&
+    combCount ≥ 2 && d.processes.any (fun p =>
+    match p with
+    | .alwaysComb body =>
+        let writes := coreMemStmtWrites body
+        let reads := coreMemStmtReadNames body
+        let eventWrite := writes.any (fun name =>
+          d.processes.any (fun q =>
+            (coreMemPProcessEdgeSources q).contains name))
+        let upstreamComb := d.processes.countP (fun q =>
+          match q with
+          | .alwaysComb upstream =>
+              (coreMemStmtWrites upstream).any (reads.contains)
+          | _ => false) ≥ 2
+        eventWrite && upstreamComb
+    | _ => false)
+  if topCombGlitch || (!hasRegionOrder &&
       (coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
-        coreMemDerivedClockBlockingRace allProcesses) then
+        coreMemDerivedClockBlockingRace allProcesses)) then
     some ("Event:edge-blocking-race",
       "4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race")
   else none
