@@ -185,6 +185,19 @@ front-end error later in the file, and a source where the invalid range is in
 the selected arm. The first two must load the valid arm without walking the
 invalid one. The latter must refuse with the existing range diagnostic.
 
+A current-source probe answers the boundary question. With a `for (c=0; c<N;
+c++)` template whose `c==0` arm assigns `a[c]` and whose else arm contains
+`a[c-1:0]`, extraction with `--probe-points 'N=1;N=2'` returns exit code 0,
+reports no Slang diagnostic, and emits one `GenerateFor` containing both
+source-shaped `GenerateIf` arms. The else body is already an
+`Unsupported` node with `sv_kind` `ContinuousAssignSymbol:InvalidExpression`.
+The census identifies the stage as `extractor`. This proves the current wall
+is the extractor's eager branch conversion, not a Slang front-end diagnostic.
+The loader correction must therefore retain the Slang arm syntax and defer the
+range conversion until the selected concrete genvar arm is expanded. The
+negative control keeps the invalid arm selected and must retain the named
+refusal. No diagnostic allow-list entry is needed for this wall.
+
 ## 5. Four-state and dynamic indices
 
 Constant aggregate paths use the existing `evalConstInt`/`evalInt` conversion
