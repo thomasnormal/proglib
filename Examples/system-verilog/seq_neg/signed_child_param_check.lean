@@ -10,16 +10,17 @@ open LeanModels.Sv.Kernel
 sign-extended by both pinned simulators.  Icarus Verilog 13.0 and Xcelium
 24.03-s004 each print `fffffffffffffff8`.  The direct canonical-E row agrees.
 The hierarchy substitution helper separately refuses the signed narrow value
-until it has a sign-preserving representation. -/
+until it has a sign-preserving representation.  Since `0cbb9e065`, the
+parser-derived refusal is propagated at the outer constant-context boundary
+as `parameter 'P' override: unsupported node 'ParamRef:signed-width' in a
+constant context`; the exact message is pinned below. -/
 load_design_sv2 signedParent from
   "Examples/system-verilog/seq_neg/signed_child_param.sv.json"
 
 #guard (signedParent.sem 8).processes.size == 2
 #guard match signedParent.e 8 with
-  | .ok d => d.processes.toList.any fun p =>
-      match p with
-      | .assign _ (.unsupported "ParamRef:signed-width" _) => true
-      | _ => false
+  | .unsupported msg =>
+      msg == "parameter 'P' override: unsupported node 'ParamRef:signed-width' in a constant context"
   | _ => false
 #guard match run2 (signedParent.sem 8) σ_src 1000 [[]] with
   | .ok [st] => (SvState.lookup st "value").map LVec.toBinString ==
