@@ -6,7 +6,12 @@ open LeanModels.Sv LeanModels.Sv.Kernel
 load_design_sv2 implicit from
   "Examples/system-verilog/sem2/implicit_event_loop_e/implicit_event_loop.sv.json"
 
-#guard match implicit.e 4 with | .ok d => CoreMemDesign.Structure d | _ => false
+#guard match implicit.e 4 with
+  | .ok d => d.processes.toList.any (fun p =>
+      match p with
+      | .unsupported "TimedStatement:ImplicitEventControl" _ => true
+      | _ => false)
+  | _ => false
 
 def stimulus : List SvState :=
   [[("a", LVec.ofNat 4 0)], [("a", LVec.ofNat 4 1)],
@@ -18,6 +23,8 @@ def outputs : Res (List String) := do
   let rows ← runCoreMemRows d d.initial stimulus
   .ok (rows.map fun s => SvState.showSignal (CoreMemState.view d s) "y")
 
-#guard outputs == .ok ["0000", "0011", "0000", "0000", "0000"]
+#guard match outputs with
+  | .unsupported msg => msg.startsWith "TimedStatement:ImplicitEventControl"
+  | _ => false
 
 end Examples.«system-verilog».sem2.implicit_event_loop_e

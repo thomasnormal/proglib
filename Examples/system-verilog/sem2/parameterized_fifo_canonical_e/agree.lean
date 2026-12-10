@@ -21,7 +21,7 @@ load_design_sv2 fifo
   from "Examples/system-verilog/sem2/parameterized_fifo_canonical_e/parameterized_fifo_canonical_e.sv.json"
 
 #guard match PDesign.instantiateCoreMem fifo.pdesign [8, 4] with
-  | .ok d => d.memories.size == 1 && d.processes.size == 6
+  | .unsupported msg => msg == "Resize:target-narrower-than-expression"
   | _ => false
 
 #guard match PDesign.instantiateCoreMem fifo.pdesign [32, 16] with

@@ -22,7 +22,7 @@ the writer makes two blocking writes of `nxt`, so the flop may sample the old, t
 intermediate or the new value (IEEE 1800-2023 §4.7).  Its label is `Schedule:preemptive`. -/
 #guard match legacyEventWriter.e with
   | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) ==
-      [("Schedule:preemptive", "nxt")]
+      [("Schedule:cross-step", "nxt"), ("Schedule:preemptive", "nxt")]
   | _ => false
 #guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
     legacyEventWriter.pdesign [] (PDesign.surfaceFuel []) with

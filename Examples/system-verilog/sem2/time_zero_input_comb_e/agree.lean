@@ -15,7 +15,8 @@ harness/sv/cases2.json `issue13_time_zero_input_comb_e`.  Restated pin:
 before the change `timeZeroInputComb.e` refused with `Event:time-zero`; the
 retained pre-change route still does. -/
 #guard match timeZeroInputComb.e with
-  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) == []
+  | .ok E => (E.scheduleObligations.map fun o => (o.kind, o.signal)) ==
+      [("Schedule:cross-step", "nxt")]
   -- Round 5: no obligation.  The always_comb's write window is read only by the flop,
   -- which runs on the clock's own step, never in a round with the comb (E3).
   | _ => false

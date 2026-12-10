@@ -14,7 +14,7 @@ load_design_sv2 memoryEdgeCasezCasex
   | .ok d =>
       d.memories.size == 1 &&
       d.processes.toList.any (fun p => match p with
-        | .edge { body := .block body, .. } =>
+        | .event _ (.block body) =>
             body.any (fun stmt => match stmt with
               | .caseStmt _ _ _ .casez _ => true
               | _ => false) &&

@@ -7,6 +7,6 @@ load_design_sv2 initialConstFatal
 #guard initialConstFatal.pdesign.others == []
 #guard initialConstFatal.pdesign.processes.any fun p =>
   match p with
-  | .initial (.block [.ifStmt _ (.unsupported "SysCall:$fatal" _) none]) => true
+  | .initial (.block [.ifStmt _ (.unsupported "SysCall:$fatal:arguments" _) none]) => true
   | _ => false
 end Examples.«system-verilog».sem2.initial_const_fatal_refuse

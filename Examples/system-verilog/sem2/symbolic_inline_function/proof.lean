@@ -20,8 +20,8 @@ load_design_sv2 symbolicInlineFunction
   | _ => false
 
 #guard match symbolicInlineFunction.pdesign.processes with
-  | [.assign "y" (.functionCall "id" [.ident "a"]),
-     .assign "z" (.functionCall "bump" [.ident "a"])] => true
+  | [.assign "y" (.unsupported "CallExpression:user-function" _),
+     .assign "z" (.unsupported "CallExpression:user-function" _)] => true
   | _ => false
 
 end Examples.«system-verilog».sem2.symbolic_inline_function

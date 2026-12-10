@@ -42,7 +42,8 @@ def outputs (r : Res CoreMemDesign) : Res (List String) := do
 
 def timeZeroRefusal (r : Res CoreMemDesign) : Bool :=
   match r with
-  | .unsupported msg => msg.startsWith "Event:time-zero"
+  | .unsupported msg => msg.startsWith "Event:time-zero" ||
+      msg.startsWith "hierarchy merged: Event:time-zero"
   | _ => false
 
 #guard outputs h01.e = .ok ["x", "0", "0", "0", "0", "0", "0", "0"]
