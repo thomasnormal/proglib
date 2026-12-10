@@ -236,15 +236,15 @@
                 "name": "result"
               },
               "value": {
-                "kind": "Unsupported",
+                "kind": "Ident",
                 "span": {
                   "line": 14,
                   "col": 24,
                   "end_line": 14,
                   "end_col": 35
                 },
-                "sv_kind": "HierarchicalValueExpression",
-                "text": "bus.request"
+                "width": 1,
+                "name": "request"
               }
             }
           }

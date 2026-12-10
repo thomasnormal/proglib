@@ -69,15 +69,15 @@
               "name": "y"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "Ident",
               "span": {
                 "line": 6,
                 "col": 14,
                 "end_line": 6,
                 "end_col": 22
               },
-              "sv_kind": "HierarchicalValueExpression",
-              "text": "bus.data"
+              "width": 1,
+              "name": "data"
             }
           }
         ],
