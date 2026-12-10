@@ -62,28 +62,20 @@ def pairCount : List PProcess → Nat
 
 #guard picorv32_step_wall.pdesign.processes.length == 45
 #guard pairCount picorv32_step_wall.pdesign.processes == 14
-/-! Issue 13 (2026-11-30, 2026-12-02): the input-edge time-zero race and the §4.7
-preemption condition are schedule detectors, no longer load-time refusals, so the
-first refusal at this point is now the module member `SubroutineSymbol:kind`.
-Restated pins: before the change it was `Event:time-zero`.  The retained
-pre-change route now refuses one check later, at `Schedule:preemptive`: its
-input-edge check is about an always_comb's time-zero activation, and the ten
-`always @*` processes of this core are no longer ingested as always_comb
-(audit finding 4: they keep their source kind, which has no time-zero run). -/
+/-! The scheduler and module-member walls have moved past load-time for the
+pinned RISCV_FORMAL design.  Canonical E now admits the merged design and its
+time-zero state.  Input-driven replay still reaches the retained source-shaped
+implicit-event process wall, which is checked by the executable replay receipt.
+The source process kinds remain unchanged. -/
 #guard (picorv32_step_wall.pdesign.processes.filter fun p =>
     match p with | .alwaysImplicit _ => true | _ => false).length == 10
 #guard (picorv32_step_wall.pdesign.processes.filter fun p =>
     match p with | .alwaysComb _ => true | _ => false).length == 0
 #guard match picorv32_step_wall.e 1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 4294967295 with
-  | .unsupported msg =>
-      msg.startsWith "E memory route does not yet admit module member 'SubroutineSymbol:kind'"
+  | .ok d => d.memories.size == 1 && d.processes.size == 54
   | _ => false
-#guard match PDesign.instantiateCoreMemFromRefusing { int32 := true, exactLoops := true }
-    picorv32_step_wall.pdesign [1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
-      4294967295, 0, 16, 4294967295]
-    (PDesign.surfaceFuel [1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
-      4294967295, 0, 16, 4294967295]) with
-  | .unsupported msg => msg.startsWith "Schedule:preemptive"
+#guard match picorv32_step_wall.e 1 1 1 1 0 1 0 0 0 0 1 1 0 0 0 0 0 1 1 0 0 0 4294967295 0 16 4294967295 with
+  | .ok d => match d.initialState with | .ok _ => true | _ => false
   | _ => false
 
 set_option maxRecDepth 100000 in
@@ -135,10 +127,8 @@ set_option maxRecDepth 100000 in
 load_design_sv2 memoryShapeB
   from "Examples/system-verilog/sem2/memory_shape_b_canonical_e/memory_shape_b_canonical_e.sv.json"
 
-/-! Shape (b) retains a parameter-sized child memory.  The ordinary scalar
-route refuses that declaration at the canonical E memory boundary until the
-source-shaped child-memory path is admitted.  Keep the refusal explicit so a
-hierarchy wall cannot be mistaken for an answered design. -/
+/-! Shape (b) retains a parameter-sized child memory.  The canonical hierarchy
+route now retains that declaration and admits the merged source-shaped design. -/
 #guard match memoryShapeB.sem 4 3 with
-  | .unsupported msg => msg.contains "unpacked array storage outside E"
+  | .ok d => d.memories.size == 1 && d.processes.size == 5
   | _ => false

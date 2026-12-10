@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Reproduce the PicoRV32 input-driven simulator and canonical-E receipt.
+"""Reproduce the PicoRV32 simulator and canonical-E admission receipt.
 
 The pinned simulators must agree on every sampled row. Canonical E is then
-loaded at the same 26-parameter point. Its first wall is now the
-module member SubroutineSymbol:kind (before issue 13, the always_comb time-zero
-ordering was refused at load). The full
-input trace remains a separate comparison artifact.
+loaded at the same 26-parameter point and its initial state is evaluated. The
+full input trace remains a separate comparison artifact and currently reaches
+an implicit-event re-trigger wall during replay.
 """
 
 from __future__ import annotations
@@ -88,10 +87,7 @@ def main() -> int:
     if "agree on 2000/2000 cycles" not in simulator:
         raise RuntimeError("simulator receipt did not report 2000/2000 agreement")
     e_run = canonical_e_receipt()
-    # Issue 13 (2026-11-30): the always_comb time-zero ordering and the §4.7
-    # preemption condition are schedule obligations, not load-time refusals; the
-    # first wall at this point is now the module member SubroutineSymbol:kind.
-    expected = "E-RUN: design refused at SubroutineSymbol:kind"
+    expected = "E-RUN: design admitted; reactive region quiesces"
     if expected not in e_run:
         raise RuntimeError("canonical-E receipt did not reproduce the pinned wall\n" + e_run)
     print("source SHA-256: " + SOURCE_SHA256)
