@@ -1385,6 +1385,51 @@ def extract(path, source_name=None, standard="c23", language="c"):
     joined = canonicalize_ids({"ast": raw_tu, "structured": raw_structured_types})
     joined["layouts"] = record_layouts
     tu = joined["ast"]
+    # C17 §6.2.2p4/p7: a block-scope extern that Clang links to an
+    # internal-linkage declaration is undefined. Preserve the parser's
+    # previousDecl identity and refuse before name-based environment lookup.
+    def linkage_conflict(value):
+        if isinstance(value, dict):
+            if (value.get("kind") == "VarDecl" and
+                    value.get("storageClass") == "extern" and
+                    isinstance(value.get("previousDecl"), str)):
+                previous = value.get("previousDecl")
+                # The same AST carries the linked declaration. Its storage
+                # class is checked by identity, never by the spelling. An
+                # intervening block declaration hides the file-scope static,
+                # which is the C17 §6.2.2p4/p7 undefined case. With no hidden
+                # declaration, the extern takes the visible internal linkage
+                # and remains defined.
+                stack = [tu]
+                nodes = []
+                while stack:
+                    node = stack.pop()
+                    if isinstance(node, dict):
+                        nodes.append(node)
+                        stack.extend(node.values())
+                    elif isinstance(node, list):
+                        stack.extend(node)
+                previous_node = next((node for node in nodes
+                                      if node.get("id") == previous and
+                                      node.get("storageClass") == "static"), None)
+                previous_offset = (previous_node or {}).get("loc", {}).get("offset")
+                extern_offset = value.get("loc", {}).get("offset")
+                hidden_local = any(
+                    node.get("kind") == "VarDecl" and
+                    node.get("name") == value.get("name") and
+                    node.get("storageClass") is None and
+                    isinstance(previous_offset, int) and
+                    isinstance(extern_offset, int) and
+                    previous_offset < node.get("loc", {}).get("offset", -1) < extern_offset
+                    for node in nodes)
+                if previous_node is not None and hidden_local:
+                    die("C17 §6.2.2p4/p7 extern declaration conflicts with hidden internal linkage")
+            for child in value.values():
+                linkage_conflict(child)
+        elif isinstance(value, list):
+            for child in value:
+                linkage_conflict(child)
+    linkage_conflict(tu)
     # The record-layout plugin runs in its own Clang invocation, so its
     # pointer identities cannot equal the JSON dump's process addresses.
     # Both are parser traversals, however, and the plugin records the stable
