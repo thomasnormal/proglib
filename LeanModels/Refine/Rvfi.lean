@@ -1240,6 +1240,43 @@ theorem runRvfiExecutor_normalized
     inputs hrel hall hnorm
   exact ⟨hexec, htrace⟩
 
+/-! Adjacent successful executor windows compose through the same raw RVFI
+normalization boundary.  The second window starts from the state reached by
+the first, and its order starts after the first window's retirements. -/
+theorem runRvfiExecutor_normalized_append
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : RvfiCycleStepRefines machine isa rel admit)
+    (state : State) (isaState : IsaState)
+    (first second : List Input)
+    {start : Nat} {firstRetirements secondRetirements : List Retirement}
+    (hrel : rel state isaState)
+    (hall : ∀ i ∈ first ++ second, admit i)
+    (hfirst : normalizeRvfiTrace? start
+      (rvfiObservations machine state first) = some firstRetirements)
+    (hsecond : normalizeRvfiTrace?
+      (start + firstRetirements.length)
+      (rvfiObservations machine
+        (rvfiStateAfter machine state first) second) =
+      some secondRetirements) :
+    runRvfiExecutor executor state (first ++ second) =
+        .ok (rvfiStateAfter machine state (first ++ second),
+          rvfiObservations machine state (first ++ second)) ∧
+      (firstRetirements ++ secondRetirements =
+        trace isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) ∧
+      rel (rvfiStateAfter machine state (first ++ second))
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) := by
+  have hnorm := normalizeRvfiCycleTrace_append machine state first second
+    hfirst hsecond
+  have hwindow := runRvfiExecutor_normalized executor machine isa rel admit
+    hrefines hcontract state isaState (first ++ second) hrel hall hnorm
+  exact hwindow
+
 /-- Adjacent raw-normalized RVFI windows compose through the strict boundary.
 The second certificate starts at the first window's retirement count, while
 the strict step proof is applied once to the concatenated cycle input stream. -/
@@ -1712,3 +1749,4 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.normalizeRvfiCycleTrace_input_length
 #print axioms LeanModels.Refine.runRvfiExecutor_eq_cycleMachine
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized_append
