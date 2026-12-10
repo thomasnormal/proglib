@@ -4,7 +4,7 @@
 
 This document is the design gate for the loader wall reported on 2026-12-09.
 It is a design-only slice. No extractor, envelope, or Lean implementation is
-included. The design is based on public master `618864426e4c49ba5e4b17e55a25fb78db9c142b`.
+included. The design is based on public master `7cf7d1cc1ee6af6b1a3aecaaddc1b66a75d10ba4`.
 
 ## Boundary and standard meaning
 
@@ -136,6 +136,22 @@ The receipt records the extractor commit, envelope hash, loader result, both
 simulator version strings, and every source row. No oracle result is claimed by
 this design note. A simulator disagreement is retained as a disagreement and
 sent for review rather than resolved by selecting one output.
+
+### Source-only pilot
+
+Before loader work, a temporary source containing all four expression families
+was compiled and run directly with `iverilog -g2012` followed by `vvp`, and
+with `/opt/cadence/installs/XCELIUM2403/tools/bin/64bit/xrun -sv -q`.
+Icarus Verilog 13.0 printed
+`WIDTHS 4 6 4 4 4 4`. Xcelium 24.03-s004 printed
+`WIDTHS 4 4 2 4 4 4`. The direct-member, struct-parameter, and x/z rows agree
+at width 4. The nested-member row and packed-array-element row diverge between
+the pinned simulators. This is an oracle disagreement, not an accepted result,
+and the implementation audit must resolve the exact standard interpretation
+before any loader answer is claimed. The extractor on the same source retained
+the direct, nested, parameter, and x/z queries as the existing `PartSel` over a
+qualified `ParamRef`; it retained the packed-array member chain as the existing
+`MemberAccessExpression:packed-array-chain` refusal.
 
 ## Audit package and acceptance
 
