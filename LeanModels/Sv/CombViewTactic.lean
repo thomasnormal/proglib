@@ -179,6 +179,10 @@ before it, and in a goal stated at it, the unguarded `PDesign.instantiateGD2 X.p
 them shows. The third component is `true` for the guarded family, which the tactics first rewrite to the unguarded
 one the comb theorems are stated for (`aliasInertEq`). -/
 partial def findGD2A (e : Lean.Expr) (fuel : Nat) : MetaM (Option (Lean.Expr × Lean.Expr × Bool)) := do
+  if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateGDAlias2 2 then
+    return some (e.getAppArgs[0]!, e.getAppArgs[1]!, true)
+  if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateGD2 2 then
+    return some (e.getAppArgs[0]!, e.getAppArgs[1]!, false)
   let e ← whnfCore e
   if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateGDAlias2 2 then
     return some (e.getAppArgs[0]!, e.getAppArgs[1]!, true)
@@ -3571,11 +3575,31 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
       let closeHbound : TacticM Unit := do
         setGoals [← find `hbound]
         try
-          evalTactic (← `(tactic| intro ls hls n hn))
-          evalTactic (← `(tactic| grind [TypedConstBound, Summary.lsites, TFam.lsites,
-            TItem.lsAt, TItem.lsAtL, TSite.vnames, LeanModels.Sv.PProcess.vnames,
-            LeanModels.Sv.PExpr.vnames, LeanModels.Sv.IEnv.withPDims,
-            LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.PExpr.isLitBound]))
+          evalTactic (← `(tacticSeq|
+            intro ls hls n hn
+            simp only [Summary.lsites, List.mem_append] at hls
+            rcases hls with hstatic | hfam
+            · obtain ⟨a, ha, hla⟩ := List.mem_map.mp hstatic
+              subst ls
+              simp at ha
+              try rcases ha with h0 | h0
+              all_goals (try (rcases h0 with h1 | h1))
+              all_goals (try (rcases h1 with h2 | h2))
+              all_goals (try (rcases h2 with h3 | h3))
+              all_goals (try (rcases h3 with h4 | h4))
+              all_goals (try (rcases h4 with h5 | h5))
+              all_goals (try (rcases h5 with h6 | h6))
+              all_goals (try (rcases h6 with h7 | h7))
+              all_goals simp_all [TypedConstBound,
+                TypedConstBound.withDecls, TSite.vnames, LeanModels.Sv.PProcess.vnames,
+                LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList,
+                LeanModels.Sv.PExpr.vnamesPath, LeanModels.Sv.IEnv.withPDims,
+                LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.PExpr.isLitBound, List.lookup]
+              all_goals (try (rcases hn with rfl | rfl))
+              all_goals simp_all [TypedConstBound, TypedConstBound.withDecls,
+                LeanModels.Sv.IEnv.bindNVal, List.lookup]
+            · simp only [List.mem_flatMap] at hfam
+              simp at hfam))
         catch e =>
           throwError "sv_structure: a value-position parameter is not bound in the exact instantiation environment\n{e.toMessageData}"
         unless (← getGoals).isEmpty do

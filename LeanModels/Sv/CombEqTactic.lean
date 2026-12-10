@@ -708,7 +708,7 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
         (← `(tactic| rfl))
       closeWith `hbound "a value-position parameter is not bound in the exact instantiation environment"
         (← `(tactic| simp [TypedConstBound, TSite.vnames, LeanModels.Sv.PProcess.vnames,
-          LeanModels.Sv.PExpr.vnames, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
+          LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
       closeDecide `hok "the structural check failed"
       let paramRd? : Option String := if vrOk then none else
         s.lsites.findSome? fun ls => (LeanModels.Sv.CombEq.rhsOf ls.site.proc).paramRdName?

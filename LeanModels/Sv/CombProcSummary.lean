@@ -194,7 +194,7 @@ theorem lsitesP_spec {s : Summary}
 
 /-! ## Axiom pins (standard axioms only) -/
 
-/-- info: 'LeanModels.Sv.CombView.siteOfP?_cases' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanModels.Sv.CombView.siteOfP?_cases' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
 #print axioms siteOfP?_cases
 

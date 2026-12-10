@@ -550,9 +550,25 @@ private def guardL (act : TacticM Unit) : TacticM Unit := do
     | .internal _ _ => throw ex
     | _ =>
         logException ex
-        for g in ← getGoals do
-          unless ← g.isAssigned do g.admit
-        setGoals []
+        throw ex
+
+unsafe def runTypedConstBound : TacticM Unit := do
+  evalTactic (← `(tacticSeq|
+    intro ls hls n hn
+    simp only [Summary.lsites, List.mem_append] at hls
+    rcases hls with hstatic | hfam
+    · obtain ⟨a, ha, hla⟩ := List.mem_map.mp hstatic
+      subst ls
+      simp at ha
+      cases ha
+      all_goals subst_vars
+      all_goals simp [TSite.vnames, LeanModels.Sv.PProcess.vnames, LeanModels.Sv.PExpr.vnames,
+        LeanModels.Sv.PExpr.vnamesList, LeanModels.Sv.PExpr.vnamesPath] at hn ⊢
+    · simp only [List.mem_flatMap] at hfam
+      simp at hfam))
+
+syntax (name := svTypedConstBound) "sv_typed_const_bound" : tactic
+@[tactic svTypedConstBound] unsafe def evalSvTypedConstBound : Tactic := fun _ => runTypedConstBound
 
 unsafe def evalSummaryP (pd : Expr) : MetaM (Except String Summary) := do
   let ty := mkApp2 (mkConst ``Except [Level.zero, Level.zero]) (mkConst ``String)
@@ -719,7 +735,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.comb_viewL (s := ?s) (env := ?env) (hs := ?hs) (harity := ?harity)
               (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin) (hdisj := ?hdisj)
-              (hself := ?hself)))
+              (hself := ?hself) (hbound := ?hbound)))
       else if lexE?.isSome then
         let r ← match lexStx? with
           | some r => pure r
@@ -734,7 +750,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_lex_viewL (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin)
-              (hdisj := ?hdisj) (hself := ?hself) (κ := $rT) (hrank := ?hrank)))
+              (hdisj := ?hdisj) (hself := ?hself) (hbound := ?hbound) (κ := $rT) (hrank := ?hrank)))
       else
         let r ← match rankStx? with
           | some r => pure r
@@ -749,7 +765,7 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           evalTactic (← `(tactic|
             refine LeanModels.Sv.CombView.struct_viewL (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto) (hin := ?hin)
-              (hdisj := ?hdisj) (hself := ?hself) (ρ := $rT) (hrank := ?hrank)))
+              (hdisj := ?hdisj) (hself := ?hself) (hbound := ?hbound) (ρ := $rT) (hrank := ?hrank)))
       let goals ← getGoals
       let find (n : Name) : TacticM MVarId := do
         for g in goals do
@@ -778,6 +794,12 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
         (← `(tactic| rfl))
+      let closeHbound : TacticM Unit := do
+        setGoals [← find `hbound]
+        evalTactic (← `(tactic| sv_typed_const_bound))
+        unless (← getGoals).isEmpty do
+          throwError "sv_equations: a value-position parameter is not bound in the exact instantiation environment"
+      closeHbound
       closeDecide `hok "the structural check failed"
       if aliasNames then closeDecide `halias "the alias name check (`Summary.aliasOk`) failed"
       let mut out : Array MVarId := #[]
@@ -846,6 +868,8 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
     let cl := stx[1][0]
     if cl[1].getAtomVal == "lexRank" then withDeepRec (runSvStructureL none (some cl[3]) false)
     else withDeepRec (runSvStructureL (some cl[3]) none false)
+
+
 
 @[tactic svStructureQ] unsafe def evalSvStructureQL : Tactic := fun _ => guardL do
   cleanMainGoalMData
@@ -1143,19 +1167,19 @@ unsafe def runSvEquationsL (hintOnly : Bool) : TacticM Unit := do
         evalTactic (← `(tactic|
           have $keyI:ident := LeanModels.Sv.CombEq.eq_viewLM (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
-              (hin := ?hin) (hwithin := ?hwithin) (hself := ?hself) (hfrag := ?hfrag) (hwid := ?hwid)
+              (hin := ?hin) (hwithin := ?hwithin) (hself := ?hself) (hbound := ?hbound) (hfrag := ?hfrag) (hwid := ?hwid)
               (hbit := ?hbit) (hcov := ?hcov) (hinK := ?hinK) (hl := $hlI) (hc := $hcI) (ha := $haI)
               (heqs := $heqsI) (hsh := $hshI)))
       else
         evalTactic (← `(tactic|
           have $keyI:ident := LeanModels.Sv.CombEq.eq_viewL (s := ?s) (env := ?env) (hs := ?hs)
               (harity := ?harity) (h1 := ?h1) (hag := ?hag) (hst := ?hst) (hok := ?hok) (hauto := ?hauto)
-              (hin := ?hin) (hself := ?hself) (hfrag := ?hfrag) (hwid := ?hwid) (hbit := ?hbit)
+              (hin := ?hin) (hself := ?hself) (hbound := ?hbound) (hfrag := ?hfrag) (hwid := ?hwid) (hbit := ?hbit)
               (hcov := ?hcov) (hinK := ?hinK) (hl := $hlI) (hc := $hcI) (ha := $haI)
               (heqs := $heqsI) (hsh := $hshI)))
       let goals ← getGoals
       let named : List Name := [`s, `env, `hs, `harity, `h1, `hag, `hst, `hok, `hauto, `hin, `hself,
-        `hfrag, `hwid, `hbit, `hcov, `hinK] ++ (if multi then [`hwithin] else [])
+        `hbound, `hfrag, `hwid, `hbit, `hcov, `hinK] ++ (if multi then [`hwithin] else [])
       let mut bodyGoal? : Option MVarId := none
       for g in goals do
         unless named.contains (← g.getTag).eraseMacroScopes do
@@ -1189,6 +1213,12 @@ unsafe def runSvEquationsL (hintOnly : Bool) : TacticM Unit := do
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
         (← `(tactic| rfl))
+      let closeHbound : TacticM Unit := do
+        setGoals [← find `hbound]
+        evalTactic (← `(tactic| sv_typed_const_bound))
+        unless (← getGoals).isEmpty do
+          throwError "sv_equations: a value-position parameter is not bound in the exact instantiation environment"
+      closeHbound
       closeDecide `hok "the structural check failed"
       closeDecide `hfrag "a right-hand side is outside the fragment of `sv_equations` (an expression over accesses and known literals built from `& | ^`, `~ !`, the reductions, `&& ||`, `== !=` and `?:`, a concatenation of accesses and known literals, or a fill `'0`/`'1`; in an `always_comb`, the same at every leaf and a one-bit such expression as the condition)"
       let mut out : Array MVarId := #[]
@@ -1374,6 +1404,9 @@ unsafe def runSvEquationsL (hintOnly : Bool) : TacticM Unit := do
     withDeepRec (runSvEquationsL false)
 
 @[tactic svEquationsQ] unsafe def evalSvEquationsQL : Tactic := fun _ => guardL (withDeepRec (runSvEquationsL true))
+
+
+
 
 /-! The memory-aware branch is deliberately a direct `CoreMemDesign` check;
 there is no scalar `Design2` coercion hidden in `sv_structure`. -/

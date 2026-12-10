@@ -92,8 +92,7 @@ unsafe def runSvExhaustive : TacticM Unit := withDeepRec do
     pure ⟨stx⟩
   let D := mkIdent semN
   let PD := mkIdent (semN.getPrefix ++ `pdesign)
-  let S ← if proc then `((LeanModels.Sv.PDesign.summaryP $PD).toOption.getD default)
-    else `((LeanModels.Sv.PDesign.summary $PD).toOption.getD default)
+  let S ← lit (toString (repr s))
   let (OFF, ORD, PROG, RK) := (← `(layout $S (Summary.val $S [])), ← lit (toString (repr ord)),
     ← lit (toString (repr prog)), ← lit (toString (repr rk)))
   -- `X.sem` is the alias-guarded family (ls-sv 7c9b7ac59); the comb theorems below are stated at the unguarded one
@@ -152,6 +151,7 @@ unsafe def runSvExhaustive : TacticM Unit := withDeepRec do
       (hauto := Summary.autoObl_of_plain _ _ _ (by sv_decide) (by sv_decide) (by sv_decide))
       (hin := Summary.inRangeObl_of_plain _ _ (by sv_decide) (by sv_decide))
       (hself := noSelfRead_of_plain (by sv_decide) (by sv_decide) (by sv_decide))
+      (hbound := by sv_typed_const_bound)
       (hwid := widthOblL_of_plain (by sv_decide) (by sv_decide))
       (hbit := Summary.bitReadObl_of_plain _ _ (by sv_decide) (by sv_decide))
       (hcov := Summary.coverObl_of_plain _ _ (by sv_decide) (by sv_decide)) (hinK := hinK)
@@ -160,6 +160,7 @@ unsafe def runSvExhaustive : TacticM Unit := withDeepRec do
       (harity := rfl) (h1 := rfl) (hag := rfl) (hst := rfl) (hok := by sv_decide) (hfrag := by sv_decide)
       (hauto := Summary.autoObl_of_plain _ _ _ (by sv_decide) (by sv_decide) (by sv_decide))
       (hin := Summary.inRangeObl_of_plain _ _ (by sv_decide) (by sv_decide))
+      (hbound := by sv_typed_const_bound)
       (hwid := Summary.widthObl_of_plain _ _ (by sv_decide) (by sv_decide))
       (hbit := Summary.bitReadObl_of_plain _ _ (by sv_decide) (by sv_decide))
       (hcov := Summary.coverObl_of_plain _ _ (by sv_decide) (by sv_decide)) (hinK := hinK)

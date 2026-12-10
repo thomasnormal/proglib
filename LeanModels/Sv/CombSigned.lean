@@ -523,17 +523,11 @@ theorem summaryG_unsign {d : PDesign} {s : Summary} (hs : d.unsign.summary = .ok
   subst hs
   obtain ⟨sts', h1, h2⟩ := sitesOfG_unsign hp
   obtain ⟨fs', k1, k2⟩ := famsOfG_unsign hg
-  refine ⟨Summary.mk (d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name)) ds sts' (qualifyFams fs') lps
-      (d.localParams.filterMap fun lp =>
-        (lp.type?.bind fun ty => match ty with
-          | .packed ds _ => lpWidthAff? ds
-          | _ => none).map fun w => (lp.name, w)),
-    by simp [h1, k1] <;> rfl
-    , ?_⟩
+  refine ⟨Summary.mk (d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name)) ds sts' (qualifyFams fs') lps,
+    by simp [h1, k1] <;> rfl, ?_⟩
   rw [← k2, qualifyFams_mapProcs]
   simp only [Summary.mapProcs]
   rw [h2]
-  rfl
 
 /-! ## Enumerations that agree at every reached site -/
 

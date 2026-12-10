@@ -1693,14 +1693,33 @@ def _root_.LeanModels.Sv.PExpr.cnames : PExpr → List String
 fixed-width typed parameter is a literal at the exact evaluator's chosen
 width, not an affine signed-32 constant.  The structural proof carries a
 binding witness for these names. -/
-def _root_.LeanModels.Sv.PExpr.vnames : PExpr → List String
-  | .paramRef n none => [n]
-  | .binary _ l r => l.vnames ++ r.vnames
-  | .unary _ a | .reduce _ a | .resize _ a | .signedResize _ a => a.vnames
-  | .ternary c t e => c.vnames ++ t.vnames ++ e.vnames
-  | .repl c a => c.vnames ++ a.vnames
-  | .concat ps => ps.flatMap PExpr.vnames
-  | _ => []
+mutual
+  def _root_.LeanModels.Sv.PExpr.vnames : PExpr → List String
+    | .paramRef n none => [n]
+    | .binary _ l r => l.vnames ++ r.vnames
+    | .unary _ a | .reduce _ a | .cast _ a | .resize _ a | .signedResize _ a | .squash2 _ a => a.vnames
+    | .ternary c t e => c.vnames ++ t.vnames ++ e.vnames
+    | .bitSel b i => b.vnames ++ i.vnames
+    | .partSel b m l => b.vnames ++ m.vnames ++ l.vnames
+    | .repl c a => c.vnames ++ a.vnames
+    | .concat ps => PExpr.vnamesList ps
+    | .sysCall _ a => a.vnames
+    | .arrayElem _ is => PExpr.vnamesList is
+    | .arrayPart _ is _ a b => PExpr.vnamesList is ++ a.vnames ++ b.vnames
+    | .aggregateMember _ path => PExpr.vnamesPath path
+    | .packageAggElem _ _ i => i.vnames
+    | .functionCall _ args => PExpr.vnamesList args
+    | _ => []
+
+  def _root_.LeanModels.Sv.PExpr.vnamesList : List PExpr → List String
+    | [] => []
+    | p :: ps => p.vnames ++ PExpr.vnamesList ps
+
+  def _root_.LeanModels.Sv.PExpr.vnamesPath : List (Option String × Option PExpr) → List String
+    | [] => []
+    | (_, none) :: ps => PExpr.vnamesPath ps
+    | (_, some p) :: ps => p.vnames ++ PExpr.vnamesPath ps
+end
 
 def TypedConstBound (E : IEnv) (n : String) : Prop :=
   E.vals.lookup n ≠ none ∨
@@ -4257,10 +4276,6 @@ structure Summary where
   fams : List TFam
   /-- The localparams and their definitions (empty for a design without any). -/
   lps : List (String × CE) := []
-  /-- Symbolic widths of fixed packed localparams carried by the exact value
-  tier. These are not added to `params`; they are used only when a skeleton
-  needs a localparam's self-determined width. -/
-  lpWidths : List (String × Aff) := []
 deriving Repr, Inhabited
 
 /-- The valuation of all the constants at the arguments: the parameters zipped with `args`
@@ -4289,11 +4304,7 @@ def _root_.LeanModels.Sv.PDesign.summaryG (so : List DeclT → Nat → PProcess 
                 | .error e => .error e
                 | .ok fs =>
                     .ok { params := d.params.map (·.name) ++ (d.localParams.filter lpSummaryParamOk).map (·.name), decls := ds,
-                          statics := sts, fams := qualifyFams fs, lps := lps,
-                          lpWidths := d.localParams.filterMap fun lp =>
-                            (lp.type?.bind fun ty => match ty with
-                              | .packed ds _ => lpWidthAff? ds
-                              | _ => none).map fun w => (lp.name, w) }
+                          statics := sts, fams := qualifyFams fs, lps := lps }
 
 def _root_.LeanModels.Sv.PDesign.summary (d : PDesign) : Except String Summary :=
   d.summaryG siteOf?
