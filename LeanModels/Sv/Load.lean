@@ -249,8 +249,14 @@ def SelfCheck.SProc.hasUnsupported : SProc → Bool
 private def isDeferredImmediateAssertion (kind : String) : Bool :=
   kind == "ImmediateAssertion:implicit-error"
 
+private def isDeferredTimedUnsupported (kind : String) : Bool :=
+  isDeferredImmediateAssertion kind ||
+    kind == "DynamicCast:task-diagnostic" ||
+    kind == "DynamicCast:expression-effects" ||
+    kind == "DynamicCast:type-or-effects"
+
 partial def Expr.hasTimedUnsupported : Expr → Bool
-  | .unsupported kind _ => !isDeferredImmediateAssertion kind
+  | .unsupported kind _ => !isDeferredTimedUnsupported kind
   | .lit _ | .ident _ => false
   | .unary _ a | .reduce _ a | .resizeSigned _ a | .squash2 a => a.hasTimedUnsupported
   | .binary _ a b => a.hasTimedUnsupported || b.hasTimedUnsupported
@@ -258,7 +264,7 @@ partial def Expr.hasTimedUnsupported : Expr → Bool
   | .concat ps => ps.toList.any Expr.hasTimedUnsupported
 
 partial def Stmt.hasTimedUnsupported : Stmt → Bool
-  | .unsupported kind _ => !isDeferredImmediateAssertion kind
+  | .unsupported kind _ => !isDeferredTimedUnsupported kind
   | .blockingAssign _ e | .nbaAssign _ e => e.hasTimedUnsupported
   | .ifStmt c t e => c.hasTimedUnsupported || t.hasTimedUnsupported ||
       (e.map Stmt.hasTimedUnsupported |>.getD false)
@@ -348,7 +354,7 @@ private def SelfCheck.SProc.hasTimedUnsupported : SProc → Bool
   | .other _ _ => false
 
 def hasUnsupportedTimedNode (d : SelfCheck.Design) : Bool :=
-  d.decls.toList.any (fun decl => decl.init.map SExpr.hasUnsupported |>.getD false) ||
+  d.decls.toList.any (fun decl => decl.init.map sExprHasTimedUnsupported |>.getD false) ||
     d.procs.toList.any SelfCheck.SProc.hasTimedUnsupported
 
 def hasExplicitBothEdge (d : SelfCheck.Design) : Bool :=
