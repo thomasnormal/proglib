@@ -1,11 +1,11 @@
 {
   "format": "cpp-proof-surface-rows-1",
-  "origin_master": "222cb79ae6d36ea3c0e3e8a0cbd40fd6bdfdc9db",
+  "origin_master": "c5b902d311654cc47dba3c1dd1f0c6a2f14f1eda",
   "rows": [
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
-      "detail": "model wall timeout at fuel 200000",
-      "exit_code": 4,
+      "detail": "",
+      "exit_code": 0,
       "id": "while_break",
       "native": {
         "returncode": 3,
@@ -19,12 +19,12 @@
       },
       "source": "while_break.cpp",
       "source_sha256": "f3b4ef141e0c1d46c2c695213617353f4a5be8bbf8720e5c0599778d9a0722a8",
-      "verdict": "TIMEOUT"
+      "verdict": "MATCH"
     },
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
-      "detail": "model wall timeout at fuel 200000",
-      "exit_code": 4,
+      "detail": "",
+      "exit_code": 0,
       "id": "for_init_scope",
       "native": {
         "returncode": 6,
@@ -38,7 +38,7 @@
       },
       "source": "for_init_scope.cpp",
       "source_sha256": "c841ec233e213da06330dd236c1bda9cc468ecea5998f9e8216216a2d35d157b",
-      "verdict": "TIMEOUT"
+      "verdict": "MATCH"
     },
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
@@ -90,5 +90,5 @@
       "verdict": "REFUSE"
     }
   ],
-  "run_at_utc": "2026-12-10T02:17:19+00:00"
+  "run_at_utc": "2026-12-10T04:25:41+00:00"
 }
