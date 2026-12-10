@@ -190,6 +190,37 @@ theorem Oracle.read_complete {v c : LVec} (h : XRead v c) (o' : Oracle) :
   obtain ⟨o, ho⟩ := Oracle.bits_complete _ _ hcs o'
   exact ⟨o, by simp [Oracle.read, ho]⟩
 
+/-! A trace of reads consumes one oracle segment per source value.  Keeping
+the operation structural makes the correspondence with `XReadRun` explicit:
+the oracle is threaded from one read site to the next, so no answer is shared
+between distinct sites. -/
+
+def Oracle.reads (o : Oracle) : List LVec → List LVec × Oracle
+  | [] => ([], o)
+  | source :: sources =>
+      let (concrete, o') := o.read source
+      let (concreteTail, o'') := Oracle.reads o' sources
+      (concrete :: concreteTail, o'')
+
+theorem Oracle.reads_xreadRun (o : Oracle) (sources : List LVec) :
+    XReadRun sources (Oracle.reads o sources).1 := by
+  induction sources generalizing o with
+  | nil => exact .nil
+  | cons source sources ih =>
+      simp only [Oracle.reads]
+      exact .cons (Oracle.read_xread o source) (ih (Oracle.read o source).2)
+
+theorem Oracle.reads_complete {sources concrete : List LVec}
+    (h : XReadRun sources concrete) (o' : Oracle) :
+    ∃ o : Oracle, Oracle.reads o sources = (concrete, o') := by
+  induction h generalizing o' with
+  | nil => exact ⟨o', rfl⟩
+  | @cons source concrete sources concreteTail hhead htail ih =>
+      obtain ⟨oTail, hTail⟩ := ih o'
+      obtain ⟨o, hHead⟩ := Oracle.read_complete hhead oTail
+      refine ⟨o, ?_⟩
+      simp only [Oracle.reads, hHead, hTail]
+
 theorem Oracle.bits_known (o : Oracle) (bs : List Logic)
     (h : bs.all Logic.isKnown = true) : o.bits bs = (bs, o) := by
   induction bs with
