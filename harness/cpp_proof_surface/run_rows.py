@@ -18,7 +18,7 @@ ROWS = [
 ]
 
 def run(row):
-    cache = Path(os.environ["TMPDIR"]) / "cpp-proof-surface-cache"
+    cache = Path(os.environ.get("TMPDIR", "/tmp")) / "cpp-proof-surface-cache"
     cache.mkdir(parents=True, exist_ok=True)
     source = ROW_DIR / row
     result = subprocess.run(
@@ -56,11 +56,16 @@ def run(row):
         "exit_code": result.returncode,
     }
 
+def ensure_runner():
+    """Build once so row timeouts measure execution, not Lean compilation."""
+    subprocess.run(["lake", "build", "c-torture-run"], cwd=ROOT, check=True)
+
 def main():
     origin_master = subprocess.run(
         ["git", "rev-parse", "origin/master"], cwd=ROOT, check=True,
         text=True, capture_output=True,
     ).stdout.strip()
+    ensure_runner()
     rows = [run(row) for row in ROWS]
     output = ROW_DIR / "rows.json"
     payload = {

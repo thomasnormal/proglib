@@ -1,6 +1,6 @@
 {
   "format": "cpp-proof-surface-rows-1",
-  "origin_master": "c5b902d311654cc47dba3c1dd1f0c6a2f14f1eda",
+  "origin_master": "00d5fe2fb10b30502c1721d612caf4108a856be6",
   "rows": [
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
@@ -90,5 +90,5 @@
       "verdict": "REFUSE"
     }
   ],
-  "run_at_utc": "2026-12-10T04:25:41+00:00"
+  "run_at_utc": "2026-12-10T05:16:41+00:00"
 }
