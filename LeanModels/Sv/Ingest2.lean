@@ -1051,7 +1051,9 @@ def parsePDecl (j : Json) : Except String PDecl := do
             | none => pure none
             | some ji => pure (some (← withCtx "init" (parsePExpr ji)))
           let dir? := getOptStr j "dir"
-          return { name := name, type := ty, unpackedDims := unpacked, isSigned := isSigned, twoState := twoState, isInput := dir? == some "in", isOutput := dir? == some "out", isNet := kind == "Net", init := init, flatBase := flatBase, flatIndex := flatIndex }
+          let netAsVariable := (getOptField j "net_as_variable").bind
+            (·.getBool?.toOption) |>.getD false
+          return { name := name, type := ty, unpackedDims := unpacked, isSigned := isSigned, twoState := twoState, isInput := dir? == some "in", isOutput := dir? == some "out", isNet := (kind == "Net" || netAsVariable), init := init, flatBase := flatBase, flatIndex := flatIndex }
       | other => throw s!"unknown declaration kind {other.quote}"
 
 /-! The optional `signed` field of a `ParameterDecl`/`LocalParam` (the
@@ -2052,6 +2054,22 @@ private def netOutputPortText : String := r#"{
       let m := d.instantiateD2 []
       m.decls[0]?.map (fun dc =>
         SvState.lookup (initState2 m) dc.name == some (LVec.lit "z")) == some true
+  | none => false
+
+/- A generated internal net may be retained by Slang as a `Var` carrying
+   `net_as_variable`; its startup value is still z under IEEE 1800-2023 §6.6. -/
+private def netAsVariableDeclText : String := r#"{
+  "schema_version":"sv-0.2", "language":"systemverilog",
+  "frontend":{"name":"pyslang","version":"11.0.0"}, "mode":"symbolic", "top":"net_v",
+  "source_files":[], "packages":[], "design":{"kind":"Design","modules":[
+    {"kind":"Module","name":"net_v","imports":[],"params":[],"types":[],
+     "ports":[],"decls":[{"kind":"Var","name":"z","net_as_variable":true,
+       "width":{"kind":"PackedType","packed":[],"resolved":1}}],
+     "processes":[],"generates":[],"others":[]}
+  ],"others":[]}, "lean_blocks":[]}"#
+
+#guard match (loadPDesignString netAsVariableDeclText).toOption with
+  | some d => d.decls.head?.map (·.isNet) == some (some true)
   | none => false
 
 /- A parser-retained typed aggregate port crosses the ordinary E loader with
