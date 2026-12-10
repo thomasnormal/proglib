@@ -1002,6 +1002,15 @@ def IEnv.bindPackageAgg (env : IEnv) (pkg n : String) (v : PackageAggValue) : IE
 def IEnv.packageAgg? (env : IEnv) (pkg n : String) : Option PackageAggValue :=
   env.packageAggs.lookup (pkg, n)
 
+/- A parser `ArraySel` for a package aggregate retains the aggregate name but
+   no package qualifier. Resolve it only when exactly one package aggregate
+   with that name is in scope. Multiple matches remain loud rather than
+   selecting an arbitrary package. -/
+def IEnv.packageAggByName? (env : IEnv) (n : String) : Option (String × PackageAggValue) :=
+  match env.packageAggs.filter (fun entry => entry.1.2 == n) with
+  | [entry] => some (entry.1.1, entry.2)
+  | _ => none
+
 private def packageAggLabels (msb lsb : Int) : List Int :=
   if msb ≤ lsb then
     (List.range ((lsb - msb + 1).toNat)).map (fun n => msb + Int.ofNat n)
@@ -1622,6 +1631,13 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
       let mv ← evalAt env (← ctype env m) m
       let lv ← evalAt env (← ctype env l) l
       if lv ≤ mv then .ok ((mv - lv).toNat + 1, false) else .error "bad part-select bounds"
+  | .arrayElem n [idx] =>
+      match env.packageAggByName? n with
+      | some (_, agg) =>
+          match agg.elements.head? with
+          | some v => .ok (v.width, agg.signed)
+          | none => .error s!"package aggregate '{n}' has no elements"
+      | none => .error s!"signal '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
   | .packageAggElem pkg n _ =>
@@ -1869,6 +1885,18 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
         .ok (convertConst fw ty.1 ty.2
           (Int.ofNat (((bv.emod ((2 : Int) ^ wb)).toNat >>> lv.toNat) % 2 ^ fw)))
   | .functionCall n _ => .error s!"function '{n}' in a constant context"
+  | .arrayElem n [idx] =>
+      match env.packageAggByName? n with
+      | some (_, agg) => do
+          let i ← evalAt env (← ctype env idx) idx
+          match (packageAggLabels agg.msb agg.lsb).zip agg.elements |>.find?
+              (fun (label, _) => label == i) with
+          | some (_, v) =>
+              match v.toNat? with
+              | some k => .ok (convertConst v.width ty.1 ty.2 k)
+              | none => .error s!"package aggregate '{n}' contains x/z bits in a constant context"
+          | none => .error s!"package aggregate '{n}' index {i} is out of range"
+      | none => .error s!"signal '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
   | .packageAggElem pkg n index =>
