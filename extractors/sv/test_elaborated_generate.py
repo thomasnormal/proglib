@@ -83,6 +83,16 @@ class ElaboratedGenerate(unittest.TestCase):
                   and n.get('value', {}).get('kind') == 'Ident']
         self.assertIn('g[0].x', values)
 
+    def test_conditional_generate_uses_a_valid_live_template(self):
+        d = symbolic('module divider #(parameter int N=4) '
+                     '(input logic [N-1:0] a, output logic [N-1:0] y); '
+                     'generate for (genvar c=0; c<N; c=c+1) begin : g '
+                     'if (c==0) begin : first assign y[c]=a[c]; end '
+                     'else begin : rest assign y[c]=a[c] && !(|a[c-1:0]); '
+                     'end end endgenerate endmodule')
+        self.assertNotIn('ContinuousAssignSymbol:InvalidExpression', walls(d))
+        self.assertTrue(any(n.get('kind') == 'GenerateIf' for n in nodes(d)))
+
     def test_integral_parameter_values_are_exact_and_have_no_runtime_slot(self):
         d = lower('module top; parameter logic[3:0] X=4\'b10xz; localparam int N=-2; '
                   'initial $display("%b %0d",X,top.N); endmodule')

@@ -36370,6 +36370,23 @@ def _generate_entry_has_live_member(symbol):
         return False
 
 
+def _generate_entry_has_invalid_expression(symbol):
+    """Whether an elaborated entry contains a parser-validity barrier.
+
+    Slang may mark an expression invalid only at one generated index even
+    though the same parser node is valid at another index.  The symbolic
+    envelope retains the source-shaped loop, so a valid entry is a better
+    template when one exists.  A genuinely invalid source remains loud when
+    every live entry carries the barrier.
+    """
+    if str(getattr(symbol, "kind", "")).split(".")[-1] == "ContinuousAssign":
+        return bool(getattr(getattr(symbol, "assignment", None), "bad", False))
+    try:
+        return any(_generate_entry_has_invalid_expression(child) for child in symbol)
+    except Exception:
+        return False
+
+
 def convert_generate_for(sm, m, path=(), task_path=()):
     """GenerateBlockArraySymbol -> ONE GenerateFor node: genvar + symbolic
     header expressions + body template (never unrolled). The template is
@@ -36403,7 +36420,8 @@ def convert_generate_for(sm, m, path=(), task_path=()):
             # the default entry has only uninstantiated children.
             template = entries[0]
             for candidate in entries:
-                if _generate_entry_has_live_member(candidate):
+                if (_generate_entry_has_live_member(candidate)
+                        and not _generate_entry_has_invalid_expression(candidate)):
                     template = candidate
                     break
             label = m.name or None
