@@ -2005,8 +2005,8 @@ theorem evalAt_sigOpd {e : PExpr} (h : sigOpd e = true) (ty : Nat × Bool) (v : 
       cases b with
       | cast s x => cases s <;> cases x <;> simp_all [sigOpd, evalAt, ctype, bind, Except.bind]
       | _ => simp_all [sigOpd, evalAt, ctype, bind, Except.bind]
-  | arrayElem n is => simp [evalAt]
-  | arrayPart n is md a b => simp [evalAt]
+  | arrayElem n is => simp [sigOpd] at h
+  | arrayPart n is md a b => simp [sigOpd] at h
   | resize w a =>
       cases a with
       | bitSel b i =>

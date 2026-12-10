@@ -2557,15 +2557,17 @@ def ctxOpW : SymBinOp → Bool
   | .m0 .eq | .m0 .ne | .m0 .lt | .m0 .le | .m0 .gt | .m0 .ge => true
   | _ => false
 
-/-- A factor of `*` that makes the product a run-time value: a signal access, bare or under the `Resize` marker.
+/-- A factor of `*` that makes the product a run-time value: a scalar signal access, bare or under the `Resize` marker.
 `instExpr2` folds a product that `evalInt` can evaluate (a product of constants) and lowers `*` like `+` only when
-that evaluation fails; it fails at every type on a signal access (`evalAt_sigOpd`), so the recognizer asks for one such
-factor. -/
+that evaluation fails; it fails at every type on a scalar signal access (`evalAt_sigOpd`), so the recognizer asks for
+one such factor.  Unqualified array selections are deliberately not recognized here: the exact constant evaluator
+also admits package aggregate selections, and the parser node does not retain enough scope to distinguish those from
+memory reads.  Such products remain outside this fragment rather than being classified unsoundly as signal reads. -/
 def sigOpd : PExpr → Bool
-  | .ident _ | .bitSel (.ident _) _ | .partSel (.ident _) _ _ | .arrayElem .. | .arrayPart .. => true
+  | .ident _ | .bitSel (.ident _) _ | .partSel (.ident _) _ _ => true
   | .cast true (.ident _) | .bitSel (.cast true (.ident _)) _ | .partSel (.cast true (.ident _)) _ _ => true
   | .resize _ (.ident _) | .resize _ (.bitSel (.ident _) _) | .resize _ (.partSel (.ident _) _ _)
-  | .resize _ (.arrayElem ..) | .resize _ (.arrayPart ..) => true
+  => true
   | .resize _ (.cast true (.ident _)) | .resize _ (.bitSel (.cast true (.ident _)) _)
   | .resize _ (.partSel (.cast true (.ident _)) _ _) => true
   | _ => false
