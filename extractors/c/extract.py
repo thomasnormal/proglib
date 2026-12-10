@@ -1389,46 +1389,53 @@ def extract(path, source_name=None, standard="c23", language="c"):
     # internal-linkage declaration is undefined. Preserve the parser's
     # previousDecl identity and refuse before name-based environment lookup.
     def linkage_conflict(value):
-        if isinstance(value, dict):
-            if (value.get("kind") == "VarDecl" and
-                    value.get("storageClass") == "extern" and
-                    isinstance(value.get("previousDecl"), str)):
-                previous = value.get("previousDecl")
-                # The same AST carries the linked declaration. Its storage
-                # class is checked by identity, never by the spelling. An
-                # intervening block declaration hides the file-scope static,
-                # which is the C17 §6.2.2p4/p7 undefined case. With no hidden
-                # declaration, the extern takes the visible internal linkage
-                # and remains defined.
-                stack = [tu]
-                nodes = []
-                while stack:
-                    node = stack.pop()
-                    if isinstance(node, dict):
-                        nodes.append(node)
-                        stack.extend(node.values())
-                    elif isinstance(node, list):
-                        stack.extend(node)
-                previous_node = next((node for node in nodes
-                                      if node.get("id") == previous and
-                                      node.get("storageClass") == "static"), None)
-                previous_offset = (previous_node or {}).get("loc", {}).get("offset")
-                extern_offset = value.get("loc", {}).get("offset")
-                hidden_local = any(
-                    node.get("kind") == "VarDecl" and
-                    node.get("name") == value.get("name") and
-                    node.get("storageClass") is None and
-                    isinstance(previous_offset, int) and
-                    isinstance(extern_offset, int) and
-                    previous_offset < node.get("loc", {}).get("offset", -1) < extern_offset
-                    for node in nodes)
-                if previous_node is not None and hidden_local:
-                    die("C17 §6.2.2p4/p7 extern declaration conflicts with hidden internal linkage")
-            for child in value.values():
-                linkage_conflict(child)
-        elif isinstance(value, list):
-            for child in value:
-                linkage_conflict(child)
+        # A declaration hides a file-scope internal name only when its own
+        # lexical scope contains the extern's scope. These are parser-owned
+        # Clang scope nodes, so sibling blocks do not alias one another.
+        scope_kinds = {
+            "CompoundStmt", "ForStmt", "CXXForRangeStmt", "WhileStmt",
+            "DoStmt", "IfStmt", "SwitchStmt", "FunctionDecl", "CXXMethodDecl"
+        }
+        declarations = []
+
+        def collect(node, scopes=()):
+            if isinstance(node, dict):
+                kind = node.get("kind")
+                node_scopes = scopes + (id(node),) if kind in scope_kinds else scopes
+                if kind in ("VarDecl", "ParmVarDecl"):
+                    declarations.append((node, node_scopes))
+                for child in node.values():
+                    collect(child, node_scopes)
+            elif isinstance(node, list):
+                for child in node:
+                    collect(child, scopes)
+
+        collect(tu)
+        by_id = {node.get("id"): (node, scopes)
+                 for node, scopes in declarations if isinstance(node.get("id"), str)}
+        for node, scopes in declarations:
+            if (node.get("storageClass") != "extern" or
+                    not isinstance(node.get("previousDecl"), str)):
+                continue
+            previous = by_id.get(node["previousDecl"])
+            if previous is None:
+                continue
+            previous_node, _ = previous
+            if previous_node.get("storageClass") != "static":
+                continue
+            previous_offset = previous_node.get("loc", {}).get("offset")
+            extern_offset = node.get("loc", {}).get("offset")
+            hidden_local = any(
+                local.get("name") == node.get("name") and
+                local.get("storageClass") is None and
+                local_scopes and local_scopes[-1] in scopes and
+                isinstance(previous_offset, int) and
+                isinstance(extern_offset, int) and
+                previous_offset < local.get("loc", {}).get("offset", -1) < extern_offset
+                for local, local_scopes in declarations)
+            if hidden_local:
+                die("C17 §6.2.2p4/p7 extern declaration conflicts with hidden internal linkage")
+
     linkage_conflict(tu)
     member_record_ids = {}
     def collect_member_records(node, record_id=None):
