@@ -449,7 +449,12 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
                 | .timeout => .timeout
                 | .unsupported e => .unsupported s!"child paramEnvH: {e}"
               let child'' := hParamDesign (hParamVals cenv) child'
-              let childDecls ← buildDeclsCalls cenv child''.decls
+              -- Port-width checks need scalar declarations only.  Retain
+              -- source-shaped unpacked declarations for the canonical memory
+              -- merge instead of sending them through the scalar `instDecl`
+              -- boundary, which intentionally refuses `UnpackedDecl:memory`.
+              let childPortDecls := child''.decls.filter (fun pd => pd.unpackedDims.isEmpty)
+              let childDecls ← buildDeclsCalls cenv childPortDecls
               let generated ← generatedParentList cenv
                 (PDesign.surfaceFuel cargs) [] child''.generates
               let (generatedDecls, _) ← coreMemGeneratedDeclsList cenv
