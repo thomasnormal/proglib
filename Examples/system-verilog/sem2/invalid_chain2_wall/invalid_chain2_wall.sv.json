@@ -554,15 +554,15 @@
                         "unpacked": true
                       },
                       "right": {
-                        "kind": "Ident",
+                        "kind": "Unsupported",
                         "span": {
                           "line": 8,
                           "col": 43,
                           "end_line": 8,
                           "end_col": 69
                         },
-                        "width": 4,
-                        "name": "chain[$genvar:row].running_sum"
+                        "sv_kind": "HierarchicalValueExpression",
+                        "text": "chain[row - 1].running_sum"
                       }
                     },
                     "continuous_net_target": true

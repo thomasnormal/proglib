@@ -93,6 +93,14 @@ class ElaboratedGenerate(unittest.TestCase):
         self.assertNotIn('ContinuousAssignSymbol:InvalidExpression', walls(d))
         self.assertTrue(any(n.get('kind') == 'GenerateIf' for n in nodes(d)))
 
+    def test_dynamic_generated_hierarchy_remains_loud(self):
+        d = symbolic('module divider #(parameter int N=4) '
+                     '(input logic [N-1:0] a, output logic [N-1:0] y); '
+                     'generate for (genvar c=0; c<N; c=c+1) begin : g '
+                     'logic x; assign x=a[c]; assign y[c]=g[c-1].x; '
+                     'end endgenerate endmodule')
+        self.assertIn('HierarchicalValueExpression', walls(d))
+
     def test_integral_parameter_values_are_exact_and_have_no_runtime_slot(self):
         d = lower('module top; parameter logic[3:0] X=4\'b10xz; localparam int N=-2; '
                   'initial $display("%b %0d",X,top.N); endmodule')
