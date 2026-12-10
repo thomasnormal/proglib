@@ -8562,6 +8562,44 @@ def _convert_unpacked_aggregate_member(sm, expression):
         return None
 
 
+def _hierarchical_has_literal_index(expression):
+    """Recognize parser-shaped literal selectors in a hierarchical name.
+
+    Slang's resolved symbol for a literal generated selector is already the
+    concrete declaration.  The storage-name encoder intentionally replaces
+    that declaration's generated index with a genvar marker while converting
+    a generate template, so consult the parser syntax before retaining the
+    marker.  Dynamic selectors remain unresolved and are not admitted here.
+    """
+    root = getattr(expression, "syntax", None)
+    if root is None:
+        return False
+    seen = set()
+    found = False
+    pending = [root]
+    while pending:
+        node = pending.pop()
+        marker = id(node)
+        if marker in seen:
+            continue
+        seen.add(marker)
+        if type(node).__name__ == "ElementSelectSyntax":
+            found = True
+            selector = getattr(node, "selector", None)
+            expr = getattr(selector, "expr", None)
+            if type(expr).__name__ not in ("LiteralExpressionSyntax",
+                                           "IntegerLiteralExpressionSyntax"):
+                return False
+        for field in ("left", "right", "selector", "expr"):
+            child = getattr(node, field, None)
+            if child is not None:
+                pending.append(child)
+        selectors = getattr(node, "selectors", None)
+        if selectors is not None:
+            pending.extend(selectors)
+    return found
+
+
 def _convert_expr(sm, e):
     if e is None:
         return None
@@ -8587,6 +8625,12 @@ def _convert_expr(sm, e):
             name = _storage_name(e.symbol)
             if not name or "::" in name:
                 return unsupported(sm, e, "HierarchicalValueExpression")
+            if "$genvar:" in name and _hierarchical_has_literal_index(e):
+                full = str(getattr(e.symbol, "hierarchicalPath", ""))
+                top = getattr(_SYM.scope, "name", "")
+                prefix = top + "."
+                if full.startswith(prefix):
+                    name = full[len(prefix):]
             return {"kind": "Ident", "span": node_span(sm, e),
                     "width": int(e.type.bitWidth), "name": name}
         except Exception:

@@ -70,6 +70,19 @@ class ElaboratedGenerate(unittest.TestCase):
         names = [n['name'] for n in nodes(d) if n.get('kind') == 'Ident']
         self.assertIn('g[1].x', names)
 
+    def test_literal_generated_reference_inside_template_keeps_its_index(self):
+        d = symbolic('module divider(input logic [1:0] a, output logic [1:0] y); '
+                     'generate for (genvar i=0; i<2; i++) begin : g '
+                     'logic x; assign x=a[i]; assign y[i]=g[0].x; '
+                     'end endgenerate endmodule')
+        self.assertFalse(walls(d))
+        names = [n['name'] for n in nodes(d) if n.get('kind') == 'Ident']
+        self.assertIn('g[0].x', names)
+        values = [n['value']['name'] for n in nodes(d)
+                  if n.get('kind') == 'Assign'
+                  and n.get('value', {}).get('kind') == 'Ident']
+        self.assertIn('g[0].x', values)
+
     def test_integral_parameter_values_are_exact_and_have_no_runtime_slot(self):
         d = lower('module top; parameter logic[3:0] X=4\'b10xz; localparam int N=-2; '
                   'initial $display("%b %0d",X,top.N); endmodule')
