@@ -1,0 +1,119 @@
+{
+  "format": "cpp-destructor-scope-matrix-1",
+  "rows": [
+    {
+      "id": "return",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "7a0b75de57fe7625b162fff92efb5f7f2a0679ac785b352ce9cb2c6b71386def"
+    },
+    {
+      "id": "break",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "80ddd808b0547cd03d4d29a3953c2f1b475186fc9489762e4acc30cba613b1f1"
+    },
+    {
+      "id": "continue",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "a60d2edbad3ba79d8600adfa52da8dd3a698192b161e1cd098097d5e26e2c02e"
+    },
+    {
+      "id": "goto",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "6f78e085524103918dd6b8fb29686cb10133328a69d2f28949b3bd072ec7cc03"
+    },
+    {
+      "id": "nested",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "03e7c5a9461535eb05a65ec64911280a658d56c1ae24f8b27e4e3ed7aed0c7fb"
+    },
+    {
+      "id": "while",
+      "model": {
+        "detail": "leanc: EXTRACT: extract.py: user-provided C++ destructor is not converted",
+        "verdict": "EXTRACT"
+      },
+      "native": {
+        "o0": {
+          "returncode": 0
+        },
+        "o2": {
+          "returncode": 0
+        },
+        "sanitizer": {
+          "returncode": 0
+        }
+      },
+      "source_sha256": "5084c859a980a0588eb864e702fd6f5eeb47f9fe754d0b634684611be540ecd6"
+    }
+  ]
+}

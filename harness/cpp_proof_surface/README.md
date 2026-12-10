@@ -16,3 +16,9 @@ copy, move, parameter, return, temporary, and multiple-object construction.
 Its receipt is `class_by_value_matrix.json`. All rows remain loud REFUSE or
 EXTRACT on the current tip. Native Clang O0/O2 and ASan+UBSan runs are retained
 for each row.
+
+`destructor_scope_matrix.py` adds six parser-node combinations for destructor
+scope exits through return, break, continue, goto, nested scope, and loop
+scope. Its receipt is `destructor_scope_matrix.json`. Every row remains the
+exact user-provided-destructor extraction refusal, with native Clang O0/O2 and
+ASan+UBSan evidence retained.
