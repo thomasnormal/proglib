@@ -8577,19 +8577,15 @@ def _convert_expr(sm, e):
     if cname == "NamedValueExpression":
         return _convert_named_value_expr(sm, e)
     if _SYM is not None and cname == "HierarchicalValueExpression":
-        # Slang has already resolved the hierarchical value to a symbol. Keep
-        # its parser-owned instance-relative path as one structured signal
-        # name. Hier2 hoists the child declaration under the same prefix, so
-        # the ordinary E route can read the flattened source node without
-        # reparsing or lowering the expression.
+        # Slang has already resolved the hierarchical value to a symbol. Reuse
+        # the declaration path encoder, which preserves generated names with
+        # `$genvar` markers for CoreMem's source-shaped substitution. The old
+        # bracket rejection made a generated reference such as
+        # `chain[row - 1].running_sum` fail even though its declaration and
+        # the existing CoreMem scope machinery already carried that path.
         try:
-            full = e.symbol.hierarchicalPath
-            top = _SYM.scope.name
-            prefix = top + "."
-            if not full.startswith(prefix):
-                return unsupported(sm, e, "HierarchicalValueExpression")
-            name = full[len(prefix):]
-            if not name or any(ch in name for ch in "[]"):
+            name = _storage_name(e.symbol)
+            if not name or "::" in name:
                 return unsupported(sm, e, "HierarchicalValueExpression")
             return {"kind": "Ident", "span": node_span(sm, e),
                     "width": int(e.type.bitWidth), "name": name}

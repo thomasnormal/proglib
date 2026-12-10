@@ -61,6 +61,15 @@ class ElaboratedGenerate(unittest.TestCase):
         self.assertEqual(names[1], names[2])
         self.assertNotEqual(names[0], names[1])
 
+    def test_static_generated_array_reference_keeps_parser_path(self):
+        d = symbolic('module divider(input logic [1:0] a, output logic y); '
+                     'generate for (genvar i=0; i<2; i++) begin : g '
+                     'logic x; assign x=a[i]; end endgenerate '
+                     'assign y = g[1].x; endmodule')
+        self.assertFalse(walls(d))
+        names = [n['name'] for n in nodes(d) if n.get('kind') == 'Ident']
+        self.assertIn('g[1].x', names)
+
     def test_integral_parameter_values_are_exact_and_have_no_runtime_slot(self):
         d = lower('module top; parameter logic[3:0] X=4\'b10xz; localparam int N=-2; '
                   'initial $display("%b %0d",X,top.N); endmodule')
