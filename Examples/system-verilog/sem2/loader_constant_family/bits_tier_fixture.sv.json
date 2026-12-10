@@ -1,0 +1,360 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "bits_tier_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_constant_family/bits_tier_fixture.sv",
+      "sha256": "af145f3e92c7c7b770b8d6d841396576f794905ec6d47eac8493eb3b25ed926c"
+    }
+  ],
+  "packages": [
+    "widths_fixture"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 7,
+          "col": 1,
+          "end_line": 12,
+          "end_col": 10
+        },
+        "name": "bits_tier_fixture",
+        "imports": [],
+        "params": [],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 3,
+              "col": 21,
+              "end_line": 3,
+              "end_col": 35
+            },
+            "name": "zero_word",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "resolved": 0,
+            "string": false,
+            "default": {
+              "kind": "Fill",
+              "span": {
+                "line": 3,
+                "col": 33,
+                "end_line": 3,
+                "end_col": 35
+              },
+              "bit": "0",
+              "resolved_width": 4
+            },
+            "package": "widths_fixture",
+            "resolved_bits": "0000",
+            "resolved_signed": false
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 4,
+              "col": 18,
+              "end_line": 4,
+              "end_col": 44
+            },
+            "name": "WIDTH",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 18,
+                      "end_line": 4,
+                      "end_col": 44
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 18,
+                      "end_line": 4,
+                      "end_col": 44
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "resolved": 4,
+            "string": false,
+            "default": {
+              "kind": "Squash2",
+              "span": {
+                "line": 4,
+                "col": 26,
+                "end_line": 4,
+                "end_col": 44
+              },
+              "width": 32,
+              "operand": {
+                "kind": "SysCall",
+                "span": {
+                  "line": 4,
+                  "col": 26,
+                  "end_line": 4,
+                  "end_col": 44
+                },
+                "name": "$bits",
+                "args": [
+                  {
+                    "kind": "PartSel",
+                    "span": {
+                      "line": 4,
+                      "col": 32,
+                      "end_line": 4,
+                      "end_col": 43
+                    },
+                    "width": 4,
+                    "value": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 4,
+                        "col": 32,
+                        "end_line": 4,
+                        "end_col": 41
+                      },
+                      "name": "zero_word",
+                      "from_package": "widths_fixture"
+                    },
+                    "msb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 32,
+                        "end_line": 4,
+                        "end_col": 43
+                      },
+                      "value": 3
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 32,
+                        "end_line": 4,
+                        "end_col": 43
+                      },
+                      "value": 0
+                    }
+                  }
+                ],
+                "resolved": 4
+              }
+            },
+            "package": "widths_fixture",
+            "resolved_bits": "00000000000000000000000000000100",
+            "resolved_signed": true
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 43,
+              "end_line": 8,
+              "end_col": 44
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 8,
+                      "col": 16,
+                      "end_line": 8,
+                      "end_col": 39
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 8,
+                        "col": 16,
+                        "end_line": 8,
+                        "end_col": 37
+                      },
+                      "name": "WIDTH",
+                      "from_package": "widths_fixture"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 8,
+                        "col": 38,
+                        "end_line": 8,
+                        "end_col": 39
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 40,
+                      "end_line": 8,
+                      "end_col": 41
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 9,
+              "col": 44,
+              "end_line": 9,
+              "end_col": 45
+            },
+            "name": "b",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 9,
+                      "col": 17,
+                      "end_line": 9,
+                      "end_col": 40
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 9,
+                        "col": 17,
+                        "end_line": 9,
+                        "end_col": 38
+                      },
+                      "name": "WIDTH",
+                      "from_package": "widths_fixture"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 9,
+                        "col": 39,
+                        "end_line": 9,
+                        "end_col": 40
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 41,
+                      "end_line": 9,
+                      "end_col": 42
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 11,
+              "col": 10,
+              "end_line": 11,
+              "end_col": 15
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 11,
+                "col": 10,
+                "end_line": 11,
+                "end_col": 11
+              },
+              "width": 4,
+              "name": "b"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 11,
+                "col": 14,
+                "end_line": 11,
+                "end_col": 15
+              },
+              "width": 4,
+              "name": "a"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

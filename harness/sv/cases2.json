@@ -80772,6 +80772,20 @@
       ],
       "ecanon_obligation": "Event:time-zero",
       "measured": "2026-12-06: canonical run2 refuses the source-shaped clock edge as `Clock:source`. The canonical-E source-order variant retains open obligation `Event:time-zero`; the paired differential receipt records `q1=x,q2=x` at delta and settled observations. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on both values."
+    },
+    {
+      "name": "bits_tier_fixture",
+      "example": "sem2/loader_constant_family",
+      "top": "bits_tier_fixture",
+      "signals": [
+        "b"
+      ],
+      "stimulus": [
+        {
+          "a": "0000"
+        }
+      ],
+      "measured": "2026-12-10: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the package-scoped aggregate-member $bits width. Exact trace: CYCLE 0 b=0000."
     }
   ]
 }

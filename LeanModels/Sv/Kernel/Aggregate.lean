@@ -41,17 +41,43 @@ instance aggTypeDecidableInRange (msb lsb value : Int) :
   unfold AggType.inRange
   infer_instance
 
-def AggType.resolve? : AggType → AggPath → Option VType
-  | .scalar ty, [] => some ty
+def AggType.resolvePath? : AggType → AggPath → Option AggType
+  | ty, [] => some ty
   | .scalar _, _ :: _ => none
   | .struct fields, .field name :: rest =>
-      (fields.find? (fun p => p.1 == name)).bind fun p => p.2.resolve? rest
+      (fields.find? (fun p => p.1 == name)).bind fun p => p.2.resolvePath? rest
   | .struct _, .index _ :: _ => none
-  | .struct _, [] => none
   | .array msb lsb elem, .index value :: rest =>
-      if AggType.inRange msb lsb value then elem.resolve? rest else none
+      if AggType.inRange msb lsb value then elem.resolvePath? rest else none
   | .array _ _ _, .field _ :: _ => none
-  | .array _ _ _, [] => none
+
+mutual
+  def AggType.bitWidth? : AggType → Option Nat
+    | .scalar ty => some ty.width
+    | .struct fields => AggType.bitWidthFields? fields
+    | .array msb lsb elem => do
+        let width ← elem.bitWidth?
+        pure (((msb - lsb).natAbs + 1) * width)
+
+  def AggType.bitWidthFields? : List (String × AggType) → Option Nat
+    | [] => some 0
+    | (_, ty) :: rest => do
+        let left ← ty.bitWidth?
+        let right ← AggType.bitWidthFields? rest
+        pure (left + right)
+end
+
+def AggType.resolve? (ty : AggType) (path : AggPath) : Option VType :=
+  (ty.resolvePath? path).bind fun resolved =>
+    match resolved with
+    | .scalar scalarTy => some scalarTy
+    | .struct _ | .array _ _ _ => none
+
+theorem AggType.resolvePath_root (ty : AggType) : ty.resolvePath? [] = some ty := by
+  rfl
+
+theorem AggType.bitWidth_scalar (ty : VType) : (.scalar ty : AggType).bitWidth? = some ty.width := by
+  rfl
 
 inductive AggValue where
   | scalar (value : Val)
