@@ -688,9 +688,10 @@ def CoreMemDesign.fastStep (E : CoreMemDesign) (st : CoreMemState)
 
 /-! The source-shaped `fastStep` above is an executable replay view.  The
     derived proof view below keeps canonical quiescence and event iteration,
-    replacing only the scalar NBA commit with the array-backed implementation.
-    Its refinement theorem is therefore independent of any captured design
-    trace. -/
+    replacing only the scalar NBA commit with the array-backed implementation
+    on the non-region-order route.  Designs requiring active-region ordering
+    use the canonical region executor directly.  The refinement theorem is
+    therefore independent of any captured design trace. -/
 
 def CoreMemDesign.edgePassFast (E : CoreMemDesign)
     (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) :
@@ -762,13 +763,19 @@ theorem CoreMemDesign.edgeQuiesceFast_eq_edgeQuiesce
 def CoreMemDesign.fastStepCanonical (E : CoreMemDesign) (st : CoreMemState)
     (entry : SvState) : Res CoreMemState := do
   let (pre, before, after) ← E.prepareStep st entry
-  E.edgeQuiesceFast 4096 pre before after pre
+  if E.regionOrderGuard then
+    E.edgeQuiesceRegion 4096 pre before after pre
+  else
+    E.edgeQuiesceFast 4096 pre before after pre
 
 theorem CoreMemDesign.fastStepCanonical_eq_step
     (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) :
     E.fastStepCanonical st entry = E.step st entry := by
-  simp [CoreMemDesign.fastStepCanonical, CoreMemDesign.step,
-    E.edgeQuiesceFast_eq_edgeQuiesce]
+  simp only [CoreMemDesign.fastStepCanonical, CoreMemDesign.step, Res.ok_bind]
+  by_cases hg : E.regionOrderGuard = true
+  · simp [hg]
+  · have hfalse : E.regionOrderGuard = false := Bool.eq_false_iff.mpr hg
+    simp [hfalse, E.edgeQuiesceFast_eq_edgeQuiesce]
 
 /-! A row driver for the whole-cycle fast route.  The empty-input shortcut is
     the same exact optimization as `runCoreMemRows`; all other rows use the
