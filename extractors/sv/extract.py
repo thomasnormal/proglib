@@ -8574,16 +8574,11 @@ def _hierarchical_index_kind(expression):
     root = getattr(expression, "syntax", None)
     if root is None:
         return False
-    seen = set()
     found = False
     dynamic = False
-    pending = [root]
-    while pending:
-        node = pending.pop()
-        marker = id(node)
-        if marker in seen:
-            continue
-        seen.add(marker)
+
+    def visit(node):
+        nonlocal found, dynamic
         if type(node).__name__ == "ElementSelectSyntax":
             found = True
             selector = getattr(node, "selector", None)
@@ -8591,13 +8586,10 @@ def _hierarchical_index_kind(expression):
             if type(expr).__name__ not in ("LiteralExpressionSyntax",
                                            "IntegerLiteralExpressionSyntax"):
                 dynamic = True
-        for field in ("left", "right", "selector", "expr"):
-            child = getattr(node, field, None)
-            if child is not None:
-                pending.append(child)
-        selectors = getattr(node, "selectors", None)
-        if selectors is not None:
-            pending.extend(selectors)
+        for child in _syntax_children(node):
+            visit(child)
+
+    visit(root)
     if dynamic:
         return "dynamic"
     return "literal" if found else "none"
