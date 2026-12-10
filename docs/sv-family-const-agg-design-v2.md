@@ -132,6 +132,20 @@ four required forms. The audit rows are positional, keyed, keyed/default,
 replicated, nested struct, and nested packed-array patterns, each with known,
 x, and z scalar leaves where the source permits them.
 
+A current-source parser probe, extracted from a lane-local copy with an
+explicit `-o` path, confirms the migration seam. Slang reports the four source
+forms as `SimpleAssignmentPatternExpression`,
+`StructuredAssignmentPatternExpression` for keyed,
+`StructuredAssignmentPatternExpression` with a default setter, and
+`ReplicatedAssignmentPatternExpression`. The current envelope converts each to
+`Concat` and marks it `assignment_pattern_lowered: true`, with
+`source_pattern` retaining the Slang kind. That lowering is the representation
+debt this design addresses. The implementation must retain the reported
+pattern node and its setters before conversion, then feed the retained node to
+`AggPattern.materialize`. Until that parser-owned representation exists, the
+four forms remain loud `AssignmentPattern:*` refusals rather than being
+accepted through the current concat fallback.
+
 ## 4. Conditional-generate diagnostic and selection boundary
 
 The semantic side already selects a `genIf` arm in `GenItem.expand` before it
