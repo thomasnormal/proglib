@@ -139,22 +139,24 @@ sent for review rather than resolved by selecting one output.
 
 ### Source-only pilot
 
-Before loader work, a temporary source containing the direct member, nested
-member, packed-array member element, struct-parameter, and x/z rows was compiled
-and run directly with `iverilog -g2012` followed by `vvp`, and with
+Before loader work, temporary sources containing the direct member, nested
+member, packed-array member element, struct-parameter, and x/z rows were
+compiled and run directly with `iverilog -g2012` followed by `vvp`, and with
 `/opt/cadence/installs/XCELIUM2403/tools/bin/64bit/xrun -sv -q`. The valid
 packed-array declaration was
-`typedef struct packed { logic [1:0][3:0] words; } array_t`. Both pinned
-simulators printed `WIDTHS 4 4 4 4 4 4`, and the whole packed aggregate width
-row printed 8. The extractor retained all six queries as the existing
-`PartSel` over a qualified `ParamRef`.
+`typedef struct packed { logic [1:0][3:0] words; } array_t`. The direct-member,
+packed-array-element, struct-parameter, and x/z rows agree at width 4 in both
+simulators. The nested-member row is an oracle disagreement. Icarus prints
+width 6 and warns that the nested port expects 6 bits, while Xcelium prints
+width 4. The context pilot also uses each width as a port range, a size cast,
+a generate bound, and a child-port parameter. Icarus prints `PASS 4 6 4`,
+Xcelium prints `PASS 4 4 4`, and the extractor succeeds. The disagreement is
+retained for audit and no nested-member loader answer is claimed.
 
-A preliminary source used a post-type dimension of a packed-struct element,
-which is an unpacked member shape outside this family. That probe produced
-Icarus `6,4` versus Xcelium `4,2` for the nested and array expressions. It is
-retained only as a boundary observation and is not an oracle row for this
-design. The packed-array member row above is the standard-supported shape and
-has no simulator disagreement.
+The packed-array member row is the standard-supported shape and has no
+simulator disagreement. A separate preliminary source used a post-type
+dimension of a packed-struct element, which is an unpacked-member shape outside
+this family. That source remains a boundary observation only.
 
 ## Audit package and acceptance
 
