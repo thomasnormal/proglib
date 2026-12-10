@@ -181,6 +181,25 @@ is therefore `TerminalPath d`, the observation column is `fun t => t.store`,
 and the allowed-set column is the exact set defined above for that row. The
 `OrderOpen` rows do not inherit an outcome from another row.
 
+Declaration initialization is a writer event in the same row model. IEEE
+1800-2023 §6.8 gives a variable declaration initializer its initialization
+assignment, and §10.5 governs the procedural assignment forms that follow.
+The source-shaped scheduler state must therefore include the declaration
+initializer in the initialization phase before the first clock or active
+process event. A declaration initializer followed by one later clocked write
+does not create a same-step collision. If another process writes the same bit
+in the initialization step, the existing `TerminalPath` relation decides
+whether every admissible order agrees and the deviation status remains
+printed.
+
+The two current wall rows are explicit boundary rows in this matrix.
+
+| row | relation, pre-state, and stimulus | observation | allowed set | required result |
+|---|---|---|---|---|
+| `VariableSymbol:type`: unpacked array with `'{default: '0}` initializer | `TerminalPath d` with the declaration's source-shaped aggregate initializer in the time-zero pre-state | `fun t => t.store` | relation-derived terminal observations when an aggregate cell resolver exists | current `VariableSymbol:type` refusal remains until the existing lvalue resolver has an aggregate path; no flattened scalar value is claimed |
+| `ProceduralBlockSymbol:initialized-variable`: `logic q = 1'b0; always_ff ... q <= a;` | `TerminalPath d` with the declaration initializer as the initialization event and the first clock/input stimulus fixed | `fun t => t.store` | `{ o | ∃ n t, TerminalPath d n s₀ t ∧ o = t.store }` | initializer and later clock are different steps, so the set is singleton when the existing relation proves it; the `general-multi-process-writer` status and departed clause are printed |
+| initialized variable plus a second writer in the initialization step | `TerminalPath d` with both initialization writes and fixed source order alternatives | `fun t => t.store` | `{ o | ∃ n t, TerminalPath d n s₀ t ∧ o = t.store }` | `DefinedValue` only when the existing order-independence condition proves one terminal observation; otherwise `OrderOpen`, existing allowed set, no value |
+
 | row | relation, pre-state, and stimulus | observation | allowed set | required result |
 |---|---|---|---|---|
 | two `always_ff` writers to disjoint static packed bits | `TerminalPath d`; concrete `s₀`, `u` from this row | `fun t => t.store` | `{ o | ∃ n t, TerminalPath d n s₀ t ∧ o = t.store }` (singleton when discharged) | `DefinedValue`, no obligation |
