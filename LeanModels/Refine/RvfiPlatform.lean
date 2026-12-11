@@ -442,6 +442,27 @@ theorem acceptsStep_some_checks (profile : RvfiPlatformProfile)
     · simp at h
     · simp_all
 
+theorem acceptsStep_some_advance (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData) (next : TraceState)
+    (h : acceptsStep profile state order d = some next) :
+    next = { (advanceState state d (Fetched.decode (.word d.payload.insn))) with
+      previousPc := some d.payload.pcWdata
+      previousOrder := some order } := by
+  simp only [acceptsStep] at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · cases h
+      rfl
+
+def acceptsTraceState (profile : RvfiPlatformProfile) (state : TraceState)
+    (order : Nat) : List PayloadData → Option TraceState
+  | [] => some state
+  | row :: rows => do
+      let next ← acceptsStep profile state order row
+      acceptsTraceState profile next (order + 1) rows
+
 def acceptsTrace (profile : RvfiPlatformProfile) (state : TraceState)
     (order : Nat) : List PayloadData → Bool
   | [] => true
@@ -464,6 +485,78 @@ theorem acceptsTrace_cons_of_true (profile : RvfiPlatformProfile)
       simp [hs] at h
       exact ⟨next, rfl, h⟩
 
+theorem acceptsTrace_true_iff_state (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (rows : List PayloadData) :
+    acceptsTrace profile state order rows = true ↔
+      ∃ next, acceptsTraceState profile state order rows = some next := by
+  induction rows generalizing state order with
+  | nil =>
+      simp [acceptsTrace, acceptsTraceState]
+  | cons row rows ih =>
+      constructor
+      · intro h
+        rcases acceptsTrace_cons_of_true profile state order row rows h with
+          ⟨mid, hstep, hrest⟩
+        obtain ⟨next, hnext⟩ := (ih mid (order + 1)).mp hrest
+        refine ⟨next, ?_⟩
+        simp [acceptsTraceState, hstep, hnext]
+      · rintro ⟨next, hnext⟩
+        simp only [acceptsTraceState] at hnext
+        cases hs : acceptsStep profile state order row with
+        | none => simp [hs] at hnext
+        | some mid =>
+            have hrest : acceptsTrace profile mid (order + 1) rows = true :=
+              (ih mid (order + 1)).mpr (by
+                refine ⟨next, ?_⟩
+                simpa [hs] using hnext)
+            simp [acceptsTrace, hs, hrest]
+
+theorem acceptsTraceState_some_previousOrder
+    (profile : RvfiPlatformProfile) (state : TraceState) (order : Nat)
+    (rows : List PayloadData) (next : TraceState)
+    (hrows : rows ≠ [])
+    (h : acceptsTraceState profile state order rows = some next) :
+    next.previousOrder = some (order + rows.length - 1) := by
+  induction rows generalizing state order next with
+  | nil => contradiction
+  | cons row rows ih =>
+      cases rows with
+      | nil =>
+          cases hs : acceptsStep profile state order row with
+          | none =>
+              have h' := h
+              simp only [acceptsTraceState] at h'
+              rw [hs] at h'
+              simp at h'
+          | some mid =>
+              have hnext : next = mid := by
+                have h' := h
+                simp only [acceptsTraceState] at h'
+                rw [hs] at h'
+                simpa using h'.symm
+              subst next
+              exact (acceptsStep_some_boundary profile state order row mid hs).2
+      | cons tail rest =>
+          cases hs : acceptsStep profile state order row with
+          | none =>
+              have h' := h
+              simp only [acceptsTraceState] at h'
+              rw [hs] at h'
+              simp at h'
+          | some mid =>
+              have htail : acceptsTraceState profile mid (order + 1) (tail :: rest) = some next := by
+                have h' := h
+                simp only [acceptsTraceState] at h'
+                rw [hs] at h'
+                change (acceptsStep profile mid (order + 1) tail).bind
+                  (fun next => acceptsTraceState profile next (order + 1 + 1) rest) = some next
+                exact h'
+              have hprev := ih mid (order + 1) next (List.cons_ne_nil tail rest) htail
+              rw [hprev]
+              simp only [List.length_cons]
+              congr 1
+              omega
+
 theorem acceptsTrace_cons_iff (profile : RvfiPlatformProfile)
     (state : TraceState) (order : Nat) (d : PayloadData)
     (rows : List PayloadData) :
@@ -475,6 +568,90 @@ theorem acceptsTrace_cons_iff (profile : RvfiPlatformProfile)
   · exact acceptsTrace_cons_of_true profile state order d rows
   · rintro ⟨next, hstep, hrest⟩
     simp [acceptsTrace, hstep, hrest]
+
+theorem acceptsInState_observation (profile : RvfiPlatformProfile)
+    (state : TraceState) (d : PayloadData)
+    (h : acceptsInState profile state d = true) :
+    ∃ row, d.toObservationFor? profile = some row := by
+  unfold acceptsInState at h
+  cases hobs : d.toObservationFor? profile with
+  | none => simp [hobs] at h
+  | some row => exact ⟨row, rfl⟩
+
+theorem acceptsTrace_cons_observation (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData)
+    (rows : List PayloadData)
+    (h : acceptsTrace profile state order (d :: rows) = true) :
+    ∃ next row,
+      acceptsStep profile state order d = some next ∧
+      d.toObservationFor? profile = some row ∧
+      acceptsTrace profile next (order + 1) rows = true := by
+  rcases acceptsTrace_cons_of_true profile state order d rows h with
+    ⟨next, hstep, hrest⟩
+  have hchecks := acceptsStep_some_checks profile state order d next hstep
+  rcases acceptsInState_observation profile state d hchecks.2 with ⟨row, hrow⟩
+  exact ⟨next, row, hstep, hrow, hrest⟩
+
+theorem acceptsTrace_cons_observation_sound (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData)
+    (rows : List PayloadData)
+    (h : acceptsTrace profile state order (d :: rows) = true) :
+    ∃ next row,
+      acceptsStep profile state order d = some next ∧
+      d.toObservationFor? profile = some row ∧
+      row.valid = true ∧
+      row = d.payload.toObservation ∧
+      row.wellFormedBFor profile = true ∧
+      acceptsTrace profile next (order + 1) rows = true := by
+  rcases acceptsTrace_cons_observation profile state order d rows h with
+    ⟨next, row, hstep, hrow, hrest⟩
+  have hsound := Payload.toObservationFor?_sound profile d.payload row
+    (by simpa [PayloadData.toObservationFor?] using hrow)
+  exact ⟨next, row, hstep, hrow, hsound.1, hsound.2.1, hsound.2.2, hrest⟩
+
+theorem acceptsTrace_all_observations (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (rows : List PayloadData)
+    (h : acceptsTrace profile state order rows = true) :
+    ∀ d ∈ rows, ∃ row, d.toObservationFor? profile = some row := by
+  revert h
+  induction rows generalizing state order with
+  | nil =>
+      intro h d hd
+      simp at hd
+  | cons head rows ih =>
+      intro h
+      intro d' hd
+      rcases List.mem_cons.mp hd with rfl | hd
+      · rcases acceptsTrace_cons_observation profile state order d' rows h with
+          ⟨next, row, _, hrow, _⟩
+        exact ⟨row, hrow⟩
+      · rcases acceptsTrace_cons_of_true profile state order head rows h with
+          ⟨next, _, hrest⟩
+        exact ih next (order + 1) hrest d' hd
+
+theorem acceptsTrace_all_observations_sound (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (rows : List PayloadData)
+    (h : acceptsTrace profile state order rows = true) :
+    ∀ d ∈ rows, ∃ row,
+      d.toObservationFor? profile = some row ∧
+      row.valid = true ∧
+      row = d.payload.toObservation ∧
+      row.wellFormedBFor profile = true := by
+  revert h
+  induction rows generalizing state order with
+  | nil =>
+      intro h d hd
+      simp at hd
+  | cons head rows ih =>
+      intro h
+      intro d' hd
+      rcases List.mem_cons.mp hd with rfl | hd
+      · rcases acceptsTrace_cons_observation_sound profile state order d' rows h with
+          ⟨next, row, _, hrow, hvalid, hpayload, hwell, _⟩
+        exact ⟨row, hrow, hvalid, hpayload, hwell⟩
+      · rcases acceptsTrace_cons_of_true profile state order head rows h with
+          ⟨next, _, hrest⟩
+        exact ih next (order + 1) hrest d' hd
 
 /-- The effective profile preserves the retained proof-side decoder on every
     non-trapping row.  The aligned/trapping and counter choices are the only
@@ -499,5 +676,11 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.RvfiBoundary.effectiveProfile_conservative
 #print axioms LeanModels.Refine.RvfiBoundary.acceptsStep_some_boundary
 #print axioms LeanModels.Refine.RvfiBoundary.acceptsStep_some_checks
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsStep_some_advance
 #print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_of_true
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_true_iff_state
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTraceState_some_previousOrder
 #print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_iff
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsInState_observation
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_observation
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_observation_sound

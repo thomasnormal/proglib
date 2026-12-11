@@ -546,6 +546,15 @@ def RvfiExecutor.Refines {State : Type}
   executor.init = machine.init ∧
     ∀ state input, executor.run state input = .ok (machine.step state input)
 
+theorem RvfiExecutor.refines_of_step
+    {State : Type} {executor : RvfiExecutor State}
+    {machine : RvfiCycleMachine State}
+    (hinit : executor.init = machine.init)
+    (hstep : ∀ (state : State) (input : Input),
+      executor.run state input = .ok (machine.step state input)) :
+    executor.Refines machine := by
+  exact ⟨hinit, hstep⟩
+
 /-- Execute a finite input window while retaining every packed observation,
 including bubbles.  A timeout or unsupported step is preserved as a failed
 result and cannot be treated as an empty trace. -/
@@ -1240,6 +1249,38 @@ theorem runRvfiExecutor_normalized
     inputs hrel hall hnorm
   exact ⟨hexec, htrace⟩
 
+/-! The optional cycle contract has the same single-window executor bridge.
+    The raw well-formedness obligation is restricted to states related by the
+    caller's invariant, just as in the append and chain forms. -/
+theorem runRvfiExecutor_normalized_of_rel
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : CycleStepRefines machine.toCycleMachine isa rel admit)
+    (hwell : ∀ (state : State) (isaState : IsaState) (input : Input),
+      rel state isaState → admit input →
+      (machine.step state input).2.valid = true →
+      (machine.step state input).2.wellFormed)
+    (state : State) (isaState : IsaState) (inputs : List Input)
+    {start : Nat} {retirements : List Retirement}
+    (hrel : rel state isaState)
+    (hall : ∀ i ∈ inputs, admit i)
+    (hnorm : normalizeRvfiTrace? start
+      (rvfiObservations machine state inputs) = some retirements) :
+    runRvfiExecutor executor state inputs =
+        .ok (rvfiStateAfter machine state inputs,
+          rvfiObservations machine state inputs) ∧
+      (retirements = trace isa isaState
+        (retireInputs machine.toCycleMachine state inputs)) ∧
+      rel (rvfiStateAfter machine state inputs)
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state inputs)) := by
+  exact runRvfiExecutor_normalized executor machine isa rel admit hrefines
+    (cycleStepRefines_to_rvfiCycleStepRefines_of_rel hcontract hwell)
+    state isaState inputs hrel hall hnorm
+
 /-! Adjacent successful executor windows compose through the same raw RVFI
 normalization boundary.  The second window starts from the state reached by
 the first, and its order starts after the first window's retirements. -/
@@ -1868,6 +1909,7 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.normalizeRvfiTrace?_eq_none_iff
 #print axioms LeanModels.Refine.RvfiTraceRefines.functional
 #print axioms LeanModels.Refine.Retirement.toRvfi?_bind_toRetirement?
+#print axioms LeanModels.Refine.RvfiExecutor.refines_of_step
 #print axioms LeanModels.Refine.rvfiCycleStepRefines_toCycleStepRefines
 #print axioms LeanModels.Refine.rvfiCycleStepRefines_valid_step
 #print axioms LeanModels.Refine.rvfiCycleStepRefines_invalid_step
@@ -1905,6 +1947,7 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.normalizeRvfiCycleTrace_input_length
 #print axioms LeanModels.Refine.runRvfiExecutor_eq_cycleMachine
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized_of_rel
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized_append
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized_chain
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized_chain_of_rel

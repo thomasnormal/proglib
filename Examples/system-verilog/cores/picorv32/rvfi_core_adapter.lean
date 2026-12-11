@@ -156,19 +156,6 @@ theorem rvfiExecutor_run_ok_iff
     (rvfiStep_ok_iff_step_and_decode (d := d) (st := st)
       (next := next) (entry := entryOf input) (row := row))
 
-theorem rvfiExecutor_refines_of_step
-    {d : CoreMemDesign} {initial : CoreMemState}
-    {entryOf : Input → SvState}
-    {machine : RvfiCycleMachine CoreMemState}
-    (hinit : initial = machine.init)
-    (hstep : ∀ (state : CoreMemState) (input : Input),
-      rvfiStep d state (entryOf input) = .ok (machine.step state input)) :
-    (rvfiExecutor d initial entryOf).Refines machine := by
-  constructor
-  · exact hinit
-  · intro state input
-    exact hstep state input
-
 theorem rvfiExecutor_addi_normalized
     (profile : LeanModels.Rv.PlatformProfile)
     (machine : RvfiCycleMachine CoreMemState)
@@ -208,7 +195,14 @@ theorem rvfiExecutor_addi_normalized
             (machineStateAfter (rvMemoryMachineWith profile) memoryState
               (retireInputs machine.toCycleMachine state isaInputs)) := by
   intro state memoryState isaInputs hrel hall start retirements hnorm
-  have hexec := rvfiExecutor_refines_of_step hinitial hstep
+  have hstep' : ∀ (state : CoreMemState) (input : Input),
+      (rvfiExecutor d initial entryOf).run state input =
+        .ok (machine.step state input) := by
+    intro state input
+    simpa [rvfiExecutor] using hstep state input
+  have hexec := RvfiExecutor.refines_of_step
+    (executor := rvfiExecutor d initial entryOf) (machine := machine)
+    hinitial hstep'
   have hcontract := rvfiCycleStepRefines_of_addi_memory profile machine rel admit
     hinit haddi
   exact runRvfiExecutor_normalized
@@ -219,5 +213,4 @@ theorem rvfiExecutor_addi_normalized
 end Examples.«system-verilog».cores.picorv32.rvfi_core_adapter
 
 #print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_run_ok_iff
-#print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_refines_of_step
 #print axioms Examples.«system-verilog».cores.picorv32.rvfi_core_adapter.rvfiExecutor_addi_normalized
