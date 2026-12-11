@@ -1,6 +1,6 @@
 {
   "format": "cpp-proof-surface-rows-1",
-  "origin_master": "00d5fe2fb10b30502c1721d612caf4108a856be6",
+  "origin_master": "f843bf088eb624da7ee9b7da02f45fcc9486caca",
   "rows": [
     {
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
@@ -19,6 +19,44 @@
       },
       "source": "while_break.cpp",
       "source_sha256": "f3b4ef141e0c1d46c2c695213617353f4a5be8bbf8720e5c0599778d9a0722a8",
+      "verdict": "MATCH"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "",
+      "exit_code": 0,
+      "id": "while_continue",
+      "native": {
+        "returncode": 12,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 12,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "while_continue.cpp",
+      "source_sha256": "6f2403490f126f7c460327b376a2afe6385db6ca499c3cd5dc6e7e4050e0a31e",
+      "verdict": "MATCH"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "",
+      "exit_code": 0,
+      "id": "while_return",
+      "native": {
+        "returncode": 3,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 3,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "while_return.cpp",
+      "source_sha256": "23073ee9c91627137bc3a7570ee9292ebc7a1a5d1fd0084cef77e8333d24de49",
       "verdict": "MATCH"
     },
     {
@@ -44,6 +82,25 @@
       "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
       "detail": "",
       "exit_code": 0,
+      "id": "for_break_scope",
+      "native": {
+        "returncode": 1,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 1,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "for_break_scope.cpp",
+      "source_sha256": "8976ee2b1432e8e3f3e527ba3951b8d0bfbfbc3a9792200812e880eae2e8033d",
+      "verdict": "MATCH"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "",
+      "exit_code": 0,
       "id": "short_circuit_side_effects",
       "native": {
         "returncode": 1,
@@ -57,6 +114,25 @@
       },
       "source": "short_circuit_side_effects.cpp",
       "source_sha256": "7c33581377e79507d951befc9dcaba2a1b353781124e49a248694722e6be4828",
+      "verdict": "MATCH"
+    },
+    {
+      "compiler": "clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)",
+      "detail": "",
+      "exit_code": 0,
+      "id": "short_circuit_or_side_effects",
+      "native": {
+        "returncode": 2,
+        "stderr": "",
+        "stdout": ""
+      },
+      "sanitizer": {
+        "returncode": 2,
+        "stderr": "",
+        "stdout": ""
+      },
+      "source": "short_circuit_or_side_effects.cpp",
+      "source_sha256": "3fbd321d86720a28bd5ae45dedaf3177eb551bcb73478572b1d4f7dd7a296ad5",
       "verdict": "MATCH"
     },
     {
@@ -90,5 +166,5 @@
       "verdict": "REFUSE"
     }
   ],
-  "run_at_utc": "2026-12-10T05:16:41+00:00"
+  "run_at_utc": "2026-12-11T16:17:48+00:00"
 }

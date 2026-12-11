@@ -11,8 +11,12 @@ ROOT = Path(__file__).resolve().parents[2]
 ROW_DIR = Path(__file__).resolve().parent
 ROWS = [
     "while_break.cpp",
+    "while_continue.cpp",
+    "while_return.cpp",
     "for_init_scope.cpp",
+    "for_break_scope.cpp",
     "short_circuit_side_effects.cpp",
+    "short_circuit_or_side_effects.cpp",
     "class_by_value_copy_move.cpp",
     "destructor_scope_exits.cpp",
 ]
