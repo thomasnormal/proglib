@@ -857,6 +857,7 @@ public:
         FixedSizeOperand fixedSize;
         if (!operand->isIncompleteType() && !operand->isFunctionType() &&
             !operand->isSizelessType() && !operand->isVariablyModifiedType() &&
+            !operand->isDependentType() && !operand->isInstantiationDependentType() &&
             !hasDependentLayout(operand) &&
             operand->isConstantSizeType() &&
             (trait->isArgumentType()
@@ -894,7 +895,8 @@ public:
         else if (operand->isVoidType() && trait->getKind() == clang::UETT_PreferredAlignOf)
           row["operand_alignment_bytes"] = 1;
         else if (!operand->isIncompleteType() && !operand->isFunctionType() &&
-                 !operand->isSizelessType()) {
+                 !operand->isSizelessType() && !operand->isDependentType() &&
+                 !operand->isInstantiationDependentType()) {
           if (operand.getQualifiers().hasUnaligned())
             row["operand_alignment_bytes"] = 1;
           else if (trait->getKind() == clang::UETT_PreferredAlignOf)

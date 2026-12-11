@@ -1514,7 +1514,13 @@ def extract(path, source_name=None, standard="c23", language="c"):
     function_nodes = {}
     def collect_function_nodes(value):
         if isinstance(value, dict):
-            if value.get("kind") == "FunctionDecl" and isinstance(value.get("id"), str):
+            # Header-only template redeclarations can point at a Clang node
+            # omitted from the JSON AST. They are external evidence, not
+            # source functions whose definition identity we must resolve.
+            loc = value.get("loc") or {}
+            in_header = isinstance(loc, dict) and "includedFrom" in loc
+            if (value.get("kind") == "FunctionDecl" and
+                    isinstance(value.get("id"), str) and not in_header):
                 existing = function_nodes.get(value["id"])
                 if existing is None or len(kids(value)) > len(kids(existing)) or \
                         "previousDecl" in value or any(c.get("kind") == "CompoundStmt" for c in kids(value)):

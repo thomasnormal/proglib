@@ -23,7 +23,7 @@ CASES = [
         "#include <vector>\nstruct Widget { std::vector<float> values; };\n"
         "float first_plus(const Widget& w, float x) { return w.values[0] + x; }\n"
         "int run() { return int(first_plus(Widget{{1.0f}}, 2.0f)); }",
-        "refuse-crash",
+        "admit-unsupported",
     ),
     (
         "float-rounding-contract",
@@ -55,7 +55,7 @@ def main():
         for index, (name, source, expected) in enumerate(CASES):
             path = work / (str(index) + ".cpp")
             path.write_text(source, encoding="utf-8")
-            if expected == "refuse-crash":
+            if expected == "admit-unsupported":
                 native = run([clang, "--no-default-config", "-std=c++23",
                               "-O0", "-fsyntax-only", str(path)])
                 if native.returncode:
@@ -69,16 +69,13 @@ def main():
                 document = json.loads(envelope.read_text(encoding="utf-8"))
                 if not document.get("structured_types") or not document.get("structured_expr_types"):
                     raise SystemExit(name + ": parser-native structured evidence missing")
-            elif expected == "refuse-crash":
-                if result.returncode != 1 or "partial AST is a DIFFERENT program" not in result.stderr:
-                    raise SystemExit(name + ": expected loud plugin refusal\n" + result.stderr)
             else:
                 if result.returncode != 0:
                     raise SystemExit(name + ": extraction changed\n" + result.stderr)
                 document = json.loads(envelope.read_text(encoding="utf-8"))
                 if count_kind(document, "Unsupported") != 2:
                     raise SystemExit(name + ": expected two explicit unsupported nodes")
-    print("C++ model-RTL packet wall: 1 admitted, 1 loud plugin refusal, 1 admitted with 2 unsupported nodes")
+    print("C++ model-RTL packet wall: 2 admitted with explicit boundaries, 1 admitted with 2 unsupported nodes")
     return 0
 
 
