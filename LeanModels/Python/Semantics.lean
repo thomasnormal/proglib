@@ -1142,80 +1142,6 @@ def strFormatZipNames : List String → List String → List String
   | n :: ns, p :: ps => (n ++ "=" ++ p) :: strFormatZipNames ns ps
   | _, _ => []
 
-mutual
-  def strFormatImmediateReprOverflow (fuel : Nat) : RVal → Bool
-    | .int value => (intDecimal value).isNone
-    | .tuple xs | .listV xs | .ntuple _ _ xs =>
-      match fuel with
-      | 0 => false
-      | fuel + 1 => strFormatImmediateReprOverflowList fuel xs.toList
-    | .rangeV lo hi step =>
-      match fuel with
-      | 0 => false
-      | fuel + 1 =>
-        strFormatImmediateReprOverflow fuel lo.toRVal ||
-          strFormatImmediateReprOverflow fuel hi.toRVal ||
-          strFormatImmediateReprOverflow fuel step.toRVal
-    | _ => false
-
-  def strFormatImmediateReprOverflowList (fuel : Nat) : List RVal → Bool
-    | [] => false
-    | v :: vs =>
-      strFormatImmediateReprOverflow fuel v ||
-        strFormatImmediateReprOverflowList fuel vs
-end
-
-mutual
-  def strFormatImmediateRepr (fuel : Nat) : RVal → Option String
-    | .int value => intDecimal value
-    | .float value => value.repr
-    | .bool b => some (if b then "True" else "False")
-    | .none => some "None"
-    | .ellipsis => some "Ellipsis"
-    | .notImplemented => some "NotImplemented"
-    | .str text => reprStr text
-    | .surrogate _ => Option.none
-    | .bytes _ => Option.none
-    | .callable _ => Option.none
-    | .tuple xs =>
-      match fuel with
-      | 0 => Option.none
-      | fuel + 1 => do
-        let parts ← strFormatImmediateReprs fuel xs.toList
-        if parts.length == 1 then
-          return "(" ++ parts.foldl (· ++ ·) "" ++ ",)"
-        else return "(" ++ strFormatCommaJoin parts ++ ")"
-    | .ntuple tname fields xs =>
-      match fuel with
-      | 0 => Option.none
-      | fuel + 1 => do
-        let parts ← strFormatImmediateReprs fuel xs.toList
-        return tname ++ "(" ++ strFormatCommaJoin (strFormatZipNames fields.toList parts) ++ ")"
-    | .listV xs =>
-      match fuel with
-      | 0 => Option.none
-      | fuel + 1 => do
-        let parts ← strFormatImmediateReprs fuel xs.toList
-        return "[" ++ strFormatCommaJoin parts ++ "]"
-    | .rangeV lo hi step =>
-      match fuel with
-      | 0 => Option.none
-      | fuel + 1 => do
-        let start ← strFormatImmediateRepr fuel lo.toRVal
-        let stop ← strFormatImmediateRepr fuel hi.toRVal
-        if step.toInt == 1 then return "range(" ++ start ++ ", " ++ stop ++ ")"
-        else
-          let stride ← strFormatImmediateRepr fuel step.toRVal
-          return "range(" ++ start ++ ", " ++ stop ++ ", " ++ stride ++ ")"
-    | .ref _ => Option.none
-
-  def strFormatImmediateReprs (fuel : Nat) : List RVal → Option (List String)
-    | [] => some []
-    | v :: vs => do
-      let text ← strFormatImmediateRepr fuel v
-      let rest ← strFormatImmediateReprs fuel vs
-      return text :: rest
-end
 
 /-- Lowercase hexadecimal rendering for the bounded `%x` conversion. -/
 @[irreducible] def intHex (value : Int) : Option String :=
@@ -2051,6 +1977,80 @@ def reprStr (s : String) : Option String := do
   let q := reprQuote s
   let body ← reprChars q s.data
   return String.mk [q] ++ body ++ String.mk [q]
+mutual
+  def strFormatImmediateReprOverflow (fuel : Nat) : RVal → Bool
+    | .int value => (intDecimal value).isNone
+    | .tuple xs | .listV xs | .ntuple _ _ xs =>
+      match fuel with
+      | 0 => false
+      | fuel + 1 => strFormatImmediateReprOverflowList fuel xs.toList
+    | .rangeV lo hi step =>
+      match fuel with
+      | 0 => false
+      | fuel + 1 =>
+        strFormatImmediateReprOverflow fuel lo.toRVal ||
+          strFormatImmediateReprOverflow fuel hi.toRVal ||
+          strFormatImmediateReprOverflow fuel step.toRVal
+    | _ => false
+
+  def strFormatImmediateReprOverflowList (fuel : Nat) : List RVal → Bool
+    | [] => false
+    | v :: vs =>
+      strFormatImmediateReprOverflow fuel v ||
+        strFormatImmediateReprOverflowList fuel vs
+end
+
+mutual
+  def strFormatImmediateRepr (fuel : Nat) : RVal → Option String
+    | .int value => intDecimal value
+    | .float value => value.repr
+    | .bool b => some (if b then "True" else "False")
+    | .none => some "None"
+    | .ellipsis => some "Ellipsis"
+    | .notImplemented => some "NotImplemented"
+    | .str text => reprStr text
+    | .surrogate _ => Option.none
+    | .bytes _ => Option.none
+    | .callable _ => Option.none
+    | .tuple xs =>
+      match fuel with
+      | 0 => Option.none
+      | fuel + 1 => do
+        let parts ← strFormatImmediateReprs fuel xs.toList
+        if parts.length == 1 then
+          return "(" ++ parts.foldl (· ++ ·) "" ++ ",)"
+        else return "(" ++ strFormatCommaJoin parts ++ ")"
+    | .ntuple tname fields xs =>
+      match fuel with
+      | 0 => Option.none
+      | fuel + 1 => do
+        let parts ← strFormatImmediateReprs fuel xs.toList
+        return tname ++ "(" ++ strFormatCommaJoin (strFormatZipNames fields.toList parts) ++ ")"
+    | .listV xs =>
+      match fuel with
+      | 0 => Option.none
+      | fuel + 1 => do
+        let parts ← strFormatImmediateReprs fuel xs.toList
+        return "[" ++ strFormatCommaJoin parts ++ "]"
+    | .rangeV lo hi step =>
+      match fuel with
+      | 0 => Option.none
+      | fuel + 1 => do
+        let start ← strFormatImmediateRepr fuel lo.toRVal
+        let stop ← strFormatImmediateRepr fuel hi.toRVal
+        if step.toInt == 1 then return "range(" ++ start ++ ", " ++ stop ++ ")"
+        else
+          let stride ← strFormatImmediateRepr fuel step.toRVal
+          return "range(" ++ start ++ ", " ++ stop ++ ", " ++ stride ++ ")"
+    | .ref _ => Option.none
+
+  def strFormatImmediateReprs (fuel : Nat) : List RVal → Option (List String)
+    | [] => some []
+    | v :: vs => do
+      let text ← strFormatImmediateRepr fuel v
+      let rest ← strFormatImmediateReprs fuel vs
+      return text :: rest
+end
 
 def asciiChar (q : Char) (c : Char) : String :=
   if c == '\\' then "\\\\"
