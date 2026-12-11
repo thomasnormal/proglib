@@ -1017,6 +1017,17 @@ private def packageAggLabels (msb lsb : Int) : List Int :=
   else
     (List.range ((msb - lsb + 1).toNat)).map (fun n => msb - Int.ofNat n)
 
+def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Except String Nat :=
+  match env.packageAgg? pkg n with
+  | none => .error s!"package aggregate '{pkg}::{n}' is not bound"
+  | some agg =>
+      if !(packageAggLabels agg.msb agg.lsb).contains index then
+        .error s!"package aggregate '{pkg}::{n}' index {index} is out of range"
+      else
+        match agg.elements.head? with
+        | some value => .ok value.width
+        | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
+
 /-- A module parameter whose default is a parser-retained package aggregate.
 The integer parameter binder cannot carry this value.  Keep the source-shaped
 parameter unbound so hierarchy forwarding can preserve it, and let any direct
@@ -1741,6 +1752,10 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
                   match env.packageNVal p n with
                   | some (_, w, _) => .ok (convertConst 32 ty.1 ty.2 (w : Int))
                   | none => .error s!"$bits/$size of undeclared parameter '{p}::{n}'"
+      | .bits, .packageAggElem pkg name index => do
+          let i ← evalAt env (← ctype env index) index
+          let w ← env.packageAggElementWidth pkg name i
+          .ok (convertConst 32 ty.1 ty.2 w)
       | .bits, .partSel base msb lsb => do
           let _ ← ctype env base
           let m ← evalAt env (← ctype env msb) msb
@@ -3178,6 +3193,10 @@ def evalInt (env : IEnv) : PExpr → Except String Int
                   match env.packageNVal p n with
                   | some (_, w, _) => .ok (w : Int)
                   | none => .error s!"$bits/$size of undeclared parameter '{p}::{n}'"
+      | .bits, .packageAggElem pkg name index => do
+          let i ← evalInt env index
+          let w ← env.packageAggElementWidth pkg name i
+          .ok (w : Int)
       | .bits, .partSel base msb lsb => do
           let _ ← ctype env base
           let m ← evalInt env msb
