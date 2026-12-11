@@ -1,0 +1,394 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "select_chain_array_member_nested_genvar",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/select_chain_array_member_nested_genvar/select_chain_array_member_nested_genvar.sv",
+      "sha256": "4c09adb5b600a5d47aa5e8e47716a826a6ae407d2262ac47060a65162aaa03b0"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 19,
+          "end_col": 10
+        },
+        "name": "select_chain_array_member_nested_genvar",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 23,
+              "end_line": 2,
+              "end_col": 29
+            },
+            "name": "source",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 18,
+                      "end_line": 2,
+                      "end_col": 19
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 20,
+                      "end_line": 2,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 3,
+              "col": 24,
+              "end_line": 3,
+              "end_col": 27
+            },
+            "name": "out",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 19,
+                      "end_line": 3,
+                      "end_col": 20
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 21,
+                      "end_line": 3,
+                      "end_col": 22
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 17,
+              "end_line": 13,
+              "end_col": 22
+            },
+            "name": "value",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 12,
+                      "end_line": 13,
+                      "end_col": 13
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 14,
+                      "end_line": 13,
+                      "end_col": 15
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                },
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 11,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 24
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 18,
+              "col": 10,
+              "end_line": 18,
+              "end_col": 40
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 18,
+                "col": 10,
+                "end_line": 18,
+                "end_col": 13
+              },
+              "width": 2,
+              "name": "out"
+            },
+            "value": {
+              "kind": "ArraySel",
+              "span": {
+                "line": 18,
+                "col": 16,
+                "end_line": 18,
+                "end_col": 40
+              },
+              "width": 2,
+              "name": "value",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 18,
+                    "col": 22,
+                    "end_line": 18,
+                    "end_col": 23
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              ],
+              "part": {
+                "mode": "range",
+                "left": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 18,
+                    "col": 16,
+                    "end_line": 18,
+                    "end_col": 40
+                  },
+                  "value": 11
+                },
+                "right": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 18,
+                    "col": 16,
+                    "end_line": 18,
+                    "end_col": 40
+                  },
+                  "value": 10
+                }
+              }
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "GenerateFor",
+            "span": {
+              "line": 15,
+              "col": 3,
+              "end_line": 17,
+              "end_col": 6
+            },
+            "label": "fill",
+            "genvar": "i",
+            "init": {
+              "kind": "Int",
+              "span": {
+                "line": 15,
+                "col": 19,
+                "end_line": 15,
+                "end_col": 20
+              },
+              "value": 0,
+              "resolved_width": 32
+            },
+            "bound": {
+              "kind": "Binary",
+              "span": {
+                "line": 15,
+                "col": 22,
+                "end_line": 15,
+                "end_col": 27
+              },
+              "width": 1,
+              "op": "s<",
+              "left": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 15,
+                  "col": 22,
+                  "end_line": 15,
+                  "end_col": 23
+                },
+                "name": "i"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 15,
+                  "col": 26,
+                  "end_line": 15,
+                  "end_col": 27
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
+            },
+            "step": {
+              "kind": "Unary",
+              "span": {
+                "line": 15,
+                "col": 29,
+                "end_line": 15,
+                "end_col": 32
+              },
+              "width": null,
+              "op": "++",
+              "operand": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 15,
+                  "col": 29,
+                  "end_line": 15,
+                  "end_col": 30
+                },
+                "name": "i"
+              }
+            },
+            "resolved_count": 2,
+            "body": [
+              {
+                "kind": "Assign",
+                "span": {
+                  "line": 16,
+                  "col": 12,
+                  "end_line": 16,
+                  "end_col": 40
+                },
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 16,
+                    "col": 12,
+                    "end_line": 16,
+                    "end_col": 31
+                  },
+                  "width": 4,
+                  "name": "value",
+                  "indices": [
+                    {
+                      "kind": "GenvarRef",
+                      "span": {
+                        "line": 16,
+                        "col": 18,
+                        "end_line": 16,
+                        "end_col": 19
+                      },
+                      "name": "i"
+                    }
+                  ],
+                  "part": {
+                    "mode": "range",
+                    "left": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 16,
+                        "col": 12,
+                        "end_line": 16,
+                        "end_col": 31
+                      },
+                      "value": 11
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 16,
+                        "col": 12,
+                        "end_line": 16,
+                        "end_col": 31
+                      },
+                      "value": 8
+                    }
+                  }
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 16,
+                    "col": 34,
+                    "end_line": 16,
+                    "end_col": 40
+                  },
+                  "width": 4,
+                  "name": "source"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

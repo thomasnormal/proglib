@@ -609,7 +609,7 @@ class SymbolicContinuousSelects(unittest.TestCase):
         self.assertEqual(envelope["design"]["modules"][0]["processes"][0]["kind"],
                          "Unsupported")
 
-    def test_packed_array_nested_member_chain_stays_loud(self):
+    def test_packed_array_nested_member_chain_is_one_target_window(self):
         envelope = self.extract(
             "module top(input logic [3:0] d, output logic [15:0] out); "
             "typedef struct packed { logic [1:0] x; logic [1:0] y; } in_t; "
@@ -617,8 +617,14 @@ class SymbolicContinuousSelects(unittest.TestCase):
             "e_t [1:0] a; assign a[1].inr.x = d[1:0]; assign out = a; "
             "endmodule")
         process = envelope["design"]["modules"][0]["processes"][0]
-        self.assertEqual(process["kind"], "Unsupported")
-        self.assertEqual(process["sv_kind"], "AssignmentExpression:target")
+        target = process["target"]
+        self.assertEqual(process["kind"], "Assign")
+        self.assertEqual(target["kind"], "ArraySel")
+        self.assertEqual(target["name"], "a")
+        self.assertEqual(target["indices"][0]["value"], 1)
+        self.assertEqual((target["part"]["left"]["value"],
+                          target["part"]["right"]["value"],
+                          target["width"]), (7, 6, 2))
 
     def test_genvar_indexed_unpacked_chain_keeps_source_shape(self):
         envelope = self.extract(

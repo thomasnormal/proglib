@@ -3,6 +3,307 @@
   "fuel": 2000,
   "cases": [
     {
+      "name": "select_chain_read_const",
+      "example": "sem2/select_chain_read_const",
+      "top": "select_chain_read_const",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: constant range read after a packed-struct member; reference result is claimed only after the row runs through canonical run2 and Xcelium."
+    },
+    {
+      "name": "select_chain_array_member_refuse",
+      "example": "sem2/select_chain_array_member_refuse",
+      "top": "select_chain_array_member_refuse",
+      "refusal": "MemberAccessExpression:packed-array-chain",
+      "signals": [
+        "out"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-12-10: packed-array element followed by a packed-struct member remains a named refusal pending the shared select-window operation; no oracle value is claimed."
+    },
+    {
+      "name": "select_chain_array_member_dynamic",
+      "example": "sem2/select_chain_array_member_dynamic",
+      "top": "select_chain_array_member_dynamic",
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "10100101",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: run-time packed-array index followed by a packed-struct member is lowered to exact case-equality guarded windows; x/z and out-of-range indices produce the field's x default."
+    },
+    {
+      "name": "select_chain_array_member_nested_dynamic",
+      "example": "sem2/select_chain_array_member_nested_dynamic",
+      "top": "select_chain_array_member_nested_dynamic",
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010010101100011",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001zzzz1111",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzzzzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "1010010101100011",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: depth-two run-time packed-array/member chain uses guarded [11:8] windows; x/z and out-of-range indices produce the field's x default."
+    },
+    {
+      "name": "select_chain_array_member_dynamic_ctx",
+      "example": "sem2/select_chain_array_member_dynamic_ctx",
+      "top": "select_chain_array_member_dynamic_ctx",
+      "clock": "clk",
+      "signals": [
+        "source",
+        "idx",
+        "comb_out",
+        "ff_out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "10100101",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: dynamic packed-array/member reads are admitted in always_comb and always_ff; the dual-context row exercises x/z and out-of-range indices."
+    },
+    {
+      "name": "select_chain_array_member_dynamic_target_refuse",
+      "example": "sem2/select_chain_array_member_dynamic_target_refuse",
+      "top": "select_chain_array_member_dynamic_target_refuse",
+      "refusal": "AssignmentExpression:target",
+      "signals": [],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-12-11: legal blocking and NBA dynamic member targets remain loud at the target-shape boundary; continuous dynamic LHS is rejected by Slang before envelope generation."
+    },
+    {
+      "name": "select_chain_array_member_signed",
+      "example": "sem2/select_chain_array_member_signed",
+      "top": "select_chain_array_member_signed",
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "10100101",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: signed packed-struct field under a dynamic packed-array/member range reuses the guarded ArraySel window and agrees with both simulators."
+    },
+    {
+      "name": "select_chain_array_member_indexed_dynamic",
+      "example": "sem2/select_chain_array_member_indexed_dynamic",
+      "top": "select_chain_array_member_indexed_dynamic",
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "10100101",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: dynamic packed-array/member indexed part-select (`+:`) is lowered to exact per-arm windows; x/z and out-of-range indices produce x."
+    },
+    {
+      "name": "select_chain_array_member_indexed_desc_dynamic",
+      "example": "sem2/select_chain_array_member_indexed_desc_dynamic",
+      "top": "select_chain_array_member_indexed_desc_dynamic",
+      "xrun_only": true,
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzz",
+          "idx": "10"
+        },
+        {
+          "source": "10100101",
+          "idx": "x1"
+        }
+      ],
+      "measured": "2026-12-11: ascending unpacked-array declaration with dynamic descending indexed member range (`-:`) agrees with Xcelium 24.03-s004; Icarus 13.0 asserts in elaboration on this source shape and is skipped by the row."
+    },
+    {
+      "name": "select_chain_member_dynamic_refuse",
+      "example": "sem2/select_chain_member_dynamic_refuse",
+      "top": "select_chain_member_dynamic_refuse",
+      "refusal": "RangeSelectExpression:member-indexed",
+      "signals": [
+        "out"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-12-10: a run-time indexed part-select after a packed-struct member remains loud; no oracle value is claimed."
+    },
+    {
+      "name": "select_chain_array_member_const",
+      "example": "sem2/select_chain_array_member_const",
+      "top": "select_chain_array_member_const",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: constant packed-struct member after a fixed unpacked-array element, then a constant range read; oracle row added with the extractor admission."
+    },
+    {
+      "name": "select_chain_array_member_asc",
+      "example": "sem2/select_chain_array_member_asc",
+      "top": "select_chain_array_member_asc",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: ascending outer packed-array/member chain exercises declared-range normalization through the shared select geometry."
+    },
+    {
+      "name": "select_chain_array_member_nested",
+      "example": "sem2/select_chain_array_member_nested",
+      "top": "select_chain_array_member_nested",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "10100101"
+        },
+        {
+          "source": "x010x001"
+        },
+        {
+          "source": "zzzzzzzz"
+        }
+      ],
+      "measured": "2026-12-10: constant nested packed-array element/member chain read and assignment target uses one shared ArraySel window; oracle row exercises the nested select geometry."
+    },
+    {
       "name": "resolved_four_state_enum",
       "example": "sem2/resolved_enum",
       "top": "resolved_enum",
@@ -3714,18 +4015,18 @@
             "stage": "compile",
             "stderr": "<source>:14: error: Unresolved net/uwire value cannot have multiple drivers.\n2 error(s) during elaboration.\n",
             "stdout": ""
-      },
-      {
-        "stage": "compile",
-        "returncode": 2,
-        "stdout": "",
-        "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n2 error(s) during elaboration.\n"
-      },
-      {
-        "stage": "compile",
-        "returncode": 4,
-        "stdout": "",
-        "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n<source>:14: error: Variable 'value' cannot have multiple drivers.\n4 error(s) during elaboration.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 2,
+            "stdout": "",
+            "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n2 error(s) during elaboration.\n"
+          },
+          {
+            "stage": "compile",
+            "returncode": 4,
+            "stdout": "",
+            "stderr": "<source>:14: error: Variable 'value' cannot have multiple drivers.\n<source>:14: error: Variable 'value' cannot have multiple drivers.\n4 error(s) during elaboration.\n"
           }
         ]
       },
@@ -3749,8 +4050,8 @@
         {
           "source": "x"
         }
-    ],
-    "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the fixed unpacked-array element assignment and four-state propagation. All report the pinned three-cycle trace `CYCLE 0 source=0 out=0`, `CYCLE 1 source=1 out=1`, `CYCLE 2 source=x out=x`."
+      ],
+      "measured": "2026-12-07: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on the fixed unpacked-array element assignment and four-state propagation. All report the pinned three-cycle trace `CYCLE 0 source=0 out=0`, `CYCLE 1 source=1 out=1`, `CYCLE 2 source=x out=x`."
     },
     {
       "name": "fixed_array_initializer",
@@ -3768,7 +4069,7 @@
         "id": "iverilog-fixed-array-initializer-value",
         "sim": "iverilog",
         "declared": "2026-12-07",
-        "reference": "IEEE 1800-2023 §§6.8 and 10.9; docs/sv-oracle-disagreements.md#fixed-array-initializer",
+        "reference": "IEEE 1800-2023 \u00a7\u00a76.8 and 10.9; docs/sv-oracle-disagreements.md#fixed-array-initializer",
         "observed": "Icarus Verilog 13.0 (s20250103-64-gdad78d525) compiles the fixed-unpacked-array declaration initializer but leaves both array cells at x, producing first=xxxx and second=xxxx. Canonical run2 and Xcelium 24.03-s004 apply the positional assignment pattern, producing first=0001 and second=xxxx.",
         "retirement_condition": "When Icarus applies this positional fixed-unpacked-array declaration initializer and produces the pinned canonical trace, this declaration must fail until it is retired after review.",
         "source_sha256": "6e495fced3045d464447d199f4a3ef2bbcfd3a28477275b220953ac8a44cf919",
@@ -7564,7 +7865,7 @@
         }
       ],
       "refusal": "Schedule:preemptive",
-      "measured": "2026-12-08: canonical run2 refuses the source-shaped inner packed-array out-of-range select at `Schedule:preemptive` because processes can observe an intermediate blocking write under IEEE 1800-2023 §4.7. The declaration `iverilog-packed-inner-index-linearized` is retired because the row no longer reaches simulation. No canonical model value is claimed for the unresolved schedule."
+      "measured": "2026-12-08: canonical run2 refuses the source-shaped inner packed-array out-of-range select at `Schedule:preemptive` because processes can observe an intermediate blocking write under IEEE 1800-2023 \u00a74.7. The declaration `iverilog-packed-inner-index-linearized` is retired because the row no longer reaches simulation. No canonical model value is claimed for the unresolved schedule."
     },
     {
       "name": "array_param_labels",
@@ -7840,7 +8141,7 @@
         }
       ],
       "refusal": "ArraySel:partial-overhang",
-      "measured": "2026-12-08: canonical run2 reproduces the declared loud refusal `ArraySel:partial-overhang` for the source-shaped constant part-selects before simulator execution. The row remains a refusal because IEEE 1800-2023 §11.5.1 permits per-bit out-of-range handling while Xcelium 24.03-s004 and Icarus Verilog 13.0 disagree on the corresponding overhang behavior; no model value is claimed."
+      "measured": "2026-12-08: canonical run2 reproduces the declared loud refusal `ArraySel:partial-overhang` for the source-shaped constant part-selects before simulator execution. The row remains a refusal because IEEE 1800-2023 \u00a711.5.1 permits per-bit out-of-range handling while Xcelium 24.03-s004 and Icarus Verilog 13.0 disagree on the corresponding overhang behavior; no model value is claimed."
     },
     {
       "name": "gvcat",
@@ -8874,7 +9175,7 @@
           "a": "0101"
         }
       ],
-      "measured": "2026-12-08: canonical run2 refuses the in-range twin with `Schedule:preemptive` because processes 0 and 2 can observe an intermediate blocking write under IEEE 1800-2023 §4.7. The source-shaped row has simulator traces in the pinned Xcelium and Icarus records, but no canonical model value is claimed for the unresolved schedule."
+      "measured": "2026-12-08: canonical run2 refuses the in-range twin with `Schedule:preemptive` because processes 0 and 2 can observe an intermediate blocking write under IEEE 1800-2023 \u00a74.7. The source-shaped row has simulator traces in the pinned Xcelium and Icarus records, but no canonical model value is claimed for the unresolved schedule."
     },
     {
       "name": "const_wrap",
@@ -9956,8 +10257,8 @@
       ],
       "params": {
         "N": 2
-  },
-  "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_2 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 985ba306965c09a25b382a151c10228993fca46d99f6969acfbff270767df83c. First row: CYCLE 0 a=10 v=00111111 b=0001 o_neg=1110 o_not=1101 o_add=0011 o_sneg=1101 o_snot=1100 o_ov=1100 o_sub=1110 o_mul=0001 o_and=0000 o_eq=0 o_lt=1 o_cat=000110. Last row: CYCLE 9 a=00 v=101x1110 b=0000 o_neg=0000 o_not=1111 o_add=0001 o_sneg=1110 o_snot=1101 o_ov=1100 o_sub=1110 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=000010."
+      },
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_2 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 985ba306965c09a25b382a151c10228993fca46d99f6969acfbff270767df83c. First row: CYCLE 0 a=10 v=00111111 b=0001 o_neg=1110 o_not=1101 o_add=0011 o_sneg=1101 o_snot=1100 o_ov=1100 o_sub=1110 o_mul=0001 o_and=0000 o_eq=0 o_lt=1 o_cat=000110. Last row: CYCLE 9 a=00 v=101x1110 b=0000 o_neg=0000 o_not=1111 o_add=0001 o_sneg=1110 o_snot=1101 o_ov=1100 o_sub=1110 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=000010."
     },
     {
       "name": "ctx_width_3",
@@ -10034,8 +10335,8 @@
       ],
       "params": {
         "N": 3
-  },
-  "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_3 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 b8fb6710a1e468c9e8d76b0506188c1154e3454b89a2764956d079f435953fb7. First row: CYCLE 0 a=100 v=00011011 b=0010 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1101 o_snot=1100 o_ov=1110 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010. Last row: CYCLE 9 a=100 v=z0100001 b=0000 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1111 o_snot=1110 o_ov=1001 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010."
+      },
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_3 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 b8fb6710a1e468c9e8d76b0506188c1154e3454b89a2764956d079f435953fb7. First row: CYCLE 0 a=100 v=00011011 b=0010 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1101 o_snot=1100 o_ov=1110 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010. Last row: CYCLE 9 a=100 v=z0100001 b=0000 o_neg=1100 o_not=1011 o_add=0101 o_sneg=1111 o_snot=1110 o_ov=1001 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=1 o_cat=001010."
     },
     {
       "name": "ctx_width_6",
@@ -10112,8 +10413,8 @@
       ],
       "params": {
         "N": 6
-  },
-  "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_6 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 7e4eb6ca68cec78595b10b61dd325f3c49eb4724476e1b31f4ae1a27170ac6fd. First row: CYCLE 0 a=100000 v=01111100 b=1011 o_neg=0000 o_not=1111 o_add=0001 o_sneg=0100 o_snot=0011 o_ov=0111 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=0 o_cat=000010. Last row: CYCLE 9 a=101011 v=1010x010 b=1100 o_neg=0101 o_not=0100 o_add=1100 o_sneg=xxxx o_snot=x101 o_ov=xxxx o_sub=xxxx o_mul=xx00 o_and=0100 o_eq=0 o_lt=x o_cat=011000."
+      },
+      "measured": "2026-12-08: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), local Xcelium 24.03-s004, and pinned Xcelium 26.09-s001 agree on all 10 ctx_width_6 cycles, including x/z inputs. The normalized CYCLE trace is byte-identical across canonical run2 and both simulator records with SHA-256 7e4eb6ca68cec78595b10b61dd325f3c49eb4724476e1b31f4ae1a27170ac6fd. First row: CYCLE 0 a=100000 v=01111100 b=1011 o_neg=0000 o_not=1111 o_add=0001 o_sneg=0100 o_snot=0011 o_ov=0111 o_sub=1111 o_mul=0000 o_and=0000 o_eq=0 o_lt=0 o_cat=000010. Last row: CYCLE 9 a=101011 v=1010x010 b=1100 o_neg=0101 o_not=0100 o_add=1100 o_sneg=xxxx o_snot=x101 o_ov=xxxx o_sub=xxxx o_mul=xx00 o_and=0100 o_eq=0 o_lt=x o_cat=011000."
     },
     {
       "name": "ctx_width_8",
@@ -16238,7 +16539,7 @@
         }
       ],
       "refusal": "Schedule:preemptive",
-      "measured": "2026-12-09: canonical run2 refuses the source-shaped packed always_comb target under Schedule:preemptive because processes 0 and 1 may observe an intermediate blocking write under IEEE 1800-2023 §4.7. The previous 9.2.2.2 slice refusal is no longer the reached canonical refusal. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 previously agreed on (o,ob) = (11,0), (00,1), (11,0) for the three source rows, but no canonical trace is claimed for the current refusal."
+      "measured": "2026-12-09: canonical run2 refuses the source-shaped packed always_comb target under Schedule:preemptive because processes 0 and 1 may observe an intermediate blocking write under IEEE 1800-2023 \u00a74.7. The previous 9.2.2.2 slice refusal is no longer the reached canonical refusal. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 previously agreed on (o,ob) = (11,0), (00,1), (11,0) for the three source rows, but no canonical trace is claimed for the current refusal."
     },
     {
       "name": "label_k0_n4",
@@ -16266,7 +16567,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=4, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=4, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n5",
@@ -16294,7 +16595,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=5, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=5, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n3",
@@ -16322,7 +16623,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_k0_n2",
@@ -16350,7 +16651,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 §4.7. At N=2, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=2, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
       "name": "label_n0",
@@ -16378,7 +16679,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 §4.7. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (1,11,1,0010,0000), (1,01,0,0000,0010), (0,10,1,0010,0010) for the three source rows. No canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (1,11,1,0010,0000), (1,01,0,0000,0010), (0,10,1,0010,0010) for the three source rows. No canonical value is selected."
     },
     {
       "name": "label_n0_n0",
@@ -16409,7 +16710,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 §4.7. At N=0, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,00,00), (x,xx,0,00,00), (x,xx,1,00,00). No canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=0, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,00,00), (x,xx,0,00,00), (x,xx,1,00,00). No canonical value is selected."
     },
     {
       "name": "label_n0_n1",
@@ -16440,7 +16741,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 §4.7. At N=1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,0,0), (x,xx,0,0,0), (x,xx,1,0,0). No canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,0,0), (x,xx,0,0,0), (x,xx,1,0,0). No canonical value is selected."
     },
     {
       "name": "label_n0_n2",
@@ -16502,7 +16803,7 @@
         }
       ],
       "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 §4.7. At N=-1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,000,000), (x,xx,0,000,000), (x,xx,1,000,000). No canonical value is selected."
+      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=-1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,000,000), (x,xx,0,000,000), (x,xx,1,000,000). No canonical value is selected."
     },
     {
       "name": "label_param",
@@ -16859,8 +17160,8 @@
           "v": "11zz0z0000x1zxzzx1011z0x1100xzz1",
           "c": "001"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=4 cycles. Exact trace: CYCLE 0 a=1110 c=110 o=1110110001 o1=11 o2=11 x=110 m1=0001 y=000010000000; CYCLE 1 a=1000 c=010 o=1000010101 o1=00 o2=01 x=010 m1=0111 y=000010000000; CYCLE 2 a=0110 c=100 o=0110100011 o1=00 o2=10 x=100 m1=1001 y=000000000000; CYCLE 3 a=x111 c=001 o=x111001110 o1=11 o2=xz x=001 m1=x000 y=000001000000. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=4 cycles. Exact trace: CYCLE 0 a=1110 c=110 o=1110110001 o1=11 o2=11 x=110 m1=0001 y=000010000000; CYCLE 1 a=1000 c=010 o=1000010101 o1=00 o2=01 x=010 m1=0111 y=000010000000; CYCLE 2 a=0110 c=100 o=0110100011 o1=00 o2=10 x=100 m1=1001 y=000000000000; CYCLE 3 a=x111 c=001 o=x111001110 o1=11 o2=xz x=001 m1=x000 y=000001000000. The parameter-point xcheck agrees."
     },
     {
       "name": "bits_struct_fixed_n1",
@@ -16900,8 +17201,8 @@
           "v": "01zz10x1100z0x011zx10z011xx1z10z",
           "c": "z1z"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=1 cycles. Exact trace: CYCLE 0 a=1 c=101 o=1101010 o1=10 o2=10 x=101 m1=0 y=001000000; CYCLE 1 a=0 c=110 o=0110001 o1=10 o2=00 x=110 m1=1 y=010000000; CYCLE 2 a=1 c=011 o=1011100 o1=11 o2=10 x=011 m1=0 y=011000000; CYCLE 3 a=x c=z1z o=xz1zx0x o1=1x o2=z1 x=z1z m1=x y=01z000000. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=1 cycles. Exact trace: CYCLE 0 a=1 c=101 o=1101010 o1=10 o2=10 x=101 m1=0 y=001000000; CYCLE 1 a=0 c=110 o=0110001 o1=10 o2=00 x=110 m1=1 y=010000000; CYCLE 2 a=1 c=011 o=1011100 o1=11 o2=10 x=011 m1=0 y=011000000; CYCLE 3 a=x c=z1z o=xz1zx0x o1=1x o2=z1 x=z1z m1=x y=01z000000. The parameter-point xcheck agrees."
     },
     {
       "name": "bits_struct_fixed_n2",
@@ -16941,8 +17242,8 @@
           "v": "1101110xz0zz11z001xx0x10z000z111",
           "c": "011"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=2 cycles. Exact trace: CYCLE 0 a=10 c=101 o=10101010 o1=00 o2=00 x=101 m1=01 y=0001000000; CYCLE 1 a=10 c=011 o=10011100 o1=01 o2=10 x=011 m1=01 y=0011000000; CYCLE 2 a=11 c=101 o=11101010 o1=11 o2=00 x=101 m1=00 y=0001000000; CYCLE 3 a=x1 c=011 o=x1011100 o1=z0 o2=z1 x=011 m1=x0 y=0011000000. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=2 cycles. Exact trace: CYCLE 0 a=10 c=101 o=10101010 o1=00 o2=00 x=101 m1=01 y=0001000000; CYCLE 1 a=10 c=011 o=10011100 o1=01 o2=10 x=011 m1=01 y=0011000000; CYCLE 2 a=11 c=101 o=11101010 o1=11 o2=00 x=101 m1=00 y=0001000000; CYCLE 3 a=x1 c=011 o=x1011100 o1=z0 o2=z1 x=011 m1=x0 y=0011000000. The parameter-point xcheck agrees."
     },
     {
       "name": "bits_struct_fixed_n9",
@@ -16982,8 +17283,8 @@
           "v": "xz1zzxzx1x11z0xxxx1x1111000xxz00",
           "c": "01x"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=9 cycles. Exact trace: CYCLE 0 a=010001001 c=110 o=010001001110001 o1=11 o2=01 x=110 m1=101110110 y=00000000010000000; CYCLE 1 a=100011100 c=010 o=100011100010101 o1=10 o2=11 x=010 m1=011100011 y=00000000010000000; CYCLE 2 a=010110101 c=000 o=010110101000111 o1=01 o2=00 x=000 m1=101001010 y=00000000000000000; CYCLE 3 a=0zz010x10 c=01x o=0zz010x1001x10x o1=00 o2=xz x=01x m1=1xx101x01 y=0000000001x000000. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all four bits-struct-fixed N=9 cycles. Exact trace: CYCLE 0 a=010001001 c=110 o=010001001110001 o1=11 o2=01 x=110 m1=101110110 y=00000000010000000; CYCLE 1 a=100011100 c=010 o=100011100010101 o1=10 o2=11 x=010 m1=011100011 y=00000000010000000; CYCLE 2 a=010110101 c=000 o=010110101000111 o1=01 o2=00 x=000 m1=101001010 y=00000000000000000; CYCLE 3 a=0zz010x10 c=01x o=0zz010x1001x10x o1=00 o2=xz x=01x m1=1xx101x01 y=0000000001x000000. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n2",
@@ -17026,8 +17327,8 @@
           "a": "11",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=2 cycles. Exact trace: CYCLE 0 a=00 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00 b=00 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=10 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=00 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=11 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=2 cycles. Exact trace: CYCLE 0 a=00 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00 b=00 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=10 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=00 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=11 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n3",
@@ -17070,8 +17371,8 @@
           "a": "111",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=3 cycles. Exact trace: CYCLE 0 a=000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=111 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=011 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=001 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=3 cycles. Exact trace: CYCLE 0 a=000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=111 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=011 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=001 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n40",
@@ -17114,8 +17415,8 @@
           "a": "0000000000000000000000000000000000000111",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=40 cycles. Exact trace: CYCLE 0 a=0000000000000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=0000000000000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=1111111111111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=0000000000000000000000000000000000101000 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=1110111000101111010110110110011110010011 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=0000000000000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=40 cycles. Exact trace: CYCLE 0 a=0000000000000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=0000000000000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=1111111111111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=0000000000000000000000000000000000101000 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=1110111000101111010110110110011110010011 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=0000000000000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n20",
@@ -17158,8 +17459,8 @@
           "a": "00000000000000000111",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=20 cycles. Exact trace: CYCLE 0 a=00000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=00000000000000010100 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=11001110111111101001 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=00000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=20 cycles. Exact trace: CYCLE 0 a=00000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 3 a=00000000000000010100 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=11001110111111101001 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=00000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n32",
@@ -17202,8 +17503,8 @@
           "a": "00000000000000000000000000000111",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=32 cycles. Exact trace: CYCLE 0 a=00000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=00000000000000000000000000100000 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=10111011000011000010101010101000 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=00000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=32 cycles. Exact trace: CYCLE 0 a=00000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=00000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=11111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=00000000000000000000000000100000 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=10111011000011000010101010101000 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=00000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n33",
@@ -17246,8 +17547,8 @@
           "a": "000000000000000000000000000000111",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=33 cycles. Exact trace: CYCLE 0 a=000000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=000000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=111111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=000000000000000000000000000100001 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=010011111110110011010101001100010 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=000000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=33 cycles. Exact trace: CYCLE 0 a=000000000000000000000000000000000 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=000000000000000000000000000000100 b=00 o1=1 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=111111111111111111111111111111111 b=01 o1=0 o2=0 o3=0 o4=0 o5=1; CYCLE 3 a=000000000000000000000000000100001 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=010011111110110011010101001100010 b=x1 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 5 a=000000000000000000000000000000111 b=11 o1=0 o2=0 o3=1 o4=0 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "case_width_n1",
@@ -17290,8 +17591,8 @@
           "a": "1",
           "b": "11"
         }
-    ],
-    "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=1 cycles. Exact trace: CYCLE 0 a=0 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=0 b=00 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=1 b=01 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 3 a=1 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=1 b=x1 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 5 a=1 b=11 o1=0 o2=0 o3=1 o4=1 o5=0. The parameter-point xcheck agrees."
+      ],
+      "measured": "2026-12-09: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and local Xcelium 24.03-s004 agree on all six case-width N=1 cycles. Exact trace: CYCLE 0 a=0 b=11 o1=0 o2=0 o3=1 o4=0 o5=0; CYCLE 1 a=0 b=00 o1=0 o2=0 o3=0 o4=0 o5=0; CYCLE 2 a=1 b=01 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 3 a=1 b=10 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 4 a=1 b=x1 o1=0 o2=0 o3=0 o4=1 o5=0; CYCLE 5 a=1 b=11 o1=0 o2=0 o3=1 o4=1 o5=0. The parameter-point xcheck agrees."
     },
     {
       "name": "label_kminus_w4",
@@ -17518,8 +17819,8 @@
           "b": "01",
           "v": "10110100101101001011010010110100"
         }
-    ],
-    "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped bits aggregate default-point variable at VariableSymbol:default-point-aggregate. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped bits aggregate default-point variable at VariableSymbol:default-point-aggregate. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "bits_expr_label",
@@ -17535,8 +17836,8 @@
           "a": "101",
           "v": "10110100101101001011010010110100"
         }
-    ],
-    "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped bits expression range select at RangeSelectExpression:query-label. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped bits expression range select at RangeSelectExpression:query-label. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "array_point",
@@ -17552,8 +17853,8 @@
           "d": "1011",
           "clk": "0"
         }
-    ],
-    "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped unpacked memory declaration at UnpackedDecl:memory. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
+      ],
+      "measured": "2026-12-09: canonical run2 loudly refuses the source-shaped unpacked memory declaration at UnpackedDecl:memory. This row has no parameter overrides, so no parameter-point xcheck applies. No simulator result or trace is claimed because canonical execution does not reach simulation."
     },
     {
       "name": "case_inside_width",
@@ -72923,7 +73224,7 @@
       "name": "pattern_fixed",
       "example": "sem2/pattern_fixed",
       "top": "pattern_fixed",
-      "measured": "2026-12-06: A fixed packed assignment pattern preserves the selected source bits and literal x/0 fields. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2: y=00x0,11x0,10x0,zzx0 for the four source rows.",
+      "measured": "2026-12-06: the undriven fixed unpacked-net array cell remains high impedance, so y=zzzz for all four inputs a=0000, 1010, xxxx, zzzz. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2.",
       "signals": [
         "a",
         "y"
@@ -72941,8 +73242,7 @@
         {
           "a": "zzzz"
         }
-      ],
-      "measured": "2026-12-06: the undriven fixed unpacked-net array cell remains high impedance, so y=zzzz for all four inputs a=0000, 1010, xxxx, zzzz. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2."
+      ]
     },
     {
       "name": "signed_member_fixed",
@@ -73169,7 +73469,7 @@
       "example": "sem2/two_state_cast_widen",
       "top": "two_state_cast_widen",
       "refusal": "ConversionExpression:Explicit",
-      "measured": "2026-12-06: Canonical run2 refuses the explicit widening byte cast as ConversionExpression:Explicit because operand signedness is not yet modeled. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=00000000,00000001,00001111,00000000,00000000 for a=0000,0001,1111,xxxx,zzzz. No canonical-E value is claimed.",
+      "measured": "2026-12-06: the driven output-net port cell follows a while its undriven sibling remains high impedance. Both pinned simulators agree with canonical run2 on (y[0],y[1]) = (0000,zzzz), (1010,zzzz), (xxxx,zzzz), (zzzz,zzzz).",
       "signals": [
         "a",
         "y"
@@ -73190,8 +73490,7 @@
         {
           "a": "zzzz"
         }
-      ],
-      "measured": "2026-12-06: the driven output-net port cell follows a while its undriven sibling remains high impedance. Both pinned simulators agree with canonical run2 on (y[0],y[1]) = (0000,zzzz), (1010,zzzz), (xxxx,zzzz), (zzzz,zzzz)."
+      ]
     },
     {
       "name": "signed_cast_widen",
@@ -74257,8 +74556,8 @@
           {
             "a": "xxx"
           }
-      ],
-      "measured": "2026-12-06: a named generate wrapper containing an instance loop copies the packed input to the output for all five source rows: y=00, 01, 10, xx, zz for a=00, 01, 10, xx, zz. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 at N=2 and its N=3 x-check point."
+        ],
+        "measured": "2026-12-06: a named generate wrapper containing an instance loop copies the packed input to the output for all five source rows: y=00, 01, 10, xx, zz for a=00, 01, 10, xx, zz. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree with canonical run2 at N=2 and its N=3 x-check point."
       },
       "measured": "2026-12-05: a generated child instance selected by a source-shaped generate-if at genvar i=1 drives the corresponding packed output bit; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree at N=2 and the N=3 x-check point, including X/Z inputs."
     },
@@ -78200,7 +78499,7 @@
           "CYCLE 0 result=00000000"
         ]
       },
-      "measured": "2026-12-06: IEEE 1800-2023 §11.4.3 Table 11-4 requires 0 for positive base 115 raised to signed exponent -7. Canonical run2 and Icarus Verilog 13.0 (s20250103-64-gdad78d525) report result=00000000; Xcelium 24.03-s004 reports result=11010011. The declared simulator disagreement remains pinned and is not counted as a verified match."
+      "measured": "2026-12-06: IEEE 1800-2023 \u00a711.4.3 Table 11-4 requires 0 for positive base 115 raised to signed exponent -7. Canonical run2 and Icarus Verilog 13.0 (s20250103-64-gdad78d525) report result=00000000; Xcelium 24.03-s004 reports result=11010011. The declared simulator disagreement remains pinned and is not counted as a verified match."
     },
     {
       "name": "pow_table_w8_base_pos_exp_neg",
@@ -80231,7 +80530,7 @@
         }
       ],
       "refusal": "PortConn:signed-width",
-      "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 §§23.3.3 and 10.7 assignment fix."
+      "measured": "W9 containment: p09 connects a signed 8-bit net to a narrower signed child input port at W=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source rows, while canonical E refuses the signed port-width conversion pending the IEEE 1800-2023 \u00a7\u00a723.3.3 and 10.7 assignment fix."
     },
     {
       "name": "w8_h01_active_before_nba",
@@ -80239,10 +80538,35 @@
       "top": "h01_w4_data_assign",
       "canonical_e": true,
       "clock": "clk",
-      "signals": ["d", "q"],
+      "signals": [
+        "d",
+        "q"
+      ],
       "stimulus": [
-        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
-        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+        {
+          "d": "1"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "z"
+        },
+        {
+          "d": "z"
+        }
       ],
       "measured": "W8 region-order fix: h01's data cone is settled in Active before the NBA commit. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,0,0,0,0,0,0,0."
     },
@@ -80252,10 +80576,35 @@
       "top": "h06_w4_clock_prim",
       "canonical_e": true,
       "clock": "clk",
-      "signals": ["d", "q"],
+      "signals": [
+        "d",
+        "q"
+      ],
       "stimulus": [
-        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
-        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+        {
+          "d": "1"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "z"
+        },
+        {
+          "d": "z"
+        }
       ],
       "measured": "W8 region-order fix: h06 carries the derived clock through an and primitive before the Active edge process. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,0,0,0,0,0,0,0."
     },
@@ -80265,10 +80614,35 @@
       "top": "h08_w4_negedge_data_assign",
       "canonical_e": true,
       "clock": "clk",
-      "signals": ["d", "q"],
+      "signals": [
+        "d",
+        "q"
+      ],
       "stimulus": [
-        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
-        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+        {
+          "d": "1"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "z"
+        },
+        {
+          "d": "z"
+        }
       ],
       "measured": "W8 region-order fix: h08 uses a negedge on the blocking-derived clock and an assigned data cone. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on x,1,1,1,1,1,1,1."
     },
@@ -80278,14 +80652,39 @@
       "top": "f26_blk_derived_noalias",
       "canonical_e": true,
       "clock": "clk",
-      "signals": ["d", "q", "x"],
+      "signals": [
+        "d",
+        "q",
+        "x"
+      ],
       "stimulus": [
-        {"d": "1"}, {"d": "1"}, {"d": "0"}, {"d": "0"},
-        {"d": "x"}, {"d": "x"}, {"d": "z"}, {"d": "z"}
+        {
+          "d": "1"
+        },
+        {
+          "d": "1"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "0"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "x"
+        },
+        {
+          "d": "z"
+        },
+        {
+          "d": "z"
+        }
       ],
       "measured": "W8 region-order fix: f26 is the direct real clock-divider/flop case from the audit. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q=x,x,x,x,x,0,0,0."
-    }
-,
+    },
     {
       "name": "h45_array_index_alias",
       "example": "sem2/h45_array_index_alias",
@@ -80774,21 +81173,6 @@
       "measured": "2026-12-06: canonical run2 refuses the source-shaped clock edge as `Clock:source`. The canonical-E source-order variant retains open obligation `Event:time-zero`; the paired differential receipt records `q1=x,q2=x` at delta and settled observations. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on both values."
     },
     {
-      "name": "bits_array_tier_fixture",
-      "example": "sem2/loader_constant_family",
-      "top": "bits_array_tier_fixture",
-      "xrun_only": true,
-      "signals": [
-        "b"
-      ],
-      "stimulus": [
-        {
-          "a": "0000"
-        }
-      ],
-      "measured": "2026-12-11: canonical run2 and Xcelium 24.03-s004 agree on the fixed-unpacked package aggregate-element $bits width. Icarus 13.0 reports its unpacked-array-parameter limitation; no Icarus value is claimed. Exact trace: CYCLE 0 b=0000."
-    },
-    {
       "name": "select_chain_array_member_comb",
       "example": "sem2/select_chain_array_member_comb",
       "top": "ctx_select",
@@ -80832,6 +81216,118 @@
       "measured": "2026-12-10: constant packed-array member range read and NBA target in always_ff; oracle row exercises the retained ArraySel path."
     },
     {
+      "name": "select_chain_array_member_nested_param0",
+      "example": "sem2/select_chain_array_member_nested_param",
+      "top": "select_chain_array_member_nested_param",
+      "params": {
+        "K": 0
+      },
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010"
+        },
+        {
+          "source": "x010"
+        },
+        {
+          "source": "zzzz"
+        }
+      ],
+      "measured": "2026-12-11: parameter K=0 selects the first nested packed-array element; local member geometry remains source-shaped and agrees with both simulators."
+    },
+    {
+      "name": "select_chain_array_member_nested_param1",
+      "example": "sem2/select_chain_array_member_nested_param",
+      "top": "select_chain_array_member_nested_param",
+      "params": {
+        "K": 1
+      },
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010"
+        },
+        {
+          "source": "x010"
+        },
+        {
+          "source": "zzzz"
+        }
+      ],
+      "measured": "2026-12-11: parameter K=1 selects the second nested packed-array element; local member geometry remains source-shaped and agrees with both simulators."
+    },
+    {
+      "name": "select_chain_array_member_nested_genvar",
+      "example": "sem2/select_chain_array_member_nested_genvar",
+      "top": "select_chain_array_member_nested_genvar",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010"
+        },
+        {
+          "source": "x010"
+        },
+        {
+          "source": "zzzz"
+        }
+      ],
+      "measured": "2026-12-11: genvar-expanded nested packed-array/member targets retain source-shaped GenvarRef indices and agree with both simulators."
+    },
+    {
+      "name": "select_chain_array_member_nested_block",
+      "example": "sem2/select_chain_array_member_nested_block",
+      "top": "select_chain_array_member_nested_block",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010"
+        },
+        {
+          "source": "x010"
+        },
+        {
+          "source": "zzzz"
+        }
+      ],
+      "measured": "2026-12-11: nested scalar-leaf chain as a blocking assignment target and read in an edge-triggered process; Xcelium and Icarus rows pin the existing ArraySel route."
+    },
+    {
+      "name": "select_chain_array_member_nested_ff",
+      "example": "sem2/select_chain_array_member_nested_ff",
+      "top": "select_chain_array_member_nested_ff",
+      "clock": "clk",
+      "signals": [
+        "source",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010"
+        },
+        {
+          "source": "x010"
+        },
+        {
+          "source": "zzzz"
+        }
+      ],
+      "measured": "2026-12-11: nested scalar-leaf chain as a nonblocking assignment target and read in always_ff; oracle rows pin NBA snapshot timing with the existing ArraySel route."
+    },
+    {
       "name": "select_chain_array_member_fn_refuse",
       "example": "sem2/select_chain_array_member_fn",
       "top": "ctx_fn",
@@ -80844,6 +81340,39 @@
         {}
       ],
       "measured": "2026-12-10: function body with a local packed aggregate and member select remains a named function-body refusal; no oracle value is claimed."
+    },
+    {
+      "name": "select_chain_array_member_nested_indexed_dynamic",
+      "example": "sem2/select_chain_array_member_nested_indexed_dynamic",
+      "top": "select_chain_array_member_nested_indexed_dynamic",
+      "signals": [
+        "source",
+        "idx",
+        "out"
+      ],
+      "stimulus": [
+        {
+          "source": "1010010101100011",
+          "idx": "00"
+        },
+        {
+          "source": "x010x001zzzz1111",
+          "idx": "01"
+        },
+        {
+          "source": "zzzzzzzzzzzzzzzz",
+          "idx": "1x"
+        },
+        {
+          "source": "0000111100001111",
+          "idx": "0z"
+        },
+        {
+          "source": "0000000000000000",
+          "idx": "10"
+        }
+      ],
+      "measured": "2026-12-11: depth-three nested packed-array/member indexed read uses the guarded dynamic window [10:9]; out-of-range and x/z indices remain the existing loud/refusal boundary."
     }
   ]
 }

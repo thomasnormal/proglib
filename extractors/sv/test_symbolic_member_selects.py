@@ -164,13 +164,212 @@ class SymbolicMemberSelects(unittest.TestCase):
         # the select is still lowered, and must be right.)
         self.assertEqual(sv_kinds(assigns(module)["an0"]), [])
         # arr[1] = [23:12]; n inside it is [23:16]; n[0] = [19:16].
+        self.assertEqual(window(assigns(module)["an0"]), (19, 16, 4, "arr"))
+
+    def test_nested_member_of_packed_array_element(self):
+        module = self.extract(
+            "module top (input logic [23:0] a_i, output logic [3:0] an0);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] z; } outer_t;"
+            " outer_t [1:0] arr; assign arr = a_i;"
+            " assign an0 = arr[1].inner.leaf; endmodule")
+        self.assertEqual(sv_kinds(assigns(module)["an0"]), [])
+        # arr[1] = [23:12], inner = [23:16], leaf = [23:20].
         value = assigns(module)["an0"]
         self.assertEqual(value["kind"], "ArraySel")
         self.assertEqual(value["name"], "arr")
         self.assertEqual(value["indices"][0]["value"], 1)
         self.assertEqual((value["part"]["left"]["value"],
                           value["part"]["right"]["value"],
-                          value["width"]), (7, 4, 4))
+                          value["width"]), (11, 8, 4))
+
+    def test_nested_member_target_of_packed_array_element(self):
+        module = self.extract(
+            "module top (input logic [3:0] a_i, output logic [3:0] out);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] z; } outer_t;"
+            " outer_t [1:0] arr;"
+            " always_comb arr[1].inner.leaf = a_i;"
+            " assign out = arr[1].inner.leaf; endmodule")
+        process = module["processes"][0]["body"]
+        target = process["target"]
+        self.assertEqual(target["kind"], "ArraySel")
+        self.assertEqual(target["name"], "arr")
+        self.assertEqual(target["indices"][0]["value"], 1)
+        self.assertEqual((target["part"]["left"]["value"],
+                          target["part"]["right"]["value"],
+                          target["width"]), (11, 8, 4))
+
+    def test_nested_member_targets_in_blocking_and_nonblocking_contexts(self):
+        for assignment, process_kind in (("=", "AlwaysComb"), ("<=", "AlwaysPosedge")):
+            with self.subTest(assignment=assignment):
+                clock = " input logic clk," if assignment == "<=" else ""
+                process = ("always_ff @(posedge clk)" if assignment == "<="
+                           else "always_comb")
+                module = self.extract(
+                    "module top (" + clock + " input logic [3:0] a_i,"
+                    " output logic [3:0] out);"
+                    " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+                    " typedef struct packed { inner_t inner; logic [3:0] z; } outer_t;"
+                    " outer_t [1:0] arr; " + process + " begin "
+                    " arr[1].inner.leaf " + assignment + " a_i;"
+                    " out " + assignment + " arr[1].inner.leaf; end endmodule")
+                body = module["processes"][0]
+                self.assertEqual(body["kind"], process_kind)
+                self.assertEqual(body["body"]["stmts"][0]["target"]["kind"], "ArraySel")
+                self.assertEqual(body["body"]["stmts"][1]["value"]["kind"], "ArraySel")
+
+    def test_nested_member_parameter_and_genvar_indices_stay_source_shaped(self):
+        parameterized = self.extract(
+            "module top #(parameter int K = 1) (input logic [3:0] a_i,"
+            " output logic [1:0] out);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] z; } outer_t;"
+            " outer_t [1:0] arr; assign arr[K].inner.leaf = a_i;"
+            " assign out = arr[K].inner.leaf[3:2]; endmodule")
+        processes = parameterized["processes"]
+        self.assertEqual(processes[0]["target"]["indices"][0]["kind"], "ParamRef")
+        self.assertEqual(processes[1]["value"]["indices"][0]["kind"], "ParamRef")
+
+        generated = self.extract(
+            "module top (input logic [3:0] a_i, output logic [1:0] out);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] z; } outer_t;"
+            " outer_t [1:0] arr; generate for (genvar i = 0; i < 2; i++)"
+            " begin : fill assign arr[i].inner.leaf = a_i; end endgenerate"
+            " assign out = arr[1].inner.leaf[3:2]; endmodule")
+        body = generated["generates"][0]["body"][0]
+        self.assertEqual(body["target"]["indices"][0]["kind"], "GenvarRef")
+
+    def test_dynamic_packed_array_member_read_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [7:0] source, input logic [1:0] idx,"
+            " output logic [3:0] out);"
+            " typedef struct packed { logic [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [1:0] value;"
+            " assign value[0].f = source[3:0];"
+            " assign value[1].f = source[7:4];"
+            " assign out = value[idx].f; endmodule")
+        values = assigns(module)
+        value = values["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["cond"]["op"], "===")
+        self.assertEqual(value["cond"]["left"]["name"], "idx")
+        self.assertEqual(value["then"]["kind"], "ArraySel")
+        self.assertEqual(value["then"]["indices"][0]["value"], 0)
+        self.assertEqual(value["else"]["then"]["indices"][0]["value"], 1)
+        self.assertEqual(value["else"]["else"]["bits"], "xxxx")
+
+    def test_dynamic_nested_packed_array_member_read_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [15:0] source, input logic [1:0] idx,"
+            " output logic [3:0] out);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] g; } outer_t;"
+            " outer_t [1:0] value;"
+            " assign value[0].inner.leaf = source[3:0];"
+            " assign value[1].inner.leaf = source[7:4];"
+            " assign out = value[idx].inner.leaf; endmodule")
+        values = assigns(module)
+        value = values["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["then"]["kind"], "ArraySel")
+        self.assertEqual((value["then"]["part"]["left"]["value"],
+                          value["then"]["part"]["right"]["value"]), (11, 8))
+        self.assertEqual(value["else"]["then"]["indices"][0]["value"], 1)
+        self.assertEqual(value["else"]["else"]["bits"], "xxxx")
+
+    def test_dynamic_packed_array_member_reads_in_comb_and_ff(self):
+        module = self.extract(
+            "module top (input logic clk, input logic [7:0] source,"
+            " input logic [1:0] idx, output logic [3:0] comb_out,"
+            " output logic [3:0] ff_out);"
+            " typedef struct packed { logic [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [1:0] value;"
+            " assign value[0].f = source[3:0];"
+            " assign value[1].f = source[7:4];"
+            " always_comb comb_out = value[idx].f;"
+            " always_ff @(posedge clk) ff_out <= value[idx].f; endmodule")
+        processes = module["processes"]
+        self.assertEqual([process["kind"] for process in processes],
+                         ["Assign", "Assign", "AlwaysComb", "AlwaysPosedge"])
+        self.assertEqual(sv_kinds(module), [])
+
+    def test_dynamic_packed_array_member_targets_stay_loud(self):
+        module = self.extract(
+            "module top (input logic clk, input logic [3:0] source,"
+            " input logic [1:0] idx);"
+            " typedef struct packed { logic [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [1:0] blocking_value; pair_t [1:0] nba_value;"
+            " always_comb blocking_value[idx].f = source;"
+            " always_ff @(posedge clk) nba_value[idx].f <= source; endmodule")
+        self.assertEqual(sv_kinds(module),
+                         ["AssignmentExpression:target",
+                          "AssignmentExpression:target"])
+
+    def test_dynamic_signed_packed_array_member_range_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [7:0] source, input logic [1:0] idx,"
+            " output logic [1:0] out);"
+            " typedef struct packed { logic signed [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [1:0] value;"
+            " assign value[0].f = source[3:0];"
+            " assign value[1].f = source[7:4];"
+            " assign out = value[idx].f[3:2]; endmodule")
+        value = assigns(module)["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["then"]["kind"], "ArraySel")
+        self.assertEqual(value["then"]["part"]["left"]["value"], 7)
+        self.assertEqual(value["then"]["part"]["right"]["value"], 6)
+
+    def test_dynamic_packed_array_member_indexed_range_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [7:0] source, input logic [1:0] idx,"
+            " output logic [1:0] out);"
+            " typedef struct packed { logic [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [1:0] value;"
+            " assign value[0].f = source[3:0];"
+            " assign value[1].f = source[7:4];"
+            " assign out = value[idx].f[1 +: 2]; endmodule")
+        value = assigns(module)["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["then"]["part"]["left"]["value"], 6)
+        self.assertEqual(value["then"]["part"]["right"]["value"], 5)
+
+    def test_dynamic_ascending_array_member_descending_range_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [7:0] source, input logic [1:0] idx,"
+            " output logic [1:0] out);"
+            " typedef struct packed { logic [3:0] f; logic [3:0] g; } pair_t;"
+            " pair_t [0:1] value;"
+            " assign value[0].f = source[3:0];"
+            " assign value[1].f = source[7:4];"
+            " assign out = value[idx].f[2 -: 2]; endmodule")
+        value = assigns(module)["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["then"]["part"]["left"]["value"], 6)
+        self.assertEqual(value["then"]["part"]["right"]["value"], 5)
+
+    def test_dynamic_nested_member_indexed_range_is_guarded(self):
+        module = self.extract(
+            "module top (input logic [15:0] source, input logic [1:0] idx,"
+            " output logic [1:0] out);"
+            " typedef struct packed { logic [3:0] leaf; logic [3:0] spare; } inner_t;"
+            " typedef struct packed { inner_t inner; logic [3:0] g; } outer_t;"
+            " outer_t [1:0] value;"
+            " assign value[0].inner.leaf = source[3:0];"
+            " assign value[1].inner.leaf = source[7:4];"
+            " assign out = value[idx].inner.leaf[1 +: 2]; endmodule")
+        value = assigns(module)["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        self.assertEqual(value["then"]["part"]["left"]["value"], 10)
+        self.assertEqual(value["then"]["part"]["right"]["value"], 9)
 
     def test_nested_indexed_select_over_wide_element(self):
         module = self.extract(

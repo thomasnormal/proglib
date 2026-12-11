@@ -8739,15 +8739,19 @@ def _convert_expr(sm, e):
             return _convert_packed_pattern(sm, e)
         return unsupported(sm, e, "AssignmentPattern:default-point")
     if cname == "MemberAccessExpression":
+        if _SYM is not None:
+            packed_member_window = _packed_member_array_window(sm, e, "SelectRead")
+            if packed_member_window is not None:
+                return packed_member_window
+            packed_dynamic_member_read = _packed_array_dynamic_member_read(sm, e)
+            if packed_dynamic_member_read is not None:
+                return packed_dynamic_member_read
         if (_SYM is not None
                 and type(e.value).__name__ == "MemberAccessExpression"
                 and _packed_struct_array_member_chain(e)):
             return unsupported(
                 sm, e, "MemberAccessExpression:packed-array-chain",
                 "packed-array nested member chain is outside the admitted select geometry")
-        packed_member_window = _packed_member_array_window(sm, e, "SelectRead")
-        if packed_member_window is not None:
-            return packed_member_window
         retained = _convert_unpacked_aggregate_member(sm, e)
         if retained is not None:
             return retained
@@ -12195,56 +12199,209 @@ def _packed_array_struct_member_refusal(sm, expression):
         return None
 
 
-def _packed_member_array_window(sm, expression, result_kind):
-    """Keep a constant packed-array/member path as one source-shaped window.
+def _packed_array_dynamic_member_read(sm, expression):
+    """Lower a dynamic packed-array/member read to exact guarded windows.
 
-    A packed array of packed structs is one packed value.  Its element and
-    member steps therefore compose into the same declared dimensions as an
-    ordinary packed-array select; retain that geometry as ``ArraySel`` rather
-    than fabricating a name such as ``value[0]`` and applying scalar offsets.
+    A run-time element label of a finite one-dimensional packed array is a
+    read of one of its declared elements (§§7.4.6, 11.5.1).  For an integral
+    field path, retain that source geometry in each in-range arm and use case
+    equality for the label test: an x/z label matches no arm and hence
+    produces the field's x default, as does an out-of-range label.  Writes,
+    nested packed dimensions and aggregate fields stay on the loud boundary.
     """
     try:
         if type(expression).__name__ != "MemberAccessExpression":
             return None
-        member = _packed_struct_member(sm, expression)
-        if member is None:
-            return None
-        base, width, offset, two_state = member
-        packed = base.type.canonicalType
-        if (type(packed).__name__ != "PackedArrayType"
-                or type(packed.elementType.canonicalType).__name__ not in
-                ("PackedStructType", "PackedUnionType")):
-            return None
-        selected = expression.value
-        selectors = []
-        while type(selected).__name__ == "ElementSelectExpression":
-            if _constant_dimension_selector(selected.selector) is None:
-                return None
-            selectors.insert(0, _convert_expr(sm, selected.selector))
+        members = []
+        selected = expression
+        while type(selected).__name__ == "MemberAccessExpression":
+            members.append(selected.member)
             selected = selected.value
-        if not _storage_expression(selected):
+        if type(selected).__name__ != "ElementSelectExpression":
             return None
-        normalized = _packed_constant_index(sm, packed, expression.value.selector)
-        if normalized is None:
+        array = selected.value
+        if not _storage_expression(array):
             return None
-        element_offset = int(normalized[0]["bits"], 2)
-        local_offset = offset - element_offset
-        if local_offset < 0 or local_offset + width > int(packed.elementType.canonicalType.bitWidth):
+        packed = array.type.canonicalType
+        if type(packed).__name__ != "PackedArrayType":
+            return None
+        element_type = packed.elementType.canonicalType
+        if (type(element_type).__name__ not in ("PackedStructType", "PackedUnionType")
+                or getattr(element_type, "isTagged", False)):
+            return None
+        if _constant_dimension_selector(selected.selector) is not None:
+            return None
+        aggregate = element_type
+        member_offset = 0
+        for depth, member in enumerate(reversed(members)):
+            if type(aggregate).__name__ not in ("PackedStructType", "PackedUnionType"):
+                return None
+            member_offset += int(member.bitOffset)
+            aggregate = member.type.canonicalType
+            if depth + 1 < len(members) and type(aggregate).__name__ not in (
+                    "PackedStructType", "PackedUnionType"):
+                return None
+        if not members:
+            return None
+        member = members[0]
+        width, two_state, reason = type_width_2s(member.type)
+        if width is None or reason is not None or width != _safe_width(expression):
+            return None
+        if (member_offset < 0
+                or member_offset + width > int(element_type.bitWidth)):
+            return None
+        if type(member.type.canonicalType).__name__ in (
+                "PackedStructType", "PackedUnionType"):
+            return None
+        index_width, _index_two_state, index_reason = type_width_2s(
+            selected.selector.type)
+        if (index_width is None or index_reason is not None
+                or not _case_source_expression_ok(selected.selector)):
+            return None
+        converted_index = _convert_expr(sm, selected.selector)
+        if (converted_index is None or converted_index.get("kind") == "Unsupported"
+                or not _case_expression_ok(converted_index)
+                or width_of(converted_index) != index_width):
+            return None
+        left, right = int(packed.range.left), int(packed.range.right)
+        low, high = min(left, right), max(left, right)
+        if high - low + 1 > 1024:
             return None
         span = node_span(sm, expression)
-        part = {
-            "mode": "range",
-            "left": {"kind": "Int", "span": span,
-                     "value": local_offset + width - 1},
-            "right": {"kind": "Int", "span": span,
-                      "value": local_offset},
+        mask = (1 << index_width) - 1
+        result = {
+            "kind": "Literal",
+            "span": span,
+            "width": width,
+            "bits": ("0" if two_state else "x") * width,
         }
-        result = {"kind": "ArraySel", "span": span, "width": width,
-                  "name": _storage_name(base.symbol), "indices": selectors,
-                  "part": part}
-        if result_kind == "SelectTarget":
-            result["two_state"] = bool(two_state)
+        for label in reversed(range(low, high + 1)):
+            index = {
+                "kind": "Int",
+                "span": node_span(sm, selected.selector),
+                "value": label,
+                "resolved_width": index_width,
+            }
+            arm = {
+                "kind": "ArraySel",
+                "span": span,
+                "width": width,
+                "name": _storage_name(array.symbol),
+                "indices": [index],
+                "part": {
+                    "mode": "range",
+                    "left": {"kind": "Int", "span": span,
+                    "value": member_offset + width - 1},
+                    "right": {"kind": "Int", "span": span,
+                              "value": member_offset},
+                },
+            }
+            literal = {
+                "kind": "Literal",
+                "span": node_span(sm, selected.selector),
+                "width": index_width,
+                "bits": format(label & mask, f"0{index_width}b"),
+            }
+            result = {
+                "kind": "Ternary",
+                "span": span,
+                "width": width,
+                "cond": {
+                    "kind": "Binary",
+                    "span": node_span(sm, selected.selector),
+                    "width": 1,
+                    "op": "===",
+                    "left": converted_index,
+                    "right": literal,
+                },
+                "then": arm,
+                "else": result,
+            }
         return result
+    except Exception:
+        return None
+
+
+def _packed_array_dynamic_member_range_read(sm, expression):
+    """Apply a constant packed range to a guarded dynamic member read."""
+    try:
+        if type(expression).__name__ != "RangeSelectExpression":
+            return None
+        selection = str(expression.selectionKind).split(".")[-1]
+        if selection not in ("Simple", "IndexedUp", "IndexedDown"):
+            return None
+        member_expression = expression.value
+        guarded = _packed_array_dynamic_member_read(sm, member_expression)
+        if guarded is None:
+            return None
+        source_type = member_expression.type.canonicalType
+        if type(source_type).__name__ != "PackedArrayType":
+            return None
+        declared_left, declared_right = int(source_type.range.left), int(source_type.range.right)
+        low, high = min(declared_left, declared_right), max(declared_left, declared_right)
+        if selection == "Simple":
+            left = _constant_dimension_selector(expression.left)
+            right = _constant_dimension_selector(expression.right)
+            if left is None or right is None:
+                return None
+            if (left < low or left > high or right < low or right > high
+                    or (declared_left > declared_right and left < right)
+                    or (declared_left < declared_right and left > right)):
+                return None
+        else:
+            base = _constant_dimension_selector(expression.left)
+            width = _safe_width(expression)
+            if base is None or width <= 0:
+                return None
+            if selection == "IndexedUp":
+                left, right = base + width - 1, base
+            else:
+                left, right = base, base - width + 1
+            if (left < low or left > high or right < low or right > high):
+                return None
+        if declared_left > declared_right:
+            local_left, local_right = left - declared_right, right - declared_right
+        else:
+            local_left, local_right = declared_right - left, declared_right - right
+        width = _safe_width(expression)
+        if width != local_left - local_right + 1 or width <= 0:
+            return None
+        span = node_span(sm, expression)
+
+        def rewrite(node):
+            if not isinstance(node, dict):
+                return node
+            kind = node.get("kind")
+            if kind == "ArraySel":
+                part = node.get("part") or {}
+                base_right = (part.get("right") or {}).get("value")
+                if not isinstance(base_right, int):
+                    return None
+                rewritten = dict(node)
+                rewritten["width"] = width
+                rewritten["part"] = {
+                    "mode": "range",
+                    "left": {"kind": "Int", "span": span,
+                             "value": base_right + local_left},
+                    "right": {"kind": "Int", "span": span,
+                              "value": base_right + local_right},
+                }
+                return rewritten
+            if kind == "Ternary":
+                rewritten = dict(node)
+                rewritten["width"] = width
+                rewritten["then"] = rewrite(node.get("then"))
+                rewritten["else"] = rewrite(node.get("else"))
+                if rewritten["then"] is None or rewritten["else"] is None:
+                    return None
+                return rewritten
+            if kind == "Literal":
+                return {"kind": "Literal", "span": span, "width": width,
+                        "bits": ("0" if node.get("bits", "").count("x") == 0
+                                 else "x") * width}
+            return None
+
+        return rewrite(guarded)
     except Exception:
         return None
 
@@ -12265,22 +12422,34 @@ def _packed_member_array_window(sm, expression, result_kind):
         member = _packed_struct_member(sm, expression)
         if member is None:
             return None
-        base, width, offset, two_state = member
-        packed = base.type.canonicalType
-        if (type(packed).__name__ != "PackedArrayType"
-                or type(packed.elementType.canonicalType).__name__ not in
-                ("PackedStructType", "PackedUnionType")):
-            return None
-        selected = expression.value
+        _base, width, offset, two_state = member
+        selected = expression
+        while type(selected).__name__ == "MemberAccessExpression":
+            selected = selected.value
         selectors = []
+        raw_selectors = []
         while type(selected).__name__ == "ElementSelectExpression":
             if _constant_dimension_selector(selected.selector) is None:
                 return None
+            raw_selectors.insert(0, selected.selector)
             selectors.insert(0, _convert_expr(sm, selected.selector))
             selected = selected.value
         if not _storage_expression(selected):
             return None
-        normalized = _packed_constant_index(sm, packed, expression.value.selector)
+        if len(selectors) != 1:
+            return None
+        packed = selected.type.canonicalType
+        if (type(packed).__name__ != "PackedArrayType"
+                or type(packed.elementType.canonicalType).__name__ not in
+                ("PackedStructType", "PackedUnionType")):
+            return None
+        member_type = getattr(getattr(expression, "type", None), "canonicalType", None)
+        member_element = getattr(member_type, "elementType", None)
+        if (member_element is not None
+                and type(getattr(member_element, "canonicalType", member_element)).__name__
+                == "PackedArrayType"):
+            return None
+        normalized = _packed_constant_index(sm, packed, raw_selectors[0])
         if normalized is None:
             return None
         element_offset = int(normalized[0]["bits"], 2)
@@ -12296,7 +12465,7 @@ def _packed_member_array_window(sm, expression, result_kind):
                       "value": local_offset},
         }
         result = {"kind": "ArraySel", "span": span, "width": width,
-                  "name": _storage_name(base.symbol), "indices": selectors,
+                  "name": _storage_name(selected.symbol), "indices": selectors,
                   "part": part}
         if result_kind == "SelectTarget":
             result["two_state"] = bool(two_state)
@@ -15192,7 +15361,9 @@ def _sym_member_select_window(sm, e, cname):
         window_width = step_width
     if window_width != _safe_width(e):
         return unsupported(sm, e, cname + ":window-mismatch")
-    selected = node.value
+    selected = e.value
+    while type(selected).__name__ == "MemberAccessExpression":
+        selected = selected.value
     selectors = []
     while type(selected).__name__ == "ElementSelectExpression":
         if _constant_dimension_selector(selected.selector) is None:
@@ -15200,7 +15371,14 @@ def _sym_member_select_window(sm, e, cname):
         selectors.insert(0, selected.selector)
         selected = selected.value
     root_type = getattr(getattr(selected, "type", None), "canonicalType", None)
+    member_type = getattr(getattr(node, "type", None), "canonicalType", None)
+    member_element = getattr(member_type, "elementType", None)
+    member_is_multi_dimensional = (
+        member_element is not None
+        and type(getattr(member_element, "canonicalType", member_element)).__name__
+        == "PackedArrayType")
     if (selectors and len(selectors) == 1 and _storage_expression(selected)
+            and not member_is_multi_dimensional
             and type(root_type).__name__ == "PackedArrayType"
             and type(root_type.elementType.canonicalType).__name__ in
             ("PackedStructType", "PackedUnionType")):
@@ -15553,6 +15731,10 @@ def _convert_sym_select_expr(sm, e, cname):
             "index": index,
         }
     if cname == "RangeSelectExpression":
+        if _SYM is not None:
+            dynamic_member_range = _packed_array_dynamic_member_range_read(sm, e)
+            if dynamic_member_range is not None:
+                return dynamic_member_range
         selection = str(e.selectionKind).split(".")[-1]
         if selection == "Simple":
             source_type = e.value.type.canonicalType
@@ -22952,15 +23134,16 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
                 and _packed_struct_member(sm, lhs.value) is not None):
             return unsupported(sm, lhs, expression_kind + ":member-select"), False
     if expression_kind == "MemberAccessExpression":
+        if _SYM is not None:
+            packed_member_window = _packed_member_array_window(sm, lhs, "SelectTarget")
+            if packed_member_window is not None:
+                return packed_member_window, True
         if (_SYM is not None
                 and type(lhs.value).__name__ == "MemberAccessExpression"
                 and _packed_struct_array_member_chain(lhs)):
             return unsupported(
                 sm, lhs, "MemberAccessExpression:packed-array-chain",
                 "packed-array nested member chain is outside the admitted select geometry"), False
-        packed_member_window = _packed_member_array_window(sm, lhs, "SelectTarget")
-        if packed_member_window is not None:
-            return packed_member_window, True
         unpacked_member = _unpacked_struct_member(sm, lhs)
         if unpacked_member is not None:
             target = {
