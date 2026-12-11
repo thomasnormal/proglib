@@ -3222,7 +3222,7 @@ theorem dow_peel : ∀ p : PExpr, divOperandWidth2 E elems p.peelMk = divOperand
   | .signedResize _ e => by simp only [PExpr.peelMk, divOperandWidth2]; exact dow_peel e
   | .lit _ | .fill _ | .ident _ | .bitSel .. | .partSel .. | .arrayElem .. | .arrayPart .. | .aggregateMember .. | .packageAggElem .. | .paramRef .. | .genvarRef _
   | .enumRef .. | .int _ | .typeBits .. | .sysCall .. | .cast .. | .squash2 .. | .unsupported .. | .binary .. | .unary .. | .ternary ..
-  | .reduce .. | .concat _ | .repl .. | .functionCall .. | .assignmentPattern _ => rfl
+  | .reduce .. | .concat _ | .repl .. | .functionCall .. => rfl
 
 /-- The signedness the markers at the root of an expression lower it with. -/
 def _root_.LeanModels.Sv.PExpr.peelSg (s : Bool) : PExpr → Bool
@@ -3243,8 +3243,7 @@ theorem iDO_peel : ∀ (p : PExpr) (s : Bool) (c : Nat), (∀ g, p.peelMk ≠ .g
   | .arrayElem .., _, _, _ | .arrayPart .., _, _, _ | .aggregateMember .., _, _, _ | .packageAggElem .., _, _, _ | .paramRef .., _, _, _ | .genvarRef _, _, _, _
   | .enumRef .., _, _, _ | .int _, _, _, _ | .typeBits .., _, _, _ | .sysCall .., _, _, _ | .cast .., _, _, _ | .squash2 .., _, _, _
   | .unsupported .., _, _, _ | .binary .., _, _, _ | .unary .., _, _, _ | .ternary .., _, _, _
-  | .reduce .., _, _, _ | .concat _, _, _, _ | .repl .., _, _, _ | .functionCall .., _, _, _
-  | .assignmentPattern _, _, _, _ => rfl
+  | .reduce .., _, _, _ | .concat _, _, _, _ | .repl .., _, _, _ | .functionCall .., _, _, _ => rfl
 
 /-! #### Inversions of the shift-operand readers -/
 

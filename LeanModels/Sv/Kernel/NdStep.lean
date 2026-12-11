@@ -402,7 +402,6 @@ def ndXObserver? : PExpr → Option String
   | .aggregateMember _ _ => none
   | .packageAggElem _ _ index => ndXObserver? index
   | .functionCall _ args => ndXObserverList? args
-  | .assignmentPattern _ => none
   | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
   | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => none
 termination_by structural e => e

@@ -8669,9 +8669,6 @@ def _convert_expr(sm, e):
     if cname in (
             "SimpleAssignmentPatternExpression", "StructuredAssignmentPatternExpression",
             "ReplicatedAssignmentPatternExpression"):
-        retained = _convert_positional_packed_pattern_retained(sm, e)
-        if retained is not None:
-            return retained
         # A one-dimensional packed integral `'{default: value}` is source-
         # shaped and its element value is repeated at the declared target
         # width at each parameter point (§10.9).  Reuse the existing
@@ -11834,52 +11831,6 @@ def _convert_packed_pattern(sm, expression):
     return signed_metadata({
         "kind": "Concat", "span": node_span(sm, expression), "width": width,
         "parts": parts, "assignment_pattern_lowered": True,
-        "source_pattern": type(expression).__name__,
-    }, expression.type)
-
-
-def _convert_positional_packed_pattern_retained(sm, expression):
-    """Retain an exact positional packed pattern as a parser-owned node.
-
-    Slice 2a carries only the representation boundary.  Destination-directed
-    keyed/default, replicated, and unpacked materialization remains in the
-    existing lowering route until slice 2b.
-    """
-    width, _, reason = type_width_2s(expression.type)
-    shape = expression.type.canonicalType
-    if reason is not None or type(shape).__name__ not in (
-            "PredefinedIntegerType", "EnumType", "PackedArrayType",
-            "PackedStructType"):
-        return None
-    if type(expression).__name__ != "SimpleAssignmentPatternExpression":
-        return None
-    elements = _pattern_source_elements(expression)
-    if not elements or len(elements) > 1024:
-        return None
-    if type(shape).__name__ == "PackedStructType":
-        expected = [member.type.bitWidth for member in shape
-                    if str(member.kind) == "SymbolKind.Field"]
-    elif type(shape).__name__ == "PackedArrayType":
-        count = abs(int(shape.range.left) - int(shape.range.right)) + 1
-        if count > 1024:
-            return None
-        expected = [shape.elementType.bitWidth] * count
-    else:
-        expected = [1] * width
-    if len(elements) != len(expected):
-        return None
-    if not _case_source_expression_ok(expression, packed_members=True):
-        return None
-    values = [_convert_expr(sm, element) for element in elements]
-    if (not _case_expression_ok(values)
-            or [width_of(value) for value in values] != expected):
-        return None
-    return signed_metadata({
-        "kind": "AssignmentPattern", "span": node_span(sm, expression),
-        "width": width,
-        "pattern": {"kind": "Positional", "values": [
-            {"kind": "Value", "value": value} for value in values]},
-        "assignment_pattern_retained": True,
         "source_pattern": type(expression).__name__,
     }, expression.type)
 

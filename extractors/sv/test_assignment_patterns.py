@@ -11,13 +11,10 @@ from test_elaborated_generate import walls
 
 
 def patterns(design):
-    return [n for n in nodes(design)
-            if n.get('assignment_pattern_lowered') or n.get('assignment_pattern_retained')]
+    return [n for n in nodes(design) if n.get('assignment_pattern_lowered')]
 
 
 def literals(pattern):
-    if pattern.get('assignment_pattern_retained'):
-        return [n['value'].get('bits') for n in pattern['pattern']['values']]
     return [n.get('bits') for n in pattern['parts']]
 
 

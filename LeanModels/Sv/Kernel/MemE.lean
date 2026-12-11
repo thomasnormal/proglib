@@ -265,7 +265,6 @@ def memEReadsArray : PExpr → Bool
   | .concat xs => memEReadsArrayList xs
   | .functionCall .. => false
   | .aggregateMember .. => false
-  | .assignmentPattern _ => false
   | .packageAggElem _ _ index => memEReadsArray index
   | .typeBits _ _ => false
   | .lit _ | .fill _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
@@ -388,7 +387,6 @@ def memEReadExprs : PExpr → List PExpr
       memEReadExprs a ++ memEReadExprs b ++ memEReadExprs c
   | .concat xs => memEReadExprsList xs
   | .functionCall .. => []
-  | .assignmentPattern _ => []
   | .lit _ | .fill _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
   | .unsupported .. => []
 

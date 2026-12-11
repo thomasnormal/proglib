@@ -108,7 +108,6 @@ def elemOf (elems : List (String × Nat)) : PExpr → Option Nat
   | .bitSel .. => some 1
   | .partSel b _ _ => elemOf elems b
   | .cast _ a => elemOf elems a
-  | .assignmentPattern _ => none
   | _ => none
 
 mutual
@@ -119,7 +118,6 @@ from a constant base that merely fails `evalInt` (such as the
 width-dependent `~K`), which stays loud on the static path. -/
 def PExpr.readsSignal : PExpr → Bool
   | .ident _ | .arrayElem .. | .arrayPart .. | .aggregateMember .. => true
-  | .assignmentPattern _ => true
   | .packageAggElem _ _ index => index.readsSignal
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a | .sysCall _ a
   | .reduce _ a | .cast _ a => a.readsSignal
@@ -1127,7 +1125,6 @@ def selfWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Na
   | .aggregateMember .. => none
   | .packageAggElem pkg name _ =>
       (env.packageAgg? pkg name).bind (fun a => a.elements.head?.map (·.width))
-  | .assignmentPattern _ => none
   | .unsupported .. => none
 
 def selfWidthSum2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → Option Nat
@@ -1180,7 +1177,6 @@ def divOperandWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Opt
   | .cast _ operand => divOperandWidth2 env elems operand
   | .arrayElem n is => arraySelWidth env (.arrayElem n is)
   | .arrayPart n is mode a b => arraySelWidth env (.arrayPart n is mode a b)
-  | .assignmentPattern _ => none
   | .unsupported .. => none
 
 /-- Width used for a shift amount. Bare parameter/localparam amounts in the
@@ -1387,7 +1383,6 @@ def substFunction (bindings : List (String × PExpr)) : PExpr → PExpr
   | .arrayPart n is mode a b => .arrayPart n (is.map (substFunction bindings)) mode
       (substFunction bindings a) (substFunction bindings b)
   | .aggregateMember n path => .aggregateMember n path
-  | .assignmentPattern pattern => .assignmentPattern pattern
   | .functionCall n as => .functionCall n (as.map (substFunction bindings))
   | .unsupported k t => .unsupported k t
 
@@ -1414,7 +1409,6 @@ def expandFunctionCallsGo (env : IEnv) : PExpr → PExpr
   | .arrayElem n is => .arrayElem n (is.map (expandFunctionCallsGo env))
   | .arrayPart n is mode a b => .arrayPart n (is.map (expandFunctionCallsGo env)) mode
       (expandFunctionCallsGo env a) (expandFunctionCallsGo env b)
-  | .assignmentPattern pattern => .assignmentPattern pattern
   | e => e
 
 def expandFunctionCalls (env : IEnv) (e : PExpr) : PExpr :=
@@ -1436,7 +1430,7 @@ mutual
     | .partSel a b c => a.containsFunctionCall || b.containsFunctionCall || c.containsFunctionCall
     | .arrayElem _ xs => PExpr.containsFunctionCallList xs
     | .arrayPart _ xs _ a b => PExpr.containsFunctionCallList xs || a.containsFunctionCall || b.containsFunctionCall
-    | .aggregateMember .. | .assignmentPattern _ => true
+    | .aggregateMember .. => true
     | .packageAggElem _ _ e => e.containsFunctionCall
     | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
     | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => false
@@ -1878,8 +1872,6 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
           | none => .unsupported "ArraySel:dynamic" "run-time part-select base of unknown width"
       | some (.error e) => .unsupported "ArraySel:dynamic" e
       | none => arrayPartRead env n is mode a b
-  | .assignmentPattern _ =>
-      .unsupported "AssignmentPattern" "assignment pattern is retained before destination-directed elaboration"
   | .unsupported "ConversionExpression:unsized-xz" payload =>
       unsizedXZ2 ctx payload
   | .unsupported k t => .unsupported k t

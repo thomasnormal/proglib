@@ -111,7 +111,6 @@ def PExpr.legacySelNames : PExpr → List String
   | .arrayPart _ ps _ a b =>
       PExpr.legacySelNamesList ps ++ a.legacySelNames ++ b.legacySelNames
   | .aggregateMember .. | .packageAggElem .. => []
-  | .assignmentPattern _ => []
   | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _ | .fill _
   | .unsupported .. => []
 
@@ -272,7 +271,6 @@ def PExpr.bitIdxs : PExpr → List PExpr
   | .concat ps | .arrayElem _ ps => PExpr.bitIdxsList ps
   | .arrayPart _ ps _ a b => PExpr.bitIdxsList ps ++ a.bitIdxs ++ b.bitIdxs
   | .aggregateMember .. | .packageAggElem .. => []
-  | .assignmentPattern _ => []
   | .functionCall _ args => PExpr.bitIdxsList args
   | .typeBits .. => []
   | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _ | .fill _
