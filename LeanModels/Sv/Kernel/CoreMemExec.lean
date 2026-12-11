@@ -484,6 +484,7 @@ def pexprReferencesName (names : List String) : PExpr → Bool
       pexprReferencesName names a || pexprReferencesName names b
   | .aggregateMember .. => false
   | .packageAggElem _ _ index => pexprReferencesName names index
+  | .assignmentPattern _ => false
   | .lit _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
   | .fill _ | .typeBits .. | .unsupported .. => false
 def pexprReferencesNameList (names : List String) : List PExpr → Bool
@@ -1442,6 +1443,7 @@ def coreMemSignalNames : PExpr → List String
   | .concat xs | .functionCall _ xs => coreMemSignalNamesList xs
   | .aggregateMember n _ => [n]
   | .packageAggElem pkg n index => (pkg ++ "::" ++ n) :: coreMemSignalNames index
+  | .assignmentPattern _ => []
   | .lit _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _ | .int _ | .fill _
   | .typeBits ..
   | .unsupported _ _ => []
@@ -1477,6 +1479,7 @@ mutual
 def coreMemPExprHasMemory : PExpr → Bool
   | .arrayElem .. | .arrayPart .. => true
   | .aggregateMember .. | .packageAggElem .. => true
+  | .assignmentPattern _ => false
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => coreMemPExprHasMemory a
   | .binary _ a b => coreMemPExprHasMemory a || coreMemPExprHasMemory b
@@ -3960,6 +3963,7 @@ store, even though the legacy function-free gate also classifies it as outside
 its fragment. -/
 def LeanModels.Sv.PExpr.hasAggregateMember : PExpr → Bool
   | .aggregateMember .. | .packageAggElem .. => true
+  | .assignmentPattern _ => false
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => LeanModels.Sv.PExpr.hasAggregateMember a
   | .binary _ a b => LeanModels.Sv.PExpr.hasAggregateMember a ||
@@ -3984,6 +3988,7 @@ def LeanModels.Sv.PExpr.hasAggregateMemberList : List PExpr → Bool
 
 def LeanModels.Sv.PExpr.hasMemoryRead : PExpr → Bool
   | .arrayElem .. | .arrayPart .. => true
+  | .assignmentPattern _ => false
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => LeanModels.Sv.PExpr.hasMemoryRead a
   | .binary _ a b => LeanModels.Sv.PExpr.hasMemoryRead a || LeanModels.Sv.PExpr.hasMemoryRead b
@@ -4007,6 +4012,7 @@ def LeanModels.Sv.PExpr.hasMemoryReadList : List PExpr → Bool
 def LeanModels.Sv.PExpr.hasFunctionCall : PExpr → Bool
   | .functionCall _ _ => true
   | .sysCall _ _ => true
+  | .assignmentPattern _ => false
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .reduce _ a | .cast _ a => LeanModels.Sv.PExpr.hasFunctionCall a
   | .binary _ a b => LeanModels.Sv.PExpr.hasFunctionCall a ||
@@ -4053,6 +4059,7 @@ def coreMemHasFlatCellRead (E : CoreMemDesign) : PExpr → Bool
       coreMemHasFlatCellReadList E xs || coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b
   | .aggregateMember _ path => coreMemHasFlatCellReadPath E path
   | .packageAggElem _ _ index => coreMemHasFlatCellRead E index
+  | .assignmentPattern _ => false
   | .lit _ | .typeBits _ _ | .paramRef .. | .genvarRef _ | .enumRef ..
   | .int _ | .fill _ | .unsupported .. => false
 
@@ -4087,6 +4094,7 @@ def _root_.LeanModels.Sv.PExpr.hasGenvarRef : PExpr → Bool
   | .arrayPart _ xs _ a b => PExpr.hasGenvarRefList xs || a.hasGenvarRef || b.hasGenvarRef
   | .aggregateMember _ path => PExpr.hasGenvarRefPath path
   | .packageAggElem _ _ index => index.hasGenvarRef
+  | .assignmentPattern _ => false
   | _ => false
 
 def _root_.LeanModels.Sv.PExpr.hasGenvarRefList : List PExpr → Bool
@@ -4109,6 +4117,7 @@ def coreMemReadExprs : PExpr → List PExpr
       e :: (coreMemReadExprsList indices ++ coreMemReadExprs a ++ coreMemReadExprs b)
   | e@(.aggregateMember _ _) => [e]
   | e@(.packageAggElem _ _ _) => [e]
+  | .assignmentPattern _ => []
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => coreMemReadExprs a
   | .binary _ a b | .bitSel a b | .repl a b =>
@@ -4715,7 +4724,8 @@ partial def PExpr.hasFunctionNamed (name : String) : PExpr → Bool
   | .arrayPart _ xs _ a b => xs.any (PExpr.hasFunctionNamed name) ||
       PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
   | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
-  | .typeBits .. | .fill _ | .aggregateMember .. | .packageAggElem .. | .unsupported .. => false
+  | .typeBits .. | .fill _ | .aggregateMember .. | .packageAggElem ..
+  | .assignmentPattern _ | .unsupported .. => false
 
 partial def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
   | .decl _ _ _ _ init => init.map (PExpr.hasFunctionNamed name) |>.getD false

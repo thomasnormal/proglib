@@ -277,7 +277,7 @@ private def parseLogicBit : String → Except String Logic
 
 /-! ## Expressions -/
 
-/-- Parse an sv-0.2 expression node. `width` fields on expression nodes are
+/-! Parse an sv-0.2 expression node. `width` fields on expression nodes are
 default-elaborated metadata and are **ignored** (the binding symbolic
 widths live on declarations; `Param.lean` computes its own). `partial`
 because the recursion is over the `Json` tree — ingestion is executable
@@ -291,6 +291,7 @@ conversion node, IEEE 1800-2023 §6.24.1) is kept as the cast it is, a call of
 parameter point.  In a value position the conversion node is kept as before
 (the value tier honours it only where it matches the context, and is loud
 otherwise). -/
+mutual
 partial def parsePExprWith (constPos : Bool) (j : Json) : Except String PExpr := do
   let parsePExpr := parsePExprWith constPos
   let kind ← getKind j
@@ -341,6 +342,8 @@ partial def parsePExprWith (constPos : Bool) (j : Json) : Except String PExpr :=
           (← parsePExpr (← getField j "then")) (← parsePExpr (← getField j "else"))
     | "Concat" =>
         return .concat (← (← (← getField j "parts").getArr?).toList.mapM parsePExpr)
+    | "AssignmentPattern" =>
+        return .assignmentPattern (← parsePPattern constPos (← getField j "pattern"))
     | "Resize" | "SignedResize" =>
         let w ← getNatField j "width"
         let a ← parsePExpr (← getField j "operand")
@@ -412,6 +415,34 @@ partial def parsePExprWith (constPos : Bool) (j : Json) : Except String PExpr :=
         let (svKind, text) ← parseUnsupportedFields j
         return .unsupported svKind text
     | other => throw s!"unknown expression kind {other.quote} (schema mismatch — see docs/sv-envelope-schema.md)"
+
+partial def parsePPattern (constPos : Bool) (j : Json) : Except String PPattern := do
+  let parsePExpr := parsePExprWith constPos
+  let kind ← getStrField j "kind"
+  withCtx s!"pattern {kind}" do
+    match kind with
+    | "Value" => return .value (← parsePExpr (← getField j "value"))
+    | "Positional" =>
+        return .positional (← (← (← getField j "values").getArr?).toList.mapM (parsePPattern constPos))
+    | "Keyed" =>
+        let entries ← (← (← getField j "values").getArr?).toList.mapM fun entry => do
+          pure (← getStrField entry "key", ← parsePPattern constPos (← getField entry "value"))
+        let default? ← match getOptField j "default" with
+          | none => pure none
+          | some value => pure (some (← parsePPattern constPos value))
+        return .keyed entries default?
+    | "Indexed" =>
+        let entries ← (← (← getField j "values").getArr?).toList.mapM fun entry => do
+          pure (← parsePExpr (← getField entry "index"), ← parsePPattern constPos (← getField entry "value"))
+        let default? ← match getOptField j "default" with
+          | none => pure none
+          | some value => pure (some (← parsePPattern constPos value))
+        return .indexed entries default?
+    | "Replicated" =>
+        return .replicated (← parsePExpr (← getField j "count"))
+          (← parsePPattern constPos (← getField j "value"))
+    | other => throw s!"unknown assignment pattern kind {other.quote}"
+end
 
 /-- An expression in a value position. -/
 def parsePExpr (j : Json) : Except String PExpr := parsePExprWith false j

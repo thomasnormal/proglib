@@ -276,11 +276,12 @@ inductive PartMode where
   | range | up | down
 deriving Repr, BEq, DecidableEq, Inhabited
 
-/-- Symbolic expressions — the sv-0.2 expression vocabulary. One type for
+/-! Symbolic expressions — the sv-0.2 expression vocabulary. One type for
 every expression position (process values, parameter defaults, generate
 headers, dimension bounds); the two evaluation modes are `evalInt`
 (constant tier, `Int`-valued) and `instExpr` (value tier, → M0 `Expr`). -/
-inductive PExpr where
+mutual
+  inductive PExpr where
   /-- Sized 4-state literal (already width-resolved by the extractor). -/
   | lit (value : LVec)
   /-- Signal reference. -/
@@ -346,10 +347,41 @@ inductive PExpr where
   | aggregateMember (base : String) (path : List (Option String × Option PExpr))
   /-- Source-shaped read of one element of a package aggregate parameter. -/
   | packageAggElem (package name : String) (index : PExpr)
+  /-- Parser-owned assignment pattern, retained before destination-directed
+  materialization (IEEE 1800-2023 §10.9). -/
+  | assignmentPattern (pattern : PPattern)
   /-- Source-shaped automatic function call. -/
   | functionCall (name : String) (args : List PExpr)
   | unsupported (svKind : String) (text : String)
-deriving Repr, BEq, Inhabited
+  deriving Repr, BEq, Inhabited
+
+  inductive PPattern where
+  | value (value : PExpr)
+  | positional (values : List PPattern)
+  | keyed (values : List (String × PPattern)) (default? : Option PPattern)
+  | indexed (values : List (PExpr × PPattern)) (default? : Option PPattern)
+  | replicated (count : PExpr) (value : PPattern)
+  deriving Repr, BEq, Inhabited
+end
+
+def PPattern.positionalValues : List PPattern → Option (List PExpr)
+  | [] => some []
+  | .value expr :: rest => (PPattern.positionalValues rest).map (fun values => expr :: values)
+  | _ :: _ => none
+
+def PPattern.toPositionalConcat : PPattern → Option PExpr
+  | .positional values => (PPattern.positionalValues values).map PExpr.concat
+  | _ => none
+
+theorem PPattern.positionalValues_values (values : List PExpr) :
+    PPattern.positionalValues (values.map PPattern.value) = some values := by
+  induction values with
+  | nil => rfl
+  | cons head tail ih => simp [PPattern.positionalValues, ih]
+
+theorem PPattern.toPositionalConcat_values (values : List PExpr) :
+    PPattern.toPositionalConcat (.positional (values.map PPattern.value)) = some (.concat values) := by
+  simp [PPattern.toPositionalConcat, PPattern.positionalValues_values]
 
 /-- One packed dimension `[msb:lsb]` with symbolic bounds. -/
 structure PDim where
@@ -1247,7 +1279,7 @@ def PExpr.isInt (env : IEnv) : PExpr → Bool
             | .packed _ (some 32) | .typeRef _ _ (some 32) => true
             | _ => false
       | none => false
-  | .aggregateMember .. | .packageAggElem .. | _ => false
+  | .aggregateMember .. | .packageAggElem .. | .assignmentPattern _ | _ => false
 
 -- The INT-class test computes on syntax (and `vals` lookups): a `simp` that
 -- unfolds `evalInt` decides it by itself.
@@ -1272,7 +1304,7 @@ def PExpr.mentionsAny (names : List String) : PExpr → Bool
   | .concat ps | .arrayElem _ ps => PExpr.mentionsAnyList names ps
   | .arrayPart _ ps _ a b =>
       PExpr.mentionsAnyList names ps || a.mentionsAny names || b.mentionsAny names
-  | .aggregateMember .. | .packageAggElem .. => false
+  | .aggregateMember .. | .packageAggElem .. | .assignmentPattern _ => false
   | .functionCall _ args => PExpr.mentionsAnyList names args
   | .lit _ | .ident _ | .genvarRef _ | .enumRef .. | .int _ | .fill _
   | .typeBits .. | .unsupported .. => false
@@ -1319,7 +1351,8 @@ def PExpr.readsSignalConst : PExpr → Bool
       b.readsSignalConst || m.readsSignalConst || l.readsSignalConst
   | .concat ps => PExpr.readsSignalConstList ps
   | .lit _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _ | .typeBits ..
-  | .fill _ | .functionCall .. | .aggregateMember .. | .packageAggElem .. | .unsupported .. => false
+  | .fill _ | .functionCall .. | .aggregateMember .. | .packageAggElem ..
+  | .assignmentPattern _ | .unsupported .. => false
 
 def PExpr.readsSignalConstList : List PExpr → Bool
   | [] => false
@@ -1646,6 +1679,7 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
       if lv ≤ mv then .ok ((mv - lv).toNat + 1, false) else .error "bad part-select bounds"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
+  | .assignmentPattern _ => .error "assignment pattern in a constant context"
   | .packageAggElem pkg n _ =>
       match env.packageAgg? pkg n with
       | some agg =>
@@ -1902,6 +1936,7 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
   | .functionCall n _ => .error s!"function '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
+  | .assignmentPattern _ => .error "assignment pattern in a constant context"
   | .packageAggElem pkg n index =>
       match env.packageAgg? pkg n with
       | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
@@ -2206,6 +2241,7 @@ def PExpr.constDeps : PExpr → List ConstDep
   -- tier refuses the node itself, so it has no constant dependencies.
   | .aggregateMember .. => []
   | .packageAggElem pkg n i => .const pkg n :: i.constDeps
+  | .assignmentPattern _ => []
   | .functionCall n args => .call n :: PExpr.constDepsList args
   | .unsupported .. => []
 
@@ -2324,7 +2360,7 @@ def PExpr.hasConvertedPart : PExpr → Bool
       PExpr.hasConvertedPartList is || a.hasConvertedPart || b.hasConvertedPart
   | .packageAggElem _ _ i => i.hasConvertedPart
   | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _ | .fill _
-  | .typeBits .. | .aggregateMember .. | .unsupported .. => false
+  | .typeBits .. | .aggregateMember .. | .assignmentPattern _ | .unsupported .. => false
 
 def PExpr.hasConvertedPartList : List PExpr → Bool
   | [] => false
@@ -2640,6 +2676,7 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
         (← a.elabConst env exact stub call σ) (← b.elabConst env exact stub call σ))
   | .aggregateMember n path => .ok (.aggregateMember n path)
   | .packageAggElem pkg n i => do .ok (.packageAggElem pkg n (← i.elabConst env exact stub call σ))
+  | .assignmentPattern _ => .error "assignment pattern is retained before destination-directed elaboration"
   | .unsupported k t => .ok (.unsupported k t)
 
 def PExpr.elabConstList (env : IEnv) (exact : Bool) (stub : Bool)
@@ -3229,6 +3266,7 @@ def evalInt (env : IEnv) : PExpr → Except String Int
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
   | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
   | .packageAggElem pkg n _ => .error s!"package aggregate '{pkg}::{n}' in a constant context"
+  | .assignmentPattern _ => .error "assignment pattern in a constant context"
   | .unsupported k _ => .error s!"unsupported node '{k}' in a constant context"
 
 /-- Exact-mode proof entry point.  INT-class trees whose constants are in
@@ -3772,6 +3810,7 @@ def selfWidth (env : IEnv) : PExpr → Option Nat
   -- (`Param2.lean`'s `selfWidth2` does); `none` = unknowable here.
   | .bitSel .. | .partSel .. | .repl .. | .arrayElem .. | .arrayPart ..
   | .aggregateMember .. | .packageAggElem .. => none
+  | .assignmentPattern _ => none
   | .reduce .. => some 1
   | .cast _ a => selfWidth env a
   | .unsupported .. => none
@@ -3813,6 +3852,7 @@ def divOperandWidth (env : IEnv) : PExpr → Option Nat
   | .cast _ operand => divOperandWidth env operand
   | .bitSel .. | .partSel .. | .repl .. | .arrayElem .. | .arrayPart ..
   | .aggregateMember .. | .packageAggElem ..
+  | .assignmentPattern _ => none
   | .functionCall ..
   | .unsupported .. => none
 
@@ -3982,6 +4022,8 @@ def instExpr (env : IEnv) (ctx : Option Nat) : PExpr → Expr
         "source-shaped aggregate member path requires the E aggregate store"
   | .packageAggElem pkg n _ =>
       .unsupported "ParamRef:package-aggregate" s!"{pkg}::{n} outside the E aggregate route"
+  | .assignmentPattern _ =>
+      .unsupported "AssignmentPattern" "assignment pattern is retained before destination-directed elaboration"
   | .functionCall n _ => .unsupported "CallExpression:user-function" s!"function '{n}' outside the M0 tier"
   | .unsupported k t => .unsupported k t
 
@@ -4042,6 +4084,13 @@ def instDivParts (env : IEnv) : List PExpr → List Expr
   | operand :: rest =>
       instDivOperand env false (divOperandWidth env operand) operand :: instDivParts env rest
 end
+
+theorem PPattern.instExpr_toPositionalConcat (env : IEnv) (ctx : Option Nat)
+    (values : List PExpr) :
+    (PPattern.toPositionalConcat (PPattern.positional (values.map PPattern.value))).map
+        (instExpr env ctx) = some (instExpr env ctx (.concat values)) := by
+  rw [PPattern.toPositionalConcat_values]
+  rfl
 
 /-! ## Statements, processes, declarations -/
 
@@ -4429,7 +4478,7 @@ def PExpr.hasWideLiteral : PExpr → Bool
   | .arrayPart _ _ _ a b => a.hasWideLiteral || b.hasWideLiteral
   | .functionCall _ _ => false
   | .aggregateMember .. | .packageAggElem .. | .ident _ | .genvarRef _ | .enumRef ..
-  | .paramRef .. | .int _ | .fill _ | .typeBits .. | .unsupported .. => false
+  | .paramRef .. | .int _ | .fill _ | .typeBits .. | .assignmentPattern _ | .unsupported .. => false
 
 /-! Public untyped admission remains loud wherever the implementation-defined
 width or an overridden type could change the result. The exact evaluator is

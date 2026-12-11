@@ -96,6 +96,7 @@ def PExpr.hren (pfx : String) : PExpr → PExpr
   | .cast s a => .cast s (a.hren pfx)
   | .arrayElem n is => .arrayElem (pfx ++ n) (PExpr.hrenL pfx is)
   | .arrayPart n is m a b => .arrayPart (pfx ++ n) (PExpr.hrenL pfx is) m (a.hren pfx) (b.hren pfx)
+  | .assignmentPattern pattern => .assignmentPattern pattern
   | .aggregateMember n path => .aggregateMember (pfx ++ n) (PExpr.hrenPath pfx path)
   | .packageAggElem pkg n index => .packageAggElem pkg n (index.hren pfx)
   | .unsupported k t => .unsupported k t

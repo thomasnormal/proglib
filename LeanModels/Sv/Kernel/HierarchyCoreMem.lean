@@ -39,6 +39,7 @@ private def hExpr (pfx : String) : PExpr → PExpr
       .aggregateMember (pfx ++ n)
         (hExprPath pfx path)
   | .packageAggElem pkg n index => .packageAggElem pkg n (hExpr pfx index)
+  | .assignmentPattern _ => .unsupported "AssignmentPattern" "destination-directed assignment pattern is not materialized in 2a"
   | e@(.paramRef ..) | e@(.genvarRef ..) | e@(.enumRef ..)
   | e@(.int ..) | e@(.fill ..) | e@(.lit ..) | e@(.unsupported ..) => e
 
