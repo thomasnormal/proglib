@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path("/var/tmp/thomas-ahle/fleet2/audits/model-rtl-packets/02-container-record-path/tensor3.cpp")
+SOURCE = ROOT / "harness" / "cpp_proof_surface" / "tensor3.cpp"
 
 
 def count_kind(value, kind):
