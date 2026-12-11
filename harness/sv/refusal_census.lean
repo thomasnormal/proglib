@@ -91,8 +91,13 @@ def genRows : GenItem → List Row
       | .output _ l => l.toList.flatMap lhsRows
       | .inout _ e => e.toList.flatMap exprRows
 
+def packageParamRows (d : PDesign) : List Row :=
+  d.packageParams.flatMap fun (pkg, p) =>
+    p.default?.toList.flatMap exprRows |>.map fun row =>
+      { row with function := s!"PDesign.packageParams ({pkg}::{p.name})" }
+
 def designRows (d : PDesign) : List Row :=
-  d.processes.flatMap processRows ++ d.generates.flatMap genRows ++
+  packageParamRows d ++ d.processes.flatMap processRows ++ d.generates.flatMap genRows ++
     d.others.map fun (k, t) => { construct := k, function := "PDesign.instantiate", message := t }
 
 def guardRows (pd : PDesign) (lib : List PDesign) : List Row :=
