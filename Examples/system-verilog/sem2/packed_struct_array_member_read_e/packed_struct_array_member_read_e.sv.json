@@ -248,51 +248,15 @@
               "name": "o_v"
             },
             "value": {
-              "kind": "ArraySel",
+              "kind": "Unsupported",
               "span": {
                 "line": 16,
                 "col": 16,
                 "end_line": 16,
                 "end_col": 24
               },
-              "width": 1,
-              "name": "tbl",
-              "indices": [
-                {
-                  "kind": "Int",
-                  "span": {
-                    "line": 16,
-                    "col": 20,
-                    "end_line": 16,
-                    "end_col": 21
-                  },
-                  "value": 0,
-                  "resolved_width": 32
-                }
-              ],
-              "part": {
-                "mode": "range",
-                "left": {
-                  "kind": "Int",
-                  "span": {
-                    "line": 16,
-                    "col": 16,
-                    "end_line": 16,
-                    "end_col": 24
-                  },
-                  "value": 8
-                },
-                "right": {
-                  "kind": "Int",
-                  "span": {
-                    "line": 16,
-                    "col": 16,
-                    "end_line": 16,
-                    "end_col": 24
-                  },
-                  "value": 8
-                }
-              }
+              "sv_kind": "MemberAccessExpression:packed-array-chain",
+              "text": "packed-array element member chain is outside the aggregate-target contract"
             }
           }
         ],
