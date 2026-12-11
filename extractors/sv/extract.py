@@ -29013,6 +29013,28 @@ def _sva_pexpr(node):
             return {"kind": "Fill", "bit": raw[1]}
         return {"kind": "Unsupported", "sv_kind": kind,
                 "text": "unbased unsized literal"}
+    if kind == "ConcatenationExpression":
+        parts = []
+        for part in node.get("expressions") or []:
+            if isinstance(part, dict) and part.get("kind") == "Comma":
+                continue
+            converted = _sva_pexpr(part)
+            if converted.get("kind") == "Unsupported":
+                return {"kind": "Unsupported", "sv_kind": kind,
+                        "text": "concatenation part"}
+            parts.append(converted)
+        if not parts:
+            return {"kind": "Unsupported", "sv_kind": kind,
+                    "text": "empty concatenation"}
+        return {"kind": "Concat", "parts": parts}
+    if kind == "MultipleConcatenationExpression":
+        count = _sva_pexpr(node.get("expression"))
+        body = _sva_pexpr(node.get("concatenation"))
+        if (count.get("kind") == "Unsupported"
+                or body.get("kind") == "Unsupported"):
+            return {"kind": "Unsupported", "sv_kind": kind,
+                    "text": "replication operand"}
+        return {"kind": "Repl", "count": count, "operand": body}
     if kind == "InsideExpression":
         subject = _sva_pexpr(node.get("expr"))
         ranges = (node.get("ranges") or {}).get("valueRanges") or []
