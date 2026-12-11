@@ -1066,6 +1066,10 @@ def evalVlaBound : Ctx → VlaBound → ExecM CVal
             (ctx.layout.structuredTypeDecl id)
       | none => refuseUnsupported s!"VLA bound declaration '{name}' is not in scope"
   | _, .declRef none name _ => refuseUnsupported s!"VLA bound declaration '{name}' lacks parser identity"
+  | ctx, .cond condition thenBranch elseBranch _ => do
+      let value ← evalVlaBound ctx condition
+      let (_, n) ← asInt value
+      if n != 0 then evalVlaBound ctx thenBranch else evalVlaBound ctx elseBranch
   | ctx, .paren sub _ => evalVlaBound ctx sub
   | ctx, .cast _ sub _ => evalVlaBound ctx sub
   | ctx, .unary op isPostfix sub ty => do

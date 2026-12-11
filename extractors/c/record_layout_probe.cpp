@@ -82,6 +82,17 @@ boundExprJson(const clang::Expr *expression,
                               {"lhs", std::move(*lhs)}, {"rhs", std::move(*rhs)}, {"type", type},
                               {"span", span()}};
   }
+  if (const auto *conditional = llvm::dyn_cast<clang::ConditionalOperator>(expression)) {
+    auto condition = boundExprJson(conditional->getCond(), sources);
+    auto thenBranch = boundExprJson(conditional->getTrueExpr(), sources);
+    auto elseBranch = boundExprJson(conditional->getFalseExpr(), sources);
+    if (!condition || !thenBranch || !elseBranch) return std::nullopt;
+    return llvm::json::Object{{"kind", "ConditionalOperator"},
+                              {"cond", std::move(*condition)},
+                              {"then", std::move(*thenBranch)},
+                              {"else", std::move(*elseBranch)},
+                              {"type", type}, {"span", span()}};
+  }
   if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(expression)) {
     auto sub = boundExprJson(unary->getSubExpr(), sources);
     if (!sub) return std::nullopt;

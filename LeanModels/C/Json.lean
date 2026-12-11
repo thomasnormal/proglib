@@ -607,6 +607,10 @@ partial def parseVlaBound (j : Json) : Except String VlaBound := do
       (← parseVlaBound (← getField j "sub")) ty)
   | "BinaryOperator" => pure (.binary (← getStr j "op")
       (← parseVlaBound (← getField j "lhs")) (← parseVlaBound (← getField j "rhs")) ty)
+  | "ConditionalOperator" => pure (.cond
+      (← parseVlaBound (← getField j "cond"))
+      (← parseVlaBound (← getField j "then"))
+      (← parseVlaBound (← getField j "else")) ty)
   | "ParenExpr" => pure (.paren (← parseVlaBound (← getField j "sub")) ty)
   | "ImplicitCastExpr" => pure (.cast (← getStr j "cast")
       (← parseVlaBound (← getField j "sub")) ty)

@@ -1792,11 +1792,14 @@ def extract(path, source_name=None, standard="c23", language="c"):
     # clang's AST declaration identity. The probe reports the same source
     # offset; this join is over parser nodes, never over a type spelling.
     decl_ids_by_offset = {}
+    decl_names_by_id = {}
     var_decl_ids_by_offset = {}
     var_decl_ranges_by_offset = {}
     def collect_decl_offsets(node):
         if isinstance(node, dict):
             if node.get("id") and node.get("kind", "").endswith("Decl"):
+                if isinstance(node.get("name"), str):
+                    decl_names_by_id[node["id"]] = node["name"]
                 offset = ast_decl_begin_offset(node)
                 if offset is not None:
                     decl_ids_by_offset.setdefault(offset, node["id"])
@@ -1824,6 +1827,11 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 if declaration is None:
                     die("record layout probe bound declaration has no parser identity")
                 out["decl_id"] = declaration
+            if out.get("kind") == "DeclRefExpr":
+                declaration_name = decl_names_by_id.get(out.get("decl_id"))
+                if (declaration_name is not None and
+                        declaration_name != out.get("name")):
+                    die("structured bound reference declaration identity/name mismatch")
             return out
         if isinstance(value, list):
             return [join_bound_expr(item) for item in value]

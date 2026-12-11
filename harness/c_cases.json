@@ -2918,5 +2918,12 @@
     "expect": "match",
     "return_value": 112,
     "sanitize": true
+  },
+  {
+    "id": "audit6-c1-v14-conditional-bound",
+    "source": "/* The selected bound c ? n++ : 5 is evaluated: n becomes 3. */\nint main(void) { int n = 2; int c = 1; int a[c ? n++ : 5]; a[0] = 0; return n; }\n",
+    "expect": "match",
+    "return_value": 3,
+    "sanitize": true
   }
 ]

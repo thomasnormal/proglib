@@ -168,6 +168,7 @@ inductive VlaBound where
   | declRef (id : Option DeclarationId) (name : String) (ty : String)
   | unary (op : String) (isPostfix : Bool) (sub : VlaBound) (ty : String)
   | binary (op : String) (lhs rhs : VlaBound) (ty : String)
+  | cond (condition thenBranch elseBranch : VlaBound) (ty : String)
   | paren (sub : VlaBound) (ty : String)
   | cast (castKind : String) (sub : VlaBound) (ty : String)
   | call (callee : String) (ty : String)
