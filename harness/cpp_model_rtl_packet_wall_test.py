@@ -33,6 +33,16 @@ CASES = [
     ),
 ]
 
+DEPENDENT_CASES = [
+    ("dependent-alignof", "template<class T> int f() { return alignof(T); }\n"
+                           "int main() { return 0; }"),
+    ("dependent-sizeof", "template<class T> int f() { return sizeof(T); }\n"
+                           "int main() { return 0; }"),
+    ("dependent-vector-alignof", "#include <vector>\n"
+                                 "template<class T> int f() { return alignof(std::vector<T>); }\n"
+                                 "int main() { return 0; }")
+]
+
 
 def run(command, *, timeout=120):
     return subprocess.run(command, cwd=str(ROOT), capture_output=True,
@@ -75,7 +85,18 @@ def main():
                 document = json.loads(envelope.read_text(encoding="utf-8"))
                 if count_kind(document, "Unsupported") != 2:
                     raise SystemExit(name + ": expected two explicit unsupported nodes")
-    print("C++ model-RTL packet wall: 2 admitted with explicit boundaries, 1 admitted with 2 unsupported nodes")
+        for index, (name, source) in enumerate(DEPENDENT_CASES, start=len(CASES)):
+            path = work / (str(index) + ".cpp")
+            path.write_text(source, encoding="utf-8")
+            envelope = work / (str(index) + ".json")
+            result = run(["python3", str(EXTRACT), "--lang", "c++", "--std", "c++23",
+                          str(path), "-o", str(envelope)])
+            if result.returncode != 0:
+                raise SystemExit(name + ": dependent extraction changed\n" + result.stderr)
+            document = json.loads(envelope.read_text(encoding="utf-8"))
+            if count_kind(document, "Unsupported") < 1:
+                raise SystemExit(name + ": expected an explicit unsupported boundary")
+    print("C++ model-RTL packet wall: 2 admitted with explicit boundaries, 1 admitted with 2 unsupported nodes, 3 dependent crash variants admitted with explicit boundaries")
     return 0
 
 
