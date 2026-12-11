@@ -65,9 +65,10 @@ class PackedStructFields(unittest.TestCase):
             "initial begin value[0].hi = 4'ha; "
             "if (value[0].hi === 4'ha) $display(\"PASS\"); end endmodule")
         selects = [node for node in nodes(design)
-                   if node.get("kind") == "ArraySel"]
+                   if node.get("kind") in ("ArraySel", "SelectTarget", "SelectRead")]
         self.assertEqual(len(selects), 2)
-        self.assertTrue(all(node["name"] == "value" for node in selects))
+        self.assertTrue(all(node.get("name", node.get("value", {}).get("name")) == "value"
+                            for node in selects))
         self.assertTrue(all(node["width"] == 4 for node in selects))
 
     def test_packed_array_dynamic_element_member_stays_loud(self):

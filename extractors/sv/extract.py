@@ -12258,6 +12258,8 @@ def _packed_member_array_window(sm, expression, result_kind):
     than fabricating a name such as ``value[0]`` and applying scalar offsets.
     """
     try:
+        if _SYM is None:
+            return None
         if type(expression).__name__ != "MemberAccessExpression":
             return None
         member = _packed_struct_member(sm, expression)
