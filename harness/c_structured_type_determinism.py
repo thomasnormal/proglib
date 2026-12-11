@@ -62,9 +62,19 @@ def validate_type(value):
 
 def validate_record(record):
     if (not isinstance(record, dict) or record.get("kind") not in
-            ("StructuredType", "StructuredExprType", "StructuredExprArgType") or
+            ("StructuredType", "StructuredExprType", "StructuredExprArgType", "RecordLayout") or
             type(record.get("offset")) is not int or record["offset"] < 0):
         raise RuntimeError(f"invalid structured type record: {record!r}")
+    if record["kind"] == "RecordLayout":
+        if (not isinstance(record.get("decl_id"), str) or
+                type(record.get("token_length")) is not int or
+                record["token_length"] <= 0 or
+                record.get("tag_kind") not in ("struct", "union") or
+                type(record.get("size_bytes")) is not int or
+                type(record.get("alignment_bytes")) is not int or
+                not isinstance(record.get("fields"), list)):
+            raise RuntimeError(f"invalid record layout: {record!r}")
+        return
     if record.get("unsupported_bound_kind"):
         raise RuntimeError(
             "structured probe returned an unsupported bound node: " +

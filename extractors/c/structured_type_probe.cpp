@@ -8,6 +8,7 @@
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/AST/RecordLayout.h"
 #include "clang/AST/Type.h"
 #include "clang/Basic/TargetInfo.h"
 #include "clang/Basic/Version.h"
@@ -564,6 +565,43 @@ public:
       if (filename.empty()) return std::nullopt;
       return filename.str();
     }();
+    if (const auto *record = llvm::dyn_cast<clang::RecordDecl>(decl)) {
+      if (record->isCompleteDefinition() && sourceFile) {
+        const auto endLoc = clang::Lexer::getLocForEndOfToken(
+            context->getSourceManager().getExpansionLoc(record->getEndLoc()), 0,
+            context->getSourceManager(), clang::LangOptions());
+        const auto finish = endLoc.isValid()
+                                ? context->getSourceManager().getFileOffset(endLoc)
+                                : *occurrence;
+        const auto &layout = context->getASTRecordLayout(record);
+        llvm::json::Array fields;
+        unsigned index = 0;
+        for (const clang::FieldDecl *field : record->fields()) {
+          llvm::json::Object item{
+              {"decl_id", nodeId(field)}, {"name", field->getNameAsString()},
+              {"offset_bits", static_cast<int64_t>(layout.getFieldOffset(index))},
+              {"bitfield", field->isBitField()},
+              {"incomplete_array", field->getType()->isIncompleteArrayType()}};
+          if (field->isBitField()) {
+            if (const auto *width = field->getBitWidth()) {
+              const llvm::APSInt value = width->EvaluateKnownConstInt(*context);
+              item["width_bits"] = static_cast<int64_t>(value.getZExtValue());
+            }
+          }
+          fields.push_back(std::move(item));
+          ++index;
+        }
+        rows.push_back(llvm::json::Object{
+            {"kind", "RecordLayout"}, {"decl_id", nodeId(record)},
+            {"offset", *occurrence},
+            {"token_length", static_cast<int64_t>(finish - *occurrence)},
+            {"name", record->getNameAsString()},
+            {"tag_kind", record->isUnion() ? "union" : "struct"},
+            {"size_bytes", static_cast<int64_t>(layout.getSize().getQuantity())},
+            {"alignment_bytes", static_cast<int64_t>(layout.getAlignment().getQuantity())},
+            {"fields", std::move(fields)}});
+      }
+    }
     clang::QualType qualified;
     if (const auto *value = llvm::dyn_cast<clang::ValueDecl>(decl))
       qualified = value->getType();

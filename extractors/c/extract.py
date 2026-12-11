@@ -295,7 +295,7 @@ def floating_bit_records(path):
     return by_offset
 
 
-def record_layout_records(path):
+def record_layout_records(path, structured_records=None):
     """Observe complete record layouts through Clang's AST API.
 
     Records are keyed by the parser-provided source offset.  The envelope
@@ -321,6 +321,8 @@ def record_layout_records(path):
         die("record layout probe returned invalid JSON: %s" % error)
     if not isinstance(records, list):
         die("record layout probe returned a non-array")
+    structured_layouts = [record for record in (structured_records or [])
+                          if isinstance(record, dict) and record.get("kind") == "RecordLayout"]
     by_offset = {}
     type_layouts = []
     for record in records:
@@ -373,6 +375,7 @@ def record_layout_records(path):
             die("record layout probe returned an invalid record")
         by_offset.setdefault(offset, []).append(record)
     return {"layouts": by_offset,
+            "structured_layouts": structured_layouts,
             "type_layouts": type_layouts}
 
 
@@ -405,7 +408,20 @@ def structured_type_records(records):
         die("structured type probe returned a non-array")
     semantic = []
     for record in records:
-        if isinstance(record, dict) and record.get("kind") == "TypeLayout":
+        if isinstance(record, dict) and record.get("kind") in ("TypeLayout", "RecordLayout"):
+            if record.get("kind") == "RecordLayout" and (
+                    not isinstance(record.get("decl_id"), str) or
+                    type(record.get("offset")) is not int or
+                    type(record.get("token_length")) is not int or
+                    record["token_length"] <= 0 or
+                    record.get("tag_kind") not in ("struct", "union") or
+                    type(record.get("size_bytes")) is not int or
+                    type(record.get("alignment_bytes")) is not int or
+                    not isinstance(record.get("fields"), list)):
+                die("structured record layout observation is invalid")
+            if record.get("kind") == "RecordLayout":
+                semantic.append(record)
+                continue
             if (not isinstance(record.get("decl_id"), str) or
                     type(record.get("offset")) is not int or
                     record["offset"] < 0 or
@@ -592,6 +608,8 @@ class Extractor:
         self.string_bytes = string_bytes
         self.floating_bits = floating_bits
         self.record_layouts = (record_layouts or {}).get("layouts", {})
+        self.structured_record_layouts = (record_layouts or {}).get(
+            "structured_layouts", [])
         self.enum_decl_values = enum_decl_values or {}
         self.type_layouts = (record_layouts or {}).get("type_layouts", [])
         self.member_record_ids = member_record_ids or {}
@@ -805,8 +823,11 @@ class Extractor:
             # The declaration identity is the primary join. Offset is only a
             # compatibility fallback for old probe output and is unsafe when
             # macro-expanded declarations share one source location.
-            identity_matches = [entry for bucket in self.record_layouts.values()
-                                for entry in bucket if entry.get("decl_id") == record_id]
+            identity_matches = [entry for entry in self.structured_record_layouts
+                                if entry.get("decl_id") == record_id]
+            identity_matches.extend(
+                entry for bucket in self.record_layouts.values()
+                for entry in bucket if entry.get("decl_id") == record_id)
             if identity_matches:
                 out["record_layout"] = identity_matches[0]
             else:
@@ -1376,13 +1397,13 @@ def extract(path, source_name=None, standard="c23", language="c"):
     raw_tu, raw_structured_types, zero_null_pointer = clang_json(path)
     string_bytes = string_byte_records(path)
     floating_bits = floating_bit_records(path)
-    record_layouts = record_layout_records(path)
     # The layout probe runs in a separate Clang process. Its pointer-shaped
     # declaration IDs live in a different address space and must never enter
     # the AST canonicalization map. Canonicalize the AST and the structured
     # QualType observations together so their declaration references retain
     # identity, then join layouts by the parser traversal ordinal below.
     joined = canonicalize_ids({"ast": raw_tu, "structured": raw_structured_types})
+    record_layouts = record_layout_records(path, joined["structured"])
     joined["layouts"] = record_layouts
     tu = joined["ast"]
     # C17 §6.2.2p4/p7: a block-scope extern that Clang links to an
@@ -1918,6 +1939,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 return [join_type(item) for item in value]
             return value
         for record in structured_types:
+            if record.get("kind") == "RecordLayout":
+                continue
             if record.get("unsupported_unsequenced_bound"):
                 die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
             if record.get("kind") in ("StructuredExprType", "StructuredExprArgType"):
