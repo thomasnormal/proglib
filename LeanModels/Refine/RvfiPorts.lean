@@ -289,6 +289,17 @@ def PayloadData.toObservationFor?
     (profile : RvfiPlatformProfile) (d : PayloadData) : Option RvfiObservation :=
   d.payload.toObservationFor? profile
 
+theorem Payload.toObservationFor?_sound (profile : RvfiPlatformProfile)
+    (p : Payload) (row : RvfiObservation)
+    (h : p.toObservationFor? profile = some row) :
+    row.valid = true ∧ row = p.toObservation ∧
+      row.wellFormedBFor profile = true := by
+  unfold Payload.toObservationFor? at h
+  split at h
+  · cases h
+    exact ⟨rfl, rfl, ‹_›⟩
+  · cases h
+
 theorem Payload.toObservation?_memAddr (p : Payload) (row : RvfiObservation)
     (h : p.toObservation? = some row) : row.memAddr = p.memAddr := by
   unfold toObservation? at h
@@ -321,6 +332,66 @@ theorem decode_of_projection {portPrefix : String} {sample : PortSample}
     (hrow : payload.toObservation? = some row) :
     decode portPrefix sample = some row := by
   simp [decode, h.valid, readPayload_of_projection h, hrow]
+
+theorem decodeFor_of_projection {profile : RvfiPlatformProfile}
+    {portPrefix : String} {sample : PortSample}
+    {payload : Payload} {row : RvfiObservation}
+    (h : PayloadProjection portPrefix sample payload)
+    (hrow : payload.toObservationFor? profile = some row) :
+    decodeFor profile portPrefix sample = some row := by
+  simp [decodeFor, h.valid, readPayload_of_projection h, hrow]
+
+theorem decodeFor_valid (profile : RvfiPlatformProfile) (portPrefix : String)
+    (sample : PortSample) (row : RvfiObservation)
+    (h : decodeFor profile portPrefix sample = some row) :
+    readBits 1 sample (portPrefix ++ "valid") =
+      some (BitVec.ofBool row.valid) := by
+  unfold decodeFor at h
+  cases hv : readBits 1 sample (portPrefix ++ "valid") with
+  | none => simp [hv] at h
+  | some valid =>
+      rw [hv] at h
+      change (if valid = 0 then some bubble else
+        (readPayload portPrefix sample).bind
+          (Payload.toObservationFor? profile)) = some row at h
+      by_cases hz : valid = 0
+      · simp [hz] at h
+        subst row
+        simp [hz, bubble, BitVec.ofBool]
+      · rw [ite_eq_right hz] at h
+        cases hp : readPayload portPrefix sample with
+        | none => simp [hp] at h
+        | some payload =>
+            rw [hp] at h
+            change payload.toObservationFor? profile = some row at h
+            cases hobs : payload.toObservationFor? profile with
+            | none => simp [hobs] at h
+            | some observation =>
+                simp [hobs] at h
+                subst row
+                have hvalid : observation.valid = true := by
+                  unfold Payload.toObservationFor? at hobs
+                  split at hobs
+                  · cases hobs
+                    rfl
+                  · cases hobs
+                have hone : valid = 1 := by
+                  apply BitVec.eq_of_toNat_eq
+                  have hlt := valid.isLt
+                  have hne : valid.toNat ≠ 0 := by
+                    intro heq
+                    exact hz (BitVec.eq_of_toNat_eq heq)
+                  change valid.toNat = 1
+                  change valid.toNat < 2 at hlt
+                  omega
+                simp [hone, hvalid, BitVec.ofBool]
+
+/-- A known-invalid cycle ignores even absent or unknown payload ports. -/
+theorem decodeFor_bubble (profile : RvfiPlatformProfile) (portPrefix : String)
+    (sample : PortSample)
+    (h : readBits 1 sample (portPrefix ++ "valid") = some 0) :
+    decodeFor profile portPrefix sample = some bubble := by
+  simp [decodeFor, h]
 
 /-- A known-invalid cycle ignores even absent or unknown payload ports. -/
 theorem decode_bubble (portPrefix : String) (sample : PortSample)
@@ -372,4 +443,8 @@ end LeanModels.Refine.RvfiPorts
 #print axioms LeanModels.Refine.RvfiPorts.readBits_eq_some_iff
 #print axioms LeanModels.Refine.RvfiPorts.readBits_ofBitVec
 #print axioms LeanModels.Refine.RvfiPorts.Payload.toObservation?_sound
+#print axioms LeanModels.Refine.RvfiPorts.decodeFor_of_projection
+#print axioms LeanModels.Refine.RvfiPorts.decodeFor_valid
+#print axioms LeanModels.Refine.RvfiPorts.decodeFor_bubble
+#print axioms LeanModels.Refine.RvfiPorts.Payload.toObservationFor?_sound
 #print axioms LeanModels.Refine.RvfiPorts.decode_valid

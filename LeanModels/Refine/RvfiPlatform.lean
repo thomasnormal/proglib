@@ -417,6 +417,31 @@ def acceptsStep (profile : RvfiPlatformProfile) (state : TraceState)
     previousPc := some p.pcWdata
     previousOrder := some order }
 
+theorem acceptsStep_some_boundary (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData) (next : TraceState)
+    (h : acceptsStep profile state order d = some next) :
+    next.previousPc = some d.payload.pcWdata ∧
+      next.previousOrder = some order := by
+  simp only [acceptsStep] at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+
+theorem acceptsStep_some_checks (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData) (next : TraceState)
+    (h : acceptsStep profile state order d = some next) :
+    crossRowMatches state order d (Fetched.decode (.word d.payload.insn)) = true ∧
+      acceptsInState profile state d = true := by
+  simp only [acceptsStep] at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · simp_all
+
 def acceptsTrace (profile : RvfiPlatformProfile) (state : TraceState)
     (order : Nat) : List PayloadData → Bool
   | [] => true
@@ -424,6 +449,32 @@ def acceptsTrace (profile : RvfiPlatformProfile) (state : TraceState)
       match acceptsStep profile state order row with
       | none => false
       | some next => acceptsTrace profile next (order + 1) rows
+
+theorem acceptsTrace_cons_of_true (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData)
+    (rows : List PayloadData)
+    (h : acceptsTrace profile state order (d :: rows) = true) :
+    ∃ next,
+      acceptsStep profile state order d = some next ∧
+      acceptsTrace profile next (order + 1) rows = true := by
+  simp only [acceptsTrace] at h
+  cases hs : acceptsStep profile state order d with
+  | none => simp [hs] at h
+  | some next =>
+      simp [hs] at h
+      exact ⟨next, rfl, h⟩
+
+theorem acceptsTrace_cons_iff (profile : RvfiPlatformProfile)
+    (state : TraceState) (order : Nat) (d : PayloadData)
+    (rows : List PayloadData) :
+    acceptsTrace profile state order (d :: rows) = true ↔
+      ∃ next,
+        acceptsStep profile state order d = some next ∧
+        acceptsTrace profile next (order + 1) rows = true := by
+  constructor
+  · exact acceptsTrace_cons_of_true profile state order d rows
+  · rintro ⟨next, hstep, hrest⟩
+    simp [acceptsTrace, hstep, hrest]
 
 /-- The effective profile preserves the retained proof-side decoder on every
     non-trapping row.  The aligned/trapping and counter choices are the only
@@ -446,3 +497,7 @@ end RvfiBoundary
 end LeanModels.Refine
 
 #print axioms LeanModels.Refine.RvfiBoundary.effectiveProfile_conservative
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsStep_some_boundary
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsStep_some_checks
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_of_true
+#print axioms LeanModels.Refine.RvfiBoundary.acceptsTrace_cons_iff

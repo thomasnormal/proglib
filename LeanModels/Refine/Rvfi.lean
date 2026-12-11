@@ -1277,6 +1277,114 @@ theorem runRvfiExecutor_normalized_append
     hrefines hcontract state isaState (first ++ second) hrel hall hnorm
   exact hwindow
 
+/-! The optional cycle contract has the same executor-window composition
+    theorem.  The wire invariant is checked only on related, admitted states,
+    matching `cycleStepRefines_normalized_append_of_rel`. -/
+theorem runRvfiExecutor_normalized_append_of_rel
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : CycleStepRefines machine.toCycleMachine isa rel admit)
+    (hwell : ∀ (state : State) (isaState : IsaState) (input : Input),
+      rel state isaState → admit input →
+      (machine.step state input).2.valid = true →
+      (machine.step state input).2.wellFormed)
+    (state : State) (isaState : IsaState)
+    (first second : List Input)
+    {start : Nat} {firstRetirements secondRetirements : List Retirement}
+    (hrel : rel state isaState)
+    (hall : ∀ i ∈ first ++ second, admit i)
+    (hfirst : normalizeRvfiTrace? start
+      (rvfiObservations machine state first) = some firstRetirements)
+    (hsecond : normalizeRvfiTrace?
+      (start + firstRetirements.length)
+      (rvfiObservations machine
+        (rvfiStateAfter machine state first) second) =
+      some secondRetirements) :
+    runRvfiExecutor executor state (first ++ second) =
+        .ok (rvfiStateAfter machine state (first ++ second),
+          rvfiObservations machine state (first ++ second)) ∧
+      (firstRetirements ++ secondRetirements =
+        trace isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) ∧
+      rel (rvfiStateAfter machine state (first ++ second))
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) := by
+  exact runRvfiExecutor_normalized_append executor machine isa rel admit
+    hrefines
+    (cycleStepRefines_to_rvfiCycleStepRefines_of_rel hcontract hwell)
+    state isaState first second hrel hall hfirst hsecond
+
+/-! A relation-aware executor certificate also exposes the invariant at the
+boundary between adjacent windows.  The first window establishes the ISA
+state used to interpret the second window, while the executor equality is
+proved for the concatenated input stream. -/
+theorem runRvfiExecutor_normalized_chain_of_rel
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : CycleStepRefines machine.toCycleMachine isa rel admit)
+    (hwell : ∀ (state : State) (isaState : IsaState) (input : Input),
+      rel state isaState → admit input →
+      (machine.step state input).2.valid = true →
+      (machine.step state input).2.wellFormed)
+    (state : State) (isaState : IsaState)
+    (first second : List Input)
+    {start : Nat} {firstRetirements secondRetirements : List Retirement}
+    (hrel : rel state isaState)
+    (hallFirst : ∀ i ∈ first, admit i)
+    (hallSecond : ∀ i ∈ second, admit i)
+    (hfirst : normalizeRvfiTrace? start
+      (rvfiObservations machine state first) = some firstRetirements)
+    (hsecond : normalizeRvfiTrace?
+      (start + firstRetirements.length)
+      (rvfiObservations machine
+        (rvfiStateAfter machine state first) second) =
+      some secondRetirements) :
+    runRvfiExecutor executor state (first ++ second) =
+        .ok (rvfiStateAfter machine state (first ++ second),
+          rvfiObservations machine state (first ++ second)) ∧
+      (firstRetirements = trace isa isaState
+        (retireInputs machine.toCycleMachine state first)) ∧
+      rel (rvfiStateAfter machine state first)
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state first)) ∧
+      (secondRetirements = trace isa
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state first))
+        (retireInputs machine.toCycleMachine
+          (rvfiStateAfter machine state first) second)) ∧
+      rel (rvfiStateAfter machine state (first ++ second))
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) := by
+  have hrvfi := cycleStepRefines_to_rvfiCycleStepRefines_of_rel hcontract hwell
+  have hfirstBoundary := rvfiCycleStepRefines_normalized hrvfi
+    state isaState first hrel (by
+      intro i hi
+      exact hallFirst i hi) hfirst
+  have hsecondBoundary := rvfiCycleStepRefines_normalized hrvfi
+    (rvfiStateAfter machine state first)
+    (machineStateAfter isa isaState
+      (retireInputs machine.toCycleMachine state first))
+    second hfirstBoundary.2 hallSecond hsecond
+  have hexec := runRvfiExecutor_eq_cycleMachine executor machine hrefines
+    state (first ++ second)
+  have hfinal : rel (rvfiStateAfter machine state (first ++ second))
+      (machineStateAfter isa isaState
+        (retireInputs machine.toCycleMachine state (first ++ second))) := by
+    rw [rvfiStateAfter_append]
+    rw [retireInputs_append]
+    rw [RvfiCycleMachine.toCycleMachine_stateAfter]
+    rw [machineStateAfter_append]
+    exact hsecondBoundary.2
+  refine ⟨hexec, hfirstBoundary.1, hfirstBoundary.2,
+    ?_, hfinal⟩
+  exact hsecondBoundary.1
+
 /-- Adjacent raw-normalized RVFI windows compose through the strict boundary.
 The second certificate starts at the first window's retirement count, while
 the strict step proof is applied once to the concatenated cycle input stream. -/
@@ -1426,6 +1534,53 @@ theorem rvfiCycleStepRefines_normalized_chain
     exact hsecondBoundary.2
   exact ⟨hfirstBoundary.1, hfirstBoundary.2,
     hsecondBoundary.1, hfinal⟩
+
+/-! A strict packed-cycle executor certificate also exposes the relation at
+    the boundary between adjacent observation windows.  The second window is
+    interpreted from the ISA state established by the first, while executor
+    success is retained for the concatenated input stream. -/
+theorem runRvfiExecutor_normalized_chain
+    {State IsaState : Type}
+    (executor : RvfiExecutor State) (machine : RvfiCycleMachine State)
+    (isa : Machine IsaState) (rel : State → IsaState → Prop)
+    (admit : Input → Prop)
+    (hrefines : executor.Refines machine)
+    (hcontract : RvfiCycleStepRefines machine isa rel admit)
+    (state : State) (isaState : IsaState)
+    (first second : List Input)
+    {start : Nat} {firstRetirements secondRetirements : List Retirement}
+    (hrel : rel state isaState)
+    (hallFirst : ∀ i ∈ first, admit i)
+    (hallSecond : ∀ i ∈ second, admit i)
+    (hfirst : normalizeRvfiTrace? start
+      (rvfiObservations machine state first) = some firstRetirements)
+    (hsecond : normalizeRvfiTrace?
+      (start + firstRetirements.length)
+      (rvfiObservations machine
+        (rvfiStateAfter machine state first) second) =
+      some secondRetirements) :
+    runRvfiExecutor executor state (first ++ second) =
+        .ok (rvfiStateAfter machine state (first ++ second),
+          rvfiObservations machine state (first ++ second)) ∧
+      (firstRetirements = trace isa isaState
+        (retireInputs machine.toCycleMachine state first)) ∧
+      rel (rvfiStateAfter machine state first)
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state first)) ∧
+      (secondRetirements = trace isa
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state first))
+        (retireInputs machine.toCycleMachine
+          (rvfiStateAfter machine state first) second)) ∧
+      rel (rvfiStateAfter machine state (first ++ second))
+        (machineStateAfter isa isaState
+          (retireInputs machine.toCycleMachine state (first ++ second))) := by
+  have hboundary := rvfiCycleStepRefines_normalized_chain hcontract
+    state isaState first second hrel hallFirst hallSecond hfirst hsecond
+  have hexec := runRvfiExecutor_eq_cycleMachine executor machine hrefines
+    state (first ++ second)
+  exact ⟨hexec, hboundary⟩
+
 
 /-! The optional cycle contract has the same segmented boundary theorem.
 The relation-aware form keeps the raw well-formedness premise restricted to
@@ -1735,6 +1890,7 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.cycleStepRefines_normalized_chain_of_rel
 #print axioms LeanModels.Refine.cycleStepRefines_normalized_chain
 #print axioms LeanModels.Refine.rvfiCycleStepRefines_normalized_append
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized_append_of_rel
 #print axioms LeanModels.Refine.rvfiCycleStepRefines_normalized_chain
 #print axioms LeanModels.Refine.normalizeRvfiTrace?_iff
 #print axioms LeanModels.Refine.normalizeRvfiTrace?_wellFormed
@@ -1750,3 +1906,5 @@ end LeanModels.Refine
 #print axioms LeanModels.Refine.runRvfiExecutor_eq_cycleMachine
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized
 #print axioms LeanModels.Refine.runRvfiExecutor_normalized_append
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized_chain
+#print axioms LeanModels.Refine.runRvfiExecutor_normalized_chain_of_rel
