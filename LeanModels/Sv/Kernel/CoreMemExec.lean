@@ -92,6 +92,11 @@ structure CoreMemScheduleObligation where
   pair (issue 13 round 5). -/
   first : Nat := 0
   second : Nat := 0
+  /-- Optional source-shaped actor labels.  Declaration initializers are not executable
+      processes, so their pair identity is carried here instead of pretending that an
+      out-of-range process index names one. -/
+  firstLabel : String := ""
+  secondLabel : String := ""
   region : String := ""
 deriving Repr, BEq, DecidableEq, Inhabited
 
@@ -168,9 +173,12 @@ def CoreMemDesign.scheduleStatus (E : CoreMemDesign) : String :=
       -- Bounded: counts by label and the first three pairs of each (signal and the two
       -- process indices); the full list is `scheduleStatusFull` (runner: --obligations).
       let kinds := (os.map (·.kind)).eraseDups
+      let actor := fun (label : String) (index : Nat) =>
+        if label == "" then toString index else label
       let part := fun (k : String) =>
         let ks := os.filter (·.kind == k)
-        let shown := (ks.take 3).map fun o => s!"{o.signal} {o.first}/{o.second}"
+        let shown := (ks.take 3).map fun o =>
+          s!"{o.signal} {actor o.firstLabel o.first}/{actor o.secondLabel o.second}"
         s!"{k} x{ks.length} ({", ".intercalate shown}{if ks.length > 3 then ", ..." else ""})"
       "schedule independence: not established: " ++ "; ".intercalate (kinds.map part) ++
         s!"; {os.length} obligations in all" ++
@@ -2985,19 +2993,29 @@ def coreMemFnReadsClose (fns : List PFunction) :
               let (r, c) := coreMemFnOwn fn
               coreMemFnReadsClose fns f (c ++ rest) (n :: seen) (acc ++ r)
 
-/-- What a process reads through the functions it calls (the design's state their bodies
-read, transitively). -/
-def coreMemProcFnStateReads (fns : List PFunction) (p : CoreMemProc) : List String :=
-  let c := p.exprs.flatMap fun e => coreMemCallsOf e.constDeps
+/-- What a parser-expression list reads through the functions it calls (the design's state
+their bodies read, transitively). -/
+def coreMemExprFnStateReads (fns : List PFunction) (es : List PExpr) : List String :=
+  let c := es.flatMap fun e => coreMemCallsOf e.constDeps
   if c.isEmpty || fns.isEmpty then [] else
   let fuel := c.length + fns.length +
     fns.foldl (fun n f => n + (coreMemFnOwn f).2.length) 0 + 2
   coreMemFnReadsClose fns fuel c [] []
 
+/-- What a process reads through the functions it calls (the design's state their bodies
+read, transitively). -/
+def coreMemProcFnStateReads (fns : List PFunction) (p : CoreMemProc) : List String :=
+  coreMemExprFnStateReads fns p.exprs
+
+/-- The parser-expression analogue of `coreMemProcFnReads`, used by source-shaped
+declaration initializers without lowering them to an executable process. -/
+def coreMemExprFnReads (fns : List PFunction) (es : List PExpr) : List String :=
+  es.flatMap coreMemPathIdxNames ++ coreMemExprFnStateReads fns es
+
 /-- What a process reads beyond `CoreMemProc.readNames`: through the functions it calls,
 and in the runtime index steps of aggregate member paths it reads. -/
 def coreMemProcFnReads (fns : List PFunction) (p : CoreMemProc) : List String :=
-  p.exprs.flatMap coreMemPathIdxNames ++ coreMemProcFnStateReads fns p
+  coreMemExprFnReads fns p.exprs
 
 /-! ### The analysis, computed with indexes (round 6, F8)
 
@@ -3578,6 +3596,77 @@ def coreMemSchedulePairs (ci : PExpr → Option Int) (fr : CoreMemProc → List 
     (d : PDesign) (ps : List CoreMemProc) : List CoreMemPair :=
   (coreMemSchedulePairsCap ci fr d ps).1
 
+/-! ### Declaration-initializer actors (issue 13 follow-on)
+
+Module declaration initializers are source-shaped `PDecl.init` nodes and execute in
+declaration order before any `initial` or `always` procedure (§6.8).  They are not lowered
+to `CoreMemProc`; this small analysis-only predicate gives each retained initializer its
+own actor and compares its exact operand locations with continuous actors that can be
+active in the time-zero region.  IEEE 1800-2023 §6.8 fixes the initializer-before-
+procedure order, so no obligation is emitted against `initial`, `always_comb`, plain
+`always @*`, event-controlled `always`, or other procedural actors.  Section §6.8 does
+not fix the relative order against continuous assignments, primitive drivers, or port
+drivers; simulators may therefore expose different values before the first settling
+delta.  The predicate is deliberately pessimistic for those actors: a location overlap
+adds a named `Schedule:declaration-initializer` obligation, while the obligation remains
+dischargeable when no actor can observe the variable or net before the time-zero active
+region has settled. -/
+
+def coreMemFirstLocMeeting : List String → List String → Option String
+  | [], _ => none
+  | x :: xs, ys =>
+      if ys.any (coreMemLocOverlap x) then some x else coreMemFirstLocMeeting xs ys
+
+/- Continuous assignments and primitive net drivers remain separate from the
+   procedural actors whose startup is ordered after declaration initialization. -/
+def coreMemDeclInitProcess : CoreMemProc → Bool
+  | .assign _ _ | .primitive _ _ _ => true
+  | _ => false
+
+def coreMemDeclInitProcHit (ci : PExpr → Option Int) (fns : List PFunction)
+    (p : CoreMemProc) (name : String) (expr : PExpr) : Option String :=
+  let initReads := coreMemDedup (coreMemExprLocs ci expr ++ coreMemExprFnReads fns [expr])
+  let initWrites := [name]
+  let procReads := coreMemDedup (p.readLocs ci ++ coreMemProcFnReads fns p)
+  let procWrites := coreMemDedup ((p.writeLocs ci).map (·.1))
+  let procTriggers := coreMemDedup
+    (p.triggerLocs ci ++ (if p.level then coreMemProcFnReads fns p else []))
+  match coreMemFirstLocMeeting initWrites procReads with
+  | some l => some l
+  | none =>
+      match coreMemFirstLocMeeting initWrites procWrites with
+      | some l => some l
+      | none =>
+          match coreMemFirstLocMeeting initReads procWrites with
+          | some l => some l
+          | none => coreMemFirstLocMeeting initWrites procTriggers
+
+def coreMemDeclInitProcObligations (ci : PExpr → Option Int)
+    (fns : List PFunction) (ps : List CoreMemProc) (ordinal : Nat)
+    (name : String) (expr : PExpr) : Nat → List CoreMemProc → List CoreMemScheduleObligation
+  | _, [] => []
+  | j, p :: rest =>
+      let here :=
+        if coreMemDeclInitProcess p then
+          match coreMemDeclInitProcHit ci fns p name expr with
+          | none => []
+          | some signal =>
+              [{ kind := "Schedule:declaration-initializer", signal,
+                 first := 0, second := j,
+                 firstLabel := s!"declaration initializer '{name}'",
+                 secondLabel := p.describe, region := "time-zero",
+                 message := s!"declaration initializer '{name}' and process {j} ({p.describe}) can both be active in the time-zero region; one writes '{signal}' and the other reads, writes or waits on it, and no fixed-order exemption has been proved (IEEE 1800-2023 §§4.4-4.7 and 6.8): the order is treated as open" }]
+        else []
+      here ++ coreMemDeclInitProcObligations ci fns ps ordinal name expr (j + 1) rest
+
+def coreMemDeclInitScheduleObligations (ci : PExpr → Option Int)
+    (fns : List PFunction) (ps : List CoreMemProc)
+    : List (String × PExpr × Nat) → Nat → List CoreMemScheduleObligation
+  | [], _ => []
+  | (name, expr, _) :: rest, ordinal =>
+      coreMemDeclInitProcObligations ci fns ps ordinal name expr 0 ps ++
+        coreMemDeclInitScheduleObligations ci fns ps rest (ordinal + 1)
+
 /-- The schedule obligations of a design: one entry per pair. -/
 def coreMemScheduleObligations (env : IEnv) (d : PDesign) (ps : List CoreMemProc) :
     List CoreMemScheduleObligation :=
@@ -3786,7 +3875,11 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
                       readmemh := d.readmemh, resolvedNets := resolvedNets,
                       declInitializers := declInitializers,
                       regionOrderGuard := coreMemBlockingDerivedClockViol d generated,
-                      scheduleObligations := coreMemScheduleObligations envP d processes,
+                      scheduleObligations :=
+                        coreMemScheduleObligations envP d processes ++
+                          coreMemDeclInitScheduleObligations
+                            (coreMemConstIdx envP)
+                            envP.functions processes declInitializers 0,
                       cellRefs := d.cellRefs }
                 .ok { result with compiledAssigns := result.compileAssigns }
 
