@@ -86,6 +86,38 @@ def referenceAt (profile : PlatformProfile) (code : Word → Bool)
   | 0 => some s
   | n+1 => (referenceAt profile code s n).bind (referenceStep profile code)
 
+/-- An admitted reference step can only fetch from the protected image.  The
+    alignment and four-byte image guard are part of `referenceStep` itself,
+    so a loaded-core fetch-tie proof can consume this fact without replaying
+    the step definition. -/
+theorem referenceStep_fetches_code (profile : PlatformProfile) (code : Word → Bool)
+    {s t : ReferenceState} (hs : referenceStep profile code s = some t) :
+    codeWord code s.arch.pc = true := by
+  simp [referenceStep, Option.bind_eq_some_iff] at hs
+  rcases hs.1 with ⟨w, hguard⟩
+  have hguard' : s.arch.pc.toNat % 4 = 0 ∧ codeWord code s.arch.pc = true := by
+    by_cases hcond : s.arch.pc.toNat % 4 = 0 ∧ codeWord code s.arch.pc = true
+    · exact hcond
+    · have hfalse : guard False = none := rfl
+      have hguardFalse : guard False = some w := by simpa [hcond] using hguard
+      rw [hfalse] at hguardFalse
+      cases hguardFalse
+  exact hguard'.2
+
+/-- Every nonempty admitted reference prefix exposes the state and fetch guard
+    of its final step.  This is the prefix-shaped form consumed by an R2
+    fetch-tie invariant. -/
+theorem referenceAt_last_fetches_code (profile : PlatformProfile) (code : Word → Bool)
+    (initial : ReferenceState) {n : Nat} {s : ReferenceState}
+    (hs : referenceAt profile code initial (n + 1) = some s) :
+    ∃ mid,
+      referenceAt profile code initial n = some mid ∧
+      codeWord code mid.arch.pc = true ∧
+      referenceStep profile code mid = some s := by
+  simp [referenceAt, Option.bind_eq_some_iff] at hs
+  rcases hs with ⟨mid, hmid, hstep⟩
+  exact ⟨mid, hmid, referenceStep_fetches_code profile code hstep, hstep⟩
+
 private theorem apply_access_preserves (code : Word → Bool) (mem : Memory)
     (effect : Option MemEffect) (h : allowedAccess code effect = true) (a : Word) (ha : code a) :
     applyMemEffect mem effect a = mem a := by
@@ -119,6 +151,8 @@ theorem referenceAt_preserves_code (profile : PlatformProfile) (code : Word → 
     exact (referenceStep_preserves_code profile code ht a ha).trans (ih hp)
 
 #print axioms referenceAt_preserves_code
+#print axioms referenceStep_fetches_code
+#print axioms referenceAt_last_fetches_code
 
 -- A protected byte at zero is reached by a word store from the last byte.
 #guard !storeOutside (· == 0) 0xffffffff .word
@@ -166,6 +200,27 @@ def retirementAgrees (image : Memory) (before after : ReferenceState)
         row.memRmask == 0 && row.memWmask == 0
   | _, _ => return false
 
+/-- A successful retirement row reports the instruction word fetched from the
+    reference image at the retiring PC. -/
+theorem retirementAgrees_fetches_image
+    (image : Memory) (before after : ReferenceState)
+    (order : Nat) (ports : PortSample)
+    (h : retirementAgrees image before after order ports = true) :
+    readBits 32 ports "rvfi_insn" = some (loadVal image .word false before.arch.pc) := by
+  simp only [retirementAgrees, Id.run] at h
+  split at h <;> simp_all
+
+/-- A successful retirement row also ties both reported PCs to the reference
+    transition that produced the row. -/
+theorem retirementAgrees_pc_fields
+    (image : Memory) (before after : ReferenceState)
+    (order : Nat) (ports : PortSample)
+    (h : retirementAgrees image before after order ports = true) :
+    readBits 32 ports "rvfi_pc_rdata" = some before.arch.pc ∧
+      readBits 32 ports "rvfi_pc_wdata" = some after.arch.pc := by
+  simp only [retirementAgrees, Id.run] at h
+  split at h <;> simp_all
+
 
 /-- The cross-row replay obligation consumed by the RV32UI receipt.  It is
 parameterized by the image discovered from the instruction bus and uses the
@@ -173,5 +228,8 @@ sole profile-aware boundary, including the ISA step and platform contract. -/
 def imageReplayObligation (rows : List PayloadData) (image : ImageWords) : Prop :=
   RvfiBoundary.acceptsTrace picorv32RvfiProfile
     { imageWords := image } 0 rows = true
+
+#print axioms retirementAgrees_fetches_image
+#print axioms retirementAgrees_pc_fields
 
 end Examples.«system-verilog».cores.picorv32.AddiRefinement
