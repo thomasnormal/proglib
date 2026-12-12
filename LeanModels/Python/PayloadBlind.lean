@@ -2467,10 +2467,10 @@ theorem evalBinOpModH_swapAt (hslot : Heap.get? h pa = some o₀)
               · simp [evalBinOpH, hmodAnd, hmodMult, hmodSelf, hget,
                   Heap.get?_swapAt_ne haddr, Res.mapOk, hf,
                   Heap.get?_swapAt_of_ne_slot hslot]
-              · cases hres : evalBinOp .mod (.str fmt) (.ref addr) <;>
-                  simp [evalBinOpH, hmodAnd, hmodMult, hmodSelf, hget,
-                    Heap.get?_swapAt_ne haddr, Res.mapOk, hf, hres,
-                    Heap.get?_swapAt_of_ne_slot hslot]
+              · simp [evalBinOpH, hmodAnd, hmodMult, hmodSelf, hget,
+                  Heap.get?_swapAt_ne haddr, Res.mapOk, hf,
+                  Heap.get?_swapAt_of_ne_slot hslot]
+                exact hthread (strFormat fmt (.listV xs))
           | _ =>
               simp [evalBinOpH, hmodAnd, hmodMult, hmodSelf, hget,
                 Heap.get?_swapAt_ne haddr, Res.mapOk,
@@ -2586,7 +2586,7 @@ theorem evalBinOpH_slot (hslot : Heap.get? h pa = some o₀)
                 by_cases hf : (!fmt.toList.any (· == '%')) = true
                 · simp [hf, hget] at hw
                   cases hw; exact hslot
-                · cases hres : evalBinOp .mod (.str fmt) (.ref addr) <;>
+                · cases hres : strFormat fmt (.listV xs) <;>
                     simp [hf, hget, hres, Res.mapOk] at hw
                   · cases hw; exact hslot
                   all_goals cases hw
@@ -5228,7 +5228,28 @@ theorem pbEvalExpr_succ (htwin : PayloadTwin o₀ o) (ih : PBAllWithDict pa o₀
       cases hop : op == .bitAnd with
       | false =>
           cases hmult : op == .mult with
-          | false => simp only [hop, hmult, Bool.false_or, if_false]; exact PBF.liftRes hs2 _
+          | false =>
+              cases hmod : op == .mod with
+              | false =>
+                simp only [hop, hmult, hmod, Bool.false_or, Bool.false_and, if_false]
+                exact PBF.liftRes hs2 _
+              | true =>
+                  have hopmod : op = .mod := by
+                    cases op <;>
+                      simp only [BEq.beq, instBEqBinOp.beq, BinOp.ctorIdx,
+                        Nat.decEq, Bool.false_eq_true] at hmod ⊢
+                    all_goals contradiction
+                  subst op
+                  cases a <;> cases b <;>
+                    simp only [hop, hmult, hmod, Bool.false_or, Bool.true_and,
+                      Bool.false_and, Bool.false_eq_true, if_false, if_true]
+                  case str.ref fmt addr =>
+                    simp only [FrameState.swapAt_world, World.swapAt_heap,
+                      evalBinOpModH_swapAt hs2 htwin]
+                    refine PBF.liftMapOk hs2 (fun hr hw => ?_)
+                    obtain ⟨h', r⟩ := hr
+                    exact PBF.okWrite (evalBinOpH_slot hs2 hw) _
+                  all_goals exact PBF.liftRes hs2 _
           | true =>
               simp only [hop, hmult, Bool.false_or, if_true,
                 FrameState.swapAt_world, World.swapAt_heap,

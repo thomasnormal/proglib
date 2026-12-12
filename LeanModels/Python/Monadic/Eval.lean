@@ -3297,8 +3297,8 @@ theorem twinAgrees_evalOpen_intMod (K : Kont) (m : Module) (st : FrameState)
       have hmodAnd : (BinOp.mod == BinOp.bitAnd) = false := by decide
       have hmodMult : (BinOp.mod == BinOp.mult) = false := by decide
       have hmodSelf : (BinOp.mod == BinOp.mod) = true := by decide
-      simp [evalOpen, binOpHM, Const.toRVal, hmodAnd, hmodMult, hmodSelf, toRun_bind, toRun_pure,
-        twinAgrees_binOp, Run.bind, Run.liftRes]
+      simp [evalOpen, binOpHM, Const.toRVal, hmodAnd, hmodMult, hmodSelf,
+        toRun_bind, toRun_pure, twinAgrees_binOp, Run.bind, Run.liftRes]
 
 theorem twinAgrees_evalOpen_intBitOr (K : Kont) (m : Module) (st : FrameState)
     (a b : Int) (sp : Span) (fuel : Nat) (hfuel : 1 < fuel) :

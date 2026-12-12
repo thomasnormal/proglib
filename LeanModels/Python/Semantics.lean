@@ -2551,11 +2551,11 @@ def strFormatH (h : Heap) (fmt : String) (rhs : RVal) : Res RVal :=
       | some (.dict ..) => do
           let s ← strFormatMappingWalk h a fmt.length fmt.toList ""
           return .str s
-      | some (.list _) =>
+      | some (.list xs) =>
           if !fmt.toList.any (· == '%') then
             .ok (.str fmt)
           else
-            strFormat fmt rhs
+            strFormat fmt (.listV xs)
       | _ => strFormat fmt rhs
   | _ => strFormat fmt rhs
 
@@ -6200,10 +6200,10 @@ def evalBinOpH (h : Heap) (op : BinOp) (a b : RVal) : Res (Heap × RVal) :=
     match a, b with
     | .str fmt, .ref addr =>
       match Heap.get? h addr with
-      | some (.list _) =>
+      | some (.list xs) =>
           if !fmt.toList.any (· == '%') then .ok (h, .str fmt)
           else
-            match evalBinOp op a b with
+            match strFormat fmt (.listV xs) with
             | .ok v => .ok (h, v)
             | .exn e => .exn e
             | .timeout => .timeout
@@ -8564,7 +8564,7 @@ mutual
     -- set when both operands are heap references.  Evict it from the
     -- world-preservation fragment conservatively; integer `&` still runs
     -- normally, but its proof path is outside `worldInv`.
-    | .binOp l op r _ => op != .bitAnd && op != .mult && l.heapFree && r.heapFree
+    | .binOp l op r _ => op != .bitAnd && op != .mult && op != .mod && l.heapFree && r.heapFree
     | .unaryOp _ e _ => e.heapFree
     | .formattedValue value _ _ => value.heapFree
     | .formattedValueAscii value _ => value.heapFree
@@ -9323,7 +9323,10 @@ def evalExpr (m : Module) (fuel : Nat) (st : FrameState) (e : Expr) :
     | .binOp l op r _ =>
         evalExpr m fuel st l ⤳ fun st a =>
         evalExpr m fuel st r ⤳ fun st b =>
-        if op == .bitAnd || op == .mult then
+        if op == .bitAnd || op == .mult ||
+            (op == .mod && match a, b with
+             | .str _, .ref _ => true
+             | _, _ => false) then
           Run.liftRes st (evalBinOpH st.world.heap op a b) ⤳ fun st hr =>
           .ok { st with world := { st.world with heap := hr.1 } } hr.2
         else

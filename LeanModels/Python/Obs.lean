@@ -2950,8 +2950,9 @@ theorem worldInv (m : Module) (hm : m.heapFree = true) (fuel : Nat) :
         | true =>
           cases op <;> try { change false = true at hop; cases hop }
           simp only [Expr.heapFree, Bool.and_eq_true] at hfree
-          have hf := hfree.1.1.1
-          change false = true at hf
+          have hf := hfree.1.1.1.1
+          have hfalse : (BinOp.bitAnd != BinOp.bitAnd) = false := by decide
+          rw [hfalse] at hf
           cases hf
         | false =>
           cases op with
@@ -2960,8 +2961,15 @@ theorem worldInv (m : Module) (hm : m.heapFree = true) (fuel : Nat) :
             cases hop
           | mult =>
             simp only [Expr.heapFree, Bool.and_eq_true] at hfree
+            have hf := hfree.1.1.1.2
+            have hfalse : (BinOp.mult != BinOp.mult) = false := by decide
+            rw [hfalse] at hf
+            cases hf
+          | mod =>
+            simp only [Expr.heapFree, Bool.and_eq_true] at hfree
             have hf := hfree.1.1.2
-            change false = true at hf
+            have hfalse : (BinOp.mod != BinOp.mod) = false := by decide
+            rw [hfalse] at hf
             cases hf
           | _ =>
             simp only [Expr.heapFree, Bool.and_eq_true] at hfree
