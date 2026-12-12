@@ -519,6 +519,26 @@
       "measured": "2026-12-08: a clean-room signal-bound procedural for loop remains a named loop refusal; no simulator result is claimed for this refusal-only row."
     },
     {
+      "name": "loader_procedural_function_call_statement",
+      "example": "sem2/loader_procedural_family",
+      "file": "function_call_fixture",
+      "top": "function_call_fixture",
+      "signals": [
+        "src",
+        "dst"
+      ],
+      "stimulus": [
+        {
+          "src": "0"
+        },
+        {
+          "src": "1"
+        }
+      ],
+      "refusal": "ExpressionStatement:CallExpression",
+      "measured": "2026-12-12: a clean-room always_comb function-call statement with a side effect remains a named ExpressionStatement:CallExpression refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "loader_procedural_do_while_loop",
       "example": "sem2/loader_procedural_family",
       "file": "do_fixture",

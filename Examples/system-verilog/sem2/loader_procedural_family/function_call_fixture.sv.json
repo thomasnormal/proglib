@@ -1,0 +1,259 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "function_call_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_procedural_family/function_call_fixture.sv",
+      "sha256": "31985e6a8a967e38f87cd5fb921a6d756f7887d42de8d4f56cbdd56a64eaa5df"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 11,
+          "end_col": 10
+        },
+        "name": "function_call_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 42,
+              "end_line": 1,
+              "end_col": 45
+            },
+            "name": "src",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 60,
+              "end_line": 1,
+              "end_col": 63
+            },
+            "name": "dst",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 9,
+              "end_line": 2,
+              "end_col": 14
+            },
+            "name": "state",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null
+          }
+        ],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 14
+            },
+            "name": "helper",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 3,
+                  "col": 47,
+                  "end_line": 3,
+                  "end_col": 52
+                },
+                "name": "value",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [],
+                  "resolved": 1
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false
+              }
+            ],
+            "body": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 3,
+                "col": 3,
+                "end_line": 6,
+                "end_col": 14
+              },
+              "sv_kind": "SubroutineSymbol:body",
+              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 4,
+                  "col": 5,
+                  "end_line": 4,
+                  "end_col": 19
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 4,
+                    "col": 5,
+                    "end_line": 4,
+                    "end_col": 10
+                  },
+                  "width": 1,
+                  "name": "state"
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 47,
+                    "end_line": 3,
+                    "end_col": 52
+                  },
+                  "width": 1,
+                  "name": "value"
+                }
+              },
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 5,
+                  "col": 5,
+                  "end_line": 5,
+                  "end_col": 18
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 3,
+                    "col": 47,
+                    "end_line": 3,
+                    "end_col": 52
+                  },
+                  "width": 1,
+                  "name": "value"
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 7,
+              "col": 3,
+              "end_line": 10,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 7,
+                "col": 15,
+                "end_line": 10,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "Unsupported",
+                  "span": {
+                    "line": 8,
+                    "col": 5,
+                    "end_line": 8,
+                    "end_col": 17
+                  },
+                  "sv_kind": "ExpressionStatement:CallExpression",
+                  "text": "helper(src);"
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 9,
+                    "col": 5,
+                    "end_line": 9,
+                    "end_col": 17
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 9,
+                      "col": 5,
+                      "end_line": 9,
+                      "end_col": 8
+                    },
+                    "width": 1,
+                    "name": "dst"
+                  },
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 9,
+                      "col": 11,
+                      "end_line": 9,
+                      "end_col": 16
+                    },
+                    "width": 1,
+                    "name": "state"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
