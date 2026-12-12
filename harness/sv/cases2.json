@@ -81384,6 +81384,19 @@
       "measured": "2026-12-10: function body with a local packed aggregate and member select remains a named function-body refusal; no oracle value is claimed."
     },
     {
+      "name": "concat_expression_e",
+      "example": "sem2/concat_expression_e",
+      "top": "concat_expression_e",
+      "signals": ["a", "b", "c", "y"],
+      "stimulus": [
+        {"a": "00", "b": "0", "c": "000"},
+        {"a": "10", "b": "1", "c": "101"},
+        {"a": "xx", "b": "x", "c": "xxx"},
+        {"a": "zz", "b": "z", "c": "zzz"}
+      ],
+      "measured": "2026-12-12: parser-native ordinary concatenation preserves source-order MSB placement and four-state bits; four rows match canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 under IEEE 1800-2023 §11.4.12."
+    },
+    {
       "name": "inside_default_point_refuse",
       "example": "sem2/inside_default_point_refuse",
       "top": "inside_default_point_refuse",
