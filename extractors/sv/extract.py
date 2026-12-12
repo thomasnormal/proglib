@@ -24317,6 +24317,21 @@ def _sym_loop_condition_signed(statement, symbol):
             initial = _literal_integral_value(getattr(symbol, "initializer", None))
             delta = _sym_for_delta(statement, symbol)
             return initial is not None and initial >= 0 and delta is not None and delta > 0
+        if not source_signed(condition.left) and source_signed(condition.right):
+            op = str(getattr(condition, "op", "")).split(".")[-1]
+            if op not in ("LessThan", "LessEqual", "LessThanEqual") or list(getattr(statement, "loopVars", ())) != [symbol]:
+                return False
+            initial = _literal_integral_value(getattr(symbol, "initializer", None))
+            bound = _literal_integral_value(getattr(condition, "right", None))
+            delta = _sym_for_delta(statement, symbol)
+            if initial is None or initial < 0 or bound is None or bound < 0:
+                return False
+            if delta is None or delta <= 0:
+                return False
+            limit = 1 << 32
+            if op == "LessThan":
+                return bound + delta <= limit
+            return bound + delta < limit
         return False
     except Exception:
         return False
