@@ -76425,15 +76425,26 @@
       "example": "sem2/packed_struct_array_member_read_e",
       "top": "packed_struct_array_member_read_e",
       "signals": [
+        "tbl",
+        "idx",
         "o_ent",
         "o_v"
       ],
       "stimulus": [
-        {},
-        {}
+        {
+          "tbl": "101010111010101000111100001000011110",
+          "idx": "00"
+        },
+        {
+          "tbl": "101010111010101000111100001000011110",
+          "idx": "01"
+        },
+        {
+          "tbl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "idx": "00"
+        }
       ],
-      "refusal": "MemberAccessExpression:packed-array-chain",
-      "measured": "2026-11-29: IEEE 1800-2023 \u00a7\u00a77.2.1, 7.4.1, and 11.5.1 require a packed-array element/member read to use one declared field window. The extractor now refuses this packed-array chain until the W1 selectWindow contract is implemented. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five source rows in the fixture checker."
+      "measured": "2026-12-12: constant packed-array element/member read uses one ArraySel field window under \u00a7\u00a77.2.1, 7.4.1, 11.5.1; canonical E and Xcelium/Icarus are checked on known and x rows."
     },
     {
       "name": "ansi_port_inherit_default",
