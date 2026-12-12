@@ -136,6 +136,20 @@ theorem referenceStep_preserves_code (profile : PlatformProfile) (code : Word �
   obtain ⟨_, _, _, _, _, _, _, _, hallowed, rfl⟩ := hs
   exact apply_access_preserves code s.ram _ hallowed a ha
 
+/-- A successful reference step never forgets a register that was already
+ initialized.  The loaded-core invariant can therefore thread the definite
+ register set across the independent ISA replay. -/
+theorem referenceStep_preserves_initialized (profile : PlatformProfile)
+    (code : Word → Bool) {s t : ReferenceState}
+    (hs : referenceStep profile code s = some t) (r : Reg)
+    (hr : s.initialized.contains r = true) :
+    t.initialized.contains r = true := by
+  have hr' : r ∈ s.initialized := (List.contains_iff_mem).mp hr
+  simp [referenceStep, Option.bind_eq_some_iff, guard] at hs
+  obtain ⟨_, _, _, _, rd, _, _, _, _, hret⟩ := hs
+  rw [← hret]
+  cases rd <;> simp [hr']
+
 /-- Every protected byte keeps its original value throughout an arbitrary
 admitted prefix, including stores whose byte offsets wrap at 32 bits. -/
 theorem referenceAt_preserves_code (profile : PlatformProfile) (code : Word → Bool)
@@ -150,9 +164,47 @@ theorem referenceAt_preserves_code (profile : PlatformProfile) (code : Word → 
     obtain ⟨mid, hp, ht⟩ := Option.bind_eq_some_iff.mp hs
     exact (referenceStep_preserves_code profile code ht a ha).trans (ih hp)
 
+/-- Every admitted reference prefix preserves the registers initialized at its
+    start.  This is the prefix form used by the loaded-core invariant. -/
+theorem referenceAt_preserves_initialized (profile : PlatformProfile)
+    (code : Word → Bool) (initial : ReferenceState) {n : Nat}
+    {s : ReferenceState} (hs : referenceAt profile code initial n = some s)
+    (r : Reg) (hr : initial.initialized.contains r = true) :
+    s.initialized.contains r = true := by
+  induction n generalizing s with
+  | zero =>
+      cases hs
+      exact hr
+  | succ n ih =>
+      obtain ⟨mid, hp, ht⟩ := Option.bind_eq_some_iff.mp hs
+      exact referenceStep_preserves_initialized profile code ht r (ih hp)
+
+/-- A successful step initializes the destination register selected by the
+    decoded instruction. -/
+theorem referenceStep_initializes_destination (profile : PlatformProfile)
+    (code : Word → Bool) {s t : ReferenceState} (inst : Instr)
+    (reads : List Reg) (rd : Reg)
+    (hs : referenceStep profile code s = some t)
+    (hdecode : Fetched.decode (.word (loadVal s.ram .word false s.arch.pc)) = some inst)
+    (haccess : regAccess inst = some (reads, some rd)) :
+    t.initialized.contains rd = true := by
+  simp [referenceStep, Option.bind_eq_some_iff, guard] at hs
+  obtain ⟨_, inst', hdecode', reads', rd', _, _, _, _, hret⟩ := hs
+  have hdecode'' : inst = inst' := by simpa [hdecode] using hdecode'
+  have hinst : inst' = inst := hdecode''.symm
+  subst inst'
+  have hpair : (reads', rd') = (reads, some rd) :=
+    Option.some.inj (by rw [← haccess, ← ‹regAccess inst = some (reads', rd')›])
+  cases hpair
+  rw [← hret]
+  simp
+
 #print axioms referenceAt_preserves_code
 #print axioms referenceStep_fetches_code
 #print axioms referenceAt_last_fetches_code
+#print axioms referenceStep_preserves_initialized
+#print axioms referenceAt_preserves_initialized
+#print axioms referenceStep_initializes_destination
 
 -- A protected byte at zero is reached by a word store from the last byte.
 #guard !storeOutside (· == 0) 0xffffffff .word
