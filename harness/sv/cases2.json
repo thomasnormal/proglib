@@ -81384,6 +81384,21 @@
       "measured": "2026-12-10: function body with a local packed aggregate and member select remains a named function-body refusal; no oracle value is claimed."
     },
     {
+      "name": "inside_default_point_refuse",
+      "example": "sem2/inside_default_point_refuse",
+      "top": "inside_default_point_refuse",
+      "params": {"W": 4},
+      "signals": ["value", "hit"],
+      "stimulus": [
+        {"value": "0000"},
+        {"value": "0001"},
+        {"value": "0010"},
+        {"value": "xxxx"}
+      ],
+      "refusal": "InsideExpression:default-point",
+      "measured": "2026-12-12: parameter-dependent inside subject and item widths retain a named InsideExpression:default-point refusal; no canonical E value is claimed. Icarus Verilog 13.0 has a source frontend refusal. Xcelium 26.09-s001 was measured only as un-pinned evidence and is not a 24.03-s004 oracle claim."
+    },
+    {
       "name": "select_chain_array_member_nested_indexed_dynamic",
       "example": "sem2/select_chain_array_member_nested_indexed_dynamic",
       "top": "select_chain_array_member_nested_indexed_dynamic",
