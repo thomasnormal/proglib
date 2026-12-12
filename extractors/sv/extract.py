@@ -29436,6 +29436,18 @@ def _sva_property_metadata(statement):
         return "unsupported", None
 
 
+def _sva_property_label(statement):
+    """Read a concurrent assertion's optional label from Slang's syntax tree."""
+    try:
+        data = json.loads(statement.syntax.to_json())
+        syntax = data.get("statement", data)
+        label = syntax.get("label") or {}
+        name = label.get("name") or {}
+        return name.get("text") or ""
+    except Exception:
+        return ""
+
+
 def _convert_concurrent_property(sm, m, path=()):
     """Retain a concurrent assertion as envelope metadata.
 
@@ -29446,7 +29458,7 @@ def _convert_concurrent_property(sm, m, path=()):
     procedural process.
     """
     text = source_text(m)
-    head = text.split(":", 1)[0].strip() if ":" in text else ""
+    head = _sva_property_label(m)
     kind, clock = _sva_property_metadata(m)
     result = {
         "kind": "SvaProperty",

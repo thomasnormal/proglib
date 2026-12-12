@@ -8,6 +8,44 @@ import extract
 
 
 class SvaProperties(unittest.TestCase):
+    def test_label_comes_from_slang_syntax_not_comment_text(self):
+        source = """module top(input logic clk, a, b);
+  // comment containing: colon before the assertion label
+  my_label: assert property (@(posedge clk) a |-> b);
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "label.sv"
+            out = Path(directory) / "label.sv.json"
+            src.write_text(source)
+            extract.process_symbolic("top", [str(src)], [], str(out))
+            prop = json.loads(out.read_text())["design"]["modules"][0]["properties"][0]
+        self.assertEqual(prop["name"], "my_label")
+
+    def test_all_concurrent_property_kinds_keep_structured_labels(self):
+        source = """module top(input logic clk, a, b);
+  // assert comment: colon
+  assert_label: assert property (@(posedge clk) a |-> b);
+  // assume comment: colon
+  assume_label: assume property (@(posedge clk) a);
+  // cover comment: colon
+  cover_label: cover property (@(posedge clk) a ##1 b);
+  // restrict comment: colon
+  restrict_label: restrict property (@(posedge clk) a);
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "labels.sv"
+            out = Path(directory) / "labels.sv.json"
+            src.write_text(source)
+            extract.process_symbolic("top", [str(src)], [], str(out))
+            properties = json.loads(out.read_text())["design"]["modules"][0]["properties"]
+        self.assertEqual(
+            [(prop["name"], prop["property_kind"]) for prop in properties],
+            [("assert_label", "assert"), ("assume_label", "assume"),
+             ("cover_label", "cover"), ("", "restrict")],
+        )
+
     def test_assert_assume_cover_are_retained_metadata(self):
         source = """module top(input logic clk, rst_n, a, b, output logic q);
   always_ff @(posedge clk or negedge rst_n)
