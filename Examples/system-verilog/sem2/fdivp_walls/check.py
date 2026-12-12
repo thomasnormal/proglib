@@ -103,7 +103,7 @@ def main():
     expected = [["default", "y=f"], ["override", "y=2"]]
     expected_generate = [["zero", "y=00"], ["pattern", "y=a5"]]
     expected_pow = [["large", "y=00"]]
-    print("instantiate: generate locals are named unsupported; large ** wraps to zero")
+    print("instantiate: generate locals are named unsupported; large ** is refused by E")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     simulators = ["iverilog"]
@@ -133,7 +133,7 @@ def main():
                                  "fdivp_large_pow.sv", "fdivp_large_pow_tb.sv")
         if actual != expected_pow:
             raise RuntimeError(f"{simulator} power: expected {expected_pow}, got {actual}")
-        print(f"{simulator}: {len(actual)} power rows MATCH source")
+        print(f"{simulator}: {len(actual)} power rows MATCH source; no E result is claimed")
 
 
 if __name__ == "__main__":

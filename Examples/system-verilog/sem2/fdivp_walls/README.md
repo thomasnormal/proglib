@@ -19,14 +19,14 @@ names remain named `Process2.unsupported` nodes (`GenerateDecl:LocalParam`,
 `a5` for zero and pattern inputs.
 
 `fdivp_large_pow.sv` has `2**W` in a constant context with `W=8193`.  The
-current 32-bit constant evaluator instantiates it and produces a zero-valued
-8-bit output; both simulators produce the same row.  This is recorded as the
-current result, not as an unbounded-precision interpretation.  At `W=31`, the
-planner's boundary still requires exact IEEE 32-bit `int` behavior; an
-unbounded constant tier must refuse or model that boundary rather than claim
-the two circuits are identical.
+bounded constant evaluator refuses the envelope with
+`localparam 'K': '**' exponent above 4096 in a constant context`.  Both
+simulators still produce the measured `00` row, but no E result is claimed.
+The refusal keeps the model from silently wrapping a large constant to a
+different value.
 
 `check.py` regenerates all three envelopes byte-for-byte, checks the exact
-sized-localparam loader refusal and generated-process nodes in Lean, and
-compares source rows against Icarus Verilog 13.0 and readiness-gated Xcelium
-24.03-s004.
+sized-localparam and large-power loader refusals and generated-process nodes
+in Lean, and compares source rows against Icarus Verilog 13.0 and
+readiness-gated Xcelium 24.03-s004.  The large-power simulator row is
+reported without an E comparison because E refuses it.
