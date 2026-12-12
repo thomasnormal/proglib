@@ -1,0 +1,143 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "sva_identifier_select_refuse",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/sva_identifier_select_refuse/sva_identifier_select_refuse.sv",
+      "sha256": "dfd7e96a4678043d5142af3bfc96263d78f9a2f59417f0ece9202b616d6d80fe"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "sva_identifier_select_refuse",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 49,
+              "end_line": 1,
+              "end_col": 52
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 66,
+              "end_line": 1,
+              "end_col": 71
+            },
+            "name": "valid",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 91,
+              "end_line": 1,
+              "end_col": 95
+            },
+            "name": "data",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 86,
+                      "end_line": 1,
+                      "end_col": 87
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 88,
+                      "end_line": 1,
+                      "end_col": 89
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 14
+            },
+            "sv_kind": "PropertySymbol:Property",
+            "text": "property known_data;\n    @(posedge clk) valid |-> !$isunknown(data);\n  endproperty"
+          }
+        ],
+        "properties": [
+          {
+            "kind": "SvaProperty",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 5,
+              "end_col": 32
+            },
+            "name": "",
+            "property_kind": "assert",
+            "clock": null,
+            "text": "assert property (known_data);"
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

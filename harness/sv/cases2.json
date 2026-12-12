@@ -1826,6 +1826,28 @@
       "measured": "2026-11-07: dynamic packed element selects in SVA preserve the existing BitSel/Expr2.index path and sampled four-state out-of-range behavior."
     },
     {
+      "name": "sva_identifier_select_refuse",
+      "example": "sem2/sva_identifier_select_refuse",
+      "top": "sva_identifier_select_refuse",
+      "clock": "clk",
+      "signals": [
+        "valid",
+        "data"
+      ],
+      "stimulus": [
+        {
+          "valid": "0",
+          "data": "00"
+        },
+        {
+          "valid": "1",
+          "data": "01"
+        }
+      ],
+      "refusal": "PropertySymbol:Property",
+      "measured": "2026-12-12: a clean-room concurrent property with an identifier-bound assertion remains a named PropertySymbol:Property refusal; no simulator result is claimed for this refusal-only row."
+    },
+    {
       "name": "sva_indexed_part",
       "example": "sem2/sva_indexed_part",
       "top": "sva_indexed_part",
