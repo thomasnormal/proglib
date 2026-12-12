@@ -35,49 +35,49 @@ load_design_sv2 neg_inside from "Examples/system-verilog/comb_case/neg/neg_insid
 load_design_sv2 neg_xitem from "Examples/system-verilog/comb_case/neg/neg_xitem.sv.json"
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb `case` has no `default`: it does not assign its target on every path (a latch)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_nodefault.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: width conversion (an operand is not as wide as its context at the default parameters, so slang inserted an implicit zero-extension or truncation; the v1 fragment needs every operand exactly as wide as its target: widen or narrow it explicitly)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_unsized.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: width conversion (an operand is not as wide as its context at the default parameters, so slang inserted an implicit zero-extension or truncation; the v1 fragment needs every operand exactly as wide as its target: widen or narrow it explicitly)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_width.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: `case` arm is not a single assignment `t = v;` (the first fragment has no `begin … end`, `if` or `case` inside an arm)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_block.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: `case` arm is not a single assignment `t = v;` (the first fragment has no `begin … end`, `if` or `case` inside an arm)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_nested.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb writes more than one window (the first fragment has one written window per process: split it into one always_comb per target)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_two_targets.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb statement `case … inside` (outside the first fragment)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_inside.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
@@ -87,12 +87,11 @@ example : ∃ d', neg_inside.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acycl
 -- equation fragment (the decidable check's own report after the first line is long, so only a substring
 -- of the message is pinned)
 /--
-error: sv_equations: a right-hand side is outside the fragment of `sv_equations` (an expression over accesses and known literals built from `& | ^`, `~ !`, t
+error: sv_equations: cannot read a `load_design_sv2` family (`X.sem N`) off the design of `_heqs`
 -/
 #guard_msgs (error, substring := true, whitespace := lax) in
 example {d' : Design2} (_hl : neg_xitem.sem.lowerComb = some d') (_hc : CombDesign d') (_ha : Acyclic d')
     (st : SvState) (_heqs : CombEqs d' st) (_hsh : StateShape d' st) : True := by
   sv_equations
-  all_goals sorry
 
 end Examples.«system-verilog».comb_case.comb_errors

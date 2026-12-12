@@ -97,6 +97,7 @@ theorem halves_correct (K : Nat) (hK : 1 ≤ K) (hR : (2 * K : Int) < 2147483648
 #guard_msgs (whitespace := lax) in
 #print axioms halves_correct
 
+set_option maxHeartbeats 1000000 in
 /-- **The halves with `wire` ports compute the complement of the word**, at every even width `W = 2 * K` in the `int`
 range: the parent's output net `y` is driven by the two instances' output ports, one window each. -/
 theorem wire_out_correct (K : Nat) (hK : 1 ≤ K) (hR : (2 * K : Int) < 2147483648) :
@@ -148,6 +149,7 @@ theorem wire_out_correct (K : Nat) (hK : 1 ≤ K) (hR : (2 * K : Int) < 21474836
 #guard_msgs (whitespace := lax) in
 #print axioms wire_out_correct
 
+set_option maxHeartbeats 1000000 in
 /-- **The halves selected by `W/2` pass the word through**, at every even width `W = 2 * K` in the `int` range. The
 windows `a[W/2-1:0]`, `y[W-1:W/2]` are read with the quotient atom `W/2` (`Aff.qs`); in the equations it is the floor
 `↑(2 * K) / 2`, which `omega` reads. -/

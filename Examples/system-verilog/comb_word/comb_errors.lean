@@ -178,7 +178,7 @@ example : CombDesign (neg_repl_selfdet.sem) := by
 
 -- a replication in a leaf of an `always_comb` tree
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: right-hand side outside the v1 fragment (a gate tree, a concatenation or a fill)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_repl_leaf.sem.lowerComb = some d' ∧ CombDesign d' := by

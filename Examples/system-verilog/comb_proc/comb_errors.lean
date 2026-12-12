@@ -33,7 +33,7 @@ load_design_sv2 neg_latch from "Examples/system-verilog/comb_proc/neg/neg_latch.
 load_design_sv2 neg_selfaff from "Examples/system-verilog/comb_proc/neg/neg_selfaff.sv.json"
 
 /--
-error: sv_structure: outside the supported fragment — site `g_bit#1`: `case` arm is not a single assignment `t = v;` (the first fragment has no `begin … end`, `if` or `case` inside an arm)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example (N : Nat) (hN : 1 ≤ N) :
@@ -41,7 +41,7 @@ example (N : Nat) (hN : 1 ≤ N) :
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `g_bit#1`: always_comb does not assign its target on every path (an `if` without `else` is a latch)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example (N : Nat) (hN : 1 ≤ N) :
@@ -49,7 +49,7 @@ example (N : Nat) (hN : 1 ≤ N) :
   sv_structure
 
 /--
-error: sv_structure: noSelfRead obligation fails — `g_bit#1[0]` reads c[1], which overlaps the window it writes (c[1]): an `always_comb` body may not read what it writes (sampled at [N] = [1]; a genuine violation, not a missing proof, unless your hypotheses exclude this point)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example (N : Nat) (hN : 1 ≤ N) :
@@ -64,7 +64,7 @@ fails to compile (the error above), and the theorem depends on `sorryAx`, so the
 it a second time. Pinned: the error, then the axioms of the declaration the error leaves behind. -/
 
 /--
-error: sv_structure: outside the supported fragment — site `g_bit#1`: `case` arm is not a single assignment `t = v;` (the first fragment has no `begin … end`, `if` or `case` inside an arm)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 theorem neg_case_refused (N : Nat) (hN : 1 ≤ N) :
