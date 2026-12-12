@@ -480,6 +480,20 @@ partial def hasFinish : SStmt → Bool
   | .doWhileLoop _ body => hasFinish body
   | _ => false
 
+partial def hasFatal : SStmt → Bool
+  | .fatal _ => true
+  | .ifStmt _ thenBranch elseBranch =>
+      hasFatal thenBranch || (elseBranch.map hasFatal).getD false
+  | .block body => body.toList.any hasFatal
+  | .forLoop initializers _ steps body =>
+      initializers.toList.any hasFatal || steps.toList.any hasFatal || hasFatal body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      steps.toList.any hasFatal || hasFatal body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasFatal body
+  | _ => false
+
 partial def hasFinishAfterWrite : SStmt → Bool
   | .ifStmt _ thenBranch elseBranch =>
       hasFinishAfterWrite thenBranch || (elseBranch.map hasFinishAfterWrite).getD false
@@ -876,6 +890,23 @@ def elabTimedDesign (fuel : Nat) (d : SelfCheck.Design) : Except String SvWorld 
     throw "timed design rejects time-zero-only $time lowering"
   if hasUnsupportedTimedNode d then
     throw "timed design rejects parser-unsupported syntax"
+  if d.procs.toList.any (fun proc =>
+      match proc with
+      | .initial body | .alwaysBody body | .alwaysPosedge _ body
+      | .alwaysNegedge _ body | .alwaysFF _ body | .alwaysFFNegedge _ body
+      | .alwaysImplicit body | .alwaysComb body | .alwaysLatch body
+      | .alwaysNamedEvent _ body | .alwaysEvent _ body
+      | .alwaysExprEvent _ body | .alwaysMixedEvent _ body => hasFatal body
+      | .alwaysFFGuarded _ _ _ body | .alwaysFFResetGuarded _ _ _ body
+      | .alwaysFFResetGuardedReset _ _ _ body | .alwaysFFResetHighGuarded _ _ _ body
+      | .alwaysFFResetHighGuardedReset _ _ _ body
+      | .alwaysFFResetDualGuarded _ _ _ _ body
+      | .alwaysFFResetHighDualGuarded _ _ _ _ body
+      | .alwaysFFReset _ _ body | .alwaysFFResetHigh _ _ body => hasFatal body
+      | .alwaysFFExprReset _ _ _ _ body | .alwaysFFExprEvent _ _ body
+      | .alwaysFFExprEvents _ body => hasFatal body
+      | _ => false) then
+    throw "timed design refuses $fatal until end-of-simulation semantics is modelled (IEEE 1800-2023 §20.11)"
   -- The timed executor already models publication in the Active region
   -- (IEEE 1800-2023 §§4.4, 4.6–4.7): each process is selected by
   -- `RegionOracle`, and every blocking publication re-runs the comb, level,

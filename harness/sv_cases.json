@@ -324,6 +324,16 @@
       "ticks": 3
     },
     {
+      "name": "fatal_body_refuse",
+      "file": "Examples/system-verilog/sem2/fatal_body_refuse/fatal_body_refuse.sv",
+      "module": "fatal_body_refuse",
+      "oracle": "refuse",
+      "expect": "refuse",
+      "mode": "timed",
+      "ticks": 2,
+      "measured": "The timed route refuses parser-native $fatal until IEEE 1800-2023 §20.11 end-of-simulation semantics is modelled."
+    },
+    {
       "name": "struct_member_default_live",
       "file": "Examples/system-verilog/struct_member_default_live/struct_member_default_live.sv",
       "module": "struct_member_default_live",
