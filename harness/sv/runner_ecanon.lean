@@ -105,7 +105,8 @@ def main (argv : List String) : IO UInt32 := do
         let cj ← Json.parse casesText
         let case ← findCase (← getArr cj "cases") caseName
         let (pd, args) ← resolvePoint pd (getOpt case "params")
-        let d ← match if lib.isEmpty then PDesign.instantiateE2 pd args
+        let flatTop := lib.isEmpty || GenItem.listInstFree pd.generates
+        let d ← match if flatTop then PDesign.instantiateE2 pd args
             else PDesign.instantiateE2H pd lib args with
           | .ok d => pure d
           | .timeout => .error "instantiateE2: timeout"
