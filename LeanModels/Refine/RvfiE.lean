@@ -85,7 +85,7 @@ def TraceRefines (profile : PlatformProfile) (initial : RvMemoryState)
       some (trace (rvMemoryMachineWith profile) initial
         (rv32iProgramInputs initial program))
 
-private theorem trace_of_step
+theorem trace_of_step
     {E : ESig} {d : E.Elab}
     {decode : CycleObs PortSample → Option RvfiObservation}
     {rel : Nat → E.Config → RvMemoryState → Prop}
@@ -124,6 +124,63 @@ private theorem trace_of_step
         · simp [List.range'_succ, decodeSamples, hdecode, hdecodeTail]
         · simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hfinal
 
+/-- One completed E behavior supplies the finite typed RVFI certificate
+    consumed by the R2 headline. The decoded rows, their mixed RV32I
+    certificate, normalized ISA trace, and final indexed relation stay
+    explicit at this boundary. -/
+theorem trace_certificate_of_behaves
+    (E : ESig) (d : E.Elab) (clocking : Clocking) (admit : E.Env → Prop)
+    (profile : PlatformProfile) (initial : RvMemoryState)
+    (decode : CycleObs PortSample → Option RvfiObservation)
+    (rel : Nat → E.Config → RvMemoryState → Prop)
+    (hinit : ∀ ch env b, admit env → E.Disciplined clocking env →
+      E.Behaves d env ch b → rel 0 (boundary E env b 0) initial)
+    (hstep : ∀ ch env b, admit env → E.Disciplined clocking env →
+      E.Behaves d env ch b → StepRefines E d decode rel env b)
+    (ch : E.Choice) (env : E.Env) (b : Nat → E.Config)
+    (hadmit : admit env) (hdisc : E.Disciplined clocking env)
+    (hbehaves : E.Behaves d env ch b) :
+    ∃ rows program,
+      decodeSamples decode
+          ((List.range' 0 (E.cycles env)).map (sample E d env b)) = some rows ∧
+      Rv32iRvfiTrace initial.memory 0 initial rows program ∧
+      normalizeRvfiTrace? 0 rows =
+        some (trace (rvMemoryMachineWith profile) initial
+          (rv32iProgramInputs initial program)) ∧
+      rel program.length
+        (boundary E env b (E.cycles env))
+        (rv32iProgramState initial program) := by
+  obtain ⟨rows, program, hdecode, htrace, hfinal⟩ :=
+    trace_of_step (hstep ch env b hadmit hdisc hbehaves)
+      initial.memory (E.cycles env) 0 0 initial (by omega)
+      (hinit ch env b hadmit hdisc hbehaves)
+  exact ⟨rows, program, hdecode, htrace, htrace.trace_refines profile, by simpa using hfinal⟩
+
+/-- One completed E behavior satisfies the finite RVFI trace claim.
+
+This is the behavior-level consumer for a loaded-core invariant. It keeps
+E's choice, environment, and completed behavior explicit, while the public
+observation theorem below quantifies over the observation model's trusted
+sample list. -/
+theorem trace_refines_of_behaves
+    (E : ESig) (d : E.Elab) (clocking : Clocking) (admit : E.Env → Prop)
+    (profile : PlatformProfile) (initial : RvMemoryState)
+    (decode : CycleObs PortSample → Option RvfiObservation)
+    (rel : Nat → E.Config → RvMemoryState → Prop)
+    (hinit : ∀ ch env b, admit env → E.Disciplined clocking env →
+      E.Behaves d env ch b → rel 0 (boundary E env b 0) initial)
+    (hstep : ∀ ch env b, admit env → E.Disciplined clocking env →
+      E.Behaves d env ch b → StepRefines E d decode rel env b)
+    (ch : E.Choice) (env : E.Env) (b : Nat → E.Config)
+    (hadmit : admit env) (hdisc : E.Disciplined clocking env)
+    (hbehaves : E.Behaves d env ch b) :
+    TraceRefines profile initial decode
+      ((List.range' 0 (E.cycles env)).map (sample E d env b)) := by
+  obtain ⟨rows, program, hdecode, _, hnormalized, _⟩ :=
+    trace_certificate_of_behaves E d clocking admit profile initial decode rel
+      hinit hstep ch env b hadmit hdisc hbehaves
+  exact ⟨rows, program, hdecode, by simpa [sample] using hnormalized⟩
+
 /-- The indexed invariant proves finite retirement safety for every legal E
 choice, admitted environment, and completed E behaviour. No particular
 schedule or unknown-value resolution is selected by this theorem.
@@ -144,25 +201,23 @@ theorem safe_of_invariant
       (fun _ samples => TraceRefines profile initial decode samples) := by
   intro ch env samples hadmit hdisc hbehaves
   obtain ⟨probes, ⟨b, hb, hprobes⟩, hsamples⟩ := hbehaves
-  obtain ⟨rows, program, hdecode, htrace, _⟩ :=
-    trace_of_step (hstep ch env b hadmit hdisc hb)
-      initial.memory (E.cycles env) 0 0 initial (by omega)
-      (hinit ch env b hadmit hdisc hb)
-  refine ⟨rows, program, ?_, htrace.trace_refines profile⟩
+  have htrace := trace_refines_of_behaves E d clocking admit profile initial
+    decode rel hinit hstep ch env b hadmit hdisc hb
   subst probes
   subst samples
-  change decodeSamples decode
-    (((List.range (E.cycles env)).map fun cycle =>
-      CycleObs.mk (E.preponed b (E.edgeSlot env cycle))
-        (b (E.edgeSlot env cycle))).map (CycleObs.map ((Obs_E E).sample d))) = some rows
-  dsimp only [Obs_E]
-  rw [List.map_map, List.range_eq_range']
-  change decodeSamples decode
-    ((List.range' 0 (E.cycles env)).map (RvfiE.sample E d env b)) = some rows
-  exact hdecode
+  have hsample_eq :
+      (List.range' 0 (E.cycles env)).map (sample E d env b) =
+        ((List.range (E.cycles env)).map (fun c =>
+          ⟨E.preponed b (E.edgeSlot env c), b (E.edgeSlot env c)⟩)).map
+            (CycleObs.map ((Obs_E E).sample d)) := by
+    simp [sample, List.range'_eq_map_range]
+  exact hsample_eq ▸ htrace
 
 end RvfiE
 
+#print axioms RvfiE.trace_certificate_of_behaves
+#print axioms RvfiE.trace_refines_of_behaves
 #print axioms RvfiE.safe_of_invariant
+#print axioms RvfiE.trace_of_step
 
 end LeanModels.Refine
