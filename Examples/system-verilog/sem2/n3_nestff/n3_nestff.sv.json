@@ -207,26 +207,202 @@
               },
               "stmts": [
                 {
-                  "kind": "Unsupported",
+                  "kind": "NonblockingAssign",
                   "span": {
                     "line": 7,
                     "col": 5,
                     "end_line": 7,
                     "end_col": 26
                   },
-                  "sv_kind": "AssignmentExpression:target",
-                  "text": "a[1].inr.x <= d[1:0];"
+                  "target": {
+                    "kind": "ArraySel",
+                    "span": {
+                      "line": 7,
+                      "col": 5,
+                      "end_line": 7,
+                      "end_col": 15
+                    },
+                    "width": 2,
+                    "name": "a",
+                    "indices": [
+                      {
+                        "kind": "Int",
+                        "span": {
+                          "line": 7,
+                          "col": 7,
+                          "end_line": 7,
+                          "end_col": 8
+                        },
+                        "value": 1,
+                        "resolved_width": 32
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 7,
+                          "col": 5,
+                          "end_line": 7,
+                          "end_col": 15
+                        },
+                        "value": 7
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 7,
+                          "col": 5,
+                          "end_line": 7,
+                          "end_col": 15
+                        },
+                        "value": 6
+                      }
+                    }
+                  },
+                  "value": {
+                    "kind": "PartSel",
+                    "span": {
+                      "line": 7,
+                      "col": 19,
+                      "end_line": 7,
+                      "end_col": 25
+                    },
+                    "width": 2,
+                    "value": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 7,
+                        "col": 19,
+                        "end_line": 7,
+                        "end_col": 20
+                      },
+                      "width": 4,
+                      "name": "d"
+                    },
+                    "msb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 7,
+                        "col": 21,
+                        "end_line": 7,
+                        "end_col": 22
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 7,
+                        "col": 23,
+                        "end_line": 7,
+                        "end_col": 24
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  }
                 },
                 {
-                  "kind": "Unsupported",
+                  "kind": "NonblockingAssign",
                   "span": {
                     "line": 8,
                     "col": 5,
                     "end_line": 8,
                     "end_col": 26
                   },
-                  "sv_kind": "AssignmentExpression:target",
-                  "text": "a[1].inr.y <= d[3:2];"
+                  "target": {
+                    "kind": "ArraySel",
+                    "span": {
+                      "line": 8,
+                      "col": 5,
+                      "end_line": 8,
+                      "end_col": 15
+                    },
+                    "width": 2,
+                    "name": "a",
+                    "indices": [
+                      {
+                        "kind": "Int",
+                        "span": {
+                          "line": 8,
+                          "col": 7,
+                          "end_line": 8,
+                          "end_col": 8
+                        },
+                        "value": 1,
+                        "resolved_width": 32
+                      }
+                    ],
+                    "part": {
+                      "mode": "range",
+                      "left": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 8,
+                          "col": 5,
+                          "end_line": 8,
+                          "end_col": 15
+                        },
+                        "value": 5
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 8,
+                          "col": 5,
+                          "end_line": 8,
+                          "end_col": 15
+                        },
+                        "value": 4
+                      }
+                    }
+                  },
+                  "value": {
+                    "kind": "PartSel",
+                    "span": {
+                      "line": 8,
+                      "col": 19,
+                      "end_line": 8,
+                      "end_col": 25
+                    },
+                    "width": 2,
+                    "value": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 8,
+                        "col": 19,
+                        "end_line": 8,
+                        "end_col": 20
+                      },
+                      "width": 4,
+                      "name": "d"
+                    },
+                    "msb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 8,
+                        "col": 21,
+                        "end_line": 8,
+                        "end_col": 22
+                      },
+                      "value": 3,
+                      "resolved_width": 32
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 8,
+                        "col": 23,
+                        "end_line": 8,
+                        "end_col": 24
+                      },
+                      "value": 2,
+                      "resolved_width": 32
+                    }
+                  }
                 },
                 {
                   "kind": "NonblockingAssign",

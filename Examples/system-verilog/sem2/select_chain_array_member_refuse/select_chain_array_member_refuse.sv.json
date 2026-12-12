@@ -238,15 +238,195 @@
               "name": "out"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "Ternary",
               "span": {
                 "line": 13,
                 "col": 16,
                 "end_line": 13,
                 "end_col": 28
               },
-              "sv_kind": "MemberAccessExpression:packed-array-chain",
-              "text": "packed-array element member chain is outside the aggregate-target contract"
+              "width": 4,
+              "cond": {
+                "kind": "Binary",
+                "span": {
+                  "line": 13,
+                  "col": 22,
+                  "end_line": 13,
+                  "end_col": 25
+                },
+                "width": 1,
+                "op": "===",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 13,
+                    "col": 22,
+                    "end_line": 13,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "name": "idx"
+                },
+                "right": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 13,
+                    "col": 22,
+                    "end_line": 13,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "bits": "0"
+                }
+              },
+              "then": {
+                "kind": "ArraySel",
+                "span": {
+                  "line": 13,
+                  "col": 16,
+                  "end_line": 13,
+                  "end_col": 28
+                },
+                "width": 4,
+                "name": "value",
+                "indices": [
+                  {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 22,
+                      "end_line": 13,
+                      "end_col": 25
+                    },
+                    "value": 0,
+                    "resolved_width": 1
+                  }
+                ],
+                "part": {
+                  "mode": "range",
+                  "left": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 16,
+                      "end_line": 13,
+                      "end_col": 28
+                    },
+                    "value": 7
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 16,
+                      "end_line": 13,
+                      "end_col": 28
+                    },
+                    "value": 4
+                  }
+                }
+              },
+              "else": {
+                "kind": "Ternary",
+                "span": {
+                  "line": 13,
+                  "col": 16,
+                  "end_line": 13,
+                  "end_col": 28
+                },
+                "width": 4,
+                "cond": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 13,
+                    "col": 22,
+                    "end_line": 13,
+                    "end_col": 25
+                  },
+                  "width": 1,
+                  "op": "===",
+                  "left": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 13,
+                      "col": 22,
+                      "end_line": 13,
+                      "end_col": 25
+                    },
+                    "width": 1,
+                    "name": "idx"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 13,
+                      "col": 22,
+                      "end_line": 13,
+                      "end_col": 25
+                    },
+                    "width": 1,
+                    "bits": "1"
+                  }
+                },
+                "then": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 28
+                  },
+                  "width": 4,
+                  "name": "value",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 13,
+                        "col": 22,
+                        "end_line": 13,
+                        "end_col": 25
+                      },
+                      "value": 1,
+                      "resolved_width": 1
+                    }
+                  ],
+                  "part": {
+                    "mode": "range",
+                    "left": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 13,
+                        "col": 16,
+                        "end_line": 13,
+                        "end_col": 28
+                      },
+                      "value": 7
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 13,
+                        "col": 16,
+                        "end_line": 13,
+                        "end_col": 28
+                      },
+                      "value": 4
+                    }
+                  }
+                },
+                "else": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 28
+                  },
+                  "width": 4,
+                  "bits": "xxxx"
+                }
+              }
             }
           }
         ],
