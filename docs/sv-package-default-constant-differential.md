@@ -89,6 +89,13 @@ carried exactly for operations with a defined bit movement. An operation whose
 meaning depends on an x or z operand remains a named refusal until its exact
 semantics is implemented.
 
+Packed member chains reached through an initial-state assignment are covered
+by the clean-room receipt in
+`Examples/system-verilog/sem2/packed_chain_constant_e/`. Its normal
+`initialState` entry point returns `0`, matching Icarus Verilog 13.0 and
+Xcelium 24.03-s004. A low-level pre-initial state seed is not a user-facing
+receipt and must not be used as evidence for this family.
+
 The family refuses unresolved names, dependency cycles, unsupported function
 statements, recursion, dynamic or side-effecting calls, and dimensions whose
 parser type tree was not retained. A package table is never dropped because

@@ -1,0 +1,204 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "clean_packed_chain",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/packed_chain_constant_e/packed_chain_constant_e.sv",
+      "sha256": "2d127b4d01d7ff32e1485800962798dc4dd85088a870ac18d531e52c462f8210"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 5,
+          "end_col": 10
+        },
+        "name": "clean_packed_chain",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 40,
+              "end_line": 2,
+              "end_col": 41
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 18,
+              "end_line": 3,
+              "end_col": 19
+            },
+            "name": "r",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 4,
+              "end_col": 46
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 4,
+                "col": 11,
+                "end_line": 4,
+                "end_col": 46
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 4,
+                    "col": 17,
+                    "end_line": 4,
+                    "end_col": 24
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 17,
+                      "end_line": 4,
+                      "end_col": 18
+                    },
+                    "width": 8,
+                    "name": "r"
+                  },
+                  "value": {
+                    "kind": "Fill",
+                    "span": {
+                      "line": 4,
+                      "col": 21,
+                      "end_line": 4,
+                      "end_col": 23
+                    },
+                    "bit": "0",
+                    "resolved_width": 8
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 4,
+                    "col": 25,
+                    "end_line": 4,
+                    "end_col": 42
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 25,
+                      "end_line": 4,
+                      "end_col": 26
+                    },
+                    "width": 1,
+                    "name": "y"
+                  },
+                  "value": {
+                    "kind": "PartSel",
+                    "span": {
+                      "line": 4,
+                      "col": 29,
+                      "end_line": 4,
+                      "end_col": 41
+                    },
+                    "width": 1,
+                    "value": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 4,
+                        "col": 29,
+                        "end_line": 4,
+                        "end_col": 30
+                      },
+                      "width": 8,
+                      "name": "r"
+                    },
+                    "msb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 29,
+                        "end_line": 4,
+                        "end_col": 41
+                      },
+                      "value": 6
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 29,
+                        "end_line": 4,
+                        "end_col": 41
+                      },
+                      "value": 6
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
