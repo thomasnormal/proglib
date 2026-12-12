@@ -7226,7 +7226,7 @@
         },
         {
           "file": "extractors/sv/extract.py",
-          "text": "require --top"
+          "text": "requires --top"
         }
       ],
       "where": [

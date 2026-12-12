@@ -40101,7 +40101,7 @@ def _compilation_with_choice(choice):
 
 
 def process_file(source_path, min_typ_max="typ", defines=None,
-                 allow_errors=True):
+                 allow_errors=True, incdirs=None):
     global _SOURCE_BYTES
     try:
         with open(source_path, "rb") as f:
@@ -40116,9 +40116,10 @@ def process_file(source_path, min_typ_max="typ", defines=None,
     except UnicodeDecodeError as e:
         raise ExtractError("%s: not valid UTF-8: %s" % (source_path, e))
 
-    if defines:
+    if defines or incdirs:
         popt = pyslang.parsing.PreprocessorOptions()
-        popt.predefines = list(defines)
+        popt.predefines = list(defines or [])
+        popt.additionalIncludePaths = list(incdirs or [])
         tree = SyntaxTree.fromText(
             text, pyslang.SourceManager(), rel_posix(source_path), "",
             pyslang.Bag([popt]))
@@ -40199,7 +40200,7 @@ def main(argv=None):
                         "multi-file compilation")
     parser.add_argument("-I", dest="incdirs", action="append", default=[],
                         metavar="DIR", help="`include search dir "
-                        "(symbolic mode only)")
+                        "(flat and symbolic modes)")
     parser.add_argument("-D", "--define", dest="defines", action="append",
                         default=[], metavar="NAME[=VALUE]",
                         help="predefine NAME (or NAME=VALUE) in Slang's "
@@ -40261,14 +40262,15 @@ def main(argv=None):
                                           retain_proc_rewrites=args.retain_proc_rewrites,
                                           defines=args.defines))
         else:
-            if args.incdirs or args.out:
-                raise ExtractError("-I/-o require --top (symbolic mode)")
+            if args.out:
+                raise ExtractError("-o requires --top (symbolic mode)")
             if args.probe_points is not None:
                 raise ExtractError("--probe-points requires --top (symbolic mode)")
             if args.retain_loops:
                 raise ExtractError("--retain-loops requires --top (symbolic mode)")
             for src in args.sources:
                 process_file(src, args.min_typ_max, defines=args.defines,
+                             incdirs=args.incdirs,
                              allow_errors=args.allow_errors)
                 if args.census:
                     with open(src + ".json", encoding="utf-8") as f:

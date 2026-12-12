@@ -51,6 +51,32 @@ class CliBoundaries(unittest.TestCase):
                 cwd=ROOT, text=True, capture_output=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
+    def test_include_directory_is_accepted_in_flat_mode(self):
+        with tempfile.TemporaryDirectory(prefix="sv-cli-include-", dir=ROOT) as td:
+            root = Path(td)
+            header = root / "defs.svh"
+            source = root / "top.sv"
+            header.write_text("`define WIDTH 4\n")
+            source.write_text(
+                '`include "defs.svh"\n'
+                'module top; logic [`WIDTH-1:0] value; endmodule\n')
+            proc = subprocess.run(
+                [sys.executable, str(EXTRACT), "-I", str(root), str(source)],
+                cwd=ROOT, text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            envelope = json.loads((Path(str(source) + ".json")).read_text())
+            self.assertEqual(envelope["design"]["modules"][0]["name"], "top")
+
+    def test_missing_flat_include_remains_a_frontend_error(self):
+        with tempfile.TemporaryDirectory(prefix="sv-cli-missing-include-", dir=ROOT) as td:
+            source = Path(td) / "top.sv"
+            source.write_text('`include "missing.svh"\nmodule top; endmodule\n')
+            proc = subprocess.run(
+                [sys.executable, str(EXTRACT), "-I", str(td), str(source)],
+                cwd=ROOT, text=True, capture_output=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("error:", proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
