@@ -31725,13 +31725,106 @@ def _hierarchy_instance_members(sm, instance, route, context, depth):
         yield unsupported(sm, instance, "Hierarchy:module-kind"), route
         return
     body = instance.body
-    if any(str(member.kind) in ("SymbolKind.Port", "SymbolKind.MultiPort") for member in body):
-        yield unsupported(sm, instance, "Hierarchy:ports"), route
-        return
     if str(body.definition.timeScale) != context["timescale"]:
         yield unsupported(sm, instance, "Hierarchy:timescale"), route
         return
+    ports = [member for member in body
+             if str(getattr(member, "kind", "")).split(".")[-1] == "Port"]
+    if any(str(getattr(member, "kind", "")).split(".")[-1] == "MultiPort"
+           for member in body):
+        yield unsupported(sm, instance, "Hierarchy:ports"), route
+        return
+    owner = getattr(getattr(instance, "parentScope", None), "containingInstance", None)
+    owner_name = getattr(owner, "name", "")
+    port_procs, port_error = _hierarchy_port_connections(
+        sm, instance, route, ports, owner_name)
+    if port_error is not None:
+        yield port_error, route
+        return
+    context["port_procs"].extend(port_procs)
+    for port in ports:
+        context["port_names"].add((tuple(route), port.name))
     yield from _elaborated_members(sm, body, route, context, depth)
+
+
+def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
+    """Build the m0 continuous assignments for one scalar variable-port child.
+
+    The parser has already resolved each connection to its formal port and its
+    actual expression.  Keep only the exact variable-port, equal-width shape;
+    every other direction, storage kind, or conversion remains a loud
+    hierarchy refusal rather than a guessed flattening.
+    """
+    port_by_name = {port.name: port for port in ports}
+    if len(port_by_name) != len(ports):
+        return [], unsupported(sm, instance, "Hierarchy:ports")
+    if len(instance.portConnections) != len(ports):
+        return [], unsupported(sm, instance, "PortConnection:arity")
+    procs = []
+    for connection in instance.portConnections:
+        formal = getattr(connection, "port", None)
+        pname = getattr(formal, "name", None)
+        port = port_by_name.get(pname)
+        if port is None:
+            return [], unsupported(sm, instance, "PortConnection:name", pname or "")
+        backing = getattr(port, "internalSymbol", None)
+        if type(backing).__name__ != "VariableSymbol":
+            return [], unsupported(sm, connection, "PortConnection:storage", pname)
+        direction = str(getattr(port, "direction", "")).split(".")[-1]
+        if direction not in ("In", "Out"):
+            return [], unsupported(sm, connection, "PortConnection:direction", pname)
+        width = getattr(getattr(port, "type", None), "bitWidth", None)
+        expression = getattr(connection, "expression", None)
+        if width is None:
+            return [], unsupported(sm, connection, "PortConnection:shape", pname)
+        if expression is None:
+            continue
+        if type(expression).__name__ == "EmptyArgumentExpression":
+            continue
+        child_name = _hierarchy_binding_name(owner_name, route, backing)
+        child_value = {"kind": "Ident", "span": sym_span(sm, port),
+                       "width": int(width), "name": child_name}
+        if direction == "In":
+            if type(expression).__name__ == "AssignmentExpression":
+                return [], unsupported(sm, connection, "PortConnection:kind", pname)
+            actual = convert_expr(sm, expression)
+            if actual is None or actual.get("kind") == "Unsupported":
+                return [], unsupported(sm, connection, "PortConnection:expression", pname)
+            source_expression = expression
+            while type(source_expression).__name__ == "ConversionExpression":
+                source_expression = getattr(source_expression, "operand", None)
+                if source_expression is None:
+                    break
+            actual_width = getattr(getattr(source_expression, "type", None), "bitWidth", None)
+            if actual_width != width:
+                return [], unsupported(sm, connection, "PortConnection:width", pname)
+            target = {"kind": "Ident", "span": sym_span(sm, port),
+                      "width": int(width), "name": child_name}
+            procs.append({"kind": "Assign", "span": sym_span(sm, connection),
+                          "target": target, "value": actual,
+                          "hierarchy_port_connection": True,
+                          "instance_scope": list(route)})
+        else:
+            if type(expression).__name__ != "AssignmentExpression":
+                return [], unsupported(sm, connection, "PortConnection:kind", pname)
+            output_placeholder = getattr(expression, "right", None)
+            while type(output_placeholder).__name__ == "ConversionExpression":
+                output_placeholder = getattr(output_placeholder, "operand", None)
+                if output_placeholder is None:
+                    break
+            if type(output_placeholder).__name__ != "EmptyArgumentExpression":
+                return [], unsupported(sm, connection, "PortConnection:output", pname)
+            target, admitted = legacy_blocking_target(sm, expression.left)
+            if not admitted or target is None or target.get("kind") == "Unsupported":
+                return [], unsupported(sm, connection, "PortConnection:target", pname)
+            target_width = getattr(getattr(expression.left, "type", None), "bitWidth", None)
+            if target_width != width:
+                return [], unsupported(sm, connection, "PortConnection:width", pname)
+            procs.append({"kind": "Assign", "span": sym_span(sm, connection),
+                          "target": target, "value": child_value,
+                          "hierarchy_port_connection": True,
+                          "instance_scope": list(route)})
+    return procs, None
 
 
 def _hierarchy_array_members(sm, array, route, context, depth):
@@ -31836,6 +31929,10 @@ def _register_elaborated_bindings(members, module_name):
             backing = getattr(member, "internalSymbol", None)
             if backing is not None:
                 _ELAB_HIER_VALUES.add(backing)
+                if route and str(getattr(backing, "kind", "")).split(".")[-1] in (
+                        "Variable", "Net"):
+                    _ELAB_BINDINGS[backing] = _hierarchy_binding_name(
+                        module_name, route, backing)
         if not route or kind not in ("Variable", "Net", "ProceduralBlock", "StatementBlock"):
             continue
         family = "$hierarchy:" if route[0] == "$hierarchy" else "$generate:"
@@ -31846,6 +31943,12 @@ def _register_elaborated_bindings(members, module_name):
                 _ELAB_BINDINGS[node] = f"{prefix}:{node.location.offset}:{node.name}"
 
         member.visit(register)
+
+
+def _hierarchy_binding_name(module_name, route, symbol):
+    family = "$hierarchy:" if route[0] == "$hierarchy" else "$generate:"
+    prefix = family + _scope_key((module_name, *route))
+    return f"{prefix}:{symbol.location.offset}:{symbol.name}"
 
 
 def _register_legacy_net_aliases(members):
@@ -32057,7 +32160,9 @@ def convert_module(sm, inst):
                                 if marker == "Hierarchy:module-kind" else None)]}
     body = inst.body
     span = sym_span(sm, body) or sym_span(sm, inst)
-    hierarchy = {"instances": 0, "seen": False, "timescale": str(body.definition.timeScale)}
+    hierarchy = {"instances": 0, "seen": False,
+                 "timescale": str(body.definition.timeScale),
+                 "port_procs": [], "port_names": set()}
     members = list(_elaborated_members(sm, body, context=hierarchy))
     _register_elaborated_bindings(members, inst.name)
     _register_legacy_net_aliases(members)
@@ -32086,8 +32191,21 @@ def convert_module(sm, inst):
         try:
             k = str(m.kind).split(".")[-1]
             if k == "Port":
-                ports.append(convert_port(sm, m))
+                if route:
+                    backing = getattr(m, "internalSymbol", None)
+                    if type(backing).__name__ != "VariableSymbol":
+                        others.append(unsupported(sm, m, "PortConnection:storage"))
+                    else:
+                        declaration = convert_var(sm, backing)
+                        if isinstance(declaration, list):
+                            decls.extend(declaration)
+                        else:
+                            decls.append(declaration)
+                else:
+                    ports.append(convert_port(sm, m))
             elif k in ("Variable", "Net"):
+                if route and (tuple(route), m.name) in hierarchy["port_names"]:
+                    continue
                 if id(m) in _LEGACY_NET_ALIAS_SYMBOLS:
                     continue
                 # Skip the internal symbol backing an ANSI port (same name).
@@ -32192,6 +32310,7 @@ def convert_module(sm, inst):
                     node[key] = list(route)
             _ELAB_CURRENT_SCOPE = ""
 
+    processes = hierarchy["port_procs"] + processes
     processes = _lower_stateful_processes(processes)
     decls = _lower_stateful_processes(decls)
     _lower_multiple_variable_drivers(processes, decls)

@@ -99,10 +99,38 @@ class ModuleHierarchy(unittest.TestCase):
                   'module top;child u();endmodule')
         self.assertNotIn('SubroutineSymbol:Subroutine', walls(d))
 
-    def test_child_ports_refuse_even_when_unconnected(self):
-        self.assertIn('Hierarchy:ports', walls(fixture('ports')))
-        d = lower('module child(input logic x);endmodule module top;child u();endmodule')
-        self.assertIn('Hierarchy:ports', walls(d))
+    def test_scalar_variable_child_ports_flatten_to_connections(self):
+        d = fixture('ports')
+        self.assertFalse(walls(d))
+        names = [n['name'] for n in declarations(d)]
+        self.assertEqual(len(names), 4)
+        self.assertEqual(len(set(names)), len(names))
+        self.assertTrue(all(name.startswith('$hierarchy:') for name in names[2:]))
+        self.assertTrue(any(p.get('hierarchy_port_connection')
+                            for p in d['modules'][0]['processes']))
+
+    def test_non_variable_child_ports_remain_loud(self):
+        d = lower('module child(inout wire x);endmodule '
+                  'module top(inout wire y);child u(.x(y));endmodule')
+        self.assertIn('PortConnection:storage', walls(d))
+
+    def test_unconnected_variable_child_ports_keep_storage_without_drivers(self):
+        d = lower('module child(input logic x, output logic y); assign y=x; '
+                  'endmodule module top; child u(); endmodule')
+        self.assertFalse(walls(d))
+        self.assertEqual(len(declarations(d)), 2)
+        self.assertFalse(any(p.get('hierarchy_port_connection')
+                             for p in d['modules'][0]['processes']))
+
+    def test_child_port_width_mismatch_remains_loud(self):
+        d = lower('module child(input logic [3:0] x); endmodule '
+                  'module top(input logic a); child u(a); endmodule')
+        self.assertIn('PortConnection:width', walls(d))
+
+    def test_output_port_width_mismatch_remains_loud(self):
+        d = lower('module child(output logic [3:0] y); endmodule '
+                  'module top(output logic z); child u(z); endmodule')
+        self.assertIn('PortConnection:width', walls(d))
 
     def test_program_and_interface_instances_are_not_module_processes(self):
         self.assertIn('Hierarchy:module-kind', walls(fixture('program_kind')))
