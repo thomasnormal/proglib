@@ -15,7 +15,7 @@ namespace LeanModels.Sv
 
 def Process.clock? : Process → Option String
   | .alwaysFF c _ | .alwaysPlain c _ => some c
-  | .alwaysComb _ | .assign _ _ | .unsupported _ _ => none
+  | .alwaysComb _ | .assign _ _ | .primitive _ _ _ _ | .unsupported _ _ => none
 
 def Design.clockNames (d : Design) : List String :=
   (d.processes.toList.filterMap Process.clock?).eraseDups

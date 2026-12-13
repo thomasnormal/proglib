@@ -248,6 +248,8 @@ def Process.preemptSummary (wd : String → Option Nat) : Process → PreemptSum
   | .alwaysFF _ body | .alwaysPlain _ body =>
       { reactive := false, writes := [], reads := body.preemptReads wd }
   | .assign _ value => { reactive := false, writes := [], reads := value.preemptReads wd }
+  | .primitive _ _ left right =>
+      { reactive := false, writes := [], reads := left.preemptReads wd ++ right.preemptReads wd }
   | .unsupported _ _ => { reactive := false, writes := [], reads := [] }
 
 def Design.preemptionReport (d : Design) : Option (String × String) :=

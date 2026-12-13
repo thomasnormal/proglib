@@ -25,6 +25,9 @@ def lake_command():
     configured = os.environ.get("LAKE")
     if configured:
         return [configured]
+    gate = os.environ.get("LEAN_GATE")
+    if gate:
+        return [gate, "lake"]
     installed = Path.home() / ".elan" / "bin" / "lake"
     if installed.exists():
         return [str(installed)]

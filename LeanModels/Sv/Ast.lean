@@ -119,6 +119,10 @@ inductive Process where
   | alwaysPlain (clock : String) (body : Stmt)
   | alwaysComb (body : Stmt)
   | assign (target : String) (value : Expr)
+  /-- A source-shaped built-in logic gate primitive (IEEE 1800-2023 §28).
+  The timed M0 tier admits only scalar two-input forms; unsupported primitive
+  shapes are represented by `unsupported` rather than lowered to an assign. -/
+  | primitive (op : String) (target : String) (left right : Expr)
   | unsupported (svKind : String) (text : String)
 deriving Repr, BEq, Inhabited
 
@@ -181,6 +185,7 @@ def Design.hasUnsupported (d : Design) : Bool :=
     | .unsupported _ _ => true
     | .alwaysFF _ s | .alwaysPlain _ s | .alwaysComb s => s.hasUnsupported
     | .assign _ e => e.hasUnsupported
+    | .primitive _ _ a b => a.hasUnsupported || b.hasUnsupported
 
 /-- Continuous assignments are net drivers.  The M0 scheduler refuses a
     target with more than one continuous driver until net-resolution semantics

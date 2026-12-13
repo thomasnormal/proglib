@@ -133,6 +133,18 @@ def parseProcessE (j : Json) : Except String Process := do
   | "Assign" =>
       return .assign (← targetName (← getF j "target"))
         (← parseExpr (← getF j "value"))
+  | "Primitive" =>
+      let op ← getStrF j "op"
+      let target ← targetName (← getF j "target")
+      let inputs ← (← getArrF j "inputs").mapM parseExpr
+      if op != "and" && op != "or" && op != "xor" && op != "xnor" &&
+          op != "nand" && op != "nor" then
+        return (.unsupported "PrimitiveInstanceSymbol:PrimitiveInstance"
+          "logic primitive requires an admitted two-input scalar form")
+      match inputs with
+      | #[left, right] => return .primitive op target left right
+      | _ => return (.unsupported "PrimitiveInstanceSymbol:PrimitiveInstance"
+          "logic primitive requires an admitted two-input scalar form")
   | "Unsupported" =>
       return .unsupported (← getStrF j "sv_kind") (unsupportedText j)
   | k => .error s!"unknown process kind '{k}'"
@@ -192,6 +204,14 @@ def parseModuleE (j : Json) : Except String Design := do
   let ports ← (← getArrF j "ports").mapM parsePortE
   let vars ← (← getArrF j "decls").mapM parseDeclE
   let mut processes ← (← getArrF j "processes").mapM parseProcessE
+  let primitiveNodes ← match getFOpt j "primitives" with
+    | none => pure #[]
+    | some jp =>
+        match jp.getArr? with
+        | .ok nodes => pure nodes
+        | .error _ => throw "field 'primitives' is not an array"
+  for primitive in primitiveNodes do
+    processes := processes.push (← parseProcessE primitive)
   let others ← getArrF j "others"
   if !others.isEmpty then
     processes := processes.push

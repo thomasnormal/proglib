@@ -347,7 +347,7 @@ end
 `unsupported` processes, which are scheduled here so that any `cycleStep`
 on a design containing one is loud instead of silently dropping it. -/
 def Process.isCombPhase : Process → Bool
-  | .alwaysComb _ | .assign _ _ | .unsupported _ _ => true
+  | .alwaysComb _ | .assign _ _ | .primitive _ _ _ _ | .unsupported _ _ => true
   | .alwaysFF _ _ | .alwaysPlain _ _ => false
 
 /-- Edge-phase processes: `always_ff @(posedge c)` and
@@ -382,6 +382,18 @@ def runCombProcess (fuel : Nat) (st : SvState) : Process → Res SvState
   | .assign target value => do
       let v ← evalExpr fuel st value
       return SvState.set st target v
+  | .primitive op target left right => do
+      let a ← evalExpr fuel st left
+      let b ← evalExpr fuel st right
+      let value ← match op with
+        | "and" => pure (evalBinOp .and a b)
+        | "or" => pure (evalBinOp .or a b)
+        | "xor" => pure (evalBinOp .xor a b)
+        | "xnor" => pure (evalUnaryOp .bnot (evalBinOp .xor a b))
+        | "nand" => pure (evalUnaryOp .bnot (evalBinOp .and a b))
+        | "nor" => pure (evalUnaryOp .bnot (evalBinOp .or a b))
+        | _ => .unsupported s!"unsupported primitive '{op}'"
+      return SvState.set st target value
   | .alwaysComb body => do
       let (st', nba) ← execStmt fuel st [] body
       match nba with
@@ -425,7 +437,7 @@ def runEdgeProcess (fuel : Nat) (st : SvState) (nba : NbaQueue) :
     Process → Res (SvState × NbaQueue)
   | .alwaysFF _ body => execStmt fuel st nba body
   | .alwaysPlain _ body => execStmt fuel st nba body
-  | .alwaysComb _ | .assign _ _ => .ok (st, nba)
+  | .alwaysComb _ | .assign _ _ | .primitive _ _ _ _ => .ok (st, nba)
   | .unsupported svKind _ => .unsupported s!"unsupported process '{svKind}'"
 
 /-- The edge phase: run the listed edge processes once each, left to right,

@@ -331,6 +331,7 @@ def waitForProcess (p : Process) : List Sensitivity :=
         { process := 0, target := n, wait := .anyChange, resume := 0 }
   | .assign _ value => (exprNames value).eraseDups.map fun n =>
       { process := 0, target := n, wait := .anyChange, resume := 0 }
+  | .primitive _ _ _ _ => []
   | .unsupported _ _ => []
 
 mutual
@@ -452,11 +453,14 @@ def processEval (d : Design) (p : Nat) (resume : Nat) (s : SlotState) : EvalActi
               | .error msg => .refuse msg
             else
               .wait ((waitForProcess proc).map fun x => { x with process := p })
+        | .primitive _ _ _ _ =>
+            .refuse "scheduler: gate primitive requires the M0 combinational bridge"
         | _ =>
             let pc := if edge then resume - 1 else resume
             let body := match proc with
               | .alwaysFF _ b | .alwaysPlain _ b | .alwaysComb b => flattenStmt b
               | .assign _ _ => []
+              | .primitive _ _ _ _ => []
               | .unsupported kind _ => [.unsupported kind ""]
             match body[pc]? with
             | some stmt => stmtActionTail s p stmt [] (pc + 1 + if edge then 1 else 0)
