@@ -54,9 +54,201 @@
             "name": "q",
             "width": 8,
             "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 5,
+              "col": 35,
+              "end_line": 5,
+              "end_col": 38
+            },
+            "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:300:clk",
+            "width": 1,
+            "init": null,
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 5,
+              "col": 59,
+              "end_line": 5,
+              "end_col": 60
+            },
+            "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:324:q",
+            "width": 8,
+            "init": null,
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
           }
         ],
         "processes": [
+          {
+            "kind": "Assign",
+            "span": null,
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 35,
+                "end_line": 5,
+                "end_col": 38
+              },
+              "width": 1,
+              "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:300:clk"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 13,
+                "col": 27,
+                "end_line": 13,
+                "end_col": 30
+              },
+              "width": 1,
+              "name": "clk"
+            },
+            "hierarchy_port_connection": true,
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
+          },
+          {
+            "kind": "Assign",
+            "span": null,
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 13,
+                "col": 36,
+                "end_line": 13,
+                "end_col": 37
+              },
+              "width": 8,
+              "name": "q"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 59,
+                "end_line": 5,
+                "end_col": 60
+              },
+              "width": 8,
+              "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:324:q"
+            },
+            "hierarchy_port_connection": true,
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 36
+            },
+            "style": "always",
+            "clock": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:300:clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 6,
+                "col": 25,
+                "end_line": 6,
+                "end_col": 36
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 25,
+                  "end_line": 6,
+                  "end_col": 26
+                },
+                "width": 8,
+                "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:324:q"
+              },
+              "value": {
+                "kind": "Literal",
+                "span": {
+                  "line": 6,
+                  "col": 30,
+                  "end_line": 6,
+                  "end_col": 35
+                },
+                "width": 8,
+                "bits": "00000000"
+              }
+            },
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 7,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 36
+            },
+            "style": "always",
+            "clock": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:300:clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 7,
+                "col": 25,
+                "end_line": 7,
+                "end_col": 36
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 7,
+                  "col": 25,
+                  "end_line": 7,
+                  "end_col": 26
+                },
+                "width": 8,
+                "name": "$hierarchy:17:scheduler_race_tb:10:$hierarchy:1:2:3:dut:324:q"
+              },
+              "value": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 30,
+                  "end_line": 7,
+                  "end_col": 35
+                },
+                "width": 8,
+                "bits": "00000001"
+              }
+            },
+            "instance_scope": [
+              "$hierarchy",
+              "2",
+              "dut"
+            ]
+          },
           {
             "kind": "Initial",
             "span": {
@@ -179,19 +371,7 @@
             }
           }
         ],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 13,
-              "col": 18,
-              "end_line": 13,
-              "end_col": 39
-            },
-            "sv_kind": "Hierarchy:ports",
-            "text": "dut(.clk(clk), .q(q))"
-          }
-        ],
+        "others": [],
         "hierarchy_lowered": true
       }
     ],
