@@ -10677,7 +10677,7 @@ def _sformatf_literal_source_value(expression, position=None):
                 if marker in ("%o", "%O", "%0o", "%0O"):
                     return format(int(bits, 2), "o")
                 if marker in ("%d", "%D", "%0d", "%0D"):
-                    return _format_literal_integral_text("%d", [node])
+                    return _sformatf_decimal_literal_text(operand, marker)
                 value = int(bits, 2)
                 digits = (len(bits) + 3) // 4
                 text = format(value, "0{}x".format(digits))
@@ -10840,7 +10840,7 @@ def _sformatf_literal_source_value(expression, position=None):
                                            "UnbasedUnsizedIntegerLiteral"):
                 return None
             return (integral_prefix
-                    + _format_literal_integral_text("%d", [node])
+                    + _sformatf_decimal_literal_text(operand, fmt)
                     + integral_suffix)
         if fmt not in ("%h", "%H", "%0h", "%0H"):
             return None
@@ -27330,6 +27330,35 @@ def _sformat_literal_assignment(sm, expression):
                 "sformat_literal_assignment": True}
     except Exception:
         return None
+
+
+def _sformatf_decimal_literal_text(expression, marker):
+    """Render one known integral expression using the `%d` field width rule."""
+    node = expression
+    while type(node).__name__ == "ConversionExpression":
+        node = getattr(node, "operand", None)
+        if node is None:
+            return None
+    bits = svint_bits(node.value)
+    if not bits or any(bit not in "01" for bit in bits):
+        return None
+    width = len(bits)
+    signed_type = getattr(getattr(expression, "type", None), "isSigned", None)
+    if signed_type is None:
+        signed_type = getattr(getattr(node, "type", None), "isSigned", False)
+    signed = bool(signed_type)
+    value = int(bits, 2)
+    if signed and bits[0] == "1":
+        value -= 1 << width
+    text = str(value)
+    if marker in ("%0d", "%0D"):
+        return text
+    if signed:
+        field_width = (1 if width == 1
+                       else len(str((1 << (width - 1)) - 1)) + 1)
+    else:
+        field_width = len(str((1 << width) - 1))
+    return text.rjust(field_width)
 
 
 def _format_literal_integral_text(format_text, arguments):
