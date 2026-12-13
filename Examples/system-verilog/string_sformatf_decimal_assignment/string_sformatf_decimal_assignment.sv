@@ -10,7 +10,7 @@ module top;
     lower = $sformatf("%d", 8'd42);
     upper = $sformatf("%D", 8'd7);
     zero = $sformatf("%0d", 8'd0);
-    if (lower == "42" && upper == "7" && zero == "0") $display("PASS");
+    if (lower == " 42" && upper == "  7" && zero == "0") $display("PASS");
     else $display("FAIL");
     $finish;
   end

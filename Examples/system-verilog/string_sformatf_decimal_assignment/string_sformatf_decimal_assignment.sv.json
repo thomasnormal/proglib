@@ -6,7 +6,7 @@
     "family": "pyslang-11"
   },
   "source_file": "Examples/system-verilog/string_sformatf_decimal_assignment/string_sformatf_decimal_assignment.sv",
-  "source_sha256": "c645f2bade34173990a5401706420b98974ce34064a93cb0c80a7d7cb55812a2",
+  "source_sha256": "82f48a990b863b78ff92908c625c35c6b144a86fae424b56666a46130d3942e0",
   "design": {
     "kind": "Design",
     "modules": [
@@ -83,7 +83,7 @@
                       "line": 13,
                       "col": 9,
                       "end_line": 13,
-                      "end_col": 53
+                      "end_col": 56
                     },
                     "width": 1,
                     "op": "&&",
@@ -93,7 +93,7 @@
                         "line": 13,
                         "col": 9,
                         "end_line": 13,
-                        "end_col": 38
+                        "end_col": 41
                       },
                       "width": 1,
                       "op": "&&",
@@ -103,22 +103,22 @@
                           "line": 13,
                           "col": 9,
                           "end_line": 13,
-                          "end_col": 22
+                          "end_col": 23
                         },
                         "width": 1,
-                        "bits": "0",
+                        "bits": "1",
                         "string_compare": true
                       },
                       "right": {
                         "kind": "Literal",
                         "span": {
                           "line": 13,
-                          "col": 26,
+                          "col": 27,
                           "end_line": 13,
-                          "end_col": 38
+                          "end_col": 41
                         },
                         "width": 1,
-                        "bits": "0",
+                        "bits": "1",
                         "string_compare": true
                       }
                     },
@@ -126,9 +126,9 @@
                       "kind": "Literal",
                       "span": {
                         "line": 13,
-                        "col": 42,
+                        "col": 45,
                         "end_line": 13,
-                        "end_col": 53
+                        "end_col": 56
                       },
                       "width": 1,
                       "bits": "1",
@@ -139,9 +139,9 @@
                     "kind": "SysCall",
                     "span": {
                       "line": 13,
-                      "col": 55,
+                      "col": 58,
                       "end_line": 13,
-                      "end_col": 72
+                      "end_col": 75
                     },
                     "name": "$display",
                     "format": "PASS",
