@@ -31827,6 +31827,8 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
             actual_width = getattr(getattr(source_expression, "type", None), "bitWidth", None)
             if actual_width != width:
                 return [], unsupported(sm, connection, "PortConnection:width", pname)
+            if type(expression).__name__ != "NamedValueExpression":
+                return [], unsupported(sm, connection, "PortConnection:kind", pname)
             target = {"kind": "Ident", "span": sym_span(sm, port),
                       "width": int(width), "name": child_name}
             procs.append({"kind": "Assign", "span": sym_span(sm, connection),
@@ -31843,6 +31845,8 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                     break
             if type(output_placeholder).__name__ != "EmptyArgumentExpression":
                 return [], unsupported(sm, connection, "PortConnection:output", pname)
+            if type(expression.left).__name__ != "NamedValueExpression":
+                return [], unsupported(sm, connection, "PortConnection:target", pname)
             target, admitted = legacy_blocking_target(sm, expression.left)
             if not admitted or target is None or target.get("kind") == "Unsupported":
                 return [], unsupported(sm, connection, "PortConnection:target", pname)

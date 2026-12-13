@@ -127,6 +127,30 @@ class ModuleHierarchy(unittest.TestCase):
                   'module top(input logic a); child u(a); endmodule')
         self.assertIn('PortConnection:width', walls(d))
 
+    def test_input_expression_actual_remains_loud(self):
+        for actual in ('source & source2', '.x(source & source2)'):
+            with self.subTest(actual=actual):
+                d = lower('module child(input logic x); endmodule '
+                          'module top(input logic source, source2); '
+                          'child u(' + actual + '); endmodule')
+                self.assertIn('PortConnection:kind', walls(d))
+
+    def test_input_selected_actual_remains_loud(self):
+        for actual in ('bus[0]', '.x(bus[0])'):
+            with self.subTest(actual=actual):
+                d = lower('module child(input logic x); endmodule '
+                          'module top(input logic [0:1] bus); '
+                          'child u(' + actual + '); endmodule')
+                self.assertIn('PortConnection:kind', walls(d))
+
+    def test_output_selected_actual_remains_loud(self):
+        for actual in ('sink[0]', '.y(sink[0])'):
+            with self.subTest(actual=actual):
+                d = lower('module child(output logic y); endmodule '
+                          'module top(output logic [0:1] sink); '
+                          'child u(' + actual + '); endmodule')
+                self.assertIn('PortConnection:target', walls(d))
+
     def test_output_port_width_mismatch_remains_loud(self):
         d = lower('module child(output logic [3:0] y); endmodule '
                   'module top(output logic z); child u(z); endmodule')
