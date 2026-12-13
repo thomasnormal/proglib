@@ -31858,6 +31858,40 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                           "hierarchy_port_connection": True,
                           "instance_scope": list(route)})
     return procs, None
+def _convert_primitive_legacy(sm, primitive):
+    """Retain the admitted scalar two-input logic primitive for timed E."""
+    try:
+        op = getattr(primitive.primitiveType, "name", "")
+        if op not in ("and", "or", "xor", "xnor", "nand", "nor"):
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        if getattr(primitive, "delay", None) is not None or not primitive.name:
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        connections = list(primitive.portConnections)
+        if len(connections) != 3:
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        first = connections[0]
+        if type(first).__name__ != "AssignmentExpression":
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        target, admitted = legacy_blocking_target(sm, first.left)
+        if not admitted or target is None or target.get("kind") == "Unsupported":
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        width = getattr(getattr(first, "left", None), "type", None)
+        width = getattr(width, "bitWidth", None)
+        if width != 1 or target.get("width") != 1:
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        inputs = []
+        for connection in connections[1:]:
+            value = convert_expr(sm, connection)
+            if value is None or value.get("kind") == "Unsupported":
+                return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+            if getattr(getattr(connection, "type", None), "bitWidth", None) != 1:
+                return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+            inputs.append(value)
+        return {"kind": "Primitive", "span": sym_span(sm, primitive),
+                "name": primitive.name, "op": op, "target": target,
+                "inputs": inputs}
+    except Exception:
+        return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
 
 
 def _hierarchy_array_members(sm, array, route, context, depth):
@@ -32283,6 +32317,12 @@ def convert_module(sm, inst):
                 processes.append(convert_procedural_block(sm, m))
             elif k == "ContinuousAssign":
                 processes.append(convert_continuous_assign(sm, m))
+            elif k == "PrimitiveInstance":
+                primitive = _convert_primitive_legacy(sm, m)
+                if isinstance(primitive, dict) and primitive.get("kind") == "Primitive":
+                    primitives.append(primitive)
+                else:
+                    others.append(primitive)
             elif k == "StatementBlock":
                 # Scope artifact for statement-level begin/end blocks; its
                 # contents appear inside the owning process body.
@@ -32373,6 +32413,7 @@ def convert_module(sm, inst):
         "ports": ports,
         "decls": decls,
         "processes": processes,
+        **({"primitives": primitives} if primitives else {}),
         "others": others,
     }
     if elaborated:
