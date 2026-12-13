@@ -92,7 +92,7 @@
               "end_line": 3,
               "end_col": 56
             },
-            "name": "assert property (@(posedge clk) req |-> ##[1",
+            "name": "",
             "property_kind": "assert",
             "clock": "clk",
             "text": "assert property (@(posedge clk) req |-> ##[1:3] ack);",
@@ -139,7 +139,7 @@
               "end_line": 4,
               "end_col": 51
             },
-            "name": "cover property (@(posedge clk) req ##[1",
+            "name": "",
             "property_kind": "cover",
             "clock": "clk",
             "text": "cover property (@(posedge clk) req ##[1:3] ack);",

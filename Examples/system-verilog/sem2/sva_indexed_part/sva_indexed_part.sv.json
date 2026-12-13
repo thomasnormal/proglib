@@ -142,7 +142,7 @@
               "end_line": 7,
               "end_col": 58
             },
-            "name": "assert property (@(posedge clk) a[base +",
+            "name": "",
             "property_kind": "assert",
             "clock": "clk",
             "text": "assert property (@(posedge clk) a[base +: 2] == 2'b01);",
