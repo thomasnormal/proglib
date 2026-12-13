@@ -106,7 +106,7 @@
                           "end_col": 22
                         },
                         "width": 1,
-                        "bits": "1",
+                        "bits": "0",
                         "string_compare": true
                       },
                       "right": {
@@ -118,7 +118,7 @@
                           "end_col": 38
                         },
                         "width": 1,
-                        "bits": "1",
+                        "bits": "0",
                         "string_compare": true
                       }
                     },
