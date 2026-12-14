@@ -1,0 +1,345 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "int32_boundary_loop",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/int32_boundary_loop_refuse/int32_boundary_loop_refuse.sv",
+      "sha256": "2be94d8e98955966f555dbac376eb30dc5f42fe2ee910cbd13592120a391166c"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 9,
+          "end_col": 10
+        },
+        "name": "int32_boundary_loop",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 41,
+              "end_line": 1,
+              "end_col": 42
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 19
+            },
+            "name": "bits",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 10,
+                      "end_line": 2,
+                      "end_col": 11
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 12,
+                      "end_line": 2,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            },
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 11,
+                "end_line": 7,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 4,
+                    "col": 5,
+                    "end_line": 4,
+                    "end_col": 15
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 5,
+                      "end_line": 4,
+                      "end_col": 9
+                    },
+                    "width": 2,
+                    "name": "bits"
+                  },
+                  "value": {
+                    "kind": "Fill",
+                    "span": {
+                      "line": 4,
+                      "col": 12,
+                      "end_line": 4,
+                      "end_col": 14
+                    },
+                    "bit": "0",
+                    "resolved_width": 2
+                  }
+                },
+                {
+                  "kind": "For",
+                  "span": {
+                    "line": 5,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 38
+                  },
+                  "iterator": "i",
+                  "init": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 5,
+                      "col": 18,
+                      "end_line": 5,
+                      "end_col": 31
+                    },
+                    "width": 32,
+                    "bits": "01111111111111111111111111111110",
+                    "signed": true
+                  },
+                  "condition": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 5,
+                      "col": 33,
+                      "end_line": 5,
+                      "end_col": 51
+                    },
+                    "width": 1,
+                    "op": "s<=",
+                    "left": {
+                      "kind": "GenvarRef",
+                      "span": {
+                        "line": 5,
+                        "col": 33,
+                        "end_line": 5,
+                        "end_col": 34
+                      },
+                      "name": "i"
+                    },
+                    "right": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 5,
+                        "col": 38,
+                        "end_line": 5,
+                        "end_col": 51
+                      },
+                      "width": 32,
+                      "bits": "01111111111111111111111111111111",
+                      "signed": true
+                    }
+                  },
+                  "step": {
+                    "kind": "Unary",
+                    "span": {
+                      "line": 5,
+                      "col": 53,
+                      "end_line": 5,
+                      "end_col": 56
+                    },
+                    "op": "++",
+                    "operand": {
+                      "kind": "GenvarRef",
+                      "span": {
+                        "line": 5,
+                        "col": 53,
+                        "end_line": 5,
+                        "end_col": 54
+                      },
+                      "name": "i"
+                    }
+                  },
+                  "body": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 6,
+                      "col": 7,
+                      "end_line": 6,
+                      "end_col": 38
+                    },
+                    "target": {
+                      "kind": "BitSel",
+                      "span": {
+                        "line": 6,
+                        "col": 7,
+                        "end_line": 6,
+                        "end_col": 30
+                      },
+                      "width": 1,
+                      "value": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 7,
+                          "end_line": 6,
+                          "end_col": 11
+                        },
+                        "width": 2,
+                        "name": "bits"
+                      },
+                      "index": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 6,
+                          "col": 12,
+                          "end_line": 6,
+                          "end_col": 29
+                        },
+                        "width": 32,
+                        "op": "-",
+                        "left": {
+                          "kind": "GenvarRef",
+                          "span": {
+                            "line": 6,
+                            "col": 12,
+                            "end_line": 6,
+                            "end_col": 13
+                          },
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 6,
+                            "col": 16,
+                            "end_line": 6,
+                            "end_col": 29
+                          },
+                          "width": 32,
+                          "bits": "01111111111111111111111111111110",
+                          "signed": true
+                        }
+                      }
+                    },
+                    "value": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 6,
+                        "col": 33,
+                        "end_line": 6,
+                        "end_col": 37
+                      },
+                      "width": 1,
+                      "bits": "1"
+                    }
+                  },
+                  "symbolic_for_parameter": true
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 8,
+              "col": 10,
+              "end_line": 8,
+              "end_col": 19
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 8,
+                "col": 10,
+                "end_line": 8,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Reduce",
+              "span": {
+                "line": 8,
+                "col": 14,
+                "end_line": 8,
+                "end_col": 19
+              },
+              "width": 1,
+              "op": "&",
+              "operand": {
+                "kind": "Ident",
+                "span": {
+                  "line": 8,
+                  "col": 15,
+                  "end_line": 8,
+                  "end_col": 19
+                },
+                "width": 2,
+                "name": "bits"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
