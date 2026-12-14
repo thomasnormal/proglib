@@ -1639,3 +1639,11 @@ extractor resolves the enclosing `ClockingBlockSymbol` and emits the same
 structured `SvaCheck` shape as an explicit `@(posedge clk)` property; canonical
 `SvaContract.ofProperty` accepts `p_default` with `clock="clk"`. No simulator
 oracle result is claimed for assertion execution in this metadata-only fixture.
+
+## Scoped package-member `$bits` admission — 2026-12-14
+
+The neutral fixture `scoped_member_bits_e` records the separate-package form
+`$bits(header_zero.sequence_f)`. The approved extractor keeps Slang's resolved
+member width as parser metadata; canonical E elaborates `W=8` and runs the
+source-shaped continuous assignment. Icarus Verilog 13.0 and Xcelium
+24.03-s004 agree with E on `b=00000000,10100101,xxxxxxxx,zzzzzzzz`.
