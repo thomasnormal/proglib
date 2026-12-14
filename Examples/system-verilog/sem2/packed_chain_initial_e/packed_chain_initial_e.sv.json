@@ -1,0 +1,190 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "packed_chain_initial_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/packed_chain_initial_e/packed_chain_initial_e.sv",
+      "sha256": "11d8f8bbb40318ccd55d242f7ae6b942364523e8f4aa2e8c63d5990a1740c75f"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "packed_chain_initial_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 54,
+              "end_line": 1,
+              "end_col": 58
+            },
+            "name": "data",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 44,
+                      "end_line": 1,
+                      "end_col": 45
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 46,
+                      "end_line": 1,
+                      "end_col": 47
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                },
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 49,
+                      "end_line": 1,
+                      "end_col": 50
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 51,
+                      "end_line": 1,
+                      "end_col": 52
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 73,
+              "end_line": 1,
+              "end_col": 80
+            },
+            "name": "bit_out",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 2,
+              "end_col": 32
+            },
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 2,
+                "col": 11,
+                "end_line": 2,
+                "end_col": 32
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 2,
+                  "col": 11,
+                  "end_line": 2,
+                  "end_col": 18
+                },
+                "width": 1,
+                "name": "bit_out"
+              },
+              "value": {
+                "kind": "ArraySel",
+                "span": {
+                  "line": 2,
+                  "col": 21,
+                  "end_line": 2,
+                  "end_col": 31
+                },
+                "width": 1,
+                "name": "data",
+                "indices": [
+                  {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 26,
+                      "end_line": 2,
+                      "end_col": 27
+                    },
+                    "value": 1,
+                    "resolved_width": 32
+                  },
+                  {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 29,
+                      "end_line": 2,
+                      "end_col": 30
+                    },
+                    "value": 2,
+                    "resolved_width": 32
+                  }
+                ],
+                "part": null
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
