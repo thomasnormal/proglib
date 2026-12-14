@@ -2162,6 +2162,18 @@ def parseModuleD (j : Json) : Except String Design := do
       | .inr p => procs := procs.push p
   for pj in ← getArrF j "processes" do
     procs := procs.push (← parseSProc pj)
+  -- Module-level primitive instances are parser-native nodes.  The timed
+  -- self-check executor has no primitive scheduler yet, so retaining a
+  -- non-empty field as an explicit refusal is required.  Dropping it would
+  -- leave the output driven only by declaration startup values and could
+  -- produce a wrong answer.  A malformed field is also loud.
+  match j.getObjVal? "primitives" with
+  | .error _ => pure ()
+  | .ok (.arr nodes) =>
+      if !nodes.isEmpty then
+        procs := procs.push (.other "PrimitiveInstanceSymbol:PrimitiveInstance"
+          "module-level primitive instance is outside the timed self-check tier")
+  | .ok _ => throw "field 'primitives' is not an array"
   let others ← getArrF j "others"
   for oj in others do
     procs := procs.push (.other ((getStrF oj "sv_kind").toOption.getD "ModuleOther")

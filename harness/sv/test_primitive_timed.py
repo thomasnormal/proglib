@@ -64,3 +64,104 @@ class TimedPrimitiveBridge(unittest.TestCase):
             "CYCLE 2 y_and=x y_or=1 y_xor=x y_xnor=x y_nand=x y_nor=0",
             "CYCLE 3 y_and=x y_or=1 y_xor=x y_xnor=x y_nand=x y_nor=0",
         ])
+
+    def test_timed_loader_refuses_module_primitive_with_initial_control(self):
+        """A primitive beside a valid initial must not be silently omitted."""
+        scratch = REPO / "tmp"
+        scratch.mkdir(exist_ok=True)
+        base = {
+            "schema_version": "sv-0.1",
+            "language": "systemverilog",
+            "design": {"modules": [{
+                "kind": "Module", "name": "primitive_with_initial",
+                "ports": [], "decls": [],
+                "processes": [{
+                    "kind": "Initial",
+                    "body": {
+                        "kind": "SysCall", "name": "$display",
+                        "format": "PASS", "args": [], "arg_signed": [],
+                    },
+                }],
+                "others": [],
+            }], "others": []},
+        }
+        primitive = {
+            "kind": "Primitive", "name": "gate0", "op": "and",
+            "target": {"kind": "Ident", "name": "unused"},
+            "inputs": [
+                {"kind": "Ident", "name": "left"},
+                {"kind": "Ident", "name": "right"},
+            ],
+        }
+        with tempfile.TemporaryDirectory(dir=scratch) as td:
+            root = Path(td)
+            env_path = root / "primitive.sv.json"
+            payload = json.loads(json.dumps(base))
+            payload["design"]["modules"][0]["primitives"] = [primitive]
+            env_path.write_text(json.dumps(payload))
+            result = subprocess.run(
+                [*lake_command(), "env", "lean", "--run",
+                 "harness/sv/conformance/timed_runner.lean", str(env_path),
+                 "--fuel", "100", "--ticks", "1"],
+                cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PrimitiveInstanceSymbol:PrimitiveInstance",
+                      result.stdout + result.stderr)
+
+    def test_timed_loader_keeps_procedural_control_without_primitives(self):
+        """The same valid initial remains on the admitted path."""
+        scratch = REPO / "tmp"
+        scratch.mkdir(exist_ok=True)
+        envelope = {
+            "schema_version": "sv-0.1",
+            "language": "systemverilog",
+            "design": {"modules": [{
+                "kind": "Module", "name": "procedural_control",
+                "ports": [], "decls": [],
+                "processes": [{
+                    "kind": "Initial",
+                    "body": {
+                        "kind": "SysCall", "name": "$display",
+                        "format": "PASS", "args": [], "arg_signed": [],
+                    },
+                }],
+                "others": [],
+            }], "others": []},
+        }
+        with tempfile.TemporaryDirectory(dir=scratch) as td:
+            env_path = Path(td) / "procedural.sv.json"
+            env_path.write_text(json.dumps(envelope))
+            result = subprocess.run(
+                [*lake_command(), "env", "lean", "--run",
+                 "harness/sv/conformance/timed_runner.lean", str(env_path),
+                 "--fuel", "100", "--ticks", "1"],
+                cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PASS", result.stdout)
+
+    def test_timed_loader_refuses_malformed_primitive_field(self):
+        scratch = REPO / "tmp"
+        scratch.mkdir(exist_ok=True)
+        envelope = {
+            "schema_version": "sv-0.1",
+            "language": "systemverilog",
+            "design": {"modules": [{
+                "kind": "Module", "name": "malformed_primitive_field",
+                "ports": [], "decls": [], "processes": [],
+                "primitives": {}, "others": [],
+            }], "others": []},
+        }
+        with tempfile.TemporaryDirectory(dir=scratch) as td:
+            env_path = Path(td) / "malformed.sv.json"
+            env_path.write_text(json.dumps(envelope))
+            result = subprocess.run(
+                [*lake_command(), "env", "lean", "--run",
+                 "harness/sv/conformance/timed_runner.lean", str(env_path),
+                 "--fuel", "100", "--ticks", "1"],
+                cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("field 'primitives' is not an array",
+                      result.stdout + result.stderr)
