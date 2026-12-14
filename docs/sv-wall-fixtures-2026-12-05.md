@@ -1603,3 +1603,12 @@ Both fixtures at W=2 and W=4 retained the ordinary named refusal
 Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004
 matched all 32 source rows, including x inputs. No ordinary enum value or
 parameter-dependent packed-width semantics is claimed.
+
+## Nested package packed-member `$bits` admission — 2026-12-14
+
+The neutral fixture `nested_package_bits_e` now loads on the ordinary route.
+The approved extractor retains the package-qualified packed-struct member as a
+typed `$bits` query, and canonical E evaluates the declared signal at width 8.
+Its canonical row is `q=10100101`; Icarus Verilog 13.0 and Xcelium 24.03-s004
+accept the source and agree with that row. The fixture is kept in the tree so
+the admission is reproducible rather than documented-only.

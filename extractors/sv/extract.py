@@ -1502,6 +1502,9 @@ def _fixed_bits_query_width(expression):
                 or expression.type.bitWidth != 32
                 or not expression.type.isSigned):
             return None
+        package_width = _sym_package_member_bits_exact(argument)
+        if package_width is not None:
+            return package_width
         # IEEE 1800-2023 §20.6.2: `$bits` determines the size from the
         # elaborated type and does not evaluate the enclosed expression. A
         # fixed-width function call or post-increment is therefore safe here;
@@ -16195,6 +16198,37 @@ def _sym_bits_query_exact(node):
             type_syntax, getattr(symbol, "parentScope", None) or _SYM.scope))
     except Exception:
         return False
+
+
+def _sym_package_member_bits_exact(argument):
+    """Return the fixed width of a package aggregate member, if any.
+
+    A package parameter's packed member has a type fixed by the package
+    declaration.  Preserve that source-shaped `$bits` query as its exact
+    elaboration-time integer, without treating a module signal or a
+    parameter-dependent aggregate as a default-point constant.
+    """
+    try:
+        current = argument
+        saw_member = False
+        while type(current).__name__ == "MemberAccessExpression":
+            saw_member = True
+            current = current.value
+        if not saw_member:
+            return None
+        symbol = getattr(current, "symbol", None)
+        if (symbol is None
+                or str(getattr(symbol, "kind", "")).split(".")[-1] != "Parameter"
+                or _pkg_of(symbol) is None):
+            return None
+        canonical = argument.type.canonicalType
+        if (_sym_family_point_dependent()
+                and _sym_aggregate_point_dependent(canonical)):
+            return None
+        width = int(argument.type.bitWidth)
+        return width if width > 0 else None
+    except Exception:
+        return None
 
 
 def _sym_inexact_bits_label(expression):
@@ -34294,6 +34328,12 @@ def _sym_expr_syscall(sm, e):
             return {"kind": "Int", "span": node_span(sm, e),
                     "value": resolved, "resolved_width": 32,
                     "bits_type_query": True}
+        if name == "$bits" and len(e.arguments) == 1:
+            width = _sym_package_member_bits_exact(e.arguments[0])
+            if width is not None:
+                return {"kind": "Int", "span": node_span(sm, e),
+                        "value": width, "resolved_width": 32,
+                        "bits_package_member_query": True}
         args = [_convert_expr(sm, a) for a in e.arguments]
     except Exception:
         return None
@@ -34360,6 +34400,34 @@ def _syntax_expr(sm, sn, scope=None):
         return _syntax_expr_inner(sm, sn, scope)
     except Exception as exc:
         return internal_error(exc)
+
+
+def _syntax_package_member_bits(sm, sn):
+    """Resolve a package packed-struct member used by `$bits` in a bound."""
+    try:
+        outer = _syntax_children(sn)
+        if (len(outer) != 2
+                or outer[0].kind != SyntaxKind.ScopedName
+                or outer[1].kind != SyntaxKind.IdentifierName):
+            return None
+        base = _syntax_children(outer[0])
+        if (len(base) != 2
+                or base[0].kind != SyntaxKind.IdentifierName
+                or base[1].kind != SyntaxKind.IdentifierName):
+            return None
+        package_name = str(base[0]).strip()
+        parameter_name = str(base[1]).strip()
+        field_name = str(outer[1]).strip()
+        package = _SYM.comp.getPackage(package_name)
+        parameter = package.lookupName(parameter_name)
+        aggregate = parameter.type.canonicalType
+        if type(aggregate).__name__ not in ("PackedStructType", "PackedUnionType"):
+            return None
+        field = aggregate.lookupName(field_name)
+        width = int(field.type.bitWidth)
+        return width if width > 0 else None
+    except Exception:
+        return None
 
 
 def _syntax_expr_inner(sm, sn, scope=None):
@@ -34467,6 +34535,21 @@ def _syntax_expr_inner(sm, sn, scope=None):
                             "name": name.split("::")[-1], "args": args,
                             "width": None}
             if name in SYM_SYSCALLS:
+                if name == "$bits" and len(args) == 1:
+                    raw = _syntax_children(kids[1])
+                    if len(raw) == 1 and raw[0].kind == SyntaxKind.OrderedArgument:
+                        raw = _syntax_children(raw[0])
+                        while len(raw) == 1 and raw[0].kind in (
+                                SyntaxKind.SimplePropertyExpr,
+                                SyntaxKind.SimpleSequenceExpr):
+                            raw = _syntax_children(raw[0])
+                        if len(raw) == 1:
+                            width = _syntax_package_member_bits(sm, raw[0])
+                            if width is not None:
+                                args[0] = {"kind": "TypeBits",
+                                           "span": _syntax_span(sm, raw[0]),
+                                           "name": str(raw[0]).strip(),
+                                           "width": width}
                 return {
                     "kind": "SysCall",
                     "span": _syntax_span(sm, sn),
