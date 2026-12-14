@@ -1,0 +1,634 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "memory_operand_cast_refuse_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/memory_operand_cast_refuse_e/memory_operand_cast_refuse_e.sv",
+      "sha256": "e248b5e080b684189e298bc351adb7a686be83cf6ff1a31d8906c33236e9bc7e"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "memory_operand_cast_refuse_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 55,
+              "end_line": 1,
+              "end_col": 56
+            },
+            "name": "i",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 50,
+                      "end_line": 1,
+                      "end_col": 51
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 52,
+                      "end_line": 1,
+                      "end_col": 53
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 77,
+              "end_line": 1,
+              "end_col": 78
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 72,
+                      "end_line": 1,
+                      "end_col": 73
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 74,
+                      "end_line": 1,
+                      "end_col": 75
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 24
+            },
+            "name": "mem[0]",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 10,
+                      "end_line": 2,
+                      "end_col": 11
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 12,
+                      "end_line": 2,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "two_state": false,
+            "flat_base": "mem",
+            "flat_index": 0,
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 24
+            },
+            "name": "mem[1]",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 10,
+                      "end_line": 2,
+                      "end_col": 11
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 12,
+                      "end_line": 2,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "two_state": false,
+            "flat_base": "mem",
+            "flat_index": 1,
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 24
+            },
+            "name": "mem[2]",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 10,
+                      "end_line": 2,
+                      "end_col": 11
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 12,
+                      "end_line": 2,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "two_state": false,
+            "flat_base": "mem",
+            "flat_index": 2,
+            "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
+              "col": 15,
+              "end_line": 2,
+              "end_col": 24
+            },
+            "name": "mem[3]",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 10,
+                      "end_line": 2,
+                      "end_col": 11
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 12,
+                      "end_line": 2,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "two_state": false,
+            "flat_base": "mem",
+            "flat_index": 3,
+            "init": null
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 11,
+                "end_line": 6,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 4,
+                    "col": 5,
+                    "end_line": 4,
+                    "end_col": 19
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 4,
+                      "col": 5,
+                      "end_line": 4,
+                      "end_col": 11
+                    },
+                    "width": 8,
+                    "name": "mem[0]"
+                  },
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 4,
+                      "col": 14,
+                      "end_line": 4,
+                      "end_col": 18
+                    },
+                    "width": 8,
+                    "bits": "00000001"
+                  }
+                },
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 5,
+                    "col": 5,
+                    "end_line": 5,
+                    "end_col": 20
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 5,
+                      "col": 5,
+                      "end_line": 5,
+                      "end_col": 6
+                    },
+                    "width": 8,
+                    "name": "y"
+                  },
+                  "value": {
+                    "kind": "Resize",
+                    "span": {
+                      "line": 5,
+                      "col": 9,
+                      "end_line": 5,
+                      "end_col": 19
+                    },
+                    "width": 8,
+                    "operand": {
+                      "kind": "Ternary",
+                      "span": {
+                        "line": 5,
+                        "col": 12,
+                        "end_line": 5,
+                        "end_col": 18
+                      },
+                      "width": 8,
+                      "cond": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 5,
+                          "col": 16,
+                          "end_line": 5,
+                          "end_col": 17
+                        },
+                        "width": 1,
+                        "op": "===",
+                        "left": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 5,
+                            "col": 16,
+                            "end_line": 5,
+                            "end_col": 17
+                          },
+                          "width": 2,
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 5,
+                            "col": 16,
+                            "end_line": 5,
+                            "end_col": 17
+                          },
+                          "width": 2,
+                          "bits": "00"
+                        }
+                      },
+                      "then": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 5,
+                          "col": 12,
+                          "end_line": 5,
+                          "end_col": 15
+                        },
+                        "width": 8,
+                        "name": "mem[0]"
+                      },
+                      "else": {
+                        "kind": "Ternary",
+                        "span": {
+                          "line": 5,
+                          "col": 12,
+                          "end_line": 5,
+                          "end_col": 18
+                        },
+                        "width": 8,
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 5,
+                            "col": 16,
+                            "end_line": 5,
+                            "end_col": 17
+                          },
+                          "width": 1,
+                          "op": "===",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 5,
+                              "col": 16,
+                              "end_line": 5,
+                              "end_col": 17
+                            },
+                            "width": 2,
+                            "name": "i"
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 5,
+                              "col": 16,
+                              "end_line": 5,
+                              "end_col": 17
+                            },
+                            "width": 2,
+                            "bits": "01"
+                          }
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 5,
+                            "col": 12,
+                            "end_line": 5,
+                            "end_col": 15
+                          },
+                          "width": 8,
+                          "name": "mem[1]"
+                        },
+                        "else": {
+                          "kind": "Ternary",
+                          "span": {
+                            "line": 5,
+                            "col": 12,
+                            "end_line": 5,
+                            "end_col": 18
+                          },
+                          "width": 8,
+                          "cond": {
+                            "kind": "Binary",
+                            "span": {
+                              "line": 5,
+                              "col": 16,
+                              "end_line": 5,
+                              "end_col": 17
+                            },
+                            "width": 1,
+                            "op": "===",
+                            "left": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 5,
+                                "col": 16,
+                                "end_line": 5,
+                                "end_col": 17
+                              },
+                              "width": 2,
+                              "name": "i"
+                            },
+                            "right": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 5,
+                                "col": 16,
+                                "end_line": 5,
+                                "end_col": 17
+                              },
+                              "width": 2,
+                              "bits": "10"
+                            }
+                          },
+                          "then": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 5,
+                              "col": 12,
+                              "end_line": 5,
+                              "end_col": 15
+                            },
+                            "width": 8,
+                            "name": "mem[2]"
+                          },
+                          "else": {
+                            "kind": "Ternary",
+                            "span": {
+                              "line": 5,
+                              "col": 12,
+                              "end_line": 5,
+                              "end_col": 18
+                            },
+                            "width": 8,
+                            "cond": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 5,
+                                "col": 16,
+                                "end_line": 5,
+                                "end_col": 17
+                              },
+                              "width": 1,
+                              "op": "===",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 5,
+                                  "col": 16,
+                                  "end_line": 5,
+                                  "end_col": 17
+                                },
+                                "width": 2,
+                                "name": "i"
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 5,
+                                  "col": 16,
+                                  "end_line": 5,
+                                  "end_col": 17
+                                },
+                                "width": 2,
+                                "bits": "11"
+                              }
+                            },
+                            "then": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 5,
+                                "col": 12,
+                                "end_line": 5,
+                                "end_col": 15
+                              },
+                              "width": 8,
+                              "name": "mem[3]"
+                            },
+                            "else": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 5,
+                                "col": 12,
+                                "end_line": 5,
+                                "end_col": 18
+                              },
+                              "width": 8,
+                              "bits": "xxxxxxxx"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "explicit": true
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": [],
+        "cell_refs": [
+          {
+            "name": "mem[0]",
+            "base": "mem",
+            "index": 0
+          },
+          {
+            "name": "mem[1]",
+            "base": "mem",
+            "index": 1
+          },
+          {
+            "name": "mem[2]",
+            "base": "mem",
+            "index": 2
+          },
+          {
+            "name": "mem[3]",
+            "base": "mem",
+            "index": 3
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
