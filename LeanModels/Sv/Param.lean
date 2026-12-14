@@ -1535,9 +1535,9 @@ def ctypeList (env : IEnv) : List PExpr → Except String (List (Nat × Bool))
   | [] => .ok []
   | p :: ps => do
       -- IEEE 1800-2023 §5.7.1 gives an unbased unsized literal one bit
-      -- when it is an operand of a concatenation.  Keep that exception
-      -- local to this list worker.  A fill outside a concatenation still
-      -- needs its assignment context and remains loud in `ctype`.
+      -- as its self-determined type inside a concatenation.  The same
+      -- one-bit self type lets `evalAt` receive the surrounding comparison
+      -- width when the fill is context-determined there.
       let ty ← match p with
         | .fill _ => .ok (1, false)
         | _ => ctype env p
@@ -1578,6 +1578,7 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
   | .int _ | .genvarRef _ | .sysCall .. => .ok (32, true)
   | .typeBits _ _ => .ok (32, true)
   | .lit v => .ok (v.width, false)
+  | .fill _ => .ok (1, false)
   | .ident n => .error s!"signal '{n}' in a constant context"
   | .paramRef n none =>
       match env.vals.lookup n with
@@ -1653,7 +1654,6 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
           | some v => .ok (v.width, agg.signed)
           | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
       | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
-  | .fill _ => .error "unbased-unsized literal in a constant context (no context width)"
   | .concat ps => do
       let tys ← ctypeList env ps
       let w := tys.foldl (fun total ty => total + ty.1) 0
@@ -1685,6 +1685,11 @@ here, never as a silently different answer). -/
 def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
   | .int v => .ok (convertConst 32 ty.1 ty.2 v)
   | .typeBits _ width => .ok (convertConst 32 ty.1 ty.2 width)
+  | .fill b =>
+      match b with
+      | .l0 => .ok (convertConst ty.1 ty.1 ty.2 0)
+      | .l1 => .ok (convertConst ty.1 ty.1 ty.2 ((2 : Int) ^ ty.1 - 1))
+      | .lx | .lz => .error "x/z literal in a constant context"
   | .lit v =>
       match v.toNat? with
       | some n => .ok (convertConst v.width ty.1 ty.2 n)
@@ -1914,7 +1919,6 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
               | some k => .ok (convertConst v.width ty.1 ty.2 k)
               | none => .error s!"package aggregate '{pkg}::{n}' contains x/z bits in a constant context"
           | none => .error s!"package aggregate '{pkg}::{n}' index {i} is out of range"
-  | .fill _ => .error "unbased-unsized literal in a constant context (no context width)"
   | .concat ps => do
       let parts ← evalAtList env ps
       let (w, v) := parts.foldl (fun (total, value) (pw, pv) =>
