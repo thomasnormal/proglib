@@ -734,6 +734,14 @@ The source-shaped localparam remains inside the generate-for body, as allowed
 by IEEE 1800-2023 §27.4; this result is a current-head ingestion admission,
 not a lowering or a new generate semantics claim.
 
+## Generate-if function guard current-head remeasurement — 2026-12-14
+
+The approved symbolic envelope for `gen_if_guard_fn_op.sv` now loads through
+`load_design_sv2` without the former `generate if: function call under generate
+guard operator` refusal. The parser-native constant-function call and unary
+operator remain source-shaped in the envelope; this is an ingestion admission
+only and claims no new generate-if execution semantics.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
