@@ -4940,12 +4940,13 @@ def PDesign.instantiate (d : PDesign) (args : List Int) (iterFuel : Nat := 4096)
 
 /-- Surface iteration fuel: covers every generate loop whose iteration
 count is at most quadratic in the total parameter magnitude (in
-particular the `2^(clog2 W)`-shaped tree loops of `ff_one`). A loop
-beyond it instantiates to the loud timeout design — never wrong,
-possibly conservative. -/
+particular the `2^(clog2 W)`-shaped tree loops of `ff_one`). The fixed
+base also covers structural zero-parameter families; a loop beyond it
+instantiates to the loud timeout design — never wrong, possibly
+conservative. -/
 def PDesign.surfaceFuel (args : List Int) : Nat :=
   let s := (args.map Int.natAbs).sum
-  (s + 2) * (s + 2) + 64
+  (s + 2) * (s + 2) + 256
 
 /-- The `Design`-valued instantiation used by the `load_design_sv2`
 binder encoding (`name : (params : Nat…) → Design`): errors collapse to
