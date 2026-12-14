@@ -1621,3 +1621,12 @@ expression and the constant evaluator resolves that width at each parameter
 point (§§6.24.1, 11.8.2). Canonical E, Icarus Verilog 13.0, and Xcelium
 24.03-s004 agree on the `D=1`, `D=2`, and `D=4` row `q1=0 q2=10 q4=1010`.
 The fixture and envelope are committed so this admission is reproducible.
+
+## Constant-function select admission — 2026-12-14
+
+The neutral fixture `constant_function_selects_e` now loads on the ordinary
+route. In the constant-function context, the approved extractor retains the
+dynamic indexed part-select's source-shaped bounds, and `Param.lean` binds a
+one-dimensional packed package vector as a source-shaped element table before
+evaluating `cap` (§§6.24, 11.5.1, 13.4.3). Canonical E, Icarus Verilog 13.0,
+and Xcelium 24.03-s004 agree on the default-parameter row `y=0111`.

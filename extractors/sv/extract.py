@@ -15803,6 +15803,42 @@ def _convert_sym_select_expr(sm, e, cname):
         if (base is None or type(e.left).__name__ not in
                 ("IntegerLiteral", "UnbasedUnsizedIntegerLiteral")
                 or width <= 0):
+            if (_SYM_CONST_CTX > 0 and _SYM_CALL_BINDINGS
+                    and width > 0):
+                with _SymPos():
+                    dynamic_base = _convert_expr(sm, e.left)
+                if dynamic_base is not None and dynamic_base.get("kind") != "Unsupported":
+                    one = {"kind": "Int", "span": node_span(sm, e),
+                           "value": 1, "resolved_width": None}
+                    span = node_span(sm, e)
+                    if selection == "IndexedUp":
+                        msb = {"kind": "Binary", "span": span,
+                               "width": None, "op": "+",
+                               "left": dynamic_base,
+                               "right": {"kind": "Binary", "span": span,
+                                         "width": None, "op": "-",
+                                         "left": {"kind": "Int", "span": span,
+                                                  "value": width,
+                                                  "resolved_width": None},
+                                         "right": one}}
+                        lsb = dynamic_base
+                    else:
+                        msb = dynamic_base
+                        lsb = {"kind": "Binary", "span": span,
+                               "width": None, "op": "-",
+                               "left": dynamic_base,
+                               "right": {"kind": "Binary", "span": span,
+                                         "width": None, "op": "-",
+                                         "left": {"kind": "Int", "span": span,
+                                                  "value": width,
+                                                  "resolved_width": None},
+                                         "right": one}}
+                    return {
+                        "kind": "PartSel", "span": span, "width": width,
+                        "value": _convert_expr(sm, e.value),
+                        "msb": msb, "lsb": lsb,
+                        "constant_function_indexed": True,
+                    }
             return unsupported(sm, e, "RangeSelectExpression:dynamic-indexed")
         if selection == "IndexedUp":
             msb_value, lsb_value = base + width - 1, base

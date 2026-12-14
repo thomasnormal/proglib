@@ -3599,11 +3599,24 @@ def packageConstValue (env : IEnv) (p : PParam) : Except String (LVec × Nat × 
 four-state package value.  Preserve its outer element boundary as the
 existing `PackageAggValue` view so a constant-function `ArraySel` keeps its
 source-shaped meaning (§11.2.1, §13.4.3) instead of being mistaken for a
-signal.  This admission is deliberately limited to one outer packed array
-dimension and one packed element dimension; other shapes remain loud. -/
+signal.  This admission is deliberately limited to one packed vector
+dimension or one outer packed array dimension plus one packed element
+dimension; other shapes remain loud. -/
 private def bindPackagePackedArray (env : IEnv) (pkg : String) (p : PParam)
     (v : LVec) : Except String IEnv :=
   match p.type? with
+  | some (.packed [dim] _) => do
+      let m ← evalInt env dim.msb
+      let l ← evalInt env dim.lsb
+      let labels := packageAggLabels m l
+      if labels.isEmpty || labels.length != v.width then
+        .error "package packed vector width does not match its declared dimension"
+      else
+        let values := (List.range labels.length).map fun pos =>
+          v.extract (labels.length - pos - 1) 1
+        .ok (env.bindPackageAgg pkg p.name
+          { msb := m, lsb := l, elements := values,
+            signed := false })
   | some (.packed [outer, inner] _) => do
       let om ← evalInt env outer.msb
       let ol ← evalInt env outer.lsb

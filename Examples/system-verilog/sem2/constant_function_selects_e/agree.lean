@@ -1,16 +1,19 @@
 import LeanModels.Sv.Ingest2
+import LeanModels.Sv.Kernel.CoreMemExec
 namespace Examples.«system-verilog».sem2.constant_function_selects_e
 
 open LeanModels.Sv
+open LeanModels.Sv.Kernel
 
-/-! Canonical E refuses the dynamic indexed part-select in the constant
-function body rather than lowering it to a different constant evaluator. -/
-/--
-error: load_design_sv2: 'Examples/system-verilog/sem2/constant_function_selects_e/constant_function_selects_e.sv.json' REFUSED — our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):
-  localparam 'WORDS': constant function 'words': unsupported node 'RangeSelectExpression:dynamic-indexed' in a constant context
--/
-#guard_msgs (whitespace := lax) in
 load_design_sv2 constantFunctionSelects from
   "Examples/system-verilog/sem2/constant_function_selects_e/constant_function_selects_e.sv.json"
+
+def outputs : Res (List String) := do
+  let d ← constantFunctionSelects.e 3
+  let initial ← d.initialState
+  let rows ← runCoreMemRows d initial [[]]
+  .ok (rows.map fun s => SvState.showSignal (CoreMemState.view d s) "y")
+
+#guard outputs == .ok ["0111"]
 
 end Examples.«system-verilog».sem2.constant_function_selects_e

@@ -31,7 +31,7 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")], ROOT)
     print("extractor: envelope regenerates byte-identically")
-    print("E: loud refusal for dynamic indexed part-select in constant context")
+    print("E: canonical load and run for dynamic indexed part-select in constant context")
     for simulator in ("iverilog", "xrun"):
         if simulator == "xrun" and not shutil.which("xrun"):
             continue
