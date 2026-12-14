@@ -1,0 +1,350 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "unbased_fill_const_demo",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/unbased_fill_const_refuse/unbased_fill_const_refuse.sv",
+      "sha256": "02472d52232666a5e95efaa34a549482bc371303c92e86f0ac92d8eccb53bd79"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 3,
+          "col": 1,
+          "end_line": 11,
+          "end_col": 10
+        },
+        "name": "unbased_fill_const_demo",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 4,
+              "col": 25,
+              "end_line": 4,
+              "end_col": 35
+            },
+            "name": "LIM",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 20,
+                      "end_line": 4,
+                      "end_col": 21
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 22,
+                      "end_line": 4,
+                      "end_col": 23
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "default": {
+              "kind": "Literal",
+              "span": {
+                "line": 4,
+                "col": 31,
+                "end_line": 4,
+                "end_col": 35
+              },
+              "width": 4,
+              "bits": "0010"
+            },
+            "resolved": 2,
+            "string": false
+          },
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 9,
+              "col": 26,
+              "end_line": 9,
+              "end_col": 59
+            },
+            "name": "P_MASK",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 21,
+                      "end_line": 9,
+                      "end_col": 22
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 23,
+                      "end_line": 9,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            },
+            "expr": {
+              "kind": "Concat",
+              "span": {
+                "line": 9,
+                "col": 35,
+                "end_line": 9,
+                "end_col": 59
+              },
+              "width": 2,
+              "parts": [
+                {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 9,
+                    "col": 36,
+                    "end_line": 9,
+                    "end_col": 47
+                  },
+                  "width": 1,
+                  "op": "==",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 9,
+                      "col": 36,
+                      "end_line": 9,
+                      "end_col": 39
+                    },
+                    "name": "LIM"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 9,
+                      "col": 43,
+                      "end_line": 9,
+                      "end_col": 47
+                    },
+                    "width": 4,
+                    "bits": "0001"
+                  }
+                },
+                {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 9,
+                    "col": 49,
+                    "end_line": 9,
+                    "end_col": 58
+                  },
+                  "width": 1,
+                  "op": "==",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 9,
+                      "col": 49,
+                      "end_line": 9,
+                      "end_col": 52
+                    },
+                    "name": "LIM"
+                  },
+                  "right": {
+                    "kind": "Fill",
+                    "span": {
+                      "line": 9,
+                      "col": 56,
+                      "end_line": 9,
+                      "end_col": 58
+                    },
+                    "bit": "0",
+                    "resolved_width": 4
+                  }
+                }
+              ]
+            },
+            "resolved": 0,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 6,
+              "col": 22,
+              "end_line": 6,
+              "end_col": 25
+            },
+            "name": "i_a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 17,
+                      "end_line": 6,
+                      "end_col": 18
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 19,
+                      "end_line": 6,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 22,
+              "end_line": 7,
+              "end_col": 25
+            },
+            "name": "o_y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 17,
+                      "end_line": 7,
+                      "end_col": 18
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 19,
+                      "end_line": 7,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 10,
+              "col": 10,
+              "end_line": 10,
+              "end_col": 28
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 10,
+                "col": 10,
+                "end_line": 10,
+                "end_col": 13
+              },
+              "width": 2,
+              "name": "o_y"
+            },
+            "value": {
+              "kind": "Binary",
+              "span": {
+                "line": 10,
+                "col": 16,
+                "end_line": 10,
+                "end_col": 28
+              },
+              "width": 2,
+              "op": "^",
+              "left": {
+                "kind": "Ident",
+                "span": {
+                  "line": 10,
+                  "col": 16,
+                  "end_line": 10,
+                  "end_col": 19
+                },
+                "width": 2,
+                "name": "i_a"
+              },
+              "right": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 10,
+                  "col": 22,
+                  "end_line": 10,
+                  "end_col": 28
+                },
+                "name": "P_MASK"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
