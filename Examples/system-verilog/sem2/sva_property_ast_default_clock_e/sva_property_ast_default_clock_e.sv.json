@@ -1,0 +1,118 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "sva_property_ast_default_clock_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/sva_property_ast_default_clock_e/sva_property_ast_default_clock_e.sv",
+      "sha256": "63ab40368b682da8db7667f19d36df5141c752112788be81fa92ed556c3d765f"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "sva_property_ast_default_clock_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 53,
+              "end_line": 1,
+              "end_col": 56
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 70,
+              "end_line": 1,
+              "end_col": 71
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 85,
+              "end_line": 1,
+              "end_col": 86
+            },
+            "name": "b",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 2,
+              "end_col": 50
+            },
+            "sv_kind": "ClockingBlockSymbol:ClockingBlock",
+            "text": "default clocking cb @(posedge clk); endclocking"
+          }
+        ],
+        "properties": [
+          {
+            "kind": "SvaProperty",
+            "span": {
+              "line": 3,
+              "col": 3,
+              "end_line": 3,
+              "end_col": 40
+            },
+            "name": "p_default",
+            "property_kind": "assert",
+            "clock": null,
+            "text": "p_default: assert property (a |-> b);"
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
