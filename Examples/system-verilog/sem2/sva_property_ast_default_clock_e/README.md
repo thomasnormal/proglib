@@ -1,13 +1,11 @@
-# Default-clock SVA AST refusal receipt
+# Default-clock SVA AST admission receipt
 
 This source-shaped fixture exercises a concurrent assertion whose clock is
-provided by a `default clocking` declaration. Slang accepts the source and
-retains the assertion metadata, but the `sv-0.2` envelope has no structured
-property AST and records `clock: null`. Canonical E therefore refuses the
-property through `SvaContract.ofProperty` with the exact status `SVA property
-'p_default': missing structured Slang AST` rather than guessing the default
-clock or evaluating a source-text property.
+provided by a `default clocking` declaration. The approved Slang extractor
+resolves that parser-native `ClockingBlockSymbol` event and retains the
+property AST with `clock: "clk"`; canonical E accepts it through
+`SvaContract.ofProperty` without guessing from source text.
 
 No simulator oracle result is claimed for the assertion semantics in this
-packet; the receipt checks only the parser-shaped envelope and the canonical
-refusal.
+packet; the receipt checks only the parser-shaped envelope and canonical
+contract admission.

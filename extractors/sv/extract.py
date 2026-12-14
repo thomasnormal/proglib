@@ -29422,6 +29422,45 @@ def _sva_seq(node):
     return current or {"kind": "SvaUnsupported", "sv_kind": "EmptySequence"}
 
 
+def _sva_default_clock(statement):
+    """Return the nearest parser-native default clocking event, if any."""
+    scope = getattr(statement, "parentScope", None)
+    while scope is not None:
+        found = []
+        visit_scope = (scope if hasattr(scope, "visit")
+                       else getattr(scope, "containingInstance", None))
+        if visit_scope is None:
+            scope = getattr(scope, "parentScope", None)
+            continue
+
+        def visit(node):
+            if type(node).__name__ != "ClockingBlockSymbol":
+                return VisitAction.Advance
+            try:
+                data = json.loads(node.syntax.to_json())
+                if data.get("globalOrDefault", {}).get("kind") != "DefaultKeyword":
+                    return VisitAction.Skip
+                event = ((data.get("event") or {}).get("expr") or {})
+                edge_kind = (event.get("edge") or {}).get("kind", "")
+                edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
+                        "negedge" if edge_kind == "NegEdgeKeyword" else "any")
+                clock = _sva_scoped_name((event.get("expr") or {}))
+                if clock:
+                    found.append((edge, clock))
+            except Exception:
+                pass
+            return VisitAction.Skip
+
+        try:
+            visit_scope.visit(visit)
+        except Exception:
+            pass
+        if found:
+            return found[0]
+        scope = getattr(scope, "parentScope", None)
+    return None
+
+
 def _sva_property_ast(statement):
     global _SVA_UNPACKED_NAMES, _SVA_SCOPE
     previous_unpacked = _SVA_UNPACKED_NAMES
@@ -29436,6 +29475,10 @@ def _sva_property_ast(statement):
     edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
             "negedge" if edge_kind == "NegEdgeKeyword" else "any")
     clock = event.get("expr", {}).get("identifier", {}).get("text")
+    if not clock:
+        default_clock = _sva_default_clock(statement)
+        if default_clock is not None:
+            edge, clock = default_clock
     if not clock:
         _SVA_UNPACKED_NAMES = previous_unpacked
         _SVA_SCOPE = previous_scope
@@ -29501,6 +29544,10 @@ def _sva_property_metadata(statement):
         event = ((clocking.get("expr") or {}).get("expr") or {})
         event_expr = event.get("expr") or {}
         clock = _sva_scoped_name(event_expr)
+        if not clock:
+            default_clock = _sva_default_clock(statement)
+            if default_clock is not None:
+                _, clock = default_clock
         return kind, clock
     except Exception:
         return "unsupported", None

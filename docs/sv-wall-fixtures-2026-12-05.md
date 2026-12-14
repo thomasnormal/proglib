@@ -1630,3 +1630,12 @@ dynamic indexed part-select's source-shaped bounds, and `Param.lean` binds a
 one-dimensional packed package vector as a source-shaped element table before
 evaluating `cap` (§§6.24, 11.5.1, 13.4.3). Canonical E, Icarus Verilog 13.0,
 and Xcelium 24.03-s004 agree on the default-parameter row `y=0111`.
+
+## Default-clock SVA AST admission — 2026-12-14
+
+The neutral fixture `sva_property_ast_default_clock_e` now retains the
+parser-native default clocking event as the property clock. The approved
+extractor resolves the enclosing `ClockingBlockSymbol` and emits the same
+structured `SvaCheck` shape as an explicit `@(posedge clk)` property; canonical
+`SvaContract.ofProperty` accepts `p_default` with `clock="clk"`. No simulator
+oracle result is claimed for assertion execution in this metadata-only fixture.
