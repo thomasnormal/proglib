@@ -742,6 +742,18 @@ guard operator` refusal. The parser-native constant-function call and unary
 operator remain source-shaped in the envelope; this is an ingestion admission
 only and claims no new generate-if execution semantics.
 
+## Package-array constant-function current-head admission — 2026-12-14
+
+The approved symbolic envelope for `const_fn_pkg_array_signal.sv` now loads on
+canonical E. The package packed-array element read is retained as a
+`PackageAggValue` view for the constant-function loop (§§11.2.1, 13.4.3), and
+`P_OK` evaluates to true without introducing a second evaluator. The checked
+canonical rows for the neutral fixture are `0000`, `1111`, `xxxx`, and `zzzz`.
+
+Icarus Verilog 13.0 still aborts on typed packed-array package parameters, so
+no Icarus oracle value is claimed for this source. Xcelium 24.03-s004 accepts
+the source; its rows agree with the canonical rows above.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
