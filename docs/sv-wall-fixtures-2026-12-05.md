@@ -725,6 +725,15 @@ This remeasurement supersedes the older division and child-port refusal
 receipts, while preserving the recursive hierarchy's unpacked-storage wall.
 No new arithmetic or recursive-storage semantics is claimed by this receipt.
 
+## Generate-for localparam current-head remeasurement — 2026-12-14
+
+The approved symbolic envelope for `onehot_generate_localparam.sv` now loads
+through `load_design_sv2` without the former
+`GenerateFor: LocalParam: unknown generate member kind "LocalParam"` refusal.
+The source-shaped localparam remains inside the generate-for body, as allowed
+by IEEE 1800-2023 §27.4; this result is a current-head ingestion admission,
+not a lowering or a new generate semantics claim.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
