@@ -1647,3 +1647,12 @@ The neutral fixture `scoped_member_bits_e` records the separate-package form
 member width as parser metadata; canonical E elaborates `W=8` and runs the
 source-shaped continuous assignment. Icarus Verilog 13.0 and Xcelium
 24.03-s004 agree with E on `b=00000000,10100101,xxxxxxxx,zzzzzzzz`.
+
+## Time-zero ordering receipt — 2026-12-14
+
+The neutral fixture `time_zero_ordering_e` is now reproducible on the ordinary
+route. It retains `AlwaysComb` plus `AlwaysPosedge` and exposes the explicit
+`Schedule:cross-step` and `Schedule:edge-level` obligations for `comb_value`;
+canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 each pass their
+four-row schedule harness. The canonical and simulator harnesses intentionally
+sample different initial points, as recorded by the independent audit.
