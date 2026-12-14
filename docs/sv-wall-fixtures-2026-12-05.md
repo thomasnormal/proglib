@@ -704,6 +704,14 @@ accepts the source and reports the five source rows `0000`, `1010`, `1111`,
 `xxxx`, and `xxxx` for the output. These are source-oracle rows only because
 canonical E refuses during loader elaboration.
 
+## Generated-array multiple-write current-head remeasurement — 2026-12-14
+
+The approved symbolic envelope for `event_multiple_write.sv` now loads through
+`load_design_sv2` without the older `Event:multiple-write` refusal. The
+per-generate-iteration `always_ff` blocks and source-shaped array targets are
+retained in the envelope. This reclassifies the former loader wall as admitted
+ingestion; no scheduling or runtime result is claimed by this receipt.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
