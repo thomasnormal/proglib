@@ -690,6 +690,20 @@ for `a = 0, 1, x, z, 0, 1, x, z`, with outputs `0, 1, x, z, 0, 1, x, z`.
 This current-head admission supersedes the older child-port refusal without
 changing recursive or unpacked-storage semantics.
 
+## Package-array constant-function current-head wall — 2026-12-14
+
+The approved symbolic envelope for `const_fn_pkg_array_signal.sv` still reaches
+the exact canonical-E refusal
+`localparam 'P_OK': constant function 'all_aligned': signal 'P_TBL' in a
+constant context`. The package packed-struct array remains source-shaped; no
+alternate constant evaluator is selected.
+
+Icarus Verilog 13.0 does not implement this typed package-member lookup and
+aborts during compilation, so no Icarus value is claimed. Xcelium 24.03-s004
+accepts the source and reports the five source rows `0000`, `1010`, `1111`,
+`xxxx`, and `xxxx` for the output. These are source-oracle rows only because
+canonical E refuses during loader elaboration.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
