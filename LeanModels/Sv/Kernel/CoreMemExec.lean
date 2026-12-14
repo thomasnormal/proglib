@@ -5488,6 +5488,8 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
               E.writeInitialCell env elems st target name md v
       | .arrayElem name _ =>
           .unsupported s!"11.5.1: memory initial target '{name}' is not one-rank"
+      | .bitSel .. | .partSel .. =>
+          E.execScalarTarget env elems st target value
       | _ => .unsupported "11.5.1: packed or concatenated initial target is outside this E slice"
   | fuel + 1, .ifStmt cond yes no => do
       let cv ← E.evalExpr env elems st (some 1) cond

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- SystemVerilog: admit packed bit- and part-select targets in time-zero
+  blocking assignments, preserving four-state scalar-window semantics while
+  retaining refusals for concatenation and unpacked-memory targets.
+
 - Closed the C++ execution door around unconverted calls, references,
   construction, casts, assignments, shifts, increments, type traits, and
   static data members. Source namespaces from system headers remain usable
