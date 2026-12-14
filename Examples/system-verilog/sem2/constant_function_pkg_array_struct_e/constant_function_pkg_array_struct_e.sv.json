@@ -1,0 +1,868 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "constant_function_pkg_array_struct_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/constant_function_pkg_array_struct_e/constant_function_pkg_array_struct_e.sv",
+      "sha256": "b85ea7820e997e6321cd542659a22ee303fef6868fa90795e248a03ebbdf626c"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 6,
+          "col": 1,
+          "end_line": 20,
+          "end_col": 10
+        },
+        "name": "constant_function_pkg_array_struct_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 18,
+              "col": 18,
+              "end_line": 18,
+              "end_col": 38
+            },
+            "name": "P_OK",
+            "type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "expr": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 18,
+                "col": 25,
+                "end_line": 18,
+                "end_col": 38
+              },
+              "name": "all_aligned",
+              "args": [],
+              "width": 1
+            },
+            "resolved": 1,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 3,
+              "col": 28,
+              "end_line": 3,
+              "end_col": 48
+            },
+            "name": "P_TBL",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 23,
+                      "end_line": 3,
+                      "end_col": 24
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 25,
+                      "end_line": 3,
+                      "end_col": 26
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                },
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 16
+            },
+            "resolved": 2052,
+            "string": false,
+            "default": {
+              "kind": "Concat",
+              "span": {
+                "line": 3,
+                "col": 36,
+                "end_line": 3,
+                "end_col": 48
+              },
+              "width": 16,
+              "parts": [
+                {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 3,
+                    "col": 37,
+                    "end_line": 3,
+                    "end_col": 41
+                  },
+                  "width": 8,
+                  "bits": "00001000"
+                },
+                {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 3,
+                    "col": 43,
+                    "end_line": 3,
+                    "end_col": 47
+                  },
+                  "width": 8,
+                  "bits": "00000100"
+                }
+              ]
+            },
+            "package": "constant_function_pkg_array_struct_e_pkg",
+            "resolved_bits": "0000100000000100",
+            "resolved_signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 21,
+              "end_line": 7,
+              "end_col": 24
+            },
+            "name": "i_a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 16,
+                      "end_line": 7,
+                      "end_col": 17
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 18,
+                      "end_line": 7,
+                      "end_col": 19
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 22,
+              "end_line": 8,
+              "end_col": 25
+            },
+            "name": "o_y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 17,
+                      "end_line": 8,
+                      "end_col": 18
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 19,
+                      "end_line": 8,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 10,
+              "col": 3,
+              "end_line": 17,
+              "end_col": 14
+            },
+            "name": "all_aligned",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "signed": false,
+            "formals": [],
+            "body": {
+              "kind": "Unsupported",
+              "span": {
+                "line": 10,
+                "col": 3,
+                "end_line": 17,
+                "end_col": 14
+              },
+              "sv_kind": "SubroutineSymbol:body",
+              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
+            },
+            "stmts": [
+              {
+                "kind": "FnDecl",
+                "span": {
+                  "line": 11,
+                  "col": 9,
+                  "end_line": 11,
+                  "end_col": 11
+                },
+                "name": "all_aligned.ok",
+                "type": {
+                  "kind": "PackedType",
+                  "packed": [],
+                  "resolved": 1
+                },
+                "signed": false,
+                "two_state": true,
+                "init": null
+              },
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 12,
+                  "col": 5,
+                  "end_line": 12,
+                  "end_col": 15
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 9,
+                    "end_line": 11,
+                    "end_col": 11
+                  },
+                  "width": 1,
+                  "name": "all_aligned.ok"
+                },
+                "value": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 12,
+                    "col": 10,
+                    "end_line": 12,
+                    "end_col": 14
+                  },
+                  "width": 1,
+                  "bits": "1"
+                }
+              },
+              {
+                "kind": "FnBlock",
+                "span": {
+                  "line": 13,
+                  "col": 5,
+                  "end_line": 15,
+                  "end_col": 8
+                },
+                "stmts": [
+                  {
+                    "kind": "FnDecl",
+                    "span": {
+                      "line": 13,
+                      "col": 23,
+                      "end_line": 13,
+                      "end_col": 28
+                    },
+                    "name": "all_aligned.i",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": true,
+                    "init": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 13,
+                        "col": 27,
+                        "end_line": 13,
+                        "end_col": 28
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  },
+                  {
+                    "kind": "FnFor",
+                    "span": {
+                      "line": 13,
+                      "col": 5,
+                      "end_line": 15,
+                      "end_col": 8
+                    },
+                    "init": [
+                      {
+                        "kind": "FnDecl",
+                        "span": {
+                          "line": 13,
+                          "col": 23,
+                          "end_line": 13,
+                          "end_col": 28
+                        },
+                        "name": "all_aligned.i",
+                        "type": {
+                          "kind": "PackedType",
+                          "packed": [
+                            {
+                              "msb": {
+                                "kind": "Int",
+                                "span": null,
+                                "value": 31,
+                                "resolved_width": null
+                              },
+                              "lsb": {
+                                "kind": "Int",
+                                "span": null,
+                                "value": 0,
+                                "resolved_width": null
+                              }
+                            }
+                          ],
+                          "resolved": 32
+                        },
+                        "signed": false,
+                        "two_state": true,
+                        "init": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 13,
+                            "col": 27,
+                            "end_line": 13,
+                            "end_col": 28
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      }
+                    ],
+                    "cond": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 13,
+                        "col": 30,
+                        "end_line": 13,
+                        "end_col": 35
+                      },
+                      "width": 1,
+                      "op": "<",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 23,
+                          "end_line": 13,
+                          "end_col": 28
+                        },
+                        "width": 32,
+                        "name": "all_aligned.i"
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 13,
+                          "col": 34,
+                          "end_line": 13,
+                          "end_col": 35
+                        },
+                        "value": 2,
+                        "resolved_width": 32
+                      }
+                    },
+                    "step": [
+                      {
+                        "kind": "FnIncDec",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 15,
+                          "end_col": 8
+                        },
+                        "name": "all_aligned.i",
+                        "op": "++"
+                      }
+                    ],
+                    "body": {
+                      "kind": "FnBlock",
+                      "span": {
+                        "line": 14,
+                        "col": 7,
+                        "end_line": 14,
+                        "end_col": 101
+                      },
+                      "stmts": [
+                        {
+                          "kind": "FnIf",
+                          "span": {
+                            "line": 14,
+                            "col": 7,
+                            "end_line": 14,
+                            "end_col": 101
+                          },
+                          "cond": {
+                            "kind": "Binary",
+                            "span": {
+                              "line": 14,
+                              "col": 11,
+                              "end_line": 14,
+                              "end_col": 89
+                            },
+                            "width": 1,
+                            "op": "!=",
+                            "left": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 14,
+                                "col": 12,
+                                "end_line": 14,
+                                "end_col": 79
+                              },
+                              "width": 32,
+                              "op": "%",
+                              "left": {
+                                "kind": "Resize",
+                                "span": {
+                                  "line": 14,
+                                  "col": 12,
+                                  "end_line": 14,
+                                  "end_col": 71
+                                },
+                                "width": 32,
+                                "operand": {
+                                  "kind": "Ternary",
+                                  "span": {
+                                    "line": 14,
+                                    "col": 16,
+                                    "end_line": 14,
+                                    "end_col": 70
+                                  },
+                                  "width": 8,
+                                  "cond": {
+                                    "kind": "Binary",
+                                    "span": {
+                                      "line": 14,
+                                      "col": 64,
+                                      "end_line": 14,
+                                      "end_col": 65
+                                    },
+                                    "width": 1,
+                                    "op": "===",
+                                    "left": {
+                                      "kind": "Ident",
+                                      "span": {
+                                        "line": 13,
+                                        "col": 23,
+                                        "end_line": 13,
+                                        "end_col": 28
+                                      },
+                                      "width": 32,
+                                      "name": "all_aligned.i"
+                                    },
+                                    "right": {
+                                      "kind": "Literal",
+                                      "span": {
+                                        "line": 14,
+                                        "col": 64,
+                                        "end_line": 14,
+                                        "end_col": 65
+                                      },
+                                      "width": 32,
+                                      "bits": "00000000000000000000000000000000"
+                                    }
+                                  },
+                                  "then": {
+                                    "kind": "ArraySel",
+                                    "span": {
+                                      "line": 14,
+                                      "col": 16,
+                                      "end_line": 14,
+                                      "end_col": 70
+                                    },
+                                    "width": 8,
+                                    "name": "P_TBL",
+                                    "indices": [
+                                      {
+                                        "kind": "Int",
+                                        "span": {
+                                          "line": 14,
+                                          "col": 64,
+                                          "end_line": 14,
+                                          "end_col": 65
+                                        },
+                                        "value": 0,
+                                        "resolved_width": 32
+                                      }
+                                    ],
+                                    "part": {
+                                      "mode": "range",
+                                      "left": {
+                                        "kind": "Int",
+                                        "span": {
+                                          "line": 14,
+                                          "col": 16,
+                                          "end_line": 14,
+                                          "end_col": 70
+                                        },
+                                        "value": 7
+                                      },
+                                      "right": {
+                                        "kind": "Int",
+                                        "span": {
+                                          "line": 14,
+                                          "col": 16,
+                                          "end_line": 14,
+                                          "end_col": 70
+                                        },
+                                        "value": 0
+                                      }
+                                    }
+                                  },
+                                  "else": {
+                                    "kind": "Ternary",
+                                    "span": {
+                                      "line": 14,
+                                      "col": 16,
+                                      "end_line": 14,
+                                      "end_col": 70
+                                    },
+                                    "width": 8,
+                                    "cond": {
+                                      "kind": "Binary",
+                                      "span": {
+                                        "line": 14,
+                                        "col": 64,
+                                        "end_line": 14,
+                                        "end_col": 65
+                                      },
+                                      "width": 1,
+                                      "op": "===",
+                                      "left": {
+                                        "kind": "Ident",
+                                        "span": {
+                                          "line": 13,
+                                          "col": 23,
+                                          "end_line": 13,
+                                          "end_col": 28
+                                        },
+                                        "width": 32,
+                                        "name": "all_aligned.i"
+                                      },
+                                      "right": {
+                                        "kind": "Literal",
+                                        "span": {
+                                          "line": 14,
+                                          "col": 64,
+                                          "end_line": 14,
+                                          "end_col": 65
+                                        },
+                                        "width": 32,
+                                        "bits": "00000000000000000000000000000001"
+                                      }
+                                    },
+                                    "then": {
+                                      "kind": "ArraySel",
+                                      "span": {
+                                        "line": 14,
+                                        "col": 16,
+                                        "end_line": 14,
+                                        "end_col": 70
+                                      },
+                                      "width": 8,
+                                      "name": "P_TBL",
+                                      "indices": [
+                                        {
+                                          "kind": "Int",
+                                          "span": {
+                                            "line": 14,
+                                            "col": 64,
+                                            "end_line": 14,
+                                            "end_col": 65
+                                          },
+                                          "value": 1,
+                                          "resolved_width": 32
+                                        }
+                                      ],
+                                      "part": {
+                                        "mode": "range",
+                                        "left": {
+                                          "kind": "Int",
+                                          "span": {
+                                            "line": 14,
+                                            "col": 16,
+                                            "end_line": 14,
+                                            "end_col": 70
+                                          },
+                                          "value": 7
+                                        },
+                                        "right": {
+                                          "kind": "Int",
+                                          "span": {
+                                            "line": 14,
+                                            "col": 16,
+                                            "end_line": 14,
+                                            "end_col": 70
+                                          },
+                                          "value": 0
+                                        }
+                                      }
+                                    },
+                                    "else": {
+                                      "kind": "Literal",
+                                      "span": {
+                                        "line": 14,
+                                        "col": 16,
+                                        "end_line": 14,
+                                        "end_col": 70
+                                      },
+                                      "width": 8,
+                                      "bits": "xxxxxxxx"
+                                    }
+                                  }
+                                },
+                                "explicit": true
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 14,
+                                  "col": 74,
+                                  "end_line": 14,
+                                  "end_col": 79
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000100"
+                              }
+                            },
+                            "right": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 14,
+                                "col": 84,
+                                "end_line": 14,
+                                "end_col": 89
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000000"
+                            }
+                          },
+                          "then": {
+                            "kind": "FnAssign",
+                            "span": {
+                              "line": 14,
+                              "col": 91,
+                              "end_line": 14,
+                              "end_col": 101
+                            },
+                            "target": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 11,
+                                "col": 9,
+                                "end_line": 11,
+                                "end_col": 11
+                              },
+                              "width": 1,
+                              "name": "all_aligned.ok"
+                            },
+                            "value": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 14,
+                                "col": 96,
+                                "end_line": 14,
+                                "end_col": 100
+                              },
+                              "width": 1,
+                              "bits": "0"
+                            }
+                          },
+                          "else": null
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 16,
+                  "col": 5,
+                  "end_line": 16,
+                  "end_col": 15
+                },
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 9,
+                    "end_line": 11,
+                    "end_col": 11
+                  },
+                  "width": 1,
+                  "name": "all_aligned.ok"
+                }
+              }
+            ],
+            "return_two_state": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 19,
+              "col": 10,
+              "end_line": 19,
+              "end_col": 33
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 19,
+                "col": 10,
+                "end_line": 19,
+                "end_col": 13
+              },
+              "width": 4,
+              "name": "o_y"
+            },
+            "value": {
+              "kind": "Ternary",
+              "span": {
+                "line": 19,
+                "col": 16,
+                "end_line": 19,
+                "end_col": 33
+              },
+              "width": 4,
+              "cond": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 19,
+                  "col": 16,
+                  "end_line": 19,
+                  "end_col": 20
+                },
+                "name": "P_OK"
+              },
+              "then": {
+                "kind": "Ident",
+                "span": {
+                  "line": 19,
+                  "col": 23,
+                  "end_line": 19,
+                  "end_col": 26
+                },
+                "width": 4,
+                "name": "i_a"
+              },
+              "else": {
+                "kind": "Literal",
+                "span": {
+                  "line": 19,
+                  "col": 29,
+                  "end_line": 19,
+                  "end_col": 33
+                },
+                "width": 4,
+                "bits": "0000"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
