@@ -712,6 +712,19 @@ per-generate-iteration `always_ff` blocks and source-shaped array targets are
 retained in the envelope. This reclassifies the former loader wall as admitted
 ingestion; no scheduling or runtime result is claimed by this receipt.
 
+## Arithmetic and hierarchy wall remeasurement — 2026-12-14
+
+The approved-parser envelopes for `division_expression.sv`,
+`child_hierarchy.sv`, and `recursive_hierarchy.sv` were rerun together through
+the ordinary `load_design_sv2` route. The division expression and child-module
+hierarchy now load without a census refusal. The recursive hierarchy also
+retains its recursive child and generated instances, then reaches the existing
+`decl 'a': unpacked array storage outside E (UnpackedDecl:memory)` boundary.
+
+This remeasurement supersedes the older division and child-port refusal
+receipts, while preserving the recursive hierarchy's unpacked-storage wall.
+No new arithmetic or recursive-storage semantics is claimed by this receipt.
+
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
