@@ -155,6 +155,12 @@ def projectOutput (parent : SvState) (child : SvState) : PConn → SvState
       | none => parent
   | _ => parent
 
+def hasUnconnectedNetInput (ports : List PConn) (name : String) : Bool :=
+  ports.any fun c =>
+    match c with
+    | .input port none net => net && port == name
+    | _ => false
+
 def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Res SvState := do
   let inputs ← ports.mapM (directInput parent)
   let mut st : SvState := []
@@ -162,7 +168,11 @@ def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Re
     if dc.isInput then
       match inputs.find? (fun x => x.map (·.1) == some dc.name) with
       | some (some (_, v)) => st := st ++ [(dc.name, v)]
-      | _ => st := st ++ [(dc.name, LVec.xVec dc.width)]
+      | _ =>
+          if hasUnconnectedNetInput ports dc.name then
+            .unsupported "PortConnection:unconnected-net-input"
+          else
+            st := st ++ [(dc.name, LVec.xVec dc.width)]
     else st := st ++ [(dc.name, LVec.xVec dc.width)]
   return st
 
