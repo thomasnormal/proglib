@@ -340,15 +340,70 @@
               "resolved": 2
             },
             "expr": {
-              "kind": "Unsupported",
+              "kind": "FunctionCall",
               "span": {
                 "line": 28,
                 "col": 39,
                 "end_line": 28,
                 "end_col": 56
               },
-              "sv_kind": "ConversionExpression:parameter-dependent-width",
-              "text": "PTR_W'(DEPTH - 1)"
+              "name": "<size cast>",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 28,
+                    "col": 39,
+                    "end_line": 28,
+                    "end_col": 44
+                  },
+                  "name": "PTR_W"
+                },
+                {
+                  "kind": "Cast",
+                  "span": {
+                    "line": 28,
+                    "col": 39,
+                    "end_line": 28,
+                    "end_col": 56
+                  },
+                  "width": 32,
+                  "signed": false,
+                  "operand": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 28,
+                      "col": 46,
+                      "end_line": 28,
+                      "end_col": 55
+                    },
+                    "width": 32,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 28,
+                        "col": 46,
+                        "end_line": 28,
+                        "end_col": 51
+                      },
+                      "name": "DEPTH"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 28,
+                        "col": 54,
+                        "end_line": 28,
+                        "end_col": 55
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
+                  }
+                }
+              ],
+              "width": 2
             },
             "resolved": 2,
             "string": false,
