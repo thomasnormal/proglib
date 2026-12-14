@@ -1612,3 +1612,12 @@ typed `$bits` query, and canonical E evaluates the declared signal at width 8.
 Its canonical row is `q=10100101`; Icarus Verilog 13.0 and Xcelium 24.03-s004
 accept the source and agree with that row. The fixture is kept in the tree so
 the admission is reproducible rather than documented-only.
+
+## Parameter-dependent sized constant admission — 2026-12-14
+
+The neutral fixture `parameter_dependent_sized_constant_e` now loads on the
+ordinary route. Constant-context sized casts retain their source-shaped width
+expression and the constant evaluator resolves that width at each parameter
+point (§§6.24.1, 11.8.2). Canonical E, Icarus Verilog 13.0, and Xcelium
+24.03-s004 agree on the `D=1`, `D=2`, and `D=4` row `q1=0 q2=10 q4=1010`.
+The fixture and envelope are committed so this admission is reproducible.

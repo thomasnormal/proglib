@@ -2560,7 +2560,10 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
         -- its sign bit when signed) or truncated to the cast width, and keeps
         -- its signedness.
         match args' with
-        | [.int w, a] => do
+        | [wExpr, a] => do
+            let w ← match wExpr with
+              | .int w => .ok w
+              | _ => evalSized env wExpr
             let (wa, sa) ← ctype env a
             if stub then .ok (.cast sa (.lit (LVec.xVec w.toNat)))
             else do

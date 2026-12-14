@@ -9220,7 +9220,7 @@ def _convert_integral_cast_node(sm, expr):
     except Exception:
         aggregate_source = True
     if (_SYM is not None
-            and direct_assignment
+            and (direct_assignment or _SYM_CONST_CTX > 0)
             and not aggregate_source
             and type(getattr(expr, "syntax", None)).__name__ == "CastExpressionSyntax"):
         try:
