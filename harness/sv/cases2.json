@@ -81454,6 +81454,27 @@
         }
       ],
       "measured": "2026-12-11: depth-three nested packed-array/member indexed read uses the guarded dynamic window [10:9]; out-of-range and x/z indices remain the existing loud/refusal boundary."
+    },
+    {
+      "name": "event_multiple_write",
+      "example": "sem2/event_multiple_write",
+      "top": "event_multiple_write",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-14: generated always_ff blocks with source-shaped array targets load through the approved envelope; runtime scheduling is outside this receipt. Icarus Verilog 13.0 and Xcelium 24.03-s004 elaborate the neutral design."
+    },
+    {
+      "name": "const_fn_pkg_array_signal",
+      "example": "sem2/const_fn_pkg_array_signal",
+      "top": "const_fn_pkg_array_signal",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "SubroutineSymbol:body",
+      "measured": "2026-12-14: package packed-struct array lookup in a constant function remains a named loader refusal; five source rows match the simulator oracle where available, while canonical E intentionally retains no value."
     }
   ]
 }
