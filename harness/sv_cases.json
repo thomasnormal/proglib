@@ -1954,6 +1954,28 @@
       "ticks": 4
     },
     {
+      "name": "wand_declaration_driver_timed",
+      "file": "Examples/system-verilog/sem2/wand_declaration_driver/wand_declaration_driver.sv",
+      "module": "wand_declaration_driver",
+      "oracle": [
+        "WAND=0"
+      ],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 4
+    },
+    {
+      "name": "tri0_declaration_driver_timed",
+      "file": "Examples/system-verilog/sem2/tri0_declaration_driver/tri0_declaration_driver.sv",
+      "module": "tri0_declaration_driver",
+      "oracle": [
+        "TRI0=1"
+      ],
+      "expect": "match",
+      "mode": "timed",
+      "ticks": 4
+    },
+    {
       "name": "always_no_control_refuse",
       "file": "Examples/system-verilog/always_no_control_refuse/always_no_control_refuse.sv",
       "module": "top",

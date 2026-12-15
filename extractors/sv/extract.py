@@ -31481,6 +31481,14 @@ def convert_net(sm, m):
         if w is None:
             return unsupported(sm, m, "NetSymbol:" + reason)
         value = "0" if nk == "Tri0" else "1"
+        initializer = getattr(m, "initializer", None)
+        if initializer is not None:
+            converted = convert_expr(sm, initializer)
+            if (converted.get("kind") != "Literal"
+                    or any(bit not in "01" for bit in converted.get("bits", ""))
+                    or converted.get("width") != w):
+                return unsupported(sm, m, "NetSymbol:" + nk)
+            _queue_m0_net_initializer(sm, m, w)
         return signed_metadata({
             "kind": "Net",
             "span": sym_span(sm, m),
@@ -31526,18 +31534,21 @@ def convert_net(sm, m):
     resolution = None
     if nk in ("WAnd", "TriAnd", "WOr", "TriOr"):
         if _net_has_no_continuous_drivers(m):
-            w, reason = type_width(m.type)
-            if w is None:
-                return unsupported(sm, m, "NetSymbol:" + reason)
-            return signed_metadata({
-                "kind": "Net",
-                "span": sym_span(sm, m),
-                "name": _storage_name(m),
-                "width": w,
-                "init": {"kind": "Literal", "span": sym_span(sm, m),
-                          "width": w, "bits": "z" * w},
-            }, m.type)
-        if not _wired_net_has_only_literal_drivers(m):
+            if getattr(m, "initializer", None) is None:
+                w, reason = type_width(m.type)
+                if w is None:
+                    return unsupported(sm, m, "NetSymbol:" + reason)
+                return signed_metadata({
+                    "kind": "Net",
+                    "span": sym_span(sm, m),
+                    "name": _storage_name(m),
+                    "width": w,
+                    "init": {"kind": "Literal", "span": sym_span(sm, m),
+                              "width": w, "bits": "z" * w},
+                }, m.type)
+            if not _integral_literal_source(m.initializer):
+                return unsupported(sm, m, "NetSymbol:" + nk)
+        elif not _wired_net_has_only_literal_drivers(m):
             return unsupported(sm, m, "NetSymbol:" + nk)
         resolution = "and" if nk in ("WAnd", "TriAnd") else "or"
     if getattr(m, "delay", None) is not None:
@@ -31595,7 +31606,12 @@ def convert_net(sm, m):
         # driver.  Start the net at z and retain the assignment as a process;
         # storing the RHS as `init` would freeze it at time zero and lose the
         # driver wake-up when its source changes.
-        if not _net_has_no_continuous_drivers(m):
+        literal_driver_ok = (
+            (nk == "Tri" and _net_has_only_literal_continuous_drivers(m))
+            or (nk in ("WAnd", "WOr", "TriAnd", "TriOr")
+                and _wired_net_has_only_literal_drivers(m)))
+        if (not _net_has_no_continuous_drivers(m)
+                and not literal_driver_ok):
             return unsupported(sm, m, "NetSymbol:initialized-net")
         _queue_m0_net_initializer(sm, m, w)
         init_d = {"kind": "Literal", "span": sym_span(sm, m),

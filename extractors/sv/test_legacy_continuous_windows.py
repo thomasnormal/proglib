@@ -73,6 +73,45 @@ class LegacyContinuousWindows(unittest.TestCase):
         self.assertEqual(module["processes"][0]["target"]["name"], "c")
         self.assertTrue(module["processes"][0]["net_declaration_assign"])
 
+    def test_wand_declaration_initializer_is_a_continuous_driver(self):
+        envelope = self.extract(
+            "module top; wand c = 1'b0; initial begin #1 $display(\"%b\", c); "
+            "$finish; end endmodule")
+        module = envelope["design"]["modules"][0]
+        net = next(d for d in module["decls"] if d["name"] == "c")
+        self.assertEqual(net["kind"], "Net")
+        self.assertEqual(net["continuous_resolution"], "and")
+        self.assertEqual(net["init"]["bits"], "z")
+        driver = next(p for p in module["processes"]
+                      if p.get("net_declaration_assign"))
+        self.assertEqual(driver["value"]["bits"], "0")
+
+    def test_wand_dynamic_declaration_initializer_stays_loud(self):
+        envelope = self.extract(
+            "module top(input logic a); wand c = a; endmodule")
+        module = envelope["design"]["modules"][0]
+        self.assertTrue(any(node.get("kind") == "Unsupported"
+                            and node.get("sv_kind") == "NetSymbol:WAnd"
+                            for node in module["decls"]))
+
+    def test_tri0_known_declaration_initializer_keeps_pull_default(self):
+        envelope = self.extract(
+            "module top; tri0 c = 1'b1; initial begin #1 $display(\"%b\", c); "
+            "$finish; end endmodule")
+        module = envelope["design"]["modules"][0]
+        net = next(d for d in module["decls"] if d["name"] == "c")
+        self.assertEqual(net["init"]["bits"], "0")
+        driver = next(p for p in module["processes"]
+                      if p.get("net_declaration_assign"))
+        self.assertEqual(driver["value"]["bits"], "1")
+
+    def test_tri0_unknown_declaration_initializer_stays_loud(self):
+        envelope = self.extract(
+            "module top; tri0 c = 1'bx; endmodule")
+        self.assertTrue(any(node.get("kind") == "Unsupported"
+                            and node.get("sv_kind") == "NetSymbol:Tri0"
+                            for node in envelope["design"]["modules"][0]["decls"]))
+
     def test_nested_fixed_array_cells_flatten_in_source_order(self):
         envelope = self.extract(
             "module top; bit [3:0] value [2][3]; "
