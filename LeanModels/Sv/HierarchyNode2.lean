@@ -155,10 +155,10 @@ def projectOutput (parent : SvState) (child : SvState) : PConn → SvState
       | none => parent
   | _ => parent
 
-def hasUnconnectedNetInput (ports : List PConn) (name : String) : Bool :=
+def hasUnconnectedInput (ports : List PConn) (name : String) : Bool :=
   ports.any fun c =>
     match c with
-    | .input port none net => net && port == name
+    | .input port none _ => port == name
     | _ => false
 
 def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Res SvState := do
@@ -169,11 +169,11 @@ def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Re
       match inputs.find? (fun x => x.map (·.1) == some dc.name) with
       | some (some (_, v)) => st := st ++ [(dc.name, v)]
       | _ =>
-          if hasUnconnectedNetInput ports dc.name then
+          if hasUnconnectedInput ports dc.name then
             .unsupported "PortConnection:unconnected-net-input"
           else
-            st := st ++ [(dc.name, LVec.xVec dc.width)]
-    else st := st ++ [(dc.name, LVec.xVec dc.width)]
+            st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
+    else st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
   return st
 
 def projectOutputs (parent : SvState) (child : SvState) (ports : List PConn) : SvState :=

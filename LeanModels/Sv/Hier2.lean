@@ -30,8 +30,9 @@ At each instance, at the CURRENT parameter and genvar values:
    §23.3.3: a port connection is a continuous assignment from source to
    sink): an input `<pfx>port = actual` with the actual instantiated in the
    parent at the port's width (`fitExpr2`), an output `target = <pfx>port`
-   resized to the target's width; an unconnected input NET reads z
-   (`net`), an unconnected input variable keeps its initial x.
+   resized to the target's width. Unconnected inputs are refused before child
+   execution in this route. The standard's net-floating and variable-default
+   results remain a follow-up admission slice.
 
 ## Port-width coercion (the measured rule)
 
@@ -497,7 +498,8 @@ def connProcs (env : IEnv) (elems : List (String × Nat)) (pfx : String)
                     [.unsupported "PortConn:context-width"
                       s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
         | none =>
-            if net then [.assign (.ident n) (.lit (LVec.replicate dc.width .lz))] else []
+            [.unsupported "PortConnection:unconnected-net-input"
+              s!"input port '{dc.name}' is unconnected before child execution (IEEE 1800-2017 §23.3.3; variable-input defaults are not admitted yet)"]
   | some (.output _ target) =>
       if !dc.isOutput then
         [.unsupported "PortConn:direction" s!"port '{dc.name}' is not an output"]
@@ -1224,9 +1226,10 @@ private def pAnd : PExpr := .binary (.m0 .and) (.ident "p") (.ident "q")
         | [.assign (.ident "u.x") _] => true | _ => false)
 #guard (match connProcs cwEnv cwElems "u." (cwConn (.ident "p")) (cwPort 4) with
         | [.assign (.ident "u.x") (.resize 4 (.ident "p"))] => true | _ => false)
-#guard (match connProcs cwEnv cwElems "u." [.input "x" none true] (cwPort 3) with
-        | [.assign (.ident "u.x") (.lit v)] => v.toBinString == "zzz" | _ => false)
-#guard (connProcs cwEnv cwElems "u." [.input "x" none false] (cwPort 3)).isEmpty
+#guard loudKind (connProcs cwEnv cwElems "u." [.input "x" none true] (cwPort 3)) ==
+  some "PortConnection:unconnected-net-input"
+#guard loudKind (connProcs cwEnv cwElems "u." [.input "x" none false] (cwPort 3)) ==
+  some "PortConnection:unconnected-net-input"
 #guard loudKind (connProcs cwEnv cwElems "u." [] (cwPort 3)) == some "PortConn:missing"
 -- Round 6 (H1): a CONNECTED input with `net` set (a net formal bound to a bare
 -- net actual) is loud when the actual is narrower than the port, and
