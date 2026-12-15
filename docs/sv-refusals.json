@@ -4385,6 +4385,38 @@
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
     },
     {
+      "id": "hi-unconnected-input",
+      "tag": "PortConnection:unconnected-net-input",
+      "group": "hierarchy",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "an input port connection is left unconnected before child execution",
+      "why": "The standard-defined net-floating and variable-default values are not yet carried through this child-state route; refusing before execution prevents the current wrong value and keeps the boundary loud.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "exact net-floating and variable-default port-connection semantics with differential rows",
+      "plan": "HIERFEAT",
+      "kinds": {
+        "lean": [
+          "PortConnection:unconnected-net-input"
+        ]
+      },
+      "where": [
+        {
+          "file": "LeanModels/Sv/Hier2.lean",
+          "fn": "connProcs"
+        },
+        {
+          "file": "LeanModels/Sv/HierarchyNode2.lean",
+          "fn": "childState"
+        }
+      ],
+      "evidence": "harness/sv/test_hierarchy_containment.py; hierarchy containment R5 current-master audit",
+      "verified_by_run": true,
+      "decided_by": "lead 2026-12-15: contain unconnected inputs before child execution"
+    },
+    {
       "id": "hi-port-default",
       "tag": "PortConnection:default",
       "group": "hierarchy",
