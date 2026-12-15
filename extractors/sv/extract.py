@@ -28631,12 +28631,6 @@ def _convert_syscall(sm, s, e):
                         "args": converted, "arg_signed": signed,
                         "fatal_task": True}
         if is_sys and name in SYSCALL_QUIET:
-            if name == "$warning":
-                return unsupported(
-                    sm, s, "SysCall:$warning",
-                    "diagnostic output is outside the retained observable stream "
-                    "(IEEE 1800-2023 section 20.10)",
-                )
             if _SYM is not None and _INITIAL_CHECK and name == "$error":
                 # ASSERT_INIT's failure action is a diagnostic, not a state
                 # update. Keep the task name as a source-shaped marker while
