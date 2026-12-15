@@ -73263,8 +73263,7 @@
       "name": "two_state_cast_fixed",
       "example": "sem2/two_state_cast_fixed",
       "top": "two_state_cast_fixed",
-      "refusal": "ConversionExpression:Explicit",
-      "measured": "2026-12-06: Canonical run2 refuses the explicit byte cast as ConversionExpression:Explicit because operand signedness is not yet modeled. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on the four-cycle source trace: y=00000000,11111111,00000000,00000000 for a=0,1,x,z. No canonical-E value is claimed.",
+      "measured": "2026-12-14: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 24.03-s004 agree on four rows: y=00000001,11111111,00000000,00000000 for a=00000001,11111111,xxxxxxxx,zzzzzzzz. The explicit byte cast admits source-shaped Resize(Squash2) lowering and squashes x/z to zero at the 2-state boundary.",
       "signals": [
         "a",
         "y"
@@ -73532,8 +73531,7 @@
       "name": "two_state_cast_widen",
       "example": "sem2/two_state_cast_widen",
       "top": "two_state_cast_widen",
-      "refusal": "ConversionExpression:Explicit",
-      "measured": "2026-12-06: the driven output-net port cell follows a while its undriven sibling remains high impedance. Both pinned simulators agree with canonical run2 on (y[0],y[1]) = (0000,zzzz), (1010,zzzz), (xxxx,zzzz), (zzzz,zzzz).",
+      "measured": "2026-12-14: canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and pinned Xcelium 24.03-s004 agree on five rows: y=00000000,00000001,00001111,00000000,00000000 for a=0000,0001,1111,xxxx,zzzz. The source-shaped resize occurs before the 2-state squash, preserving low known bits and mapping x/z to zero.",
       "signals": [
         "a",
         "y"
