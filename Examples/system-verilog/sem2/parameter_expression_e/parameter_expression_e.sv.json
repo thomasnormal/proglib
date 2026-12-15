@@ -1,0 +1,385 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "parameter_expression_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/parameter_expression_e/parameter_expression_e.sv",
+      "sha256": "f4f7fb4dc136afd02b8e56d4e1cb529767267b15b1f941d6b8de9b7bf36cf36e"
+    }
+  ],
+  "packages": [
+    "parameter_expression_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 6,
+          "col": 1,
+          "end_line": 14,
+          "end_col": 10
+        },
+        "name": "parameter_expression_e",
+        "imports": [],
+        "params": [],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 18,
+              "end_line": 2,
+              "end_col": 28
+            },
+            "name": "DEPTH",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 18,
+                      "end_line": 2,
+                      "end_col": 28
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 18,
+                      "end_line": 2,
+                      "end_col": 28
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "resolved": 64,
+            "string": false,
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 2,
+                "col": 26,
+                "end_line": 2,
+                "end_col": 28
+              },
+              "value": 64,
+              "resolved_width": 32
+            },
+            "package": "parameter_expression_pkg",
+            "resolved_bits": "00000000000000000000000001000000",
+            "resolved_signed": true
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 3,
+              "col": 18,
+              "end_line": 3,
+              "end_col": 58
+            },
+            "name": "ADDR_W",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 18,
+                      "end_line": 3,
+                      "end_col": 58
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 18,
+                      "end_line": 3,
+                      "end_col": 58
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "resolved": 6,
+            "string": false,
+            "default": {
+              "kind": "Squash2",
+              "span": {
+                "line": 3,
+                "col": 27,
+                "end_line": 3,
+                "end_col": 58
+              },
+              "width": 32,
+              "operand": {
+                "kind": "Ternary",
+                "span": {
+                  "line": 3,
+                  "col": 27,
+                  "end_line": 3,
+                  "end_col": 58
+                },
+                "width": 32,
+                "cond": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 3,
+                    "col": 28,
+                    "end_line": 3,
+                    "end_col": 37
+                  },
+                  "width": 1,
+                  "op": "s>",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 3,
+                      "col": 28,
+                      "end_line": 3,
+                      "end_col": 33
+                    },
+                    "name": "DEPTH",
+                    "from_package": "parameter_expression_pkg"
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 36,
+                      "end_line": 3,
+                      "end_col": 37
+                    },
+                    "value": 1,
+                    "resolved_width": 32
+                  }
+                },
+                "then": {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 3,
+                    "col": 41,
+                    "end_line": 3,
+                    "end_col": 54
+                  },
+                  "name": "$clog2",
+                  "args": [
+                    {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 3,
+                        "col": 48,
+                        "end_line": 3,
+                        "end_col": 53
+                      },
+                      "name": "DEPTH",
+                      "from_package": "parameter_expression_pkg"
+                    }
+                  ],
+                  "resolved": 6
+                },
+                "else": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 3,
+                    "col": 57,
+                    "end_line": 3,
+                    "end_col": 58
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              }
+            },
+            "package": "parameter_expression_pkg",
+            "resolved_bits": "00000000000000000000000000000110",
+            "resolved_signed": true
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 17,
+              "end_line": 7,
+              "end_col": 20
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 17,
+              "end_line": 8,
+              "end_col": 18
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 9,
+              "col": 57,
+              "end_line": 9,
+              "end_col": 58
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 9,
+                      "col": 19,
+                      "end_line": 9,
+                      "end_col": 53
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 9,
+                        "col": 19,
+                        "end_line": 9,
+                        "end_col": 51
+                      },
+                      "name": "ADDR_W",
+                      "from_package": "parameter_expression_pkg"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 9,
+                        "col": 52,
+                        "end_line": 9,
+                        "end_col": 53
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 54,
+                      "end_line": 9,
+                      "end_col": 55
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 6
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 11,
+              "col": 3,
+              "end_line": 13,
+              "end_col": 6
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 12,
+                "col": 5,
+                "end_line": 12,
+                "end_col": 13
+              },
+              "stmts": [
+                {
+                  "kind": "NonblockingAssign",
+                  "span": {
+                    "line": 12,
+                    "col": 5,
+                    "end_line": 12,
+                    "end_col": 13
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 12,
+                      "col": 5,
+                      "end_line": 12,
+                      "end_col": 6
+                    },
+                    "width": 6,
+                    "name": "q"
+                  },
+                  "value": {
+                    "kind": "Fill",
+                    "span": {
+                      "line": 12,
+                      "col": 10,
+                      "end_line": 12,
+                      "end_col": 12
+                    },
+                    "bit": "0",
+                    "resolved_width": 6
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
