@@ -107,7 +107,7 @@ def elemOf (elems : List (String × Nat)) : PExpr → Option Nat
   | .concat _ => some 1
   | .bitSel .. => some 1
   | .partSel b _ _ => elemOf elems b
-  | .cast _ a | .resize _ a | .signedResize _ a | .squash2 _ a => elemOf elems a
+  | .cast _ a => elemOf elems a
   | _ => none
 
 mutual
@@ -1580,9 +1580,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
         match widthResult with
         | .ok width =>
             let signed? := operand.constSigned? env |>.orElse (fun _ =>
-              match elemOf elems operand with
-              | some _ => some false
-              | none => (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
+              (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
             match signed? with
             | some signed =>
                 if width ≤ 0 then
