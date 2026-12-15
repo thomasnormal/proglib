@@ -81496,6 +81496,21 @@
       ],
       "refusal": "SubroutineSymbol:body",
       "measured": "2026-12-14: package packed-struct array lookup in a constant function remains a named loader refusal; five source rows match the simulator oracle where available, while canonical E intentionally retains no value."
+    },
+    {
+      "name": "automatic_function_call_refuse",
+      "example": "sem2/automatic_function_call_refuse",
+      "top": "automatic_function_call_refuse",
+      "refusal": "SubroutineSymbol:Subroutine",
+      "signals": [
+        "x",
+        "q"
+      ],
+      "stimulus": [
+        {},
+        {}
+      ],
+      "measured": "2026-12-12: an automatic bounded-loop function called from a clocked nonblocking assignment remains a named SubroutineSymbol:Subroutine refusal; the procedural CallExpression is retained as a second named boundary."
     }
   ]
 }
