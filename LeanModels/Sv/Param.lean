@@ -2560,10 +2560,7 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
         -- its sign bit when signed) or truncated to the cast width, and keeps
         -- its signedness.
         match args' with
-        | [wExpr, a] => do
-            let w ← match wExpr with
-              | .int w => .ok w
-              | _ => evalSized env wExpr
+        | [.int w, a] => do
             let (wa, sa) ← ctype env a
             if stub then .ok (.cast sa (.lit (LVec.xVec w.toNat)))
             else do
@@ -2643,13 +2640,8 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
               | none => .ok (.arrayElem n is')
       | _ => .ok (.arrayElem n is')
   | .arrayPart n is mode a b => do
-      let is' ← PExpr.elabConstList env exact stub call σ is
-      let a' ← a.elabConst env exact stub call σ
-      let b' ← b.elabConst env exact stub call σ
-      match is', mode, env.packageAggByName? n with
-      | [idx], .range, some (pkg, _) =>
-          .ok (.packageAggElem pkg n idx)
-      | _, _, _ => .ok (.arrayPart n is' mode a' b')
+      .ok (.arrayPart n (← PExpr.elabConstList env exact stub call σ is) mode
+        (← a.elabConst env exact stub call σ) (← b.elabConst env exact stub call σ))
   | .aggregateMember n path => .ok (.aggregateMember n path)
   | .packageAggElem pkg n i => do .ok (.packageAggElem pkg n (← i.elabConst env exact stub call σ))
   | .unsupported k t => .ok (.unsupported k t)
@@ -3595,45 +3587,6 @@ def packageConstValue (env : IEnv) (p : PParam) : Except String (LVec × Nat × 
       | some (.typeRef _ _ none) | some (.unrecoverable _) =>
           .error "ParamRef:package: its type is not retained"
 
-/-! A packed package array is flattened by the approved frontend into one
-four-state package value.  Preserve its outer element boundary as the
-existing `PackageAggValue` view so a constant-function `ArraySel` keeps its
-source-shaped meaning (§11.2.1, §13.4.3) instead of being mistaken for a
-signal.  This admission is deliberately limited to one packed vector
-dimension or one outer packed array dimension plus one packed element
-dimension; other shapes remain loud. -/
-private def bindPackagePackedArray (env : IEnv) (pkg : String) (p : PParam)
-    (v : LVec) : Except String IEnv :=
-  match p.type? with
-  | some (.packed [dim] _) => do
-      let m ← evalInt env dim.msb
-      let l ← evalInt env dim.lsb
-      let labels := packageAggLabels m l
-      if labels.isEmpty || labels.length != v.width then
-        .error "package packed vector width does not match its declared dimension"
-      else
-        let values := (List.range labels.length).map fun pos =>
-          v.extract (labels.length - pos - 1) 1
-        .ok (env.bindPackageAgg pkg p.name
-          { msb := m, lsb := l, elements := values,
-            signed := false })
-  | some (.packed [outer, inner] _) => do
-      let om ← evalInt env outer.msb
-      let ol ← evalInt env outer.lsb
-      let im ← evalInt env inner.msb
-      let il ← evalInt env inner.lsb
-      let elemW := (im - il).natAbs + 1
-      let labels := packageAggLabels om ol
-      if labels.isEmpty || labels.length * elemW != v.width then
-        .error "package packed array width does not match its declared dimensions"
-      else
-        let values := (List.range labels.length).map fun pos =>
-          v.extract ((labels.length - pos - 1) * elemW) elemW
-        .ok (env.bindPackageAgg pkg p.name
-          { msb := om, lsb := ol, elements := values,
-            signed := p.signed?.getD false })
-  | _ => .ok env
-
 /-- Bind a package constant: its four-state value always; its integer view
 (`packageVals` for a 32-bit signed one, `packageNvals` otherwise) when every
 bit is known. -/
@@ -3717,10 +3670,8 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
               else
                 match packageConstValue st.env p with
                 | .ok (v, w, s) =>
-                    let env' := st.env.bindPackageConst pkg p.name v w s
-                    match bindPackagePackedArray env' pkg p v with
-                    | .ok env'' => some { st with env := env'', done := key :: st.done }
-                    | .error msg => some (refuse msg)
+                    some { st with env := st.env.bindPackageConst pkg p.name v w s,
+                                   done := key :: st.done }
                 | .error msg => some (refuse msg)
 
 /-- One pass in declaration order; the environment grows within the pass. -/
@@ -4989,13 +4940,12 @@ def PDesign.instantiate (d : PDesign) (args : List Int) (iterFuel : Nat := 4096)
 
 /-- Surface iteration fuel: covers every generate loop whose iteration
 count is at most quadratic in the total parameter magnitude (in
-particular the `2^(clog2 W)`-shaped tree loops of `ff_one`). The fixed
-base also covers structural zero-parameter families; a loop beyond it
-instantiates to the loud timeout design — never wrong, possibly
-conservative. -/
+particular the `2^(clog2 W)`-shaped tree loops of `ff_one`). A loop
+beyond it instantiates to the loud timeout design — never wrong,
+possibly conservative. -/
 def PDesign.surfaceFuel (args : List Int) : Nat :=
   let s := (args.map Int.natAbs).sum
-  (s + 2) * (s + 2) + 256
+  (s + 2) * (s + 2) + 64
 
 /-- The `Design`-valued instantiation used by the `load_design_sv2`
 binder encoding (`name : (params : Nat…) → Design`): errors collapse to

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Receipt for default-clock SVA structured-AST admission."""
+"""Receipt for the default-clock SVA structured-AST refusal."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -28,7 +28,7 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("extractor: envelope regenerates byte-identically")
-    print("E: default-clock property accepted with structured Slang AST")
+    print("E: default-clock property refuses without structured Slang AST")
     print("simulators: no oracle result claimed for assertion semantics")
 
 

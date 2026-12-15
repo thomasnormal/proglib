@@ -1502,9 +1502,6 @@ def _fixed_bits_query_width(expression):
                 or expression.type.bitWidth != 32
                 or not expression.type.isSigned):
             return None
-        package_width = _sym_package_member_bits_exact(argument)
-        if package_width is not None:
-            return package_width
         # IEEE 1800-2023 §20.6.2: `$bits` determines the size from the
         # elaborated type and does not evaluate the enclosed expression. A
         # fixed-width function call or post-increment is therefore safe here;
@@ -9220,7 +9217,7 @@ def _convert_integral_cast_node(sm, expr):
     except Exception:
         aggregate_source = True
     if (_SYM is not None
-            and (direct_assignment or _SYM_CONST_CTX > 0)
+            and direct_assignment
             and not aggregate_source
             and type(getattr(expr, "syntax", None)).__name__ == "CastExpressionSyntax"):
         try:
@@ -15803,42 +15800,6 @@ def _convert_sym_select_expr(sm, e, cname):
         if (base is None or type(e.left).__name__ not in
                 ("IntegerLiteral", "UnbasedUnsizedIntegerLiteral")
                 or width <= 0):
-            if (_SYM_CONST_CTX > 0 and _SYM_CALL_BINDINGS
-                    and width > 0):
-                with _SymPos():
-                    dynamic_base = _convert_expr(sm, e.left)
-                if dynamic_base is not None and dynamic_base.get("kind") != "Unsupported":
-                    one = {"kind": "Int", "span": node_span(sm, e),
-                           "value": 1, "resolved_width": None}
-                    span = node_span(sm, e)
-                    if selection == "IndexedUp":
-                        msb = {"kind": "Binary", "span": span,
-                               "width": None, "op": "+",
-                               "left": dynamic_base,
-                               "right": {"kind": "Binary", "span": span,
-                                         "width": None, "op": "-",
-                                         "left": {"kind": "Int", "span": span,
-                                                  "value": width,
-                                                  "resolved_width": None},
-                                         "right": one}}
-                        lsb = dynamic_base
-                    else:
-                        msb = dynamic_base
-                        lsb = {"kind": "Binary", "span": span,
-                               "width": None, "op": "-",
-                               "left": dynamic_base,
-                               "right": {"kind": "Binary", "span": span,
-                                         "width": None, "op": "-",
-                                         "left": {"kind": "Int", "span": span,
-                                                  "value": width,
-                                                  "resolved_width": None},
-                                         "right": one}}
-                    return {
-                        "kind": "PartSel", "span": span, "width": width,
-                        "value": _convert_expr(sm, e.value),
-                        "msb": msb, "lsb": lsb,
-                        "constant_function_indexed": True,
-                    }
             return unsupported(sm, e, "RangeSelectExpression:dynamic-indexed")
         if selection == "IndexedUp":
             msb_value, lsb_value = base + width - 1, base
@@ -16234,37 +16195,6 @@ def _sym_bits_query_exact(node):
             type_syntax, getattr(symbol, "parentScope", None) or _SYM.scope))
     except Exception:
         return False
-
-
-def _sym_package_member_bits_exact(argument):
-    """Return the fixed width of a package aggregate member, if any.
-
-    A package parameter's packed member has a type fixed by the package
-    declaration.  Preserve that source-shaped `$bits` query as its exact
-    elaboration-time integer, without treating a module signal or a
-    parameter-dependent aggregate as a default-point constant.
-    """
-    try:
-        current = argument
-        saw_member = False
-        while type(current).__name__ == "MemberAccessExpression":
-            saw_member = True
-            current = current.value
-        if not saw_member:
-            return None
-        symbol = getattr(current, "symbol", None)
-        if (symbol is None
-                or str(getattr(symbol, "kind", "")).split(".")[-1] != "Parameter"
-                or _pkg_of(symbol) is None):
-            return None
-        canonical = argument.type.canonicalType
-        if (_sym_family_point_dependent()
-                and _sym_aggregate_point_dependent(canonical)):
-            return None
-        width = int(argument.type.bitWidth)
-        return width if width > 0 else None
-    except Exception:
-        return None
 
 
 def _sym_inexact_bits_label(expression):
@@ -29422,45 +29352,6 @@ def _sva_seq(node):
     return current or {"kind": "SvaUnsupported", "sv_kind": "EmptySequence"}
 
 
-def _sva_default_clock(statement):
-    """Return the nearest parser-native default clocking event, if any."""
-    scope = getattr(statement, "parentScope", None)
-    while scope is not None:
-        found = []
-        visit_scope = (scope if hasattr(scope, "visit")
-                       else getattr(scope, "containingInstance", None))
-        if visit_scope is None:
-            scope = getattr(scope, "parentScope", None)
-            continue
-
-        def visit(node):
-            if type(node).__name__ != "ClockingBlockSymbol":
-                return VisitAction.Advance
-            try:
-                data = json.loads(node.syntax.to_json())
-                if data.get("globalOrDefault", {}).get("kind") != "DefaultKeyword":
-                    return VisitAction.Skip
-                event = ((data.get("event") or {}).get("expr") or {})
-                edge_kind = (event.get("edge") or {}).get("kind", "")
-                edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
-                        "negedge" if edge_kind == "NegEdgeKeyword" else "any")
-                clock = _sva_scoped_name((event.get("expr") or {}))
-                if clock:
-                    found.append((edge, clock))
-            except Exception:
-                pass
-            return VisitAction.Skip
-
-        try:
-            visit_scope.visit(visit)
-        except Exception:
-            pass
-        if found:
-            return found[0]
-        scope = getattr(scope, "parentScope", None)
-    return None
-
-
 def _sva_property_ast(statement):
     global _SVA_UNPACKED_NAMES, _SVA_SCOPE
     previous_unpacked = _SVA_UNPACKED_NAMES
@@ -29475,10 +29366,6 @@ def _sva_property_ast(statement):
     edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
             "negedge" if edge_kind == "NegEdgeKeyword" else "any")
     clock = event.get("expr", {}).get("identifier", {}).get("text")
-    if not clock:
-        default_clock = _sva_default_clock(statement)
-        if default_clock is not None:
-            edge, clock = default_clock
     if not clock:
         _SVA_UNPACKED_NAMES = previous_unpacked
         _SVA_SCOPE = previous_scope
@@ -29544,10 +29431,6 @@ def _sva_property_metadata(statement):
         event = ((clocking.get("expr") or {}).get("expr") or {})
         event_expr = event.get("expr") or {}
         clock = _sva_scoped_name(event_expr)
-        if not clock:
-            default_clock = _sva_default_clock(statement)
-            if default_clock is not None:
-                _, clock = default_clock
         return kind, clock
     except Exception:
         return "unsupported", None
@@ -34411,12 +34294,6 @@ def _sym_expr_syscall(sm, e):
             return {"kind": "Int", "span": node_span(sm, e),
                     "value": resolved, "resolved_width": 32,
                     "bits_type_query": True}
-        if name == "$bits" and len(e.arguments) == 1:
-            width = _sym_package_member_bits_exact(e.arguments[0])
-            if width is not None:
-                return {"kind": "Int", "span": node_span(sm, e),
-                        "value": width, "resolved_width": 32,
-                        "bits_package_member_query": True}
         args = [_convert_expr(sm, a) for a in e.arguments]
     except Exception:
         return None
@@ -34483,34 +34360,6 @@ def _syntax_expr(sm, sn, scope=None):
         return _syntax_expr_inner(sm, sn, scope)
     except Exception as exc:
         return internal_error(exc)
-
-
-def _syntax_package_member_bits(sm, sn):
-    """Resolve a package packed-struct member used by `$bits` in a bound."""
-    try:
-        outer = _syntax_children(sn)
-        if (len(outer) != 2
-                or outer[0].kind != SyntaxKind.ScopedName
-                or outer[1].kind != SyntaxKind.IdentifierName):
-            return None
-        base = _syntax_children(outer[0])
-        if (len(base) != 2
-                or base[0].kind != SyntaxKind.IdentifierName
-                or base[1].kind != SyntaxKind.IdentifierName):
-            return None
-        package_name = str(base[0]).strip()
-        parameter_name = str(base[1]).strip()
-        field_name = str(outer[1]).strip()
-        package = _SYM.comp.getPackage(package_name)
-        parameter = package.lookupName(parameter_name)
-        aggregate = parameter.type.canonicalType
-        if type(aggregate).__name__ not in ("PackedStructType", "PackedUnionType"):
-            return None
-        field = aggregate.lookupName(field_name)
-        width = int(field.type.bitWidth)
-        return width if width > 0 else None
-    except Exception:
-        return None
 
 
 def _syntax_expr_inner(sm, sn, scope=None):
@@ -34618,21 +34467,6 @@ def _syntax_expr_inner(sm, sn, scope=None):
                             "name": name.split("::")[-1], "args": args,
                             "width": None}
             if name in SYM_SYSCALLS:
-                if name == "$bits" and len(args) == 1:
-                    raw = _syntax_children(kids[1])
-                    if len(raw) == 1 and raw[0].kind == SyntaxKind.OrderedArgument:
-                        raw = _syntax_children(raw[0])
-                        while len(raw) == 1 and raw[0].kind in (
-                                SyntaxKind.SimplePropertyExpr,
-                                SyntaxKind.SimpleSequenceExpr):
-                            raw = _syntax_children(raw[0])
-                        if len(raw) == 1:
-                            width = _syntax_package_member_bits(sm, raw[0])
-                            if width is not None:
-                                args[0] = {"kind": "TypeBits",
-                                           "span": _syntax_span(sm, raw[0]),
-                                           "name": str(raw[0]).strip(),
-                                           "width": width}
                 return {
                     "kind": "SysCall",
                     "span": _syntax_span(sm, sn),

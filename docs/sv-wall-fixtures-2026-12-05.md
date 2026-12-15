@@ -712,48 +712,6 @@ per-generate-iteration `always_ff` blocks and source-shaped array targets are
 retained in the envelope. This reclassifies the former loader wall as admitted
 ingestion; no scheduling or runtime result is claimed by this receipt.
 
-## Arithmetic and hierarchy wall remeasurement — 2026-12-14
-
-The approved-parser envelopes for `division_expression.sv`,
-`child_hierarchy.sv`, and `recursive_hierarchy.sv` were rerun together through
-the ordinary `load_design_sv2` route. The division expression and child-module
-hierarchy now load without a census refusal. The recursive hierarchy also
-retains its recursive child and generated instances, then reaches the existing
-`decl 'a': unpacked array storage outside E (UnpackedDecl:memory)` boundary.
-
-This remeasurement supersedes the older division and child-port refusal
-receipts, while preserving the recursive hierarchy's unpacked-storage wall.
-No new arithmetic or recursive-storage semantics is claimed by this receipt.
-
-## Generate-for localparam current-head remeasurement — 2026-12-14
-
-The approved symbolic envelope for `onehot_generate_localparam.sv` now loads
-through `load_design_sv2` without the former
-`GenerateFor: LocalParam: unknown generate member kind "LocalParam"` refusal.
-The source-shaped localparam remains inside the generate-for body, as allowed
-by IEEE 1800-2023 §27.4; this result is a current-head ingestion admission,
-not a lowering or a new generate semantics claim.
-
-## Generate-if function guard current-head remeasurement — 2026-12-14
-
-The approved symbolic envelope for `gen_if_guard_fn_op.sv` now loads through
-`load_design_sv2` without the former `generate if: function call under generate
-guard operator` refusal. The parser-native constant-function call and unary
-operator remain source-shaped in the envelope; this is an ingestion admission
-only and claims no new generate-if execution semantics.
-
-## Package-array constant-function current-head admission — 2026-12-14
-
-The approved symbolic envelope for `const_fn_pkg_array_signal.sv` now loads on
-canonical E. The package packed-array element read is retained as a
-`PackageAggValue` view for the constant-function loop (§§11.2.1, 13.4.3), and
-`P_OK` evaluates to true without introducing a second evaluator. The checked
-canonical rows for the neutral fixture are `0000`, `1111`, `xxxx`, and `zzzz`.
-
-Icarus Verilog 13.0 still aborts on typed packed-array package parameters, so
-no Icarus oracle value is claimed for this source. Xcelium 24.03-s004 accepts
-the source; its rows agree with the canonical rows above.
-
 ## Child-module lookup current-head remeasurement
 
 The older `unknown_child.sv` receipt reported an `UnknownModule` wall. A fresh
@@ -1603,56 +1561,3 @@ Both fixtures at W=2 and W=4 retained the ordinary named refusal
 Icarus Verilog 13.0 (`s20250103-64-gdad78d525`) and Xcelium 24.03-s004
 matched all 32 source rows, including x inputs. No ordinary enum value or
 parameter-dependent packed-width semantics is claimed.
-
-## Nested package packed-member `$bits` admission — 2026-12-14
-
-The neutral fixture `nested_package_bits_e` now loads on the ordinary route.
-The approved extractor retains the package-qualified packed-struct member as a
-typed `$bits` query, and canonical E evaluates the declared signal at width 8.
-Its canonical row is `q=10100101`; Icarus Verilog 13.0 and Xcelium 24.03-s004
-accept the source and agree with that row. The fixture is kept in the tree so
-the admission is reproducible rather than documented-only.
-
-## Parameter-dependent sized constant admission — 2026-12-14
-
-The neutral fixture `parameter_dependent_sized_constant_e` now loads on the
-ordinary route. Constant-context sized casts retain their source-shaped width
-expression and the constant evaluator resolves that width at each parameter
-point (§§6.24.1, 11.8.2). Canonical E, Icarus Verilog 13.0, and Xcelium
-24.03-s004 agree on the `D=1`, `D=2`, and `D=4` row `q1=0 q2=10 q4=1010`.
-The fixture and envelope are committed so this admission is reproducible.
-
-## Constant-function select admission — 2026-12-14
-
-The neutral fixture `constant_function_selects_e` now loads on the ordinary
-route. In the constant-function context, the approved extractor retains the
-dynamic indexed part-select's source-shaped bounds, and `Param.lean` binds a
-one-dimensional packed package vector as a source-shaped element table before
-evaluating `cap` (§§6.24, 11.5.1, 13.4.3). Canonical E, Icarus Verilog 13.0,
-and Xcelium 24.03-s004 agree on the default-parameter row `y=0111`.
-
-## Default-clock SVA AST admission — 2026-12-14
-
-The neutral fixture `sva_property_ast_default_clock_e` now retains the
-parser-native default clocking event as the property clock. The approved
-extractor resolves the enclosing `ClockingBlockSymbol` and emits the same
-structured `SvaCheck` shape as an explicit `@(posedge clk)` property; canonical
-`SvaContract.ofProperty` accepts `p_default` with `clock="clk"`. No simulator
-oracle result is claimed for assertion execution in this metadata-only fixture.
-
-## Scoped package-member `$bits` admission — 2026-12-14
-
-The neutral fixture `scoped_member_bits_e` records the separate-package form
-`$bits(header_zero.sequence_f)`. The approved extractor keeps Slang's resolved
-member width as parser metadata; canonical E elaborates `W=8` and runs the
-source-shaped continuous assignment. Icarus Verilog 13.0 and Xcelium
-24.03-s004 agree with E on `b=00000000,10100101,xxxxxxxx,zzzzzzzz`.
-
-## Time-zero ordering receipt — 2026-12-14
-
-The neutral fixture `time_zero_ordering_e` is now reproducible on the ordinary
-route. It retains `AlwaysComb` plus `AlwaysPosedge` and exposes the explicit
-`Schedule:cross-step` and `Schedule:edge-level` obligations for `comb_value`;
-canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 each pass their
-four-row schedule harness. The canonical and simulator harnesses intentionally
-sample different initial points, as recorded by the independent audit.

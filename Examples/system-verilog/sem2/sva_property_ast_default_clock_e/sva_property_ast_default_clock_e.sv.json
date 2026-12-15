@@ -106,37 +106,8 @@
             },
             "name": "p_default",
             "property_kind": "assert",
-            "clock": "clk",
-            "text": "p_default: assert property (a |-> b);",
-            "ast": {
-              "kind": "SvaCheck",
-              "property_kind": "assert",
-              "edge": "posedge",
-              "clock": "clk",
-              "property": {
-                "kind": "SvaImplication",
-                "antecedent": {
-                  "kind": "SvaAtom",
-                  "test": {
-                    "kind": "SvaExpr",
-                    "expr": {
-                      "kind": "Ident",
-                      "name": "a"
-                    }
-                  }
-                },
-                "consequent": {
-                  "kind": "SvaAtom",
-                  "test": {
-                    "kind": "SvaExpr",
-                    "expr": {
-                      "kind": "Ident",
-                      "name": "b"
-                    }
-                  }
-                }
-              }
-            }
+            "clock": null,
+            "text": "p_default: assert property (a |-> b);"
           }
         ]
       }
