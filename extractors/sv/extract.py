@@ -9244,7 +9244,8 @@ def _convert_integral_cast_node(sm, expr):
     if (source_width is not None and target_width is not None
             and source_width > 0 and target_width > 0
             and expr.type.isIntegral and expr.operand.type.isSigned
-            and _cast_size_is_fixed(expr)):
+            and _cast_size_is_fixed(expr)
+            and (expr.type.isFourState or not expr.operand.type.isFourState)):
         operand = _convert_expr(sm, expr.operand)
         if operand is not None and operand.get("kind") != "Unsupported":
             return {"kind": "SignedResize" if source_width < target_width else "Resize",

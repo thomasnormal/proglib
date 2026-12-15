@@ -107,7 +107,7 @@ def elemOf (elems : List (String × Nat)) : PExpr → Option Nat
   | .concat _ => some 1
   | .bitSel .. => some 1
   | .partSel b _ _ => elemOf elems b
-  | .cast _ a => elemOf elems a
+  | .cast _ a | .resize _ a | .signedResize _ a | .squash2 _ a => elemOf elems a
   | _ => none
 
 mutual
@@ -1574,13 +1574,18 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
   | .ident n => .ident n
   | .functionCall name [widthExpr, operand] =>
       if name == sizeCastName then
+        -- IEEE 1800-2017 §§6.24.1 and 6.11.2: an explicit cast to a
+        -- 2-state type must squash every x/z bit to zero, regardless of
+        -- the source signedness.
         let widthResult : Except String Int := match widthExpr with
           | .int width => Except.ok width
           | _ => evalInt env widthExpr
         match widthResult with
         | .ok width =>
             let signed? := operand.constSigned? env |>.orElse (fun _ =>
-              (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
+              match elemOf elems operand with
+              | some _ => some false
+              | none => (ctype env operand).toOption.map (fun p : Nat × Bool => p.2))
             match signed? with
             | some signed =>
                 if width ≤ 0 then
