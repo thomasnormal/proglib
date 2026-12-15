@@ -26062,6 +26062,18 @@ def _convert_immediate_assertion(sm, statement):
     else:
         failure = unsupported(sm, statement, "ImmediateAssertion:implicit-error",
                               "implicit assertion failure diagnostic")
+    truth = _known_truth(condition)
+    executable_actions = (
+        (success,) if truth == "1" else
+        (failure,) if truth == "0" else
+        (success, failure)
+    )
+    if any(_contains_warning_syscall(action) for action in executable_actions):
+        return unsupported(
+            sm, statement, "ImmediateAssertion:warning-action",
+            "IEEE 1800-2023 sections 16.3 and 20.10: executable assertion "
+            "$warning text is outside the retained observable stream",
+        )
     return {"kind": "If", "span": node_span(sm, statement), "cond": condition,
             "then": success, "else": failure,
             "immediate_assertion": names[assertion], "assertion_lowered": True}
@@ -26088,6 +26100,56 @@ def _contains_immediate_assertion(node):
     if isinstance(node, list):
         return any(_contains_immediate_assertion(value) for value in node)
     return False
+
+
+def _contains_warning_syscall(node):
+    """Find an executable retained ``$warning`` task in a converted subtree."""
+    if isinstance(node, dict):
+        return (node.get("kind") == "SysCall" and node.get("name") == "$warning") or any(
+            _contains_warning_syscall(value) for value in node.values())
+    if isinstance(node, list):
+        return any(_contains_warning_syscall(value) for value in node)
+    return False
+
+
+def _known_truth(node):
+    """Return a closed literal condition's truth, or ``None`` if it is open."""
+    if not isinstance(node, dict):
+        return None
+    if node.get("kind") == "Literal":
+        bits = node.get("bits")
+        if not isinstance(bits, str) or not bits or any(bit not in "01" for bit in bits):
+            return None
+        return "1" if "1" in bits else "0"
+    if node.get("kind") == "Unary" and node.get("op") == "!":
+        truth = _known_truth(node.get("operand"))
+        return None if truth is None else ("0" if truth == "1" else "1")
+    if node.get("kind") != "Binary" or node.get("op") not in (
+            "==", "!=", "<", "<=", ">", ">="):
+        return None
+    left, right = node.get("left"), node.get("right")
+    if not (isinstance(left, dict) and isinstance(right, dict)
+            and left.get("kind") == "Literal"
+            and right.get("kind") == "Literal"):
+        return None
+    left_bits, right_bits = left.get("bits"), right.get("bits")
+    if (not isinstance(left_bits, str) or not isinstance(right_bits, str)
+            or not left_bits or not right_bits
+            or any(bit not in "01" for bit in left_bits + right_bits)):
+        return None
+    try:
+        lhs, rhs = int(left_bits, 2), int(right_bits, 2)
+        result = {
+            "==": lhs == rhs,
+            "!=": lhs != rhs,
+            "<": lhs < rhs,
+            "<=": lhs <= rhs,
+            ">": lhs > rhs,
+            ">=": lhs >= rhs,
+        }[node["op"]]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return "1" if result else "0"
 
 
 def _contain_assertion_control(node):

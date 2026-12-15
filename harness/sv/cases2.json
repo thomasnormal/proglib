@@ -81466,6 +81466,17 @@
       "measured": "2026-12-11: depth-three nested packed-array/member indexed read uses the guarded dynamic window [10:9]; out-of-range and x/z indices remain the existing loud/refusal boundary."
     },
     {
+      "name": "warning_assertion_action_refuse",
+      "example": "sem2/warning_assertion_action_refuse",
+      "top": "warning_assertion_action_refuse",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "ImmediateAssertion:warning-action",
+      "measured": "2026-12-15: an executable immediate-assertion $warning action is outside the retained observable stream; Icarus emits WARN and PASS for the clean-room source."
+    },
+    {
       "name": "event_multiple_write",
       "example": "sem2/event_multiple_write",
       "top": "event_multiple_write",

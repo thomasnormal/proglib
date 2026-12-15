@@ -8967,6 +8967,34 @@
       "verified_by_run": true,
       "decided_by": "ls-sv",
       "since": "2026-12-03"
+    },
+    {
+      "id": "boundary-extractor-immediateassertion-warning-action",
+      "tag": "ImmediateAssertion:warning-action",
+      "group": "statements",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "an immediate assertion action containing an executable $warning task",
+      "why": "IEEE 1800-2023 sections 16.3 and 20.10 make the warning diagnostic observable, but the retained self-check stream has no warning channel. The extractor refuses only potentially executed warning actions and retains ordinary diagnostic no-ops.",
+      "category": "refused-now",
+      "proposed": false,
+      "prerequisite": "a modeled diagnostic stream for immediate assertion actions",
+      "plan": "VERIF",
+      "kinds": {
+        "extractor": [
+          "ImmediateAssertion:warning-action"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_convert_immediate_assertion"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/warning_assertion_action_refuse",
+      "verified_by_run": true,
+      "decided_by": "ls-sv 2026-12-15: narrow containment after the immediate-assertion warning divergence"
     }
   ],
   "svgolf": {

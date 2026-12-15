@@ -89,12 +89,12 @@ semantics, `never` for a golf submission (principles `P-NO-TIME`, `P-SYNTHESIZAB
 
 | layer | `refused-now` | `later` | `never` | `refused-pending` |
 |---|---|---|---|---|
-| extractor | 20 | 139 | 13 | 0 |
+| extractor | 21 | 139 | 13 | 0 |
 | lean-model | 30 | 42 | 1 | 0 |
 | lean-guard | 1 | 7 | 4 | 0 |
 | lean-loader | 10 | 4 | 1 | 0 |
 | lean-proof-tooling | 1 | 5 | 0 | 0 |
-| **ls-sv total** | **62** | **197** | **19** | **0** |
+| **ls-sv total** | **63** | **197** | **19** | **0** |
 | svGolf checker (separate project: `svgolf/REFUSALS.md` on the golf branch) | 31 | 16 | 22 | 0 |
 
 ## Allowed later (ordered by expected value for svGolf tasks)
@@ -129,7 +129,7 @@ Other `later` entries (no ranking: no recorded svGolf task needs them yet): `Eve
 | `F3B` | F3b: recursive module instantiation (flattening by induction with a symbolic recursion depth) | svgolf/PLAN.md Track B F3b, moved to Day 6 on 10/29 (no current task needs it) (unblocks 1 entry) | Thomas |
 | `XTAINT` | x-taint feature: allow x sources, statically forbid x-tainted values from reaching non-monotone decisions; tasks with preconditions | memory svgolf-project (Thomas 2026-10-29); no in-tree design note found (unblocks 8 entries) | Thomas |
 | `R1` | R1: the full clause-4 scheduler (regions, ScheduleOracle, cycleOf adequacy); unlocks initial, # delays, clocking blocks | docs/sv-charter.md 6.4, 8.3, docs/sv-r1-scheduler.md (owner ruling) (unblocks 11 entries) | Thomas |
-| `VERIF` | verification tier in the semantics: classes, constrained randomization, assertions, strings, reals | docs/sv-charter.md 6.3, 6.6 (owner ruling; identification with Thomas inferred) (unblocks 9 entries) | Thomas |
+| `VERIF` | verification tier in the semantics: classes, constrained randomization, assertions, strings, reals | docs/sv-charter.md 6.3, 6.6 (owner ruling; identification with Thomas inferred) (unblocks 10 entries) | Thomas |
 | `LOOPS` | procedural loops in always_comb: bounded unroll or induction rule per parameter point, loop handling in Stmt2.symExec and Comb2Proc | svgolf/tasks/add/README.md; docs/sv-comb-design.md 7; svgolf/PLAN.md task ladder (popcount); no decision recorded (unblocks 5 entries) | proposal |
 | `USERFN` | user functions and tasks in the symbolic tier, with a 4-state rule (score/fourstate.py) for unassigned locals BEFORE the construct is modelled | svgolf/README.md Rules ('an ls-sv PR that adds the others needs a rule in score/fourstate.py first'); svgolf/tests/_example/attacks/README.md fn_uninit (the prerequisite is recorded; that functions come at all is a proposal) (unblocks 7 entries) | Thomas |
 | `FOLDS` | FOLDS lane: emit the symbolic operand instead of slang's default-point fold (signed constants, casts, enums, initializers, untyped-constant widths, typed per-point trees) | docs/sv-charter.md 'Default-point folds' rounds 3 to 7; svgolf/PLAN.md Track B (unblocks 16 entries) | proposal |
@@ -288,6 +288,7 @@ Loops, waits, disables, assignments in odd positions, local declarations. The ex
 | `TimedStatement:DelayControl` | a source-shaped design reaching this retained refusal boundary | The parser-native extractor retains this construct as a named refusal until its exact IEEE 1800 semantics and differential rows are implemented. | - | **later**: a parser-native semantic case with Icarus/Xcelium differential rows |
 | `BreakStatement` | a source-shaped design reaching this retained refusal boundary | The loader retains this construct as a named refusal until its exact IEEE 1800 semantics and kernel proof boundary are implemented. | - | **later**: a kernel evaluator case with differential rows and a proof of the admitted shape |
 | `CaseStatement:memory-width` | a case subject that reads a memory element narrower than its comparison items | IEEE 1800-2023 §12.5 compares the subject and items at the widest operand width. Canonical E does not yet carry that context through a memory read, so this exact shape is refused instead of returning a wrong arm. | `CoreMemExec.lean:PDesign.instantiateCoreMem` | **later**: a width-aware canonical-E case bridge with a conservativity theorem and differential rows |
+| `ImmediateAssertion:warning-action` | an immediate assertion action containing an executable $warning task | IEEE 1800-2023 sections 16.3 and 20.10 make the warning diagnostic observable, but the retained self-check stream has no warning channel. The extractor refuses only potentially executed warning actions and retains ordinary diagnostic no-ops. | `extract.py:_convert_immediate_assertion` | **refused-now** |
 
 ### Processes, event controls and always blocks
 
