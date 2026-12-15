@@ -409,7 +409,7 @@ def CoreMemDesign.compileAssigns (E : CoreMemDesign) : Array (Option Expr2) :=
         match E.scalarWidth? name with
         | some width =>
             let value := if E.env.exactLoops then coreMemExactSelect E.env value else value
-            some (instExpr2 E.env E.elems (some width) value)
+            some (fitAssignExpr2 E.env E.elems (some width) value)
         | none => none
     | _ => none
 
@@ -3766,9 +3766,6 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls }
-    let _ ← match d.twoStateSignedWidthRefusal env2 with
-      | some msg => Res.unsupported msg
-      | none => .ok ()
     let _ ← match d.narrowTargetExprWidthRefusal { env2 with functions := d.functions } with
       | some msg => Res.unsupported msg
       | none => .ok ()
@@ -3854,7 +3851,8 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
                 (fun dc => !sourceNames.contains dc.name)
               let elementDecls := sourceDecls.filter (fun pd => pd.aggregate?.isNone)
               let elems ← buildElemsCalls env2 elementDecls
-              let envP := { env2 with widths := decls.map (fun dc => (dc.name, dc.width)) }
+              let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
+              let envP := { envP with declSigned := d.decls.map (fun pd : PDecl => (pd.name, pd.isSigned)) }
               let memories ← buildMemDecls1 envP (d.decls ++ generatedDecls) 0
               let aggregates ← buildAggDecls1 envP (d.decls ++ generatedDecls) 0
               if memories.isEmpty && (d.decls ++ generatedDecls).any (fun pd => !pd.unpackedDims.isEmpty) then
@@ -3930,11 +3928,6 @@ theorem PDesign.instantiateCoreMemFromGated_agree (envI : IEnv) (d : PDesign)
     refine CoreMemGatedAgree.bind d _ fun env1 => ?_
     refine CoreMemGatedAgree.bind d _ fun env2 => ?_
     refine CoreMemGatedAgree.bind d _ fun pws => ?_
-    -- Master's containment check `twoStateSignedWidthRefusal` (8cce16cb4) sits
-    -- between the dimension table and the generated declarations; it is not
-    -- gated, so both sides take the same arm.
-    split
-    · exact .refl _ _
     split
     · exact .refl _ _
     · simp only [Res.ok_bind, Res.pure_eq]
@@ -5055,6 +5048,41 @@ def CoreMemDesign.evalExpr (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
     (st : CoreMemState) (ctx : Option Nat) (e : PExpr) : Res LVec :=
   E.evalExprLocals env elems st ctx [] e
 
+/-! Assignment conversion (§6.11, §11.8) is applied after the source
+expression has been evaluated at its self-determined width.  The source-shaped
+runtime evaluator cannot use `Expr2`'s lowered node directly when memory reads,
+locals, or calls are present, so it mirrors `fitAssignExpr2` here. -/
+def CoreMemDesign.evalAssignExprLocals (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
+    (locals : SvState) (e : PExpr) : Res LVec :=
+  match ctx, selfWidth2 env elems e with
+  | some tw, some sw =>
+      if sw == tw then
+        E.evalExprLocals env elems st (some sw) locals e
+      else if sw < tw then
+        match e, e.assignmentSigned? env with
+        | .squash2 _ operand, some true => do
+            let source := match operand with
+              | .resize _ inner => inner
+              | .signedResize _ inner => inner
+              | inner => inner
+            let ow := selfWidth2 env elems source
+            let value ← E.evalExprLocals env elems st ow locals source
+            .ok (value.resizeSigned tw).toTwoState
+        | _, some true => do
+            let value ← E.evalExprLocals env elems st (some sw) locals e
+            .ok (value.resizeSigned tw)
+        | _, _ => E.evalExprLocals env elems st (some tw) locals e
+      else
+        E.evalExprLocals env elems st (some tw) locals e
+  | _, _ => E.evalExprLocals env elems st ctx locals e
+
+def CoreMemDesign.evalCombAssignExprLocals (E : CoreMemDesign) (assignmentCtx : Bool)
+    (env : IEnv) (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
+    (locals : SvState) (e : PExpr) : Res LVec :=
+  if assignmentCtx then E.evalAssignExprLocals env elems st ctx locals e
+  else E.evalExprLocals env elems st ctx locals e
+
 mutual
 def LeanModels.Sv.PExpr.hasTestPlusargs : PExpr → Bool
   | .sysCall .testPlusargs _ => true
@@ -5148,7 +5176,7 @@ expression has no native-memory read, its `Expr2` lowering is independent of
 the state and can be reused from `CoreMemDesign.compiledAssigns`; a memory
 read must stay on `evalExpr`, whose source-shaped evaluator threads
 `MemState`. -/
-def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
+def CoreMemDesign.evalScalarAssignAtViewAssign (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
   if LeanModels.Sv.PExpr.hasFunctionCall value &&
@@ -5163,6 +5191,24 @@ def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
     -- environment carried by `CoreMemDesign`.  Keep the parser-shaped
     -- expression on the source evaluator instead of asking `Expr2` to
     -- manufacture a declared-signal value for an external query.
+    E.evalRuntimeExpr env elems st ctx value
+  else if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
+            LeanModels.Sv.PExpr.hasAggregateMember value then
+    E.evalAssignExprLocals env elems st ctx [] value
+  else
+    match E.compiledAssigns[index]? with
+    | some (some compiled) => evalPure2 view compiled
+    | _ => E.evalAssignExprLocals env elems st ctx [] value
+
+def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
+  if LeanModels.Sv.PExpr.hasFunctionCall value &&
+      !(match value with
+        | .functionCall name [_, _] => name == sizeCastName
+        | _ => false) then
+    E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
+  else if LeanModels.Sv.PExpr.hasTestPlusargs value then
     E.evalRuntimeExpr env elems st ctx value
   else if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
             LeanModels.Sv.PExpr.hasAggregateMember value then
@@ -5470,7 +5516,7 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
       match E.scalarTarget name with
       | none => .unsupported s!"11.5.1: scalar initial target '{name}' is undeclared"
       | some width => do
-          let v ← E.evalExpr env elems st (some width) value
+          let v ← E.evalAssignExprLocals env elems st (some width) [] value
           .ok (E.setScalarState st name v)
   | fuel + 1, .blockingAssignL target value =>
       match target with
@@ -5478,13 +5524,13 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
           match E.scalarTarget name with
           | none => .unsupported s!"11.5.1: scalar initial target '{name}' is undeclared"
           | some width => do
-              let v ← E.evalExpr env elems st (some width) value
+              let v ← E.evalAssignExprLocals env elems st (some width) [] value
               .ok (E.setScalarState st name v)
       | .arrayElem name [_] =>
           match E.memDecl? name with
           | none => .unsupported s!"11.5.1: memory initial target '{name}' is undeclared"
           | some md => do
-              let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
+              let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) [] value
               E.writeInitialCell env elems st target name md v
       | .arrayElem name _ =>
           .unsupported s!"11.5.1: memory initial target '{name}' is not one-rank"
@@ -5596,32 +5642,32 @@ def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, .blockingAssign name value =>
       match SvState.lookup locals name with
       | some old => do
-          let v ← E.evalExprLocals env elems st (some old.width) locals value
+          let v ← E.evalAssignExprLocals env elems st (some old.width) locals value
           .ok (st, setAutomaticLocal locals name (v.resizeU old.width))
       | none =>
           match E.scalarTarget name with
           | none => .unsupported s!"9.2.2.2: scalar implicit target '{name}' is undeclared"
           | some width => do
-              let v ← E.evalExprLocals env elems st (some width) locals value
+              let v ← E.evalAssignExprLocals env elems st (some width) locals value
               .ok (E.setScalarState st name v, locals)
   | fuel + 1, .blockingAssignL target value =>
       match target with
       | .ident name =>
           match SvState.lookup locals name with
           | some old => do
-              let v ← E.evalExprLocals env elems st (some old.width) locals value
+              let v ← E.evalAssignExprLocals env elems st (some old.width) locals value
               .ok (st, setAutomaticLocal locals name (v.resizeU old.width))
           | none =>
               match E.scalarTarget name with
               | none => .unsupported s!"9.2.2.2: scalar implicit target '{name}' is undeclared"
               | some width => do
-                  let v ← E.evalExprLocals env elems st (some width) locals value
+                  let v ← E.evalAssignExprLocals env elems st (some width) locals value
                   .ok (E.setScalarState st name v, locals)
       | .arrayElem name [_] =>
           match E.memDecl? name with
           | none => .unsupported s!"9.2.2.2: memory implicit target '{name}' is undeclared"
           | some md => do
-              let v ← E.evalExprLocals env elems st (some md.shape.elemWidth) locals value
+              let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) locals value
               let st' ← E.writeInitialCell env elems st target name md v
               .ok (st', locals)
       | .arrayElem name _ =>
@@ -5735,15 +5781,16 @@ def CoreMemDesign.combCaseBranch (E : CoreMemDesign) (env : IEnv)
 
 mutual
 
-def CoreMemDesign.execCombLoopValuesFuel (E : CoreMemDesign) (env : IEnv)
-    (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState) :
+def CoreMemDesign.execCombLoopValuesFuelAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState)
+    (assignmentCtx : Bool) :
     Nat → List Int → PStmt → String → Res (CoreMemState × SvState × SvState)
   | 0, _, _, _ => .timeout
   | fuel + 1, [], _, _ => .ok (st, view, locals)
   | fuel + 1, i :: rest, body, iterator => do
       let (st', view', locals') ←
-        E.execCombStmtFuel (env.bindVal iterator i) elems st view locals fuel body
-      E.execCombLoopValuesFuel env elems st' view' locals' fuel rest body iterator
+        E.execCombStmtFuelAssign (env.bindVal iterator i) elems st view locals assignmentCtx fuel body
+      E.execCombLoopValuesFuelAssign env elems st' view' locals' assignmentCtx fuel rest body iterator
 
 def CoreMemDesign.copyAggregateRoot (E : CoreMemDesign) (st : CoreMemState)
     (target source : String) : Res CoreMemState :=
@@ -5759,6 +5806,128 @@ def CoreMemDesign.copyAggregateRoot (E : CoreMemDesign) (st : CoreMemState)
       | _, none => .unsupported s!"23.2.2: aggregate output source '{source}' has no state cell"
   | none, _ => .unsupported s!"23.2.2: aggregate output target '{target}' is undeclared"
   | _, none => .unsupported s!"23.2.2: aggregate output source '{source}' is undeclared"
+
+def CoreMemDesign.execCombStmtFuelAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState)
+    (assignmentCtx : Bool) :
+    Nat → PStmt → Res (CoreMemState × SvState × SvState)
+  | 0, _ => .timeout
+  | fuel + 1, .localDecl _ _ _ => .ok (st, view, locals)
+  | fuel + 1, .automaticDecl name width init => do
+      let locals' ← E.execAutomaticDecl env elems st locals name width init
+      .ok (st, view, locals')
+  | fuel + 1, .blockingAssign name value =>
+      match SvState.lookup locals name with
+      | some old => do
+          let v ← if LeanModels.Sv.PExpr.hasTestPlusargs value then
+            E.evalRuntimeExpr env elems st (some old.width) value
+          else E.evalCombAssignExprLocals assignmentCtx env elems st (some old.width) locals value
+          .ok (st, view, setAutomaticLocal locals name (v.resizeU old.width))
+      | none =>
+          match E.scalarTarget name with
+          | none => .unsupported s!"9.2.2.2: scalar always_comb target '{name}' is undeclared"
+          | some width => do
+              let v ← if LeanModels.Sv.PExpr.hasTestPlusargs value then
+                E.evalRuntimeExpr env elems st (some width) value
+              else E.evalCombAssignExprLocals assignmentCtx env elems st (some width) locals value
+              let st' := E.setScalarState st name v
+              .ok (st', SvState.set view name v, locals)
+  | fuel + 1, .blockingAssignL target value =>
+      match target with
+      | .ident name =>
+          E.execCombStmtFuelAssign env elems st view locals assignmentCtx fuel (.blockingAssign name value)
+      | .arrayElem name [_] =>
+          match E.memDecl? name with
+          | none => do
+              let st' ← E.execScalarTarget env elems st target value
+              .ok (st', E.scalar.view st'.scalar, locals)
+          | some md => do
+              let v ← if LeanModels.Sv.PExpr.hasTestPlusargs value then
+                E.evalRuntimeExpr env elems st (some md.shape.elemWidth) value
+              else E.evalCombAssignExprLocals assignmentCtx env elems st (some md.shape.elemWidth) locals value
+              let st' ← E.writeInitialCell env elems st target name md v
+              .ok (st', view, locals)
+      | .arrayElem name _ =>
+          .unsupported s!"9.2.2.2: memory always_comb target '{name}' is not one-rank"
+      | .partSel name msb lsb => do
+          let hi ← E.evalIndex env elems st msb
+          let lo ← E.evalIndex env elems st lsb
+          let some hi := hi.toNat? | .unsupported "9.2.2.2: packed part-select bound is unknown"
+          let some lo := lo.toNat? | .unsupported "9.2.2.2: packed part-select bound is unknown"
+          if hi < lo then
+            .unsupported "9.2.2.2: packed part-select has descending runtime bounds"
+          else
+            let v ← if LeanModels.Sv.PExpr.hasTestPlusargs value then
+              E.evalRuntimeExpr env elems st (some (hi - lo + 1)) value
+            else E.evalCombAssignExprLocals assignmentCtx env elems st (some (hi - lo + 1)) locals value
+            let st' ← E.writeScalarPartAssign env elems st name msb lsb v
+            .ok (st', E.scalar.view st'.scalar, locals)
+      | .aggregateMember base path =>
+          match E.aggregateDecl? base with
+          | none => .unsupported s!"9.2.2.2: aggregate always_comb target '{base}' is undeclared"
+          | some decl => do
+              match path, value with
+              | [], .aggregateMember source [] => do
+                  let st' ← E.copyAggregateRoot st base source
+                  .ok (st', E.scalar.view st'.scalar, locals)
+              | _, _ =>
+                  let steps ← E.evalAggPath env elems st view path
+                  match decl.ty.resolve? steps with
+                  | none => .unsupported "9.2.2.2: aggregate always_comb target path is invalid"
+                  | some ty => do
+                      let v ← if LeanModels.Sv.PExpr.hasTestPlusargs value then
+                        E.evalRuntimeExpr env elems st (some ty.width) value
+                      else E.evalCombAssignExprLocals assignmentCtx env elems st (some ty.width) locals value
+                      match st.aggregates.write? decl.id steps (Val.ofLVec ty v) with
+                      | none => .unsupported "9.2.2.2: aggregate always_comb target path is not writable"
+                      | some aggregates' => .ok ({ st with aggregates := aggregates' }, view, locals)
+      | .bitSel .. => do
+          let st' ← E.execScalarTarget env elems st target value
+          .ok (st', E.scalar.view st'.scalar, locals)
+      | _ => .unsupported "9.2.2.2: packed or concatenated always_comb target is outside this slice"
+  | fuel + 1, .ifStmt cond yes no => do
+      match ← E.combIfBranch env elems st locals cond yes no with
+      | some body => E.execCombStmtFuelAssign env elems st view locals assignmentCtx fuel body
+      | none => .ok (st, view, locals)
+  | fuel + 1, .block body => E.execCombStmtsFuelAssign env elems st view locals assignmentCtx fuel body
+  | fuel + 1, .forLoop iterator init condition step body =>
+      match forValues2Route env iterator init condition step with
+      | .timeout => .timeout
+      | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
+      | .ok values => E.execCombLoopValuesFuelAssign env elems st view locals assignmentCtx fuel values body iterator
+  | fuel + 1, .caseStmt subject items default? mode check => do
+      match ← E.combCaseBranch env elems st locals subject items default? mode check with
+      | some body => E.execCombStmtFuelAssign env elems st view locals assignmentCtx fuel body
+      | none => .ok (st, view, locals)
+  | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
+      .unsupported "10.4.2: nonblocking assignment in always_comb body"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then .ok (st, view, locals)
+      else .unsupported s!"{kind}: {text}"
+
+def CoreMemDesign.execCombStmtsFuelAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState)
+    (assignmentCtx : Bool) :
+    Nat → List PStmt → Res (CoreMemState × SvState × SvState)
+  | 0, _ => .timeout
+  | fuel + 1, [] => .ok (st, view, locals)
+  | fuel + 1, stmt :: rest => do
+      let (st', view', locals') ← E.execCombStmtFuelAssign env elems st view locals assignmentCtx fuel stmt
+      E.execCombStmtsFuelAssign env elems st' view' locals' assignmentCtx fuel rest
+
+end
+
+mutual
+
+def CoreMemDesign.execCombLoopValuesFuel (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState) :
+    Nat → List Int → PStmt → String → Res (CoreMemState × SvState × SvState)
+  | 0, _, _, _ => .timeout
+  | fuel + 1, [], _, _ => .ok (st, view, locals)
+  | fuel + 1, i :: rest, body, iterator => do
+      let (st', view', locals') ←
+        E.execCombStmtFuel (env.bindVal iterator i) elems st view locals fuel body
+      E.execCombLoopValuesFuel env elems st' view' locals' fuel rest body iterator
 
 def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState) :
@@ -5875,6 +6044,17 @@ def CoreMemDesign.execCombStmtAtView (E : CoreMemDesign) (env : IEnv)
     let (st', view', _) ← E.execCombStmtFuel env elems st view [] 4096 stmt
     .ok (st', view')
 
+def CoreMemDesign.execCombStmtAtViewMode (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (assignmentCtx : Bool) (stmt : PStmt) : Res (CoreMemState × SvState) := do
+    let (st', view', _) ← E.execCombStmtFuelAssign env elems st view [] assignmentCtx 4096 stmt
+    .ok (st', view')
+
+def CoreMemDesign.execCombStmtAtViewAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState) (stmt : PStmt) :
+    Res (CoreMemState × SvState) :=
+  E.execCombStmtAtViewMode env elems st view true stmt
+
 /-! A scalar blocking leaf through the public executor has the same exact
 result as the retained cursor's leaf.  The evaluator value is supplied by
 the caller, while the target and local-frame premises select the scalar arm
@@ -5891,6 +6071,7 @@ theorem CoreMemDesign.execCombStmtAtView_blocking_scalar
       .ok (E.setScalarState st n v, SvState.set view n v) := by
   subst locals
   simp [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel,
+    CoreMemDesign.execCombStmtFuelAssign, CoreMemDesign.evalCombAssignExprLocals,
     htarget, htest, hvalue]
 
 theorem CoreMemDesign.execCombStmtAtView_two_blocking_scalar
@@ -5912,7 +6093,9 @@ theorem CoreMemDesign.execCombStmtAtView_two_blocking_scalar
         SvState.set (SvState.set view n vN) m vM) := by
   subst locals
   simp [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel,
-    CoreMemDesign.execCombStmtsFuel, htargetN, htargetM, htestN, htestM,
+    CoreMemDesign.execCombStmtFuelAssign, CoreMemDesign.execCombStmtsFuel,
+    CoreMemDesign.execCombStmtsFuelAssign, CoreMemDesign.evalCombAssignExprLocals,
+    htargetN, htargetM, htestN, htestM,
     hvalueN, hvalueM]
 
 def CoreMemDesign.execCombStmt (E : CoreMemDesign) (env : IEnv)
@@ -5977,6 +6160,22 @@ def CoreMemDesign.runImplicit (E : CoreMemDesign) (before current : CoreMemState
     List CoreMemProc → Res CoreMemState := fun procs =>
   E.runImplicitQuiesce 4096 before current procs
 
+def CoreMemDesign.runCombInitialWithViewMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (current : CoreMemState) (view : SvState) : List CoreMemProc → Res (CoreMemState × SvState)
+  | [] => .ok (current, view)
+  | .primitive _ _ _ :: rest => E.runCombInitialWithViewMode assignmentCtx current view rest
+  | .comb body :: rest => do
+      let (after, view') ← if assignmentCtx then
+        E.execCombStmtAtViewAssign E.env E.elems current view body
+      else E.execCombStmtAtView E.env E.elems current view body
+      E.runCombInitialWithViewMode assignmentCtx (E.compactScalar after view') view' rest
+  | .latch body :: rest => do
+      let (after, view') ← if assignmentCtx then
+        E.execCombStmtAtViewAssign E.env E.elems current view body
+      else E.execCombStmtAtView E.env E.elems current view body
+      E.runCombInitialWithViewMode assignmentCtx (E.compactScalar after view') view' rest
+  | _ :: rest => E.runCombInitialWithViewMode assignmentCtx current view rest
+
 def CoreMemDesign.runCombInitialWithView (E : CoreMemDesign) (current : CoreMemState)
     (view : SvState) : List CoreMemProc → Res (CoreMemState × SvState)
   | [] => .ok (current, view)
@@ -5988,6 +6187,10 @@ def CoreMemDesign.runCombInitialWithView (E : CoreMemDesign) (current : CoreMemS
       let (after, view') ← E.execCombStmtAtView E.env E.elems current view body
       E.runCombInitialWithView (E.compactScalar after view') view' rest
   | _ :: rest => E.runCombInitialWithView current view rest
+
+def CoreMemDesign.runCombInitialWithViewAssign (E : CoreMemDesign) (current : CoreMemState)
+    (view : SvState) : List CoreMemProc → Res (CoreMemState × SvState) :=
+  E.runCombInitialWithViewMode true current view
 
 /-! The canonical initial combinational runner preserves the scalar leaf
 equation supplied by the exact executor bridge. -/
@@ -6007,6 +6210,8 @@ theorem CoreMemDesign.runCombInitialWithView_blocking_scalar
   subst env
   subst locals
   simp [CoreMemDesign.runCombInitialWithView,
+    CoreMemDesign.runCombInitialWithViewMode, CoreMemDesign.execCombStmtAtViewMode,
+    CoreMemDesign.evalCombAssignExprLocals,
     CoreMemDesign.execCombStmtAtView_blocking_scalar hlocal rfl htarget htest hvalue]
 
 theorem CoreMemDesign.runCombInitialWithView_two_blocking_scalar
@@ -6028,6 +6233,8 @@ theorem CoreMemDesign.runCombInitialWithView_two_blocking_scalar
         (SvState.set (SvState.set view n vN) m vM),
         SvState.set (SvState.set view n vN) m vM) := by
   simp [CoreMemDesign.runCombInitialWithView,
+    CoreMemDesign.runCombInitialWithViewMode, CoreMemDesign.execCombStmtAtViewMode,
+    CoreMemDesign.evalCombAssignExprLocals,
     CoreMemDesign.execCombStmtAtView_blocking_scalar (locals := [])
       (n := n) (value := eN) (v := vN) (hlocal := rfl)
       (hlocals := rfl) htargetN htestN hvalueN,
@@ -6039,6 +6246,11 @@ theorem CoreMemDesign.runCombInitialWithView_two_blocking_scalar
 def CoreMemDesign.runCombInitial (E : CoreMemDesign) (current : CoreMemState) :
     List CoreMemProc → Res CoreMemState := fun procs => do
   let (after, _) ← E.runCombInitialWithView current (E.scalar.view current.scalar) procs
+  .ok after
+
+def CoreMemDesign.runCombInitialAssign (E : CoreMemDesign) (current : CoreMemState) :
+    List CoreMemProc → Res CoreMemState := fun procs => do
+  let (after, _) ← E.runCombInitialWithViewAssign current (E.scalar.view current.scalar) procs
   .ok after
 
 def CoreMemDesign.runCombInitialQuiesce (E : CoreMemDesign) (limit : Nat)
@@ -6054,11 +6266,26 @@ def CoreMemDesign.runCombInitialQuiesce (E : CoreMemDesign) (limit : Nat)
       else
         E.runCombInitialQuiesce n next procs
 
-def CoreMemDesign.runCombAt (E : CoreMemDesign) (before : CoreMemState)
+def CoreMemDesign.runCombInitialQuiesceAssign (E : CoreMemDesign) (limit : Nat)
+    (current : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: always_comb startup region did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let next ← E.runCombInitialAssign current procs
+      let beforeView := E.scalar.view current.scalar
+      let nextView := E.scalar.view next.scalar
+      if beforeView == nextView then
+        .ok next
+      else
+        E.runCombInitialQuiesceAssign n next procs
+
+def CoreMemDesign.runCombAtMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (before : CoreMemState)
     (beforeView : SvState) (current : CoreMemState) (currentView : SvState)
     (index : Nat) : List CoreMemProc → Res CoreMemState
   | [] => .ok current
-  | .primitive _ _ _ :: rest => E.runCombAt before beforeView current currentView (index + 1) rest
+  | .primitive _ _ _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
   | .comb body :: rest => do
       let reads := coreMemCombExternalReadExprs body
       let ready ← if reads.any LeanModels.Sv.PExpr.hasAggregateMember then
@@ -6069,10 +6296,52 @@ def CoreMemDesign.runCombAt (E : CoreMemDesign) (before : CoreMemState)
         .ok true
       else E.readChangedAt before current beforeView currentView index reads
       if !ready then
+        E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+      else
+        let (after, afterView) ← if assignmentCtx then
+          E.execCombStmtAtViewAssign E.env E.elems current currentView body
+        else E.execCombStmtAtView E.env E.elems current currentView body
+        let after := E.compactScalar after afterView
+        E.runCombAtMode assignmentCtx before beforeView after afterView (index + 1) rest
+  | .assign _ _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+  | .edge _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+  | .initial _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+  | .implicit _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+  | .event _ _ :: rest =>
+      E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+  | .latch body :: rest => do
+      let reads := coreMemCombExternalReadExprs body
+      let ready ← if reads.any LeanModels.Sv.PExpr.hasAggregateMember then
+        .ok true
+      else E.readChangedAt before current beforeView currentView index reads
+      if !ready then
+        E.runCombAtMode assignmentCtx before beforeView current currentView (index + 1) rest
+      else
+        let (after, afterView) ← if assignmentCtx then
+          E.execCombStmtAtViewAssign E.env E.elems current currentView body
+        else E.execCombStmtAtView E.env E.elems current currentView body
+        let after := E.compactScalar after afterView
+        E.runCombAtMode assignmentCtx before beforeView after afterView (index + 1) rest
+  | .unsupported kind text :: _ => .unsupported s!"{kind}: {text}"
+
+def CoreMemDesign.runCombAt (E : CoreMemDesign) (before : CoreMemState)
+    (beforeView : SvState) (current : CoreMemState) (currentView : SvState)
+    (index : Nat) : List CoreMemProc → Res CoreMemState
+  | [] => .ok current
+  | .primitive _ _ _ :: rest => E.runCombAt before beforeView current currentView (index + 1) rest
+  | .comb body :: rest => do
+      let reads := coreMemCombExternalReadExprs body
+      let ready ← if reads.any LeanModels.Sv.PExpr.hasAggregateMember then
+        .ok true
+      else E.readChangedAt before current beforeView currentView index reads
+      if !ready then
         E.runCombAt before beforeView current currentView (index + 1) rest
       else
-        let (after, afterView) ←
-          E.execCombStmtAtView E.env E.elems current currentView body
+        let (after, afterView) ← E.execCombStmtAtView E.env E.elems current currentView body
         let after := E.compactScalar after afterView
         E.runCombAt before beforeView after afterView (index + 1) rest
   | .assign _ _ :: rest => E.runCombAt before beforeView current currentView (index + 1) rest
@@ -6093,9 +6362,19 @@ def CoreMemDesign.runCombAt (E : CoreMemDesign) (before : CoreMemState)
         E.runCombAt before beforeView after afterView (index + 1) rest
   | .unsupported kind text :: _ => .unsupported s!"{kind}: {text}"
 
+def CoreMemDesign.runCombAtAssign (E : CoreMemDesign) (before : CoreMemState)
+    (beforeView : SvState) (current : CoreMemState) (currentView : SvState)
+    (index : Nat) : List CoreMemProc → Res CoreMemState :=
+  E.runCombAtMode true before beforeView current currentView index
+
 def CoreMemDesign.runCombPass (E : CoreMemDesign) (before current : CoreMemState) :
     List CoreMemProc → Res CoreMemState := fun procs =>
   E.runCombAt before (E.scalar.view before.scalar) current
+    (E.scalar.view current.scalar) 0 procs
+
+def CoreMemDesign.runCombPassAssign (E : CoreMemDesign) (before current : CoreMemState) :
+    List CoreMemProc → Res CoreMemState := fun procs =>
+  E.runCombAtAssign before (E.scalar.view before.scalar) current
     (E.scalar.view current.scalar) 0 procs
 
 def CoreMemDesign.runCombQuiesce (E : CoreMemDesign) (limit : Nat)
@@ -6111,13 +6390,173 @@ def CoreMemDesign.runCombQuiesce (E : CoreMemDesign) (limit : Nat)
       else
         E.runCombQuiesce n current next procs
 
+def CoreMemDesign.runCombQuiesceAssign (E : CoreMemDesign) (limit : Nat)
+    (before current : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: always_comb region did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let next ← E.runCombPassAssign before current procs
+      let beforeView := E.scalar.view before.scalar
+      let nextView := E.scalar.view next.scalar
+      if beforeView == nextView then
+        .ok next
+      else
+        E.runCombQuiesceAssign n current next procs
+
 def CoreMemDesign.runComb (E : CoreMemDesign) (before current : CoreMemState) :
     List CoreMemProc → Res CoreMemState := fun procs =>
   E.runCombQuiesce 4096 before current procs
 
+def CoreMemDesign.runCombAssign (E : CoreMemDesign) (before current : CoreMemState) :
+    List CoreMemProc → Res CoreMemState := fun procs =>
+  E.runCombQuiesceAssign 4096 before current procs
+
 /- A blocking edge write updates the retained state immediately.  The same
 one-rank source-shaped memory target used by the initializer and combinational
 routes is accepted here; NBA targets continue through `issueTarget` below. -/
+def CoreMemDesign.execBlockingTargetAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (target : PLhs)
+    (value : PExpr) : Res CoreMemState :=
+  match target with
+  | .ident name =>
+      match E.scalarTarget name with
+      | none => .unsupported s!"9.2.2.1: scalar edge target '{name}' is undeclared"
+      | some width => do
+          let v ← E.evalAssignExprLocals env elems st (some width) [] value
+          .ok (E.setScalarState st name v)
+  | .arrayElem name indices =>
+      match E.memDecl? name with
+      | none => E.execScalarTarget env elems st (.arrayElem name indices) value
+      | some md =>
+          match indices with
+          | [_] => do
+              let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) [] value
+              E.writeInitialCell env elems st target name md v
+          | _ => .unsupported s!"9.2.2.1: memory edge target '{name}' is not one-rank"
+  | target => E.execScalarTarget env elems st target value
+
+def CoreMemDesign.execBlockingIdentLocalAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState)
+    (name : String) (value : PExpr) : Res (CoreMemState × SvState) :=
+  match SvState.lookup locals name with
+  | some old => do
+      let v ← E.evalAssignExprLocals env elems st (some old.width) locals value
+      .ok (st, setAutomaticLocal locals name (v.resizeU old.width))
+  | none => do
+      let st' ← E.execBlockingTargetAssign env elems st (.ident name) value
+      .ok (st', locals)
+
+mutual
+
+def CoreMemDesign.execStmtFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → PStmt → CoreMemExec
+  | 0, _ => .timeout
+  | fuel + 1, .localDecl _ _ _ => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, .automaticDecl name width init => do
+      let locals' ← E.execAutomaticDecl env elems st locals name width init
+      .ok { state := st, scalarQ := [], memoryQ := [], locals := locals' }
+  | fuel + 1, .nbaAssign target value =>
+      match SvState.lookup locals target with
+      | some _ => .unsupported "10.4.2: nonblocking assignment to an automatic local is outside this E activation"
+      | none =>
+          match E.scalarTarget target with
+          | none => .unsupported s!"11.5.1: scalar NBA target '{target}' is undeclared"
+          | some width => do
+              let v ← E.evalAssignExprLocals env elems st (some width) locals value
+              CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st (.ident target) v))
+  | fuel + 1, .nbaAssignL target value =>
+      match target with
+      | .ident name =>
+          match SvState.lookup locals name with
+          | some _ => .unsupported "10.4.2: nonblocking assignment to an automatic local is outside this E activation"
+          | none =>
+              match E.scalarTarget name with
+              | none => .unsupported s!"11.5.1: scalar NBA target '{name}' is undeclared"
+              | some width => do
+                  let v ← E.evalAssignExprLocals env elems st (some width) locals value
+                  CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
+      | .arrayElem name indices =>
+          match E.memDecl? name with
+          | none => do
+              let (_, width) ← E.scalarLhs2 env elems target
+              let v ← E.evalAssignExprLocals env elems st (some width) locals value
+              CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueScalarTarget env elems st target v))
+          | some md =>
+              match indices with
+              | [_] => do
+                  let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) locals value
+                  CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
+              | _ => .unsupported s!"11.5.1: memory target '{name}' is not one-rank"
+      | target => do
+          let (_, width) ← E.scalarLhs2 env elems target
+          let v ← E.evalAssignExprLocals env elems st (some width) locals value
+          CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueScalarTarget env elems st target v))
+  | fuel + 1, .blockingAssign name value => do
+      let (st', locals') ← E.execBlockingIdentLocalAssign env elems st locals name value
+      .ok { state := st', scalarQ := [], memoryQ := [], locals := locals' }
+  | fuel + 1, .blockingAssignL target value =>
+      match target with
+      | .ident name => do
+          let (st', locals') ← E.execBlockingIdentLocalAssign env elems st locals name value
+          .ok { state := st', scalarQ := [], memoryQ := [], locals := locals' }
+      | _ => do
+          let st' ← E.execBlockingTargetAssign env elems st target value
+          .ok { state := st', scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, .ifStmt cond yes no => do
+      let cv ← E.evalExprLocals env elems st (some 1) locals cond
+      if cv.condTrue then E.execStmtFuelAssign env elems st locals fuel yes
+      else match no with
+        | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+        | some s => E.execStmtFuelAssign env elems st locals fuel s
+  | fuel + 1, .block body => E.execStmtsFuelAssign env elems st locals fuel body
+  | fuel + 1, .forLoop iterator init condition step body =>
+      match forValues2 env iterator init condition step with
+      | .timeout => .timeout
+      | .unsupported e => .unsupported s!"ForLoopStatement: {e}"
+      | .ok values => E.execLoopValuesFuelAssign env elems st locals fuel values body iterator
+  | fuel + 1, .caseStmt subject items default? mode check => do
+      let sv ← E.evalExprLocals env elems st none locals subject
+      match check with
+      | .none =>
+          let selected ← coreMemSelectCase E env elems st sv mode items default?
+          match selected with
+          | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+          | some body => E.execStmtFuelAssign env elems st locals fuel body
+      | qualifier =>
+          let n ← coreMemCaseHits E env elems st sv mode items
+          if caseClaimOk qualifier default?.isSome n then
+            let selected ← coreMemSelectCase E env elems st sv mode items default?
+            match selected with
+            | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+            | some body => E.execStmtFuelAssign env elems st locals fuel body
+          else
+            .unsupported s!"12.5.3: {caseCheckName qualifier}"
+  | fuel + 1, .unsupported kind text =>
+      if isSimulationSeverityTask kind then
+        .ok { state := st, scalarQ := [], memoryQ := [], locals }
+      else
+        .unsupported s!"{kind}: {text}"
+
+def CoreMemDesign.execStmtsFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
+  | 0, _ => .timeout
+  | fuel + 1, [] => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, stmt :: rest => do
+      let a ← E.execStmtFuelAssign env elems st locals fuel stmt
+      let b ← E.execStmtsFuelAssign env elems a.state a.locals fuel rest
+      .ok (CoreMemExec.append a b)
+
+def CoreMemDesign.execLoopValuesFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : Nat → List Int → PStmt → String → CoreMemExec
+  | 0, _, _, _ => .timeout
+  | fuel + 1, [], _, _ => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+  | fuel + 1, i :: rest, body, iterator => do
+      let a ← E.execStmtFuelAssign (env.bindVal iterator i) elems st locals fuel body
+      let b ← E.execLoopValuesFuelAssign env elems a.state a.locals fuel rest body iterator
+      .ok (CoreMemExec.append a b)
+
+end
+
 def CoreMemDesign.execBlockingTarget (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (target : PLhs)
     (value : PExpr) : Res CoreMemState :=
@@ -6233,13 +6672,11 @@ def CoreMemDesign.execStmtFuel (E : CoreMemDesign) (env : IEnv) (elems : List (S
             match selected with
             | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
             | some body => E.execStmtFuel env elems st locals fuel body
-          else
-            .unsupported s!"12.5.3: {caseCheckName qualifier}"
+          else .unsupported s!"12.5.3: {caseCheckName qualifier}"
   | fuel + 1, .unsupported kind text =>
       if isSimulationSeverityTask kind then
         .ok { state := st, scalarQ := [], memoryQ := [], locals }
-      else
-        .unsupported s!"{kind}: {text}"
+      else .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execStmtsFuel (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
@@ -6297,7 +6734,7 @@ def CoreMemDesign.execStmtFuelExact (E : CoreMemDesign) (env : IEnv) (elems : Li
             | none => .ok { state := st, scalarQ := [], memoryQ := [], locals }
             | some body => E.execStmtFuelExact env elems st locals fuel body
           else .unsupported s!"12.5.3: {caseCheckName qualifier}"
-  | fuel + 1, stmt => E.execStmtFuel env elems st locals (fuel + 1) stmt
+  | fuel + 1, stmt => E.execStmtFuelAssign env elems st locals (fuel + 1) stmt
 
 def CoreMemDesign.execStmtsFuelExact (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
@@ -6326,15 +6763,15 @@ def CoreMemDesign.execStmt (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
 def CoreMemDesign.execStmtRoute (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (stmt : PStmt) : CoreMemExec :=
   if env.exactLoops then E.execStmtFuelExact env elems st [] 4096 stmt
-  else E.execStmtFuel env elems st [] 4096 stmt
+  else E.execStmtFuelAssign env elems st [] 4096 stmt
 
 def CoreMemDesign.execStmts (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (stmts : List PStmt) : CoreMemExec :=
-  E.execStmtsFuel env elems st [] 4096 stmts
+  E.execStmtsFuelAssign env elems st [] 4096 stmts
 
 def CoreMemDesign.execLoopValues (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (values : List Int) (body : PStmt) (iterator : String) : CoreMemExec :=
-  E.execLoopValuesFuel env elems st [] 4096 values body iterator
+  E.execLoopValuesFuelAssign env elems st [] 4096 values body iterator
 
 /-! ## Slots, scalar E commit, and memory commit -/
 
@@ -6524,6 +6961,179 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
       .unsupported s!"{kind}: {text}"
 
 
+
+def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (view : SvState) (index : Nat) : List CoreMemProc →
+    Res (CoreMemState × SvState)
+  | [] => .ok (st, view)
+  | .primitive op target inputs :: rest =>
+      match target, inputs with
+      | .ident name, [left, right] => do
+          let width ← match E.scalarWidth? name with
+            | some w => .ok w
+            | none => .unsupported s!"28: primitive target '{name}' is undeclared"
+          let a ← E.evalExprLocals env elems st none view left
+          let b ← E.evalExprLocals env elems st none view right
+          let value := match op with
+            | "and" => evalBinOp .land a b
+            | "or" => evalBinOp .lor a b
+            | "xor" => evalBinOp .xor a b
+            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
+            | _ => LVec.xVec width
+          let st' := E.setScalarState st name (value.resizeU width)
+          E.settleAssignAtAssign env elems st' (E.scalar.view st'.scalar) (index + 1) rest
+      | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity or target"
+  | .assign target value :: rest => do
+      match target with
+      | .aggregateMember targetBase [] =>
+          match value with
+          | .aggregateMember sourceBase [] => do
+              let st' ← E.copyAggregateRoot st targetBase sourceBase
+              E.settleAssignAtAssign env elems st' view (index + 1) rest
+          | _ => .unsupported "23.2.2: aggregate output connection source is not a whole aggregate"
+      | .ident name =>
+          let width ← match E.scalarWidth? name with
+            | some w => .ok w
+            | none => .unsupported s!"10.3: continuous target '{name}' is undeclared"
+          let v ← E.evalScalarAssignAtViewAssign env elems st view (some width) index value
+          let resolved := if E.resolvedNets.contains name then
+              LVec.resolveDrivers [
+                (SvState.lookup view name).getD (LVec.replicate width .lz), v]
+            else v
+          let st' := E.setScalarState st name resolved
+          E.settleAssignAtAssign env elems st' (SvState.set view name resolved) (index + 1) rest
+      | .bitSel name select =>
+          -- A bit-select, or an ELEMENT select of a multi-dimensional packed array
+          -- (§7.4.5; the envelope's `BitSel` index is the element offset): the write
+          -- window and the right-hand side's context width are `instLhs2`'s, the
+          -- target lowering every route and E's procedural writes use (offset
+          -- `index * ew`, width `ew`; a constant index outside the vector writes
+          -- nothing, §11.5.1).
+          let st' ← E.execScalarTarget env elems st (.bitSel name select) value
+          let view' := E.scalar.view st'.scalar
+          E.settleAssignAtAssign env elems st' view' (index + 1) rest
+      | .arrayBitSel name [arrayIndex] bitIndex =>
+          match E.memDecl? name with
+          | none => .unsupported s!"10.3: continuous memory target '{name}' is undeclared"
+          | some md => do
+              let arrayValue ← E.evalExpr env elems st (some md.shape.elemWidth)
+                (.arrayElem name [arrayIndex])
+              let bit ← E.evalIndex env elems st bitIndex
+              let some position := bit.toNat? | E.settleAssignAtAssign env elems st view (index + 1) rest
+              if position >= md.shape.elemWidth then
+                E.settleAssignAtAssign env elems st view (index + 1) rest
+              else
+                let rhs ← E.evalScalarAssignAtViewAssign env elems st view (some 1) index value
+                let updated := arrayValue.insertAt position rhs
+                let target := PLhs.arrayElem name [arrayIndex]
+                let st' ← E.writeMemoryAssign env elems st target md updated
+                E.settleAssignAtAssign env elems st' view (index + 1) rest
+      | .partSel name msb lsb =>
+          let width ← match E.scalarWidth? name with
+            | some w => .ok w
+            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+          let hi ← E.evalIndex env elems st msb
+          let lo ← E.evalIndex env elems st lsb
+          let some hi := hi.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+          let some lo := lo.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+          if hi < lo || hi >= width then
+            .unsupported "10.3: packed part-select bounds are outside the scalar target"
+          else
+            let w := hi - lo + 1
+            let v ← E.evalScalarAssignAtViewAssign env elems st view (some w) index value
+            let st' ← E.writeScalarPartAssign env elems st name msb lsb v
+            let view' := E.scalar.view st'.scalar
+            E.settleAssignAtAssign env elems st' view' (index + 1) rest
+      | .arrayPart name [] .range msb lsb =>
+          let width ← match E.scalarWidth? name with
+            | some w => .ok w
+            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+          let hi ← E.evalIndex env elems st msb
+          let lo ← E.evalIndex env elems st lsb
+          let some hi := hi.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+          let some lo := lo.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+          if hi < lo || hi >= width then
+            .unsupported "10.3: packed part-select bounds are outside the scalar target"
+          else
+            let w := hi - lo + 1
+            let v ← E.evalScalarAssignAtViewAssign env elems st view (some w) index value
+            let st' ← E.writeScalarPartAssign env elems st name msb lsb v
+            let view' := E.scalar.view st'.scalar
+            E.settleAssignAtAssign env elems st' view' (index + 1) rest
+      | .arrayPart name [] mode base widthExpr =>
+          let width ← match E.scalarWidth? name with
+            | some w => .ok w
+            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+          let bv ← E.evalIndex env elems st base
+          let wv ← E.evalIndex env elems st widthExpr
+          let some b := bv.toNat? | .unsupported "10.3: indexed part-select base is unknown"
+          let some w := wv.toNat? | .unsupported "10.3: indexed part-select width is unknown"
+          if w == 0 then
+            .unsupported "10.3: indexed part-select has zero width"
+          else
+            let bounds := match mode with
+              | .up => if b + w - 1 < width then some (b, b + w - 1) else none
+              | .down => if b + 1 >= w && b < width then some (b - w + 1, b) else none
+              | .range => none
+            match bounds with
+            | none => .unsupported "10.3: indexed part-select bounds are outside the scalar target"
+            | some (lo, _) =>
+                let v ← E.evalScalarAssignAtViewAssign env elems st view (some w) index value
+                match E.scalar.resolve name with
+                | some x =>
+                    let old := st.scalar x
+                    let st' := E.setScalarState st name
+                      (old.bits.insertAt lo (v.resizeU w))
+                    let view' := E.scalar.view st'.scalar
+                    E.settleAssignAtAssign env elems st' view' (index + 1) rest
+                | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+      | .arrayElem target [] =>
+          (match value with
+           | .arrayElem source [] =>
+               match E.copyMemoryAssign st target source with
+               | .ok st' => E.settleAssignAtAssign env elems st' view (index + 1) rest
+               | .timeout => .timeout
+               | .unsupported msg => .unsupported msg
+           | _ => .unsupported
+               "23.3.3: unpacked port connection actual is not a whole array")
+      | .arrayElem name [_] =>
+          match E.memDecl? name with
+          | none =>
+              -- On scalar storage the envelope's one-index `ArraySel` is an
+              -- element select of a packed array whose index is the RAW
+              -- declared label (§7.4.2, §7.4.5; the extractor emits it where
+              -- the label is not the element offset, e.g. a parameter-based
+              -- range `[LO+1:LO]`).  Its window is `instLhs2`'s
+              -- `arrayElemTarget`, the select-path lowering every route uses:
+              -- each label normalized by its dimension's declared range, the
+              -- right-hand side evaluated at the element width, a label
+              -- outside its dimension the zero-width no-op window (§11.5.1).
+              match E.scalarWidth? name with
+              | some _ =>
+                  let st' ← E.execScalarTarget env elems st target value
+                  let view' := E.scalar.view st'.scalar
+                  E.settleAssignAtAssign env elems st' view' (index + 1) rest
+              | none => .unsupported s!"10.3: continuous memory target '{name}' is undeclared"
+          | some md =>
+              let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
+              let st' ← E.writeMemoryAssign env elems st target md v
+              E.settleAssignAtAssign env elems st' view (index + 1) rest
+      | .concat _ => do
+          let (lhs, width) ← E.scalarLhs2 env elems target
+          let v ← E.evalScalarAssignAtViewAssign env elems st view (some width) index value
+          let st' ← E.writeScalarLhs2 st lhs v
+          E.settleAssignAtAssign env elems st' (E.scalar.view st'.scalar) (index + 1) rest
+      | _ => .unsupported "10.3: packed or multi-rank continuous memory target is outside this slice"
+  | .edge _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .initial _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .comb _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .implicit _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .event _ _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .latch _ :: rest => E.settleAssignAtAssign env elems st view (index + 1) rest
+  | .unsupported kind text :: _ =>
+      .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (view : SvState) (index : Nat) : List CoreMemProc →
@@ -7446,6 +8056,15 @@ def CoreMemDesign.settleAssign (E : CoreMemDesign) (env : IEnv) (elems : List (S
     let (st', view') ← E.settleAssignAt env elems st0 (E.scalar.view st0.scalar) 0 procs
     .ok (E.compactScalar st' view')
 
+def CoreMemDesign.settleAssignAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (procs : List CoreMemProc) :
+    Res CoreMemState :=
+  do
+    let _ ← CoreMemPrimitive.checkList procs
+    let st0 := E.resetResolvedNets st
+    let (st', view') ← E.settleAssignAtAssign env elems st0 (E.scalar.view st0.scalar) 0 procs
+    .ok (E.compactScalar st' view')
+
 /-- Re-run the continuous-assignment region until its settled view stops changing.
 IEEE 1800-2023 §§4.5 and 10.3 permit source orders that are not topological;
 the active region remains live while a driver update causes another driver to
@@ -7465,9 +8084,29 @@ def CoreMemDesign.settleAssignQuiesce (E : CoreMemDesign) (limit : Nat)
       else
         E.settleAssignQuiesce n env elems next procs
 
+def CoreMemDesign.settleAssignQuiesceMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (limit : Nat) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: continuous-assignment region did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let before := E.scalar.view st.scalar
+      let next ← if assignmentCtx then E.settleAssignAssign env elems st procs
+        else E.settleAssign env elems st procs
+      let after := E.scalar.view next.scalar
+      if before == after then
+        .ok next
+      else
+        E.settleAssignQuiesceMode assignmentCtx n env elems next procs
+
 def CoreMemDesign.settleCanonical (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
   E.settleAssignQuiesce 4096 env elems st procs
+
+def CoreMemDesign.settleCanonicalMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (env : IEnv) (elems : List (String × Nat)) (st : CoreMemState)
+    (procs : List CoreMemProc) : Res CoreMemState :=
+  E.settleAssignQuiesceMode assignmentCtx 4096 env elems st procs
 
 /-! Continuous assignments and procedural combinational blocks share the
 active region.  A combinational block can therefore change a continuous
@@ -7476,6 +8115,23 @@ the same slot.  The ordinary `runComb` fixed point only observes procedural
 updates, so this wrapper alternates its retained comb pass with the
 source-shaped continuous-assignment settle until both regions are quiet
 (IEEE 1800-2023 §4.5). -/
+def CoreMemDesign.runCombSettleQuiesceMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (limit : Nat) (before current : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
+  match limit with
+  | 0 => .unsupported "4.5: combinational and continuous regions did not quiesce within the canonical E bound"
+  | n + 1 => do
+      let combed ← if assignmentCtx then E.runCombAssign before current procs
+        else E.runComb before current procs
+      let settled ← if assignmentCtx then
+        E.settleCanonicalMode true E.env E.elems combed procs
+      else E.settleCanonical E.env E.elems combed procs
+      let beforeView := E.scalar.view current.scalar
+      let settledView := E.scalar.view settled.scalar
+      if beforeView == settledView then
+        .ok settled
+      else
+        E.runCombSettleQuiesceMode assignmentCtx n combed settled procs
+
 def CoreMemDesign.runCombSettleQuiesce (E : CoreMemDesign) (limit : Nat)
     (before current : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
   match limit with
@@ -7490,6 +8146,10 @@ def CoreMemDesign.runCombSettleQuiesce (E : CoreMemDesign) (limit : Nat)
       else
         E.runCombSettleQuiesce n combed settled procs
 
+def CoreMemDesign.runCombSettleQuiesceAssign (E : CoreMemDesign) (limit : Nat)
+    (before current : CoreMemState) (procs : List CoreMemProc) : Res CoreMemState :=
+  E.runCombSettleQuiesceMode true limit before current procs
+
 def CoreMemDesign.settleAssignWithView (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (procs : List CoreMemProc) :
@@ -7498,7 +8158,27 @@ def CoreMemDesign.settleAssignWithView (E : CoreMemDesign) (env : IEnv)
     let _ ← CoreMemPrimitive.checkList procs
     let st0 := E.resetResolvedNets st
     let view0 := E.scalar.view st0.scalar
+    let (st', view') ← E.settleAssignAtAssign env elems st0 view0 0 procs
+    .ok (E.compactScalar st' view', view')
+
+def CoreMemDesign.settleAssignWithViewLegacy (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (procs : List CoreMemProc) : Res (CoreMemState × SvState) :=
+  do
+    let _ ← CoreMemPrimitive.checkList procs
+    let st0 := E.resetResolvedNets st
+    let view0 := E.scalar.view st0.scalar
     let (st', view') ← E.settleAssignAt env elems st0 view0 0 procs
+    .ok (E.compactScalar st' view', view')
+
+def CoreMemDesign.settleAssignWithViewAssign (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (procs : List CoreMemProc) : Res (CoreMemState × SvState) :=
+  do
+    let _ ← CoreMemPrimitive.checkList procs
+    let st0 := E.resetResolvedNets st
+    let view0 := E.scalar.view st0.scalar
+    let (st', view') ← E.settleAssignAtAssign env elems st0 view0 0 procs
     .ok (E.compactScalar st' view', view')
 
 /-! Structured `$readmemh` initialization (§21.4).  The extractor has already
@@ -7619,18 +8299,30 @@ idempotent (always_comb self-reads are refused; a latch or an implicit process
 with unchanged reads writes what it wrote), so the full-pass fixed point is the
 event loop's result.  For a design without `always @*`, a first pass whose
 settle changes nothing returns exactly the previous initialState's state. -/
-def CoreMemDesign.timeZeroQuiesce (E : CoreMemDesign) (start : CoreMemState) (limit : Nat)
-    (st : CoreMemState) : Res CoreMemState :=
+def CoreMemDesign.timeZeroQuiesceMode (E : CoreMemDesign) (assignmentCtx : Bool)
+    (start : CoreMemState) (limit : Nat) (st : CoreMemState) : Res CoreMemState :=
   match limit with
   | 0 => .unsupported "4.5: the time-zero region did not quiesce within the canonical E bound"
   | n + 1 => do
-      let combed ← E.runCombInitialQuiesce 4096 st E.processes.toList
+      let combed ← if assignmentCtx then
+        E.runCombInitialQuiesceAssign 4096 st E.processes.toList
+      else E.runCombInitialQuiesce 4096 st E.processes.toList
       let combedView := E.scalar.view combed.scalar
-      let (settled, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
+      let (settled, _) ← if assignmentCtx then
+        E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
+      else E.settleAssignWithViewLegacy E.env E.elems combed combedView E.processes.toList
       let activated ← if E.hasImplicit then E.runImplicit start settled E.processes.toList
         else .ok settled
       if E.scalar.view activated.scalar == combedView then .ok activated
-      else E.timeZeroQuiesce start n activated
+      else E.timeZeroQuiesceMode assignmentCtx start n activated
+
+def CoreMemDesign.timeZeroQuiesce (E : CoreMemDesign) (start : CoreMemState) (limit : Nat)
+    (st : CoreMemState) : Res CoreMemState :=
+  E.timeZeroQuiesceMode false start limit st
+
+def CoreMemDesign.timeZeroQuiesceAssign (E : CoreMemDesign) (start : CoreMemState) (limit : Nat)
+    (st : CoreMemState) : Res CoreMemState :=
+  E.timeZeroQuiesceMode true start limit st
 
 /-- The time-zero computation up to the reactive region: declaration initializers,
 the initial process, the continuous-assignment settle; then, when `active`, one
@@ -7750,12 +8442,12 @@ def CoreMemDesign.runEdgesActiveScan (E : CoreMemDesign) (env : IEnv) (elems : L
       else
         match p with
         | .edge q => do
-            let a ← E.execStmtFuel env elems acc.state [] 4096 q.body
+            let a ← E.execStmtFuelAssign env elems acc.state [] 4096 q.body
             let next := CoreMemExec.append acc a
             E.runEdgesActiveScan env elems before after (index + 1)
               (index :: ran) next rest
         | .event events body => do
-            let a ← E.execStmtFuel env elems acc.state [] 4096 body
+            let a ← E.execStmtFuelAssign env elems acc.state [] 4096 body
             let next := CoreMemExec.append acc a
             E.runEdgesActiveScan env elems before after (index + 1)
               (index :: ran) next rest
@@ -7867,7 +8559,7 @@ def CoreMemDesign.implicitCombQuiesce (E : CoreMemDesign) (implBefore combBefore
   | n + 1 => do
       let activated ← E.runImplicit implBefore cur E.processes.toList
       if !E.hasComb then .ok activated else
-      let combed ← E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
+      let combed ← E.runCombSettleQuiesceAssign 4096 combBefore activated E.processes.toList
       if E.scalar.view combed.scalar == E.scalar.view activated.scalar then .ok activated
       else E.implicitCombQuiesce implBefore combBefore n combed
 
@@ -8031,7 +8723,7 @@ updates delivered to the waiting edge and event controls (`timeZeroEvents`).  A 
 starts at `CoreMemDesign.startState` (this state, then the edge-input preamble). -/
 def CoreMemDesign.initialState (E : CoreMemDesign) : Res CoreMemState :=
   E.initialStateWith (E.hasComb || E.hasImplicit) fun declared settled => do
-    let quiet ← E.timeZeroQuiesce declared 4096 settled
+    let quiet ← E.timeZeroQuiesceAssign declared 4096 settled
     E.timeZeroEvents settled quiet
 
 /-- The previous time zero, retained (issue 13, audit finding 1): one always_comb
@@ -8042,7 +8734,7 @@ leaves y = x here; Icarus and Xcelium give y = 1).  `initialState_eq_onePass`
 states where the two agree. -/
 def CoreMemDesign.initialStateOnePass (E : CoreMemDesign) : Res CoreMemState :=
   E.initialStateWith E.hasComb fun _ settled => do
-    let combed ← E.runCombInitialQuiesce 4096 settled E.processes.toList
+    let combed ← E.runCombInitialQuiesceAssign 4096 settled E.processes.toList
     let combedView := E.scalar.view combed.scalar
     let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
     .ok final
@@ -8052,17 +8744,17 @@ design has no `always @*` and the settle after the always_comb pass changes no
 value. -/
 theorem CoreMemDesign.timeZeroQuiesce_succ_of_quiet {E : CoreMemDesign} {start st : CoreMemState}
     {n : Nat} (himp : E.hasImplicit = false)
-    (hq : ∀ combed settled v, E.runCombInitialQuiesce 4096 st E.processes.toList = .ok combed →
+    (hq : ∀ combed settled v, E.runCombInitialQuiesceAssign 4096 st E.processes.toList = .ok combed →
       E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
           E.processes.toList = .ok (settled, v) →
         (E.scalar.view settled.scalar == E.scalar.view combed.scalar) = true) :
-    E.timeZeroQuiesce start (n + 1) st = (do
-      let combed ← E.runCombInitialQuiesce 4096 st E.processes.toList
+    E.timeZeroQuiesceAssign start (n + 1) st = (do
+      let combed ← E.runCombInitialQuiesceAssign 4096 st E.processes.toList
       let combedView := E.scalar.view combed.scalar
       let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
       .ok final) := by
-  simp only [CoreMemDesign.timeZeroQuiesce]
-  cases hc : E.runCombInitialQuiesce 4096 st E.processes.toList with
+  simp only [CoreMemDesign.timeZeroQuiesceAssign, CoreMemDesign.timeZeroQuiesceMode]
+  cases hc : E.runCombInitialQuiesceAssign 4096 st E.processes.toList with
   | ok combed =>
       cases hs : E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
           E.processes.toList with
@@ -8085,7 +8777,7 @@ standard y = 1) and n01 (`always_comb v = 1; always @(v) y = v;`, one pass y = x
 standard y = 1, §9.2.2.2). -/
 theorem CoreMemDesign.initialState_eq_onePass {E : CoreMemDesign} (himp : E.hasImplicit = false)
     (hev : E.hasEventProc = false)
-    (hq : ∀ st combed settled v, E.runCombInitialQuiesce 4096 st E.processes.toList = .ok combed →
+    (hq : ∀ st combed settled v, E.runCombInitialQuiesceAssign 4096 st E.processes.toList = .ok combed →
       E.settleAssignWithView E.env E.elems combed (E.scalar.view combed.scalar)
           E.processes.toList = .ok (settled, v) →
         (E.scalar.view settled.scalar == E.scalar.view combed.scalar) = true) :
@@ -8222,15 +8914,30 @@ def CoreMemDesign.edgePassRoute (E : CoreMemDesign)
     | some m => .ok m
     | none => .unsupported "10.4.2: memory NBA commit lost its declaration identity"
   let committed := E.normalizeScalar edge.state committedStore
-  let settled ← E.settleCanonical E.env E.elems { committed with memory } E.processes.toList
+  let settled ← E.settleCanonicalMode true E.env E.elems { committed with memory } E.processes.toList
   let activated ← if E.hasImplicit then E.implicitCombQuiesce st combBefore 4096 settled
     else .ok settled
-  let combed ← if E.hasComb then E.runCombSettleQuiesce 4096 combBefore activated E.processes.toList
-    else E.settleCanonical E.env E.elems activated E.processes.toList
+  let combed ← if E.hasComb then E.runCombSettleQuiesceAssign 4096 combBefore activated E.processes.toList
+    else E.settleCanonicalMode true E.env E.elems activated E.processes.toList
   .ok combed
 
+def CoreMemDesign.prepareStepRoute (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) :
+    Res (CoreMemState × SvState × SvState) := do
+  let inputStore := E.scalar.applyInputs st.scalar entry
+  let memoryInput := E.applyMemoryInputs entry st.memory
+  let inputState := E.normalizeScalar { st with memory := memoryInput } inputStore
+  let pre0 ← E.settleCanonicalMode true E.env E.elems inputState E.processes.toList
+  let pre ← if E.hasComb then
+      E.runCombSettleQuiesceAssign 4096 st pre0 E.processes.toList
+    else .ok pre0
+  let pre ← if E.hasImplicit then
+      E.implicitCombQuiesce st st 4096 pre
+    else .ok pre
+  let pre ← E.settleCanonicalMode true E.env E.elems pre E.processes.toList
+  .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar)
+
 def CoreMemDesign.stepRoute (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) : Res CoreMemState := do
-  let (pre, before, after) ← E.prepareStep st entry
+  let (pre, before, after) ← E.prepareStepRoute st entry
   match 4096 with
   | 0 => .unsupported "4.5: event slot did not quiesce within the canonical E bound"
   | n + 1 =>
@@ -8551,6 +9258,13 @@ def CoreMemDesign.preamble (E : CoreMemDesign) :
       let st' ← E.step st (SvState.set [] name value)
       E.preamble st' rest
 
+def CoreMemDesign.preambleRoute (E : CoreMemDesign) :
+    CoreMemState → List (String × LVec) → Res CoreMemState
+  | st, [] => .ok st
+  | st, (name, value) :: rest => do
+      let st' ← E.stepRoute st (SvState.set [] name value)
+      E.preambleRoute st' rest
+
 /-- Admission of the always @* bodies (issue 13 round 6, no admission widening): each body
 is executed once on the time-zero state and the result discarded, so a construct canonical E
 cannot evaluate refuses loudly where master, which ran the same body as an always_comb at
@@ -8569,6 +9283,13 @@ def CoreMemDesign.startState (E : CoreMemDesign) (extra : List (String × Bool) 
   E.implicitAdmission st
   let levels ← E.edgeInputLevels extra declared
   E.preamble st levels
+
+def CoreMemDesign.startStateRoute (E : CoreMemDesign) (extra : List (String × Bool) := [])
+    (declared : List (String × LVec) := []) : Res CoreMemState := do
+  let st ← E.initialState
+  E.implicitAdmission st
+  let levels ← E.edgeInputLevels extra declared
+  E.preambleRoute st levels
 
 end LeanModels.Sv.Kernel
 

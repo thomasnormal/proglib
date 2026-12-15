@@ -2408,12 +2408,17 @@ theorem CoreMemDesign.execCombStmtAtView_blocking_frame
         E.evalExprLocals env E.elems st₂ (some width) [] value := by
       rw [he₁, he₂, heq]
     rw [← hev] at he₂
-    simp only [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel] at h₁ h₂
+    simp only [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel,
+      CoreMemDesign.execCombStmtFuelAssign] at h₁ h₂
     simp [CoreMemDesign.scalarTarget, hwidth, htest', he₁, he₂] at h₁ h₂
     rcases h₁ with ⟨locals₁, a₁, hs₁, hset₁, hv₁, hlocals₁⟩
     rcases h₂ with ⟨locals₂, a₂, hs₂, hset₂, hv₂, hlocals₂⟩
+    have hs₁' : E.evalExprLocals env E.elems st₁ (some width) [] value = .ok a₁ := by
+      exact he₁.trans hs₁
+    have hs₂' : E.evalExprLocals env E.elems st₂ (some width) [] value = .ok a₂ := by
+      exact hs₂
     have hval0 : Res.ok a₁ = Res.ok a₂ := by
-      rw [← hs₁, ← hs₂, ← hev, he₁]
+      rw [← hs₁', ← hs₂', ← hev, he₁]
     have hval : a₁ = a₂ := Res.ok.inj hval0
     subst a₂
     obtain ⟨x, hx⟩ := CoreMemDesign.scalarWidth?_some (by simpa [hwidth])

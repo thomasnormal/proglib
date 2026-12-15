@@ -44,7 +44,7 @@ theorem lookup_bv {st : SvState} {n : String} {W : Nat}
 
 -- the structure and the equations in one declaration: the hierarchy's parameter stage (the parent's `H = W / 2` and each
 -- child's `W`, every value wrapped to 32 bits since 864c2c42e) takes it past the default budget
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 800000 in
 /-- **The two halves compute the XOR of the whole word**, at every even width `W = 2 * K` in the `int` range. -/
 theorem halves_correct (K : Nat) (hK : 1 ≤ K) (hR : (2 * K : Int) < 2147483648) :
     halves.sem (2 * K) ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
@@ -60,8 +60,11 @@ theorem halves_correct (K : Nat) (hK : 1 ≤ K) (hR : (2 * K : Int) < 2147483648
   sv_equations
   · -- the widths: each half is `K` bits, the word `2 * K`
     have e1 : ((↑(2 * K) : Int) / 2 + -1).natAbs + 1 = K := by omega
-    have e2 : ((↑(2 * K) : Int) / 2 + -1 + 1).toNat = K := by omega
     have e3 : ((↑(2 * K) : Int) / 2).toNat = K := by omega
+    have e2 : ((↑(2 * K) : Int) / 2 + -1 + 1).toNat = K := by
+      have hx : (↑(2 * K) / 2 + -1 + 1 : Int) = ↑(2 * K) / 2 := by omega
+      rw [hx]
+      exact e3
     have e4 : ((↑(2 * K) : Int) + -1 - ↑(2 * K) / 2 + 1).toNat = K := by omega
     have e5 : ((↑(2 * K) : Int) + -1).natAbs + 1 = 2 * K := by omega
     rw [e1] at eq_lo_a_1 eq_lo_b_1 eq_lo_y_1 eq_hi_a_1 eq_hi_b_1 eq_hi_y_1

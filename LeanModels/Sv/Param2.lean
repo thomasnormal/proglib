@@ -2000,6 +2000,60 @@ def fitExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
       else instExpr2 env elems ctx e
 end
 
+/-! Assignment conversion (§6.11, §11.8) uses the source expression's
+signedness when a value is widened to the destination type.  The default-point
+envelope may retain `Resize`/`Squash2` markers around that source expression;
+at an override we evaluate the source at its own width, apply signed extension,
+then perform the two-state squash at the destination width. -/
+def PExpr.assignmentSigned? (env : IEnv) : PExpr → Option Bool
+  | .ident n => env.declSigned.lookup n
+  | .lit _ => some false
+  | .int _ | .genvarRef _ | .sysCall .. => some true
+  | .paramRef n none =>
+      if env.vals.lookup n |>.isSome then some true
+      else env.nvals.lookup n |>.map (·.2.2)
+  | .paramRef n (some p) =>
+      match env.packageFVal p n with
+      | some (_, _, signed) => some signed
+      | none => env.packageNVal p n |>.map (·.2.2)
+  | .cast signed _ => some signed
+  | .resize _ e | .signedResize _ e | .squash2 _ e => e.assignmentSigned? env
+  | .unary _ e => e.assignmentSigned? env
+  | .binary _ l r => do
+      let ls ← l.assignmentSigned? env
+      let rs ← r.assignmentSigned? env
+      some (ls && rs)
+  | .ternary _ t e => do
+      let ts ← t.assignmentSigned? env
+      let es ← e.assignmentSigned? env
+      some (ts && es)
+  | .bitSel .. | .partSel .. | .arrayElem .. | .arrayPart ..
+  | .concat _ | .repl .. | .reduce .. | .fill _ | .typeBits ..
+  | .enumRef .. | .aggregateMember .. | .packageAggElem ..
+  | .functionCall .. | .unsupported .. => none
+
+def fitAssignExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
+    (e : PExpr) : Expr2 :=
+  match ctx, selfWidth2 env elems e with
+  | some tw, some sw =>
+      if sw == tw then
+        instExpr2 env elems (some sw) e
+      else if sw < tw then
+        match e, e.assignmentSigned? env with
+        | .squash2 _ operand, some true =>
+            let source := match operand with
+              | .resize _ inner => inner
+              | .signedResize _ inner => inner
+              | inner => inner
+            let ow := selfWidth2 env elems source
+            .squash2 (.resizeSigned tw (instExpr2 env elems ow source))
+        | _, some true =>
+            .resizeSigned tw (instExpr2 env elems (some sw) e)
+        | _, _ => fitExpr2 env elems (some tw) e
+      else
+        fitExpr2 env elems (some tw) e
+  | _, _ => fitExpr2 env elems ctx e
+
 /-! A select index keeps the signedness of a source declaration or an
 explicit `$signed` cast.  The wrapper is width-preserving; it is a marker for
 the dynamic-select evaluator, not a second value representation. -/
@@ -2856,6 +2910,54 @@ def instStmt2 (env : IEnv) (elems : List (String × Nat)) : PStmt → Stmt2
           mode check
   | .unsupported k t => .unsupported k t
 
+def instStmt2Signed (env : IEnv) (elems : List (String × Nat)) : PStmt → Stmt2
+  | .localDecl _ _ _ => .unsupported "LocalDecl" "static procedural declaration is retained for the memory route"
+  | .automaticDecl _ _ _ => .unsupported "LocalDecl" "automatic procedural declaration is retained for the memory route"
+  | .blockingAssign t v =>
+      .blockingAssign (.ident t) (fitAssignExpr2 env elems (env.widths.lookup t) v)
+  | .nbaAssign t v =>
+      .nbaAssign (.ident t) (fitAssignExpr2 env elems (env.widths.lookup t) v)
+  | .blockingAssignL lhs v =>
+      match instLhs2 env elems lhs with
+      | .ok (l2, w) => .blockingAssign l2 (fitAssignExpr2 env elems (some w) v)
+      | .error e => .unsupported "AssignL" e
+  | .nbaAssignL lhs v =>
+      match instLhs2 env elems lhs with
+      | .ok (l2, w) => .nbaAssign l2 (fitAssignExpr2 env elems (some w) v)
+      | .error e => .unsupported "AssignL" e
+  | .ifStmt c th el =>
+      .ifStmt (instExpr2 env elems none c) (instStmt2Signed env elems th)
+        (match el with
+         | some s => some (instStmt2Signed env elems s)
+         | none => none)
+  | .block body => .block (body.map (instStmt2Signed env elems)).toArray
+  | .forLoop iterator init condition step body =>
+      match forValues2Route env iterator init condition step with
+      | .ok values =>
+          .block (values.map fun i => instStmt2Signed (env.bindVal iterator i) elems body).toArray
+      | .unsupported e => .unsupported "ForLoopStatement" e
+      | .timeout => .unsupported "ForLoopStatement" "parameter-dependent loop exceeded fuel"
+  | .caseStmt subj items dflt mode check =>
+      let sctx := caseWidth2 env elems subj items
+      if mode.isInside && sctx != selfWidth2 env elems subj then
+        .unsupported "Case:inside-width"
+          "a `case inside` item is wider than its subject at these parameters"
+      else
+        .caseStmt (fitExpr2 env elems sctx subj)
+          (instItems2Signed env elems sctx items).toArray
+          (match dflt with
+           | some s => some (instStmt2Signed env elems s)
+           | none => none)
+          mode check
+  | .unsupported k t => .unsupported k t
+
+def instItems2Signed (env : IEnv) (elems : List (String × Nat)) (sctx : Option Nat) :
+    List (List PExpr × PStmt) → List CaseItem2
+  | [] => []
+  | (pats, body) :: rest =>
+      .mk (instPats2 env elems sctx pats).toArray (instStmt2Signed env elems body)
+        :: instItems2Signed env elems sctx rest
+
 /-- Case items: patterns at the case's comparison width (`caseWidth2`),
 bodies recursively. -/
 def instItems2 (env : IEnv) (elems : List (String × Nat)) (sctx : Option Nat) :
@@ -2900,6 +3002,30 @@ def instProcess2 (env : IEnv) (elems : List (String × Nat)) : PProcess → Proc
   | .assignL lhs v =>
       match instLhs2 env elems lhs with
       | .ok (l2, w) => .assign l2 (fitExpr2 env elems (some w) v)
+      | .error e => .unsupported "AssignL" e
+  | .unsupported k t => .unsupported k t
+
+def instProcess2Signed (env : IEnv) (elems : List (String × Nat)) : PProcess → Process2
+  | .alwaysFF c b => .alwaysFF c (instStmt2Signed env elems b)
+  | .alwaysFFNegedge _ _ => .unsupported "AlwaysPosedge:edge"
+      "edge-qualified clock requires its retained event semantics"
+  | .alwaysPlain c b => .alwaysPlain c (instStmt2Signed env elems b)
+  | .alwaysComb b => combGuardProc (fun n => env.widths.lookup n) (instStmt2Signed env elems b)
+  | .alwaysLatch _ => .unsupported "AlwaysLatch" "level-sensitive latch process is outside the scalar cycle tier"
+  | .alwaysImplicit _ => .unsupported "ProceduralBlockSymbol:Always"
+      "source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
+  | .alwaysEvent _ _ => .unsupported "ProceduralBlockSymbol:Always"
+      "source-level event-controlled always is retained; the frozen process AST has no event-list constructor"
+  | .alwaysFFR c rn b resetHigh =>
+      @Process2.alwaysFFR c rn (instStmt2Signed env elems b) resetHigh
+  | .initial _ => .unsupported "T2:Initial" "initial process outside the cycle semantic tier"
+  | .assign t v =>
+      match env.widths.lookup t with
+      | some w => .assign (.ident t) (fitAssignExpr2 env elems (some w) v)
+      | none => .unsupported "Assign" s!"assign target '{t}' undeclared"
+  | .assignL lhs v =>
+      match instLhs2 env elems lhs with
+      | .ok (l2, w) => .assign l2 (fitAssignExpr2 env elems (some w) v)
       | .error e => .unsupported "AssignL" e
   | .unsupported k t => .unsupported k t
 
@@ -3038,12 +3164,12 @@ timed procedural statements never enter this adapter. -/
   | _ => false
 
 def instEProcess2 (env : IEnv) (elems : List (String × Nat)) : PProcess → EProcess2
-  | .alwaysImplicit b => .alwaysImplicit (instStmt2 env elems b)
+  | .alwaysImplicit b => .alwaysImplicit (instStmt2Signed env elems b)
   | .initial b =>
       match initialCheckAdmits env b with
       | .ok () => .ordinary (.alwaysComb (.block #[]))
       | .error msg => .ordinary (.unsupported "Initial:check" msg)
-  | p => .ordinary (instProcess2 env elems p)
+  | p => .ordinary (instProcess2Signed env elems p)
 
 /-- The typed-constant width pass used by the E view. This is deliberately a
 structural helper rather than `List.filterMapM`: the latter is an elaborator
@@ -3128,15 +3254,13 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
         ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
     let env2 := { env2 with pwidths := pws }
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
-    let _ ← match d.twoStateSignedWidthRefusal env2 with
-      | some msg => Res.unsupported msg
-      | none => .ok ()
     let _ ← match d.narrowTargetExprWidthRefusal env2 with
       | some msg => Res.unsupported msg
       | none => .ok ()
     let decls ← buildDeclsCalls env2 d.decls
     let elems ← buildElemsCalls env2 d.decls
-    let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
+    let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
+    let envP := { envP with declSigned := d.decls.map (fun pd => (pd.name, pd.isSigned)) }
     let gens ← expandEList2 envP elems iterFuel d.generates
     .ok { name := d.name
           decls := decls.toArray
@@ -3204,6 +3328,60 @@ def expandIters2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
   | v :: vs, body => do
       let ps ← expandList2 (env.bindVal g v) elems iterFuel body
       let qs ← expandIters2 env elems iterFuel g vs body
+      .ok (ps ++ qs)
+  termination_by vs body => (sizeOf body, vs.length + 1)
+  decreasing_by all_goals (simp_wf; omega)
+end
+
+/-! Assignment-context generate expansion.  This is deliberately separate
+from `expand2`: the latter is the proof-facing expression-context route,
+whereas procedural and continuous assignments use §6.11/§11.8 signed
+extension at their destination width. -/
+mutual
+def GenItem.expandSigned2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat) :
+    GenItem → Res (List Process2)
+  | .process p => .ok [instProcess2Signed env elems p]
+  | .decl d => .ok [.unsupported "GenerateDecl:UnpackedDecl"
+      s!"generate-local declaration '{d.name}' outside the scalar route"]
+  | .localParam p => .ok [.unsupported "GenerateDecl:LocalParam"
+      s!"generate-local parameter '{p.name}' outside the scalar route"]
+  | .elabSystemTask n path => do
+      elabSystemTask env n path
+      .ok []
+  | .unsupported k t => .ok [.unsupported k t]
+  | .inst i => .ok [.unsupported "Instance"
+      s!"module instance '{i.name}' of '{i.module}': flat instantiation (hierarchical designs instantiate through `PDesign.instantiateH`, Hier2.lean)"]
+  | .genIf cond thenB elseB =>
+      match evalGenGuard env cond with
+      | .error e => .unsupported s!"generate if: {e}"
+      | .ok v => if v != 0 then expandSignedList2 env elems iterFuel thenB
+                 else expandSignedList2 env elems iterFuel elseB
+  | .genFor _label g initE bound step _rc body =>
+      match evalInt env initE, stepDelta g step with
+      | .ok i0, .ok δ => do
+          let vs ← genvarSeq env g bound δ iterFuel i0
+          expandSignedIters2 env elems iterFuel g vs body
+      | .error e, _ => .unsupported s!"generate for: {e}"
+      | _, .error e => .unsupported s!"generate for: {e}"
+  termination_by it => (sizeOf it, 0)
+  decreasing_by all_goals (simp_wf; omega)
+
+def expandSignedList2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat) :
+    List GenItem → Res (List Process2)
+  | [] => .ok []
+  | it :: rest => do
+      let ps ← it.expandSigned2 env elems iterFuel
+      let qs ← expandSignedList2 env elems iterFuel rest
+      .ok (ps ++ qs)
+  termination_by l => (sizeOf l, 0)
+  decreasing_by all_goals (simp_wf; omega)
+
+def expandSignedIters2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
+    (g : String) : List Int → List GenItem → Res (List Process2)
+  | [], _ => .ok []
+  | v :: vs, body => do
+      let ps ← expandSignedList2 (env.bindVal g v) elems iterFuel body
+      let qs ← expandSignedIters2 env elems iterFuel g vs body
       .ok (ps ++ qs)
   termination_by vs body => (sizeOf body, vs.length + 1)
   decreasing_by all_goals (simp_wf; omega)
@@ -3323,13 +3501,47 @@ def PDesign.instantiate2From (envI : IEnv) (d : PDesign) (args : List Int)
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
     let decls ← buildDecls env2 d.decls
     let elems ← buildElems env2 d.decls
-    let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
+    let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
     let gens ← expandList2 envP elems iterFuel d.generates
     .ok { name := d.name
           decls := decls.toArray
           processes :=
             ((d.processes.map (instProcess2 envP elems)) ++ gens
               ++ d.others.map fun (k, t) => Process2.unsupported k t).toArray }
+
+/-! Assignment-context twin of `instantiate2From`.  The ordinary definition
+stays unchanged because it is part of the existing proof surface; executable
+assignment routes call this entry point so §6.11/§11.8 source signedness is
+preserved at parameter overrides. -/
+def PDesign.instantiateSigned2From (envI : IEnv) (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : Res Design2 :=
+  if args.length != d.params.length then
+    .unsupported s!"parameter arity: got {args.length}, want {d.params.length}"
+  else do
+    let envI := { envI with functions := d.functions }
+    let envP ← bindPackageEnums envI d.enums
+    let envP ← bindPackageParams envP d.packageParams
+    let env0 ← bindParamsRes envP d.params args
+    let env1 ← bindLocals env0 d.localParams
+    let env2 ← bindEnums env1 d.enums
+    let pws ← typedParamWidthsE env2
+      (d.params.map (fun p => (p.name, p.type?))
+        ++ d.localParams.map (fun lp => (lp.name, lp.type?)))
+    let env2 := { env2 with pwidths := pws }
+    let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
+    let decls ← buildDecls env2 d.decls
+    let elems ← buildElems env2 d.decls
+    let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
+    let envP := { envP with declSigned := d.decls.map (fun pd => (pd.name, pd.isSigned)) }
+    let gens ← expandSignedList2 envP elems iterFuel d.generates
+    .ok { name := d.name
+          decls := decls.toArray
+          processes := ((d.processes.map (instProcess2Signed envP elems)) ++ gens
+            ++ d.others.map fun (k, t) => Process2.unsupported k t).toArray }
+
+def PDesign.instantiateSigned2 (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : Res Design2 :=
+  d.instantiateSigned2From { int32 := true } args iterFuel
 
 /-! Function-enabled semantic instantiation. The established `instantiate2`
 route remains the proof-facing canonical path; this source-shaped entry point
@@ -3352,7 +3564,8 @@ def PDesign.instantiateFunctions2 (d : PDesign) (args : List Int)
     let env2 := { env2 with dims := dimTableFast env2 d.decls, functions := d.functions }
     let decls ← buildDecls env2 d.decls
     let elems ← buildElems env2 d.decls
-    let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
+    let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
+    let envP := { envP with declSigned := d.decls.map (fun pd => (pd.name, pd.isSigned)) }
     let gens ← expandFunctionsList2 envP elems iterFuel d.generates
     .ok { name := d.name
           decls := decls.toArray

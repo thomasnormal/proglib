@@ -84,7 +84,7 @@ def rowValue? (name : String) (row : SvState) : Option LVec :=
 def applySteps (d : CoreMemDesign) : CoreMemState → List SvState → Res CoreMemState
   | st, [] => .ok st
   | st, row :: rest => do
-      let next ← d.step st row
+      let next ← d.stepRoute st row
       applySteps d next rest
 
 end SvCanonicalEHarness
@@ -173,7 +173,7 @@ def main (argv : List String) : IO UInt32 := do
               for (name, v) in levels do
                 out.putStrLn s!"EDGE {name} {SvState.showSignal (SvState.set [] name v) name}"
           | _ => pure ()
-          match d.startState extra declared with
+          match d.startStateRoute extra declared with
           | .timeout => err "canonical E start: timeout"
           | .unsupported m => err s!"canonical E start: unsupported: {m}"
           | .ok initial' =>
@@ -193,12 +193,12 @@ def main (argv : List String) : IO UInt32 := do
                     match beforeR with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
-                    | .ok before => match d.step before (driveClock d hasClock clock active []) with
+                    | .ok before => match d.stepRoute before (driveClock d hasClock clock active []) with
                     | .timeout => err "canonical E step: timeout"
                     | .unsupported m => err s!"canonical E step: unsupported: {m}"
                     | .ok sampled =>
                         let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
-                        match d.step sampled (driveClock d hasClock clock inactive []) with
+                        match d.stepRoute sampled (driveClock d hasClock clock inactive []) with
                         | .timeout => err "canonical E return edge: timeout"
                         | .unsupported m => err s!"canonical E return edge: unsupported: {m}"
                         | .ok returned => do

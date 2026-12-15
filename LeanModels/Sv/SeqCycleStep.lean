@@ -197,7 +197,7 @@ theorem CoreMemDesign.runCombSettleQuiesce_succ {E : CoreMemDesign} {n : Nat}
         .ok settled
       else
         E.runCombSettleQuiesce n combed settled procs) := by
-  rfl
+  simp [CoreMemDesign.runCombSettleQuiesce, CoreMemDesign.runCombSettleQuiesceMode]
 
 #print axioms CoreMemDesign.runCombSettleQuiesce_succ
 
@@ -321,7 +321,7 @@ theorem CoreMemDesign.initialState_of_quiet_comb {E : CoreMemDesign}
       else
         let (settled, _) ←
           E.settleAssignWithView E.env E.elems settled (E.scalar.view settled.scalar) E.processes.toList
-        let quiet ← E.timeZeroQuiesce declared 4096 settled
+        let quiet ← E.timeZeroQuiesceAssign declared 4096 settled
         E.timeZeroEvents settled quiet) := by
   unfold CoreMemDesign.initialState CoreMemDesign.initialStateWith
   rw [List.filterMap_eq_nil_iff.mpr (fun p hp => ?_)]
@@ -345,7 +345,7 @@ theorem CoreMemDesign.initialStateOnePass_of_quiet_comb {E : CoreMemDesign}
       else
         let (settled, settledView) ←
           E.settleAssignWithView E.env E.elems settled (E.scalar.view settled.scalar) E.processes.toList
-        let combed ← E.runCombInitialQuiesce 4096 settled E.processes.toList
+        let combed ← E.runCombInitialQuiesceAssign 4096 settled E.processes.toList
         let combedView := E.scalar.view combed.scalar
         let (final, _) ← E.settleAssignWithView E.env E.elems combed combedView E.processes.toList
         .ok final) := by

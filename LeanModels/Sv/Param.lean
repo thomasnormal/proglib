@@ -885,6 +885,10 @@ structure IEnv where
   packageFvals : List ((String × String) × (LVec × Nat × Bool)) := []
   packageAggs : List ((String × String) × PackageAggValue) := []
   widths : List (String × Nat) := []
+  /-- Signedness of instantiated declarations, used by assignment-context
+  conversion at value positions.  Widths and signedness are kept in separate
+  tables so the source-shaped expression tree remains unchanged. -/
+  declSigned : List (String × Bool) := []
   enums : List (String × Nat) := []
   members : List ((String × String) × LVec) := []
   functions : List PFunction := []

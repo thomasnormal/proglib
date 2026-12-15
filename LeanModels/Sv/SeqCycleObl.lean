@@ -47,11 +47,11 @@ theorem CoreMemDesign.compileAssigns_getElem_of_scalar {E : CoreMemDesign} {i : 
     (halign : E.CompiledAssignsAligned)
     (hp : E.processes[i]? = some (.assign (.ident n) e))
     (hw : E.scalarWidth? n = some w) :
-    E.compiledAssigns[i]? = some (some (instExpr2 E.env E.elems (some w)
+    E.compiledAssigns[i]? = some (some (fitAssignExpr2 E.env E.elems (some w)
       (if E.env.exactLoops then coreMemExactSelect E.env e else e))) := by
   rw [halign]
-  simp only [CoreMemDesign.compileAssigns, Array.getElem?_map, hp]
-  simp [hw]
+  simp only [CoreMemDesign.compileAssigns, Array.getElem?_map, hp, Option.map]
+  rw [hw]
 
 /-! ## The interface and the obligations -/
 

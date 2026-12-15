@@ -84,6 +84,7 @@ theorem skl_comb (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 20) :
     | (sv_rowmajor; (try simp only [true_and]); omega)
     | (sv_pow_facts <;> first | omega | (sv_rowmajor; (try simp only [true_and]); omega)))
 
+set_option maxHeartbeats 400000 in
 /-- `Acyclic` for every `N` in range: the rank of round `r + 1` is `r + 1`, the sum and the carry out come last. -/
 theorem skl_acyclic (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 20) (hc : CombDesign (prefix_sklansky.sem N))
     (hso : SharedObl prefix_sklansky.pdesign [N]) : Acyclic (prefix_sklansky.sem N) := by
