@@ -112,6 +112,28 @@ class LegacyContinuousWindows(unittest.TestCase):
                             and node.get("sv_kind") == "NetSymbol:Tri0"
                             for node in envelope["design"]["modules"][0]["decls"]))
 
+    def test_tri0_all_z_declaration_initializer_keeps_pull_default(self):
+        envelope = self.extract(
+            "module top; tri0 [3:0] c = 4'bzzzz; initial begin #1 $display(\"%b\", c); "
+            "$finish; end endmodule")
+        module = envelope["design"]["modules"][0]
+        net = next(d for d in module["decls"] if d["name"] == "c")
+        self.assertEqual(net["init"]["bits"], "0000")
+        driver = next(p for p in module["processes"]
+                      if p.get("net_declaration_assign"))
+        self.assertEqual(driver["value"]["bits"], "zzzz")
+
+    def test_tri1_all_z_declaration_initializer_keeps_pull_default(self):
+        envelope = self.extract(
+            "module top; tri1 [3:0] c = 4'bzzzz; initial begin #1 $display(\"%b\", c); "
+            "$finish; end endmodule")
+        module = envelope["design"]["modules"][0]
+        net = next(d for d in module["decls"] if d["name"] == "c")
+        self.assertEqual(net["init"]["bits"], "1111")
+        driver = next(p for p in module["processes"]
+                      if p.get("net_declaration_assign"))
+        self.assertEqual(driver["value"]["bits"], "zzzz")
+
     def test_nested_fixed_array_cells_flatten_in_source_order(self):
         envelope = self.extract(
             "module top; bit [3:0] value [2][3]; "

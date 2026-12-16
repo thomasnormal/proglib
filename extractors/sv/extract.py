@@ -31547,9 +31547,13 @@ def convert_net(sm, m):
         initializer = getattr(m, "initializer", None)
         if initializer is not None:
             converted = convert_expr(sm, initializer)
+            bits = converted.get("bits", "")
+            literal_ok = (converted.get("kind") == "Literal"
+                          and converted.get("width") == w
+                          and (bits and all(bit in "01" for bit in bits)
+                               or (bits and all(bit == "z" for bit in bits))))
             if (converted.get("kind") != "Literal"
-                    or any(bit not in "01" for bit in converted.get("bits", ""))
-                    or converted.get("width") != w):
+                    or not literal_ok):
                 return unsupported(sm, m, "NetSymbol:" + nk)
             _queue_m0_net_initializer(sm, m, w)
         return signed_metadata({
