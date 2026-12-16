@@ -81579,6 +81579,42 @@
         {}
       ],
       "measured": "2026-12-12: an automatic bounded-loop function called from a clocked nonblocking assignment remains a named SubroutineSymbol:Subroutine refusal; the procedural CallExpression is retained as a second named boundary."
+    },
+    {
+      "name": "param_cast_genvar_refuse_d1",
+      "example": "sem2/param_cast_genvar_refuse",
+      "top": "param_cast_genvar_refuse",
+      "params": {"D": 1},
+      "signals": ["o_match"],
+      "stimulus": [{"i_idx": "0"}, {"i_idx": "1"}],
+      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all two input indices."
+    },
+    {
+      "name": "param_cast_genvar_refuse_d2",
+      "example": "sem2/param_cast_genvar_refuse",
+      "top": "param_cast_genvar_refuse",
+      "params": {"D": 2},
+      "signals": ["o_match"],
+      "stimulus": [{"i_idx": "00"}, {"i_idx": "01"}, {"i_idx": "10"}, {"i_idx": "11"}],
+      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all four input indices."
+    },
+    {
+      "name": "param_cast_genvar_refuse_d4",
+      "example": "sem2/param_cast_genvar_refuse",
+      "top": "param_cast_genvar_refuse",
+      "params": {"D": 4},
+      "signals": ["o_match"],
+      "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
+      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
+    },
+    {
+      "name": "param_cast_genvar_refuse_d5",
+      "example": "sem2/param_cast_genvar_refuse",
+      "top": "param_cast_genvar_refuse",
+      "params": {"D": 5},
+      "signals": ["o_match"],
+      "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
+      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
     }
   ]
 }

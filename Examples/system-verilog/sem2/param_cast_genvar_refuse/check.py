@@ -77,19 +77,25 @@ def main():
             raise RuntimeError('stale envelope')
     d = json.loads(ENV.read_text())
     unsupported = []
+    size_casts = []
     def walk(x):
         if isinstance(x, dict):
             if x.get('kind') == 'Unsupported': unsupported.append(x)
+            if x.get('kind') == 'FunctionCall' and x.get('name') == '<size cast>':
+                size_casts.append(x)
             for v in x.values(): walk(v)
         elif isinstance(x, list):
             for v in x: walk(v)
     walk(d)
-    if not any(x.get('sv_kind') == 'ConversionExpression:parameter-dependent-width'
-               for x in unsupported):
-        raise RuntimeError(f'missing refusal: {unsupported}')
-    print('ordinary route: parameter-dependent explicit cast width refuses loudly')
+    if unsupported:
+        raise RuntimeError(f'unexpected refusal: {unsupported}')
+    if len(size_casts) != 1:
+        raise RuntimeError(f'missing source-shaped size cast: {size_casts}')
+    run(['lake', 'build',
+         'Examples.«system-verilog».sem2.param_cast_genvar_refuse.agree'])
+    print('ordinary route: parameter-dependent explicit cast width is admitted')
     for simulator in ('iverilog', 'xrun'):
-        if simulator == 'iverilog' and not shutil.which(ICARUS) is None and not Path(ICARUS).exists():
+        if simulator == 'iverilog' and shutil.which(ICARUS) is None:
             raise RuntimeError('pinned Icarus is required')
         if simulator == 'xrun' and not shutil.which('xrun'):
             raise RuntimeError('pinned Xcelium is required')
