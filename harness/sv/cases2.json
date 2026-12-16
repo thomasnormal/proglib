@@ -81625,6 +81625,14 @@
       "measured": "2026-12-16: width-5 package-enum int' cast in a localparam agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on known, x, and z rows; the four-unknown stimuli recut the rejected audit probe's malformed one-unknown width."
     },
     {
+      "name": "enum_widths_cast",
+      "example": "sem2/enum_widths_cast",
+      "top": "enum_widths_cast",
+      "signals": ["i_a", "o2", "o3", "o4", "o5", "o6", "o7", "o8"],
+      "stimulus": [{"i_a": "00000000"}, {"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzzzzzz"}],
+      "measured": "2026-12-16: package-enum int' casts cover fixed packed widths 2 through 8 with known, four-unknown, and all-high-impedance inputs; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
+    },
+    {
       "name": "package_cast_cascade",
       "example": "sem2/package_cast_cascade",
       "top": "package_cast_cascade",
