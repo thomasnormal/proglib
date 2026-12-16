@@ -81617,6 +81617,14 @@
       "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
     },
     {
+      "name": "enum_width5_cast",
+      "example": "sem2/enum_width5_cast",
+      "top": "enum_width5_cast",
+      "signals": ["i_a", "o_y"],
+      "stimulus": [{"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzz0101"}],
+      "measured": "2026-12-16: width-5 package-enum int' cast in a localparam agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on known, x, and z rows; the four-unknown stimuli recut the rejected audit probe's malformed one-unknown width."
+    },
+    {
       "name": "signed_child_param_neg8",
       "example": "sem2/signed_child_param",
       "top": "signed_parent",
