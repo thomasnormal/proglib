@@ -58,7 +58,7 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("extractor: envelope regenerates byte-identically")
-    print("E: loud loader refusal for package-array constant-function lookup")
+    print("E: constant-function package-array lookup loads and matches five rows")
 
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-const-fn-pkg-array-") as work:

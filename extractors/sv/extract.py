@@ -8471,6 +8471,40 @@ def _convert_selected_leaf(sm, expression, kind):
     return None
 
 
+def _package_aggregate_element(sm, expression):
+    """Retain a package unpacked-array element selected in a constant body."""
+    node = expression
+    selected = None
+    while node is not None:
+        if type(node).__name__ == "ElementSelectExpression":
+            selected = node
+            break
+        node = getattr(node, "value", None)
+    if selected is None:
+        return None
+    array = getattr(selected, "value", None)
+    symbol = getattr(array, "symbol", None)
+    package = _pkg_of(symbol) if symbol is not None else None
+    array_type = getattr(getattr(array, "type", None), "canonicalType", None)
+    if (symbol is None or package is None
+            or type(array_type).__name__ not in (
+                "FixedSizeUnpackedArrayType", "PackedArrayType")):
+        return None
+    index = _convert_expr(sm, getattr(selected, "selector", None))
+    if index is None or index.get("kind") == "Unsupported":
+        return None
+    element = array_type.elementType.canonicalType
+    if type(expression).__name__ == "MemberAccessExpression":
+        member = getattr(expression, "member", None)
+        field = element.find(member.name) if member is not None else None
+        if (field is None or int(field.type.bitWidth) != int(element.bitWidth)
+                or bool(getattr(field.type, "isSigned", False))):
+            return None
+    return {"kind": "PackageAggElem", "span": node_span(sm, expression),
+            "width": _safe_width(expression), "package": package,
+            "name": symbol.name, "index": index}
+
+
 def _convert_unpacked_aggregate_member(sm, expression):
     """Retain Slang's source-shaped unpacked aggregate path.
 
@@ -8852,6 +8886,10 @@ def _convert_conversion_expr(sm, e):
         real_cast = _convert_real_integral_cast(sm, e)
         if real_cast is not None:
             return real_cast
+        package_element = _package_aggregate_element(sm, e.operand)
+        if package_element is not None:
+            return {"kind": "Resize", "span": node_span(sm, e),
+                    "width": int(e.type.bitWidth), "operand": package_element}
         if _SYM is not None and _sym_family_point_dependent():
             syntax = getattr(e, "syntax", None)
             children = _syntax_children(syntax) if syntax is not None else []
@@ -35012,6 +35050,26 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
     try:
         ct = t.canonicalType
         cname = type(ct).__name__
+        if cname == "PackedStructType":
+            fields = []
+            for field in ct:
+                fsyntax = getattr(getattr(field, "declaredType", None), "typeSyntax", None)
+                shape = _aggregate_shape_sym(sm, field.type, fsyntax,
+                                             getattr(field, "syntax", None), depth + 1)
+                if shape is None:
+                    return None
+                fields.append({"name": field.name, "type": shape})
+            return {"kind": "struct", "fields": fields}
+        if cname == "PackedArrayType":
+            elem = _aggregate_shape_sym(sm, ct.elementType, type_syntax,
+                                        None, depth + 1, scope)
+            if elem is not None and elem.get("kind") == "struct":
+                return {
+                    "kind": "array",
+                    "msb": {"kind": "Int", "span": None, "value": int(ct.range.left)},
+                    "lsb": {"kind": "Int", "span": None, "value": int(ct.range.right)},
+                    "elem": elem,
+                }
         if cname == "UnpackedStructType":
             fields = []
             for field in ct:
@@ -39339,6 +39397,38 @@ def _sym_package_param_entry(sm, package, member):
             if valid and rows:
                 node.pop("default", None)
                 node["aggregate_default"] = rows
+            else:
+                node["default"] = unsupported(
+                    sm, initializer, "AssignmentPattern:aggregate-shape")
+        elif (aggregate_shape.get("kind") == "array"
+              and type(initializer).__name__ == "ConversionExpression"):
+            # A packed array of packed structs is initialized by an ordinary
+            # concatenation (`{entry, entry, ...}`), not an unpacked
+            # assignment pattern.  Preserve one row per packed element in
+            # declaration order; the package binder maps those rows to the
+            # declared packed labels (IEEE 1800-2023 §§7.2.1, 10.9.2).
+            initializer = getattr(initializer, "operand", initializer)
+            if type(initializer).__name__ == "ConcatenationExpression":
+                elem_shape = aggregate_shape.get("elem", {})
+                fields = elem_shape.get("fields", [])
+                operands = list(getattr(initializer, "operands", []))
+                count = abs(int(aggregate_shape["msb"]["value"])
+                           - int(aggregate_shape["lsb"]["value"])) + 1
+                rows = []
+                valid = len(operands) == count and len(fields) == 1
+                if valid:
+                    for operand in operands:
+                        value = convert_expr(sm, operand)
+                        if value is None or value.get("kind") == "Unsupported":
+                            valid = False
+                            break
+                        rows.append([{"name": fields[0]["name"], "value": value}])
+                if valid:
+                    node.pop("default", None)
+                    node["aggregate_default"] = rows
+                else:
+                    node["default"] = unsupported(
+                        sm, initializer, "AssignmentPattern:aggregate-shape")
             else:
                 node["default"] = unsupported(
                     sm, initializer, "AssignmentPattern:aggregate-shape")
