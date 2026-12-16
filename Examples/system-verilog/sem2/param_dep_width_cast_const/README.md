@@ -3,9 +3,8 @@
 This clean-room fixture isolates a parameter-width explicit size cast in a
 `localparam`, as specified by IEEE 1800-2023 §§6.24.1 and 11.2.1.  The
 approved Slang envelope retains the `W'(1)` expression.  Canonical E refuses
-the unresolved parameter-dependent width with
-`ConversionExpression:parameter-dependent-width` instead of evaluating a
-default-width approximation.
+the source-shaped cast and evaluates its width at each parameter point; there
+is no default-width approximation.
 
 Icarus Verilog 13.0 and Xcelium 24.03-s004 both execute the source for two
 parameter instantiations.  The checker covers zero, one, wraparound, and x/z

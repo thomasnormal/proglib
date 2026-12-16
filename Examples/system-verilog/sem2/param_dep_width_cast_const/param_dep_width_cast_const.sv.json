@@ -219,15 +219,38 @@
               "resolved": 3
             },
             "expr": {
-              "kind": "Unsupported",
+              "kind": "FunctionCall",
               "span": {
                 "line": 9,
                 "col": 36,
                 "end_line": 9,
                 "end_col": 41
               },
-              "sv_kind": "ConversionExpression:parameter-dependent-width",
-              "text": "W'(1)"
+              "name": "<size cast>",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 9,
+                    "col": 36,
+                    "end_line": 9,
+                    "end_col": 37
+                  },
+                  "name": "W"
+                },
+                {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 9,
+                    "col": 39,
+                    "end_line": 9,
+                    "end_col": 40
+                  },
+                  "width": 32,
+                  "bits": "00000000000000000000000000000001",
+                  "signed": true
+                }
+              ]
             },
             "resolved": 1,
             "string": false,

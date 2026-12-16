@@ -76,7 +76,7 @@ def main():
             raise RuntimeError("extractor envelope is stale")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("extractor: envelope regenerates byte-identically")
-    print("E: parameter-dependent constant cast refusal MATCH")
+    print("E: parameter-dependent constant cast admission MATCH")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     print(run(["iverilog", "-V"], ROOT).splitlines()[0])

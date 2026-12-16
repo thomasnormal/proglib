@@ -2157,7 +2157,7 @@ Nested explicit casts retain their source shape as nested reserved calls. -/
 def PExpr.constSigned? (env : IEnv) : PExpr → Option Bool
   | .int _ | .sysCall .. | .genvarRef _ => some true
   | .lit _ => some false
-  | .ident _ => none
+  | .ident n => env.declSigned.lookup n
   | .paramRef n none =>
       match env.vals.lookup n with
       | some _ => some true
@@ -2564,9 +2564,13 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
         -- its sign bit when signed) or truncated to the cast width, and keeps
         -- its signedness.
         match args' with
-        | [.int w, a] => do
+        | [widthExpr, a] => do
+            let w ← match widthExpr with
+              | .int w => .ok w
+              | _ => evalSized env widthExpr
             let (wa, sa) ← ctype env a
-            if stub then .ok (.cast sa (.lit (LVec.xVec w.toNat)))
+            if w ≤ 0 then .error "size cast width must be positive"
+            else if stub then .ok (.cast sa (.lit (LVec.xVec w.toNat)))
             else do
               let v ← evalVec env exact (wa, sa) a
               .ok (.cast sa (.lit (if sa then v.resizeSigned w.toNat else v.resizeU w.toNat)))

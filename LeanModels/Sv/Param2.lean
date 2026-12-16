@@ -1046,7 +1046,7 @@ def selfWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Na
   | .ident n => env.widths.lookup n
   | .functionCall n [widthExpr, operand] =>
       if n == sizeCastName then
-        (evalInt env widthExpr).toOption.map Int.toNat
+        (evalIntExact env widthExpr).toOption.map Int.toNat
       else
         env.functions.find? (fun f => f.name == n) |>.map (fun f => f.returnType.width env) |>.bind (·.toOption)
   | .functionCall n _ => env.functions.find? (fun f => f.name == n) |>.map (fun f => f.returnType.width env) |>.bind (·.toOption)
@@ -1579,7 +1579,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
         -- the source signedness.
         let widthResult : Except String Int := match widthExpr with
           | .int width => Except.ok width
-          | _ => evalInt env widthExpr
+          | _ => evalIntExact env widthExpr
         match widthResult with
         | .ok width =>
             let signed? := operand.constSigned? env |>.orElse (fun _ =>

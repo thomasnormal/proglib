@@ -8852,6 +8852,19 @@ def _convert_conversion_expr(sm, e):
         real_cast = _convert_real_integral_cast(sm, e)
         if real_cast is not None:
             return real_cast
+        if _SYM is not None and _sym_family_point_dependent():
+            syntax = getattr(e, "syntax", None)
+            children = _syntax_children(syntax) if syntax is not None else []
+            if children and _sym_syntax_point_dependent(children[0], _SYM.scope):
+                width = _syntax_expr(sm, children[0], _SYM.scope)
+                operand = _convert_expr(sm, e.operand)
+                if width.get("kind") != "Unsupported" and operand is not None:
+                    return {
+                        "kind": "FunctionCall",
+                        "span": node_span(sm, e),
+                        "name": "<size cast>",
+                        "args": [width, operand],
+                    }
         return _convert_integral_cast(sm, e)
     if kind not in (ConversionKind.Implicit, ConversionKind.Propagated):
         return unsupported(sm, e, "ConversionExpression:" + str(kind).split(".")[-1])
