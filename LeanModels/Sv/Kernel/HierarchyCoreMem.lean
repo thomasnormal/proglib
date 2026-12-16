@@ -232,22 +232,18 @@ private def hParamVals (env : IEnv) : List (String × PExpr) :=
     let value : PExpr :=
       if env.stale.contains n then .unsupported "ParamRef:override-type" (staleMsg2 n)
       else if signed && w != 32 then
-        .unsupported "ParamRef:signed-width"
-          s!"signed parameter '{n}' has width {w}, which the hierarchy substitution cannot preserve in a wider context"
-      else if signed && w == 32 then .int v
+        .cast true (PExpr.lit (LVec.ofInt w v))
       else
-        let bits := PExpr.lit (LVec.ofInt w v)
-        if signed then .cast true bits else bits
+        PExpr.lit (LVec.ofInt w v)
     (n, value)
 
 theorem hParamVals_int_binding (n : String) (v : Int) :
     (hParamVals { vals := [(n, v)] }).lookup n = some (.int v) := by
   simp [hParamVals]
 
-theorem hParamVals_signed_narrow_refusal :
+theorem hParamVals_signed_narrow_cast :
     (hParamVals { nvals := [("P", (-8, 4, true))] }).lookup "P" =
-      some (.unsupported "ParamRef:signed-width"
-        "signed parameter 'P' has width 4, which the hierarchy substitution cannot preserve in a wider context") := by
+      some (.cast true (PExpr.lit (LVec.ofInt 4 (-8)))) := by
   rfl
 
 private def hLhs (pfx : String) : PLhs → PLhs

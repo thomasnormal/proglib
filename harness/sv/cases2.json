@@ -81615,6 +81615,24 @@
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
       "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
+    },
+    {
+      "name": "signed_child_param_neg8",
+      "example": "sem2/signed_child_param",
+      "top": "signed_parent",
+      "params": {"P": 8},
+      "signals": ["value"],
+      "stimulus": [{}],
+      "measured": "2026-12-16: a signed four-bit child parameter preserves 4'b1000 through hierarchy substitution and sign-extends to the 64-bit output; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
+    },
+    {
+      "name": "signed_child_param_pos7",
+      "example": "sem2/signed_child_param",
+      "top": "signed_parent",
+      "params": {"P": 7},
+      "signals": ["value"],
+      "stimulus": [{}],
+      "measured": "2026-12-16: the same signed four-bit child-parameter route keeps positive 4'b0111 without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
     }
   ]
 }
