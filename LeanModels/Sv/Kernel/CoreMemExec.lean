@@ -5030,21 +5030,28 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
                   | some t => some (t.2.1, t.2.2)
                   | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
               | _ => none
+            let memoryType? := match operand with
+              | .arrayElem name _ =>
+                  E.memDecl? name |>.map fun md => (md.shape.elemWidth, md.shape.signed)
+              | _ => none
             let operandType? :=
               match operand with
               | .bitSel _ _ => some (1, false)
               | _ =>
-                  match operand.constSigned? env with
-                  | some signed =>
-                      match declType? with
-                      | some (w, _) => some (w, signed)
-                      | none => some (32, signed)
+                  match memoryType? with
+                  | some t => some t
                   | none =>
-                      match declType? with
-                      | some t => some t
+                      match operand.constSigned? env with
+                      | some signed =>
+                          match declType? with
+                          | some (w, _) => some (w, signed)
+                          | none => some (32, signed)
                       | none =>
-                          (selfWidth2 env elems operand).map fun width =>
-                            (width, operand.constSigned? env |>.getD false)
+                          match declType? with
+                          | some t => some t
+                          | none =>
+                              (selfWidth2 env elems operand).map fun width =>
+                                (width, operand.constSigned? env |>.getD false)
             match operandType? with
             | some (operandWidth, signed) => do
                 let value ← E.evalExprLocals env elems st (some operandWidth) locals operand

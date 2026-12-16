@@ -36073,7 +36073,8 @@ def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
             result["dir"] = direction
         if direction is None and str(getattr(symbol, "kind", "")).split(".")[-1] == "Net":
             result["net"] = True
-        if getattr(m.type, "isSigned", False):
+        if (getattr(m.type, "isSigned", False)
+                or getattr(leaf_type, "isSigned", False)):
             result["signed"] = True
         if not m.type.isFourState:
             result["two_state"] = True
