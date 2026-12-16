@@ -153,6 +153,11 @@ def memCellExpr (d : MemDesign2) : PExpr → PExpr
           if d.memDecls.any fun pd => pd.name == base then .arrayElem base [.int i]
           else .ident n
       | none => .ident n
+  | .resize w a => .resize w (memCellExpr d a)
+  | .signedResize w a => .signedResize w (memCellExpr d a)
+  | .squash2 w a => .squash2 w (memCellExpr d a)
+  | .cast signed a => .cast signed (memCellExpr d a)
+  | .functionCall name args => .functionCall name (args.map (memCellExpr d))
   | e => e
 
 def memNormalizeProcess (d : MemDesign2) : PProcess → PProcess
@@ -513,7 +518,11 @@ def evalMemIndex (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
       | .unsupported e => .unsupported s!"memory index: {e}"
 
 def memExprSigned (d : MemDesign2) : PExpr → Bool
-  | .ident n => d.decls.find? (·.name == n) |>.map (·.isSigned) |>.getD false
+  | .ident n =>
+      match d.flatDecls.find? (·.name == n) with
+      | some dc => dc.isSigned
+      | none => d.decls.find? (·.name == n) |>.map (·.isSigned) |>.getD false
+  | .arrayElem n _ => memDeclOf? d.memDecls n |>.map (·.isSigned) |>.getD false
   | .signedResize .. | .cast true _ => true
   | .resize .. | .cast false _ => false
   | .int _ | .paramRef .. => true
@@ -639,7 +648,7 @@ def evalMemSpecial (d : MemDesign2) (fuel : Nat) (st : MemCycleState)
   | .functionCall name [.int width, a] =>
       if name == sizeCastName then do
         let v ← evalMemSpecial d fuel st (some width.toNat) a
-        .ok (v.resizeU width.toNat)
+        .ok (if memExprSigned d a then v.resizeSigned width.toNat else v.resizeU width.toNat)
       else
         evalExpr2 fuel st.scalar (instExpr2 d.env d.elems ctx (.functionCall name [.int width, a]))
   | .arrayElem n is =>

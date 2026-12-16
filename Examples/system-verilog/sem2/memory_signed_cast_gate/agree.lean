@@ -27,6 +27,6 @@ def memCycleRows : Res (List String) := do
     [("clk", LVec.ofNat 1 0), ("d", LVec.ofInt 8 (-2))],
     [("clk", LVec.ofNat 1 1), ("d", LVec.ofInt 8 (-2))]]
   .ok (ss.map fun s => SvState.showSignal s "q")
-#guard memCycleRows == .ok ["00000000xxxxxxxx", "0000000011111111",
-  "0000000011111111", "0000000011111110"]
+#guard memCycleRows == .ok ["xxxxxxxxxxxxxxxx", "1111111111111111",
+  "1111111111111111", "1111111111111110"]
 end Examples.«system-verilog».sem2.memory_signed_cast_gate
