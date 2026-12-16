@@ -1025,74 +1025,86 @@
                         "width": 32,
                         "op": "+",
                         "left": {
-                          "kind": "SignedResize",
-                          "span": {
-                            "line": 11,
-                            "col": 53,
-                            "end_line": 11,
-                            "end_col": 63
-                          },
+                          "kind": "Squash2",
+                          "span": null,
                           "width": 32,
                           "operand": {
-                            "kind": "Ident",
+                            "kind": "SignedResize",
                             "span": {
                               "line": 11,
-                              "col": 39,
+                              "col": 53,
                               "end_line": 11,
-                              "end_col": 46
+                              "end_col": 63
                             },
-                            "name": "s[-1]",
-                            "width": 4,
-                            "signed": true
-                          },
-                          "explicit": true
+                            "width": 32,
+                            "operand": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 11,
+                                "col": 39,
+                                "end_line": 11,
+                                "end_col": 46
+                              },
+                              "name": "s[-1]",
+                              "width": 4,
+                              "signed": true
+                            }
+                          }
                         },
                         "right": {
-                          "kind": "SignedResize",
-                          "span": {
-                            "line": 11,
-                            "col": 53,
-                            "end_line": 11,
-                            "end_col": 63
-                          },
+                          "kind": "Squash2",
+                          "span": null,
                           "width": 32,
                           "operand": {
-                            "kind": "Ident",
+                            "kind": "SignedResize",
                             "span": {
                               "line": 11,
-                              "col": 39,
+                              "col": 53,
                               "end_line": 11,
-                              "end_col": 46
+                              "end_col": 63
                             },
-                            "name": "s[0]",
-                            "width": 4,
-                            "signed": true
-                          },
-                          "explicit": true
+                            "width": 32,
+                            "operand": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 11,
+                                "col": 39,
+                                "end_line": 11,
+                                "end_col": 46
+                              },
+                              "name": "s[0]",
+                              "width": 4,
+                              "signed": true
+                            }
+                          }
                         }
                       },
                       "right": {
-                        "kind": "SignedResize",
-                        "span": {
-                          "line": 11,
-                          "col": 53,
-                          "end_line": 11,
-                          "end_col": 63
-                        },
+                        "kind": "Squash2",
+                        "span": null,
                         "width": 32,
                         "operand": {
-                          "kind": "Ident",
+                          "kind": "SignedResize",
                           "span": {
                             "line": 11,
-                            "col": 39,
+                            "col": 53,
                             "end_line": 11,
-                            "end_col": 46
+                            "end_col": 63
                           },
-                          "name": "s[1]",
-                          "width": 4,
-                          "signed": true
-                        },
-                        "explicit": true
+                          "width": 32,
+                          "operand": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 11,
+                              "col": 39,
+                              "end_line": 11,
+                              "end_col": 46
+                            },
+                            "name": "s[1]",
+                            "width": 4,
+                            "signed": true
+                          }
+                        }
                       },
                       "array_reduction_lowered": "sum",
                       "signed": true
