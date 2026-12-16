@@ -1,11 +1,10 @@
 """Round 7 folds (sv-0.2 symbolic mode, 2026-10-29): the round 6 FOLDS
-verifier's findings, refusal-only.
+verifier's findings.
 
-1. A cast whose SIZE (or type) depends on the point, `M'(255)`, inside a
-   localparam initializer or an instance override: slang binds the size
-   away, the operand has no bound name, and the extractor emitted slang's
-   DEFAULT-point fold (`ConversionExpression:default-point-fold` now; repros
-   `vw_szc2`, `vw_szc3`, `vw_szo`).
+1. A cast whose SIZE depends on the point, `M'(255)`, retains its source-shaped
+   width expression in localparam initializers and instance overrides. The
+   nested `signed'(M'(200))` shape remains a default-point refusal because its
+   outer conversion is not yet admitted (`vw_szc2`, `vw_szc3`, `vw_szo`).
 2. Enum members: an initializer with an unbased-unsized literal (`'1`,
    `~'0`) is refused at every point and in every scope
    (`EnumValueSymbol:unsized-literal-member`: Icarus 12.0 and the Yosys 0.53
@@ -18,6 +17,7 @@ verifier's findings, refusal-only.
 """
 import unittest
 
+from test_bit_queries import nodes
 from test_sym_folds6 import extract_sym, kinds
 
 
@@ -91,10 +91,20 @@ def unsupported_texts(node):
 
 
 class PointDependentCasts(unittest.TestCase):
-    def test_parameter_sized_casts_are_refused(self):
-        ks = lp_kinds(extract_sym(SIZE_CASTS, "sc"))
-        for name in ("X1", "X5", "R3", "R4", "R5", "R7", "R8", "R9", "R11"):
-            self.assertIn("ConversionExpression:default-point-fold", ks[name], name)
+    def test_parameter_sized_constant_casts_retain_width_expression(self):
+        env = extract_sym(SIZE_CASTS, "sc")
+        ks = lp_kinds(env)
+        for name in ("X1", "X5", "R3", "R5", "R7", "R8", "R9", "R11"):
+            self.assertNotIn("ConversionExpression:default-point-fold", ks[name], name)
+            expr = next(p["expr"] for p in env["design"]["modules"][0]["params"]
+                        if p.get("name") == name)
+            casts = [n for n in nodes(expr)
+                     if n.get("kind") == "FunctionCall" and n.get("name") == "<size cast>"]
+            self.assertTrue(casts, name)
+            expected_width_kind = "Binary" if name == "R8" else "ParamRef"
+            self.assertEqual(casts[0]["args"][0]["kind"], expected_width_kind, name)
+        ks = lp_kinds(env)
+        self.assertIn("ConversionExpression:default-point-fold", ks["R4"])
 
     def test_fixed_casts_and_signed_constants_are_unchanged(self):
         ks = lp_kinds(extract_sym(SIZE_CASTS, "sc"))
@@ -105,12 +115,16 @@ class PointDependentCasts(unittest.TestCase):
         ks = lp_kinds(extract_sym(SIZE_CASTS_ONE_POINT, "sc1"))
         self.assertEqual(ks["X1"], [])
 
-    def test_parameter_sized_cast_overrides_are_refused(self):
+    def test_parameter_sized_cast_overrides_retain_width_expression(self):
         env = extract_sym(SIZE_CAST_OVERRIDES, "sco")
         top = [m for m in env["design"]["modules"] if m["name"] == "sco"][0]
         ov = {g["name"]: g for g in top["generates"]}
-        self.assertEqual(kinds(ov["u1"]["params"]), ["ConversionExpression:default-point-fold"])
-        self.assertEqual(kinds(ov["u2"]["params"]), ["ConversionExpression:default-point-fold"])
+        for name in ("u1", "u2"):
+            self.assertNotIn("ConversionExpression:default-point-fold", kinds(ov[name]["params"]))
+            casts = [n for n in nodes(ov[name]["params"])
+                     if n.get("kind") == "FunctionCall" and n.get("name") == "<size cast>"]
+            self.assertTrue(casts, name)
+            self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef", name)
         self.assertNotIn("ConversionExpression:default-point-fold", kinds(ov["u3"]["params"]))
 
     def test_package_size_cast_does_not_expose_internal_function_refusal(self):
@@ -179,8 +193,7 @@ class EnumMemberWidths(unittest.TestCase):
 
     def test_explicit_literals_in_parametric_base_stay(self):
         ps = self.procs_from(EXPLICIT_PARAM_ENUM, "explicit_param_enum")
-        self.assertEqual(kinds(ps[0]),
-                         ["ConversionExpression:parameter-dependent-width"])
+        self.assertNotIn("ConversionExpression:parameter-dependent-width", kinds(ps[0]))
 
     def procs_from(self, source, top):
         env = extract_sym(source, top)
