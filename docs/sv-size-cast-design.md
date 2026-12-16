@@ -15,3 +15,14 @@ and `ctype` for genuine constant operands. The cast then applies `resize` or
 This is the narrow admission for IEEE 1800-2023 §6.24.1. User-function calls,
 constant-context dynamic selects, and operands whose signedness is not available
 remain loud refusals rather than being inferred from source text.
+
+## Assignment-context conversion
+
+For an assignment-context expression, the evaluator first computes the source
+expression at its self-determined width, then applies IEEE 1800-2023 §§6.11 and
+11.8 at the destination width. A signed source is sign-extended before any
+two-state `squash2` conversion; unsigned sources use zero extension. The same
+ordering is used for scalar signals, memory elements, and automatic locals, so
+the parser-shaped runtime route and the canonical `Expr2` route do not carry
+separate sizing rules. Dynamic or unresolved signedness, unsupported geometry,
+and unresolved scheduler forms remain loud refusals.
