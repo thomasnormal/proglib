@@ -73551,6 +73551,20 @@
       "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=31; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
     },
     {
+      "name": "explicit_cast_runtime",
+      "example": "sem2/explicit_cast_runtime",
+      "top": "explicit_cast_runtime_demo",
+      "signals": ["i_req", "o_y"],
+      "stimulus": [
+        {"i_req": "101010101"},
+        {"i_req": "111100111"},
+        {"i_req": "101010100"},
+        {"i_req": "1010x1x0x"},
+        {"i_req": "zzzzzzzzz"}
+      ],
+      "measured": "2026-12-17: runtime RW' cast of a packed-struct member slice with fixed localparam bounds admits the source-shaped Resize node; canonical E and Icarus Verilog 13.0 agree on five known/x/z rows."
+    },
+    {
       "name": "inside_fixed",
       "example": "sem2/inside_fixed",
       "top": "inside_fixed",

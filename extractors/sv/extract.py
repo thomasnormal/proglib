@@ -15435,9 +15435,12 @@ def _sym_member_select_window(sm, e, cname):
             else:
                 left = _constant_dimension_selector(step.left)
                 right = _constant_dimension_selector(step.right)
+                static_bounds = (
+                    left is not None and right is not None
+                    and not _sym_bound_syntax_point_dependent(step.left)
+                    and not _sym_bound_syntax_point_dependent(step.right))
                 if (selection != "Simple" or left is None or right is None
-                        or type(step.left).__name__ not in _ARRAY_SELECT_LITERALS
-                        or type(step.right).__name__ not in _ARRAY_SELECT_LITERALS
+                        or not static_bounds
                         or left < low or left > high or right < low or right > high):
                     return unsupported(sm, e, "RangeSelectExpression:member-range")
                 if local(left) < local(right):
