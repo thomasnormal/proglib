@@ -73495,6 +73495,62 @@
       "measured": "2026-12-05: a packed enum imported from a package retains its source-shaped four-state enum expression; canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on all five source rows, including x/z inputs."
     },
     {
+      "name": "explicit_cast_const_id0",
+      "example": "sem2/explicit_cast_const",
+      "top": "explicit_cast_const_demo",
+      "params": {"ID": 0},
+      "signals": ["i_a", "o_y"],
+      "stimulus": [
+        {"i_a": "00000"},
+        {"i_a": "00101"},
+        {"i_a": "10101"},
+        {"i_a": "x0101"}
+      ],
+      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam loads and agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on four known/x rows."
+    },
+    {
+      "name": "explicit_cast_const_id3",
+      "example": "sem2/explicit_cast_const",
+      "top": "explicit_cast_const_demo",
+      "params": {"ID": 3},
+      "signals": ["i_a", "o_y"],
+      "stimulus": [
+        {"i_a": "00000"},
+        {"i_a": "00101"},
+        {"i_a": "10101"},
+        {"i_a": "x0101"}
+      ],
+      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=3; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+    },
+    {
+      "name": "explicit_cast_const_id7",
+      "example": "sem2/explicit_cast_const",
+      "top": "explicit_cast_const_demo",
+      "params": {"ID": 7},
+      "signals": ["i_a", "o_y"],
+      "stimulus": [
+        {"i_a": "00000"},
+        {"i_a": "00101"},
+        {"i_a": "10101"},
+        {"i_a": "x0101"}
+      ],
+      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=7; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+    },
+    {
+      "name": "explicit_cast_const_id31",
+      "example": "sem2/explicit_cast_const",
+      "top": "explicit_cast_const_demo",
+      "params": {"ID": 31},
+      "signals": ["i_a", "o_y"],
+      "stimulus": [
+        {"i_a": "00000"},
+        {"i_a": "00101"},
+        {"i_a": "10101"},
+        {"i_a": "x0101"}
+      ],
+      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=31; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+    },
+    {
       "name": "inside_fixed",
       "example": "sem2/inside_fixed",
       "top": "inside_fixed",

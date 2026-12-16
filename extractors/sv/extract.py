@@ -9219,9 +9219,9 @@ def _convert_integral_cast(sm, expr):
 
 def _convert_integral_cast_node(sm, expr):
     """Integral casts resize using the operand's self-determined signedness.
-    In symbolic mode, admit only a literal unsigned sized cast; parameter-
-    named widths and signed/type casts remain loud until their per-point rules
-    are measured."""
+    In symbolic mode, admit only source-shaped fixed-width cases whose
+    widths are stable across the parameter family; parameter-named widths,
+    aggregate casts, and unresolved signed/type casts remain loud."""
     source_width, _, source_reason = type_width_2s(expr.operand.type)
     target_width, two_state, target_reason = type_width_2s(expr.type)
 
@@ -9232,6 +9232,41 @@ def _convert_integral_cast_node(sm, expr):
     # point, just as for every other parameter-dependent conversion.
     if (_SYM is not None and _sym_enum_width_point_dependent(expr.type)):
         return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
+
+    # A package enum is elaborated outside the module family, so its packed
+    # width and member value are fixed at every parameter point.  Preserve an
+    # explicit cast from that enum to a fixed-width integral target (§6.19,
+    # §6.24.1, §11.2.1) instead of freezing Slang's default-point conversion.
+    # The operand remains source-shaped (`EnumRef`); in constant positions the
+    # envelope parser turns the explicit Resize into Param.sizeCastName, whose
+    # evaluator applies the enum's own unsigned width before the target
+    # context consumes it.  Other enum casts continue through the existing
+    # loud-refusal paths.
+    if (_SYM is not None and source_reason is None and target_reason is None
+            and source_width is not None and target_width is not None
+            and source_width > 0 and target_width > 0
+            and expr.type.isIntegral and _cast_size_is_fixed(expr)):
+        try:
+            source_type = expr.operand.type.canonicalType
+            package_enum = (
+                type(source_type).__name__ == "EnumType"
+                and _enum_name_of(expr.operand.type)[1] is not None
+                and not _sym_enum_width_point_dependent(expr.operand.type))
+        except Exception:
+            package_enum = False
+        if package_enum:
+            operand = _convert_expr(sm, expr.operand)
+            if (operand is not None and operand.get("kind") != "Unsupported"
+                    and (width_of(operand) == source_width
+                         or operand.get("kind") == "EnumRef")
+                    and _case_expression_ok(operand)):
+                return {
+                    "kind": "Resize",
+                    "span": node_span(sm, expr),
+                    "width": target_width,
+                    "operand": operand,
+                    "explicit": True,
+                }
 
     # An explicit size cast whose width is a module parameter is elaborated
     # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
