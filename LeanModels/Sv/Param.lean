@@ -2167,6 +2167,7 @@ def PExpr.constSigned? (env : IEnv) : PExpr → Option Bool
       | some (_, _, s) => some s
       | none => env.packageNVal pkg n |>.map (·.2.2)
   | .cast signed _ => some signed
+  | .bitSel _ _ | .partSel _ _ _ | .arrayElem _ _ | .arrayPart _ _ _ _ _ => some false
   | .functionCall name [_, operand] =>
       if name == sizeCastName then operand.constSigned? env else none
   | .signedResize _ operand | .resize _ operand => operand.constSigned? env

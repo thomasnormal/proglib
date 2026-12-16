@@ -5042,7 +5042,9 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
                   | none =>
                       match declType? with
                       | some t => some t
-                      | none => (ctype env operand).toOption
+                      | none =>
+                          (selfWidth2 env elems operand).map fun width =>
+                            (width, operand.constSigned? env |>.getD false)
             match operandType? with
             | some (operandWidth, signed) => do
                 let value ← E.evalExprLocals env elems st (some operandWidth) locals operand
