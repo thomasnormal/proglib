@@ -8,15 +8,27 @@ load_design_sv2 sizeCastFnRuntime
 
 #guard sizeCastFnRuntime.pdesign.crossCheck == []
 
-def runtime : Res (List CoreMemState) := do
-  let d ← sizeCastFnRuntime.e
-  runCoreMemRows d d.initial
-    [[("i_base", LVec.ofNat 16 1), ("i_off", LVec.ofNat 4 2)]]
+/-- The runtime fixed-localparam cast is evaluated by canonical E as a
+source-shaped expression, with four-state results matching the simulators. -/
+def output (row : List (String × LVec)) : Option String :=
+  match sizeCastFnRuntime.e with
+  | .ok d =>
+      match runCoreMemRows d d.initial [row] with
+      | .ok [st] => (SvState.lookup (CoreMemState.view d st) "o_sum").map LVec.toBinString
+      | _ => none
+  | _ => none
 
-#guard match sizeCastFnRuntime.e with
-  | .ok _ => true
-  | _ => false
-#guard match runtime with
-  | .unsupported msg => msg == "CallExpression:user-function: function '<size cast>' is not declared"
-  | _ => false
+#guard output [("i_base", LVec.ofNat 16 1), ("i_off", LVec.ofNat 4 2)] ==
+  some "0000000000000011"
+#guard output [("i_base", LVec.ofNat 16 65535), ("i_off", LVec.ofNat 4 1)] ==
+  some "0000000000000000"
+#guard output [("i_base", LVec.ofNat 16 0x1234), ("i_off", LVec.ofNat 4 15)] ==
+  some "0001001001000011"
+#guard output [("i_base", LVec.xVec 16), ("i_off", LVec.ofNat 4 2)] ==
+  some "xxxxxxxxxxxxxxxx"
+#guard output [("i_base", LVec.ofNat 16 1), ("i_off", LVec.xVec 4)] ==
+  some "xxxxxxxxxxxxxxxx"
+#guard output [("i_base", LVec.lit "zzzzzzzzzzzzzzzz"), ("i_off", LVec.lit "zzzz")] ==
+  some "xxxxxxxxxxxxxxxx"
+
 end Examples.«system-verilog».sem2.size_cast_fn_runtime

@@ -4119,11 +4119,70 @@ def LeanModels.Sv.PExpr.hasFunctionCallList : List PExpr → Bool
   | [] => false
   | x :: xs => LeanModels.Sv.PExpr.hasFunctionCall x ||
       LeanModels.Sv.PExpr.hasFunctionCallList xs
-
 end
 
+/-! Reserved size casts are parser function-call-shaped in some envelopes, but
+they are expression operators rather than user subroutines.  Keep ordinary
+calls on the function evaluator while routing expressions containing only
+size casts through the source-shaped evaluator. -/
+mutual
+def LeanModels.Sv.PExpr.hasUserFunctionCall : PExpr → Bool
+  | .functionCall name args =>
+      (name != sizeCastName) || PExpr.hasUserFunctionCallList args
+  | .sysCall _ _ => true
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .reduce _ a | .cast _ a => LeanModels.Sv.PExpr.hasUserFunctionCall a
+  | .binary _ a b => LeanModels.Sv.PExpr.hasUserFunctionCall a ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall b
+  | .ternary c a b => LeanModels.Sv.PExpr.hasUserFunctionCall c ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall a ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall b
+  | .concat xs => PExpr.hasUserFunctionCallList xs
+  | .bitSel a b | .repl a b => LeanModels.Sv.PExpr.hasUserFunctionCall a ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall b
+  | .partSel a b c => LeanModels.Sv.PExpr.hasUserFunctionCall a ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall b ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall c
+  | .arrayElem _ indices => PExpr.hasUserFunctionCallList indices
+  | .arrayPart _ indices _ a b => PExpr.hasUserFunctionCallList indices ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall a ||
+      LeanModels.Sv.PExpr.hasUserFunctionCall b
+  | .aggregateMember .. | .packageAggElem .. => true
+  | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
+  | .typeBits .. | .fill _ | .unsupported .. => false
 
+def LeanModels.Sv.PExpr.hasUserFunctionCallList : List PExpr → Bool
+  | [] => false
+  | x :: xs => LeanModels.Sv.PExpr.hasUserFunctionCall x ||
+      LeanModels.Sv.PExpr.hasUserFunctionCallList xs
+end
 
+mutual
+def LeanModels.Sv.PExpr.hasSizeCast : PExpr → Bool
+  | .functionCall name args => name == sizeCastName || PExpr.hasSizeCastList args
+  | .sysCall _ a => PExpr.hasSizeCast a
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .reduce _ a | .cast _ a => LeanModels.Sv.PExpr.hasSizeCast a
+  | .binary _ a b => LeanModels.Sv.PExpr.hasSizeCast a ||
+      LeanModels.Sv.PExpr.hasSizeCast b
+  | .ternary c a b => LeanModels.Sv.PExpr.hasSizeCast c ||
+      LeanModels.Sv.PExpr.hasSizeCast a || LeanModels.Sv.PExpr.hasSizeCast b
+  | .concat xs => PExpr.hasSizeCastList xs
+  | .bitSel a b | .repl a b => LeanModels.Sv.PExpr.hasSizeCast a ||
+      LeanModels.Sv.PExpr.hasSizeCast b
+  | .partSel a b c => LeanModels.Sv.PExpr.hasSizeCast a ||
+      LeanModels.Sv.PExpr.hasSizeCast b || LeanModels.Sv.PExpr.hasSizeCast c
+  | .arrayElem _ indices => PExpr.hasSizeCastList indices
+  | .arrayPart _ indices _ a b => PExpr.hasSizeCastList indices ||
+      LeanModels.Sv.PExpr.hasSizeCast a || LeanModels.Sv.PExpr.hasSizeCast b
+  | .aggregateMember .. | .packageAggElem .. | .lit _ | .ident _
+  | .paramRef .. | .genvarRef _ | .enumRef .. | .int _ | .typeBits ..
+  | .fill _ | .unsupported .. => false
+
+def LeanModels.Sv.PExpr.hasSizeCastList : List PExpr → Bool
+  | [] => false
+  | x :: xs => PExpr.hasSizeCast x || PExpr.hasSizeCastList xs
+end
 mutual
 def coreMemHasFlatCellRead (E : CoreMemDesign) : PExpr → Bool
   | .ident n => E.cellRefs.any (fun r => r.name == n)
@@ -5179,10 +5238,7 @@ read must stay on `evalExpr`, whose source-shaped evaluator threads
 def CoreMemDesign.evalScalarAssignAtViewAssign (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
-  if LeanModels.Sv.PExpr.hasFunctionCall value &&
-      !(match value with
-        | .functionCall name [_, _] => name == sizeCastName
-        | _ => false) then
+  if LeanModels.Sv.PExpr.hasUserFunctionCall value then
     -- User functions retain their parser node and need the source-shaped
     -- evaluator's formal binding and return conversion (§§13.4–13.5).
     E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
@@ -5192,6 +5248,8 @@ def CoreMemDesign.evalScalarAssignAtViewAssign (E : CoreMemDesign) (env : IEnv)
     -- expression on the source evaluator instead of asking `Expr2` to
     -- manufacture a declared-signal value for an external query.
     E.evalRuntimeExpr env elems st ctx value
+  else if LeanModels.Sv.PExpr.hasSizeCast value then
+    E.evalAssignExprLocals env elems st ctx [] value
   else if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
             LeanModels.Sv.PExpr.hasAggregateMember value then
     E.evalAssignExprLocals env elems st ctx [] value
@@ -5203,13 +5261,12 @@ def CoreMemDesign.evalScalarAssignAtViewAssign (E : CoreMemDesign) (env : IEnv)
 def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
-  if LeanModels.Sv.PExpr.hasFunctionCall value &&
-      !(match value with
-        | .functionCall name [_, _] => name == sizeCastName
-        | _ => false) then
+  if LeanModels.Sv.PExpr.hasUserFunctionCall value then
     E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
   else if LeanModels.Sv.PExpr.hasTestPlusargs value then
     E.evalRuntimeExpr env elems st ctx value
+  else if LeanModels.Sv.PExpr.hasSizeCast value then
+    E.evalExpr env elems st ctx value
   else if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value ||
             LeanModels.Sv.PExpr.hasAggregateMember value then
     E.evalExpr env elems st ctx value

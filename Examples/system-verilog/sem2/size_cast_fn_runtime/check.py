@@ -52,7 +52,7 @@ def main():
     if iverilog_rows != EXPECTED:
         raise RuntimeError(f"Icarus: {iverilog_rows} != {EXPECTED}")
     print("extractor: envelope regenerates byte-identically")
-    print("E: design admission MATCH; runtime refusal MATCH")
+    print("E: design admission and runtime values MATCH")
     print("Icarus Verilog 13.0: 6 rows MATCH")
     if shutil.which("xrun"):
         with tempfile.TemporaryDirectory(prefix="sv-xcelium-size-cast-fn-runtime-",

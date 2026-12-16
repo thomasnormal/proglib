@@ -494,6 +494,47 @@ def CoreMemDesign.evalListV (E : CoreMemDesign) (env : IEnv) (elems : List (Stri
 end
 
 mutual
+theorem seq_noSizeCast_of_noCall_early : ∀ (e : PExpr), LeanModels.Sv.PExpr.hasFunctionCall e = false →
+    LeanModels.Sv.PExpr.hasSizeCast e = false
+  | .lit _, _ | .ident _, _ | .paramRef _ _, _ | .genvarRef _, _ | .enumRef _ _ _, _ | .int _, _ | .fill _, _
+  | .typeBits _ _, _ | .unsupported _ _, _ => rfl
+  | .functionCall _ _, h | .sysCall _ _, h | .aggregateMember _ _, h | .packageAggElem _ _ _, h => by
+      simp [LeanModels.Sv.PExpr.hasFunctionCall] at h
+  | .unary _ a, h | .resize _ a, h | .signedResize _ a, h | .squash2 _ a, h | .reduce _ a, h
+  | .cast _ a, h =>
+      seq_noSizeCast_of_noCall_early a (by simpa [LeanModels.Sv.PExpr.hasFunctionCall] using h)
+  | .binary _ a b, h | .bitSel a b, h | .repl a b, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasSizeCast, Bool.or_eq_false_iff]
+      exact ⟨seq_noSizeCast_of_noCall_early a h.1, seq_noSizeCast_of_noCall_early b h.2⟩
+  | .ternary a b c, h | .partSel a b c, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasSizeCast, Bool.or_eq_false_iff]
+      exact ⟨⟨seq_noSizeCast_of_noCall_early a h.1.1,
+        seq_noSizeCast_of_noCall_early b h.1.2⟩,
+        seq_noSizeCast_of_noCall_early c h.2⟩
+  | .concat xs, h | .arrayElem _ xs, h => by
+      exact seq_noSizeCast_of_noCallList_early xs
+        (by simpa [LeanModels.Sv.PExpr.hasFunctionCall] using h)
+  | .arrayPart _ xs _ a b, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasSizeCast, Bool.or_eq_false_iff]
+      exact ⟨⟨seq_noSizeCast_of_noCallList_early xs h.1.1,
+        seq_noSizeCast_of_noCall_early a h.1.2⟩,
+        seq_noSizeCast_of_noCall_early b h.2⟩
+
+theorem seq_noSizeCast_of_noCallList_early : ∀ (es : List PExpr),
+    LeanModels.Sv.PExpr.hasFunctionCallList es = false →
+    LeanModels.Sv.PExpr.hasSizeCastList es = false
+  | [], _ => rfl
+  | e :: es, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCallList, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasSizeCastList, Bool.or_eq_false_iff]
+      exact ⟨seq_noSizeCast_of_noCall_early e h.1,
+        seq_noSizeCast_of_noCallList_early es h.2⟩
+end
+
+mutual
 
 theorem CoreMemDesign.evalIdx_eq {E : CoreMemDesign} {st : CoreMemState} (hmc : E.MemCoherent st.memory)
     (env : IEnv) (elems : List (String × Nat)) :
@@ -2109,6 +2150,47 @@ theorem CoreMemDesign.matV_set {E : CoreMemDesign} (hnd : (E.scalar.decls.toList
     simp [lookup_set', hdn, hne]
 
 mutual
+theorem seq_noUserFunctionCall_of_noCall : ∀ (e : PExpr), LeanModels.Sv.PExpr.hasFunctionCall e = false →
+    LeanModels.Sv.PExpr.hasUserFunctionCall e = false
+  | .lit _, _ | .ident _, _ | .paramRef _ _, _ | .genvarRef _, _ | .enumRef _ _ _, _ | .int _, _ | .fill _, _
+  | .typeBits _ _, _ | .unsupported _ _, _ => rfl
+  | .functionCall _ _, h | .sysCall _ _, h | .aggregateMember _ _, h | .packageAggElem _ _ _, h => by
+      simp [LeanModels.Sv.PExpr.hasFunctionCall] at h
+  | .unary _ a, h | .resize _ a, h | .signedResize _ a, h | .squash2 _ a, h | .reduce _ a, h
+  | .cast _ a, h =>
+      seq_noUserFunctionCall_of_noCall a (by simpa [LeanModels.Sv.PExpr.hasFunctionCall] using h)
+  | .binary _ a b, h | .bitSel a b, h | .repl a b, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasUserFunctionCall, Bool.or_eq_false_iff]
+      exact ⟨seq_noUserFunctionCall_of_noCall a h.1, seq_noUserFunctionCall_of_noCall b h.2⟩
+  | .ternary a b c, h | .partSel a b c, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasUserFunctionCall, Bool.or_eq_false_iff]
+      exact ⟨⟨seq_noUserFunctionCall_of_noCall a h.1.1,
+        seq_noUserFunctionCall_of_noCall b h.1.2⟩,
+        seq_noUserFunctionCall_of_noCall c h.2⟩
+  | .concat xs, h | .arrayElem _ xs, h => by
+      exact seq_noUserFunctionCall_of_noCallList xs
+        (by simpa [LeanModels.Sv.PExpr.hasFunctionCall] using h)
+  | .arrayPart _ xs _ a b, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCall, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasUserFunctionCall, Bool.or_eq_false_iff]
+      exact ⟨⟨seq_noUserFunctionCall_of_noCallList xs h.1.1,
+        seq_noUserFunctionCall_of_noCall a h.1.2⟩,
+        seq_noUserFunctionCall_of_noCall b h.2⟩
+
+theorem seq_noUserFunctionCall_of_noCallList : ∀ (es : List PExpr),
+    LeanModels.Sv.PExpr.hasFunctionCallList es = false →
+    LeanModels.Sv.PExpr.hasUserFunctionCallList es = false
+  | [], _ => rfl
+  | e :: es, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCallList, Bool.or_eq_false_iff] at h
+      simp only [LeanModels.Sv.PExpr.hasUserFunctionCallList, Bool.or_eq_false_iff]
+      exact ⟨seq_noUserFunctionCall_of_noCall e h.1,
+        seq_noUserFunctionCall_of_noCallList es h.2⟩
+end
+
+mutual
 /-- **A function-free expression reads no aggregate member**: `hasFunctionCall` classifies an aggregate member read as
 outside the function-free fragment, so the route's named aggregate boundary (`hasAggregateMember`, which sends a
 continuous assign to the source-shaped evaluator) lies inside the profile's function-free one. -/
@@ -2237,6 +2319,10 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
               obtain ⟨dc, hdc, hname, -, -⟩ := Elab.resolve_some hxid
               have hsw : E.scalarWidth? n = some dc.width := by
                 simp [CoreMemDesign.scalarWidth?, hxid, hdc]
+              have huf : LeanModels.Sv.PExpr.hasUserFunctionCall value = false :=
+                seq_noUserFunctionCall_of_noCall value hfc
+              have hsz : LeanModels.Sv.PExpr.hasSizeCast value = false :=
+                seq_noSizeCast_of_noCall_early value hfc
               have hty : (st.scalar xid).ty = VType.ofDecl dc := hc.typed xid dc hdc
               -- the value the route assigns, and the raw view it threads
               have hstep : ∀ x, E.settleRaw (E.memOf st.memory) (SvState.set raw n x) (idx + 1) rest = .ok raw' →
@@ -2257,7 +2343,7 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
               · simp only [CoreMemDesign.settleRaw, hmr, Bool.true_or, ↓reduceIte, hsw, Res.bind_eq_ok] at hs
                 obtain ⟨x, hx, hs⟩ := hs
                 refine hstep x hs ?_
-                simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hfc, Bool.and_false,
+                simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hfc, huf, hsz, Bool.and_false,
                   Bool.true_or, ↓reduceIte, seq_noTestPlusargs_of_noCall value hfc]
                 rw [CoreMemDesign.evalExpr_eq hmc E.env (some dc.width) value hfc, hv]
                 exact hx
@@ -2267,7 +2353,7 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
                     Res.bind_eq_ok] at hs
                   obtain ⟨x, hx, hs⟩ := hs
                   refine hstep x hs ?_
-                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc, Bool.false_or,
+                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc, huf, hsz, Bool.false_or,
                     Bool.true_or, Bool.and_false, ↓reduceIte, seq_noTestPlusargs_of_noCall value hfc]
                   rw [CoreMemDesign.evalExpr_eq hmc E.env (some dc.width) value hfc, hv]
                   exact hx
@@ -2277,7 +2363,7 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
                     Bool.false_eq_true, ↓reduceIte, hc', Res.bind_eq_ok] at hs
                   obtain ⟨x, hx, hs⟩ := hs
                   refine hstep x hs ?_
-                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc,
+                  simp only [CoreMemDesign.evalScalarAssignAtView, hmr, hflat, hfc, huf, hsz,
                     seq_noAggregate_of_noCall value hfc, Bool.or_false, Bool.and_false,
                     Bool.false_eq_true, ↓reduceIte, seq_noTestPlusargs_of_noCall value hfc, hc']
                   exact hx
