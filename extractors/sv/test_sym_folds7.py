@@ -2,9 +2,9 @@
 verifier's findings.
 
 1. A cast whose SIZE depends on the point, `M'(255)`, retains its source-shaped
-   width expression in localparam initializers and instance overrides. The
-   nested `signed'(M'(200))` shape remains a default-point refusal because its
-   outer conversion is not yet admitted (`vw_szc2`, `vw_szc3`, `vw_szo`).
+   width expression in localparam initializers. Parameterized instance
+   overrides remain a default-point refusal because the child parameter's
+   untyped target width is not source-shaped (`vw_szc2`, `vw_szc3`, `vw_szo`).
 2. Enum members: an initializer with an unbased-unsized literal (`'1`,
    `~'0`) is refused at every point and in every scope
    (`EnumValueSymbol:unsized-literal-member`: Icarus 12.0 and the Yosys 0.53
@@ -120,11 +120,8 @@ class PointDependentCasts(unittest.TestCase):
         top = [m for m in env["design"]["modules"] if m["name"] == "sco"][0]
         ov = {g["name"]: g for g in top["generates"]}
         for name in ("u1", "u2"):
-            self.assertNotIn("ConversionExpression:default-point-fold", kinds(ov[name]["params"]))
-            casts = [n for n in nodes(ov[name]["params"])
-                     if n.get("kind") == "FunctionCall" and n.get("name") == "<size cast>"]
-            self.assertTrue(casts, name)
-            self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef", name)
+            self.assertEqual(kinds(ov[name]["params"]),
+                             ["ConversionExpression:default-point-fold"], name)
         self.assertNotIn("ConversionExpression:default-point-fold", kinds(ov["u3"]["params"]))
 
     def test_package_size_cast_does_not_expose_internal_function_refusal(self):

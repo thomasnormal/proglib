@@ -91,9 +91,10 @@ class SymbolicParamWidths(unittest.TestCase):
             " (input logic [N-1:0] x, output logic [N-1:0] y);"
             " localparam int unsigned W = N; assign y = W'(N); endmodule")
         value = module["processes"][0]["value"]
-        self.assertEqual(value["kind"], "Resize")
-        self.assertEqual(value["operand"]["kind"], "ParamRef")
-        self.assertEqual(value["operand"]["name"], "N")
+        self.assertEqual(value["kind"], "FunctionCall")
+        self.assertEqual(value["name"], "<size cast>")
+        self.assertEqual(value["args"][0]["kind"], "ParamRef")
+        self.assertEqual(value["args"][1]["kind"], "ParamRef")
 
     def test_derived_localparam_size_cast_retains_width_expression(self):
         module = self.extract(
@@ -204,7 +205,7 @@ class SymbolicParamWidths(unittest.TestCase):
         p = module["package_params"][0]
         self.assertEqual((p["package"], p["name"]), ("pk", "P"))
         self.assertEqual(p["aggregate"]["kind"], "array")
-        self.assertEqual(p["aggregate"]["elem"]["kind"], "scalar")
+        self.assertEqual(p["aggregate"]["elem"]["kind"], "struct")
         self.assertEqual(len(p["aggregate_default"]), 2)
         self.assertEqual(module["processes"][0]["value"]["kind"], "PackageAggElem")
 
