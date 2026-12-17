@@ -457,36 +457,15 @@
                     "name": "i_idx"
                   },
                   "right": {
-                    "kind": "FunctionCall",
+                    "kind": "Unsupported",
                     "span": {
                       "line": 9,
                       "col": 35,
                       "end_line": 9,
                       "end_col": 52
                     },
-                    "name": "<size cast>",
-                    "args": [
-                      {
-                        "kind": "ParamRef",
-                        "span": {
-                          "line": 9,
-                          "col": 35,
-                          "end_line": 9,
-                          "end_col": 37
-                        },
-                        "name": "CW"
-                      },
-                      {
-                        "kind": "GenvarRef",
-                        "span": {
-                          "line": 9,
-                          "col": 49,
-                          "end_line": 9,
-                          "end_col": 50
-                        },
-                        "name": "k"
-                      }
-                    ]
+                    "sv_kind": "ConversionExpression:parameter-dependent-width",
+                    "text": "CW'(unsigned'(k))"
                   }
                 }
               }

@@ -80,29 +80,36 @@
                 "resolved_width": null
               },
               "elem": {
-                "kind": "scalar",
-                "type": {
-                  "kind": "PackedType",
-                  "packed": [
-                    {
-                      "msb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 2,
-                        "resolved_width": null
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "lock",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
                       },
-                      "lsb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 0,
-                        "resolved_width": null
-                      }
+                      "signed": false,
+                      "two_state": false
                     }
-                  ],
-                  "resolved": 3
-                },
-                "signed": false,
-                "two_state": false
+                  },
+                  {
+                    "name": "mode",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "TypeRef",
+                        "name": "mode_t",
+                        "from_package": "enum_aggregate_default_pkg",
+                        "resolved": 2
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
               }
             },
             "aggregate_default": [

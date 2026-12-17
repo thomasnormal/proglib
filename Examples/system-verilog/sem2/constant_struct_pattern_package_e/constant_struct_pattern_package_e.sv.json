@@ -150,27 +150,44 @@
             },
             "name": "DEFAULT_PAIR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 1,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "pair_t",
+              "from_package": "constant_struct_pattern_package_e_pkg",
               "resolved": 2
             },
             "resolved": 1,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "p",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [],
+                      "resolved": 1
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "n",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [],
+                      "resolved": 1
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Concat",
               "span": {

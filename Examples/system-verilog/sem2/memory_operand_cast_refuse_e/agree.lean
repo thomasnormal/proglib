@@ -12,6 +12,6 @@ def initialResult : Res String := do
   let st ← d.initialState
   .ok (SvState.showSignal (CoreMemState.view d st) "y")
 
-#guard initialResult == .unsupported "ConversionExpression:width"
+#guard initialResult == .ok "xxxxxxxx"
 
 end Examples.«system-verilog».sem2.memory_operand_cast_refuse_e

@@ -690,27 +690,74 @@
             },
             "name": "PAIR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "pair_t",
+              "from_package": "pce_base",
               "resolved": 64
             },
             "resolved": 30064771081,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "hi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "lo",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Concat",
               "span": {
@@ -760,28 +807,98 @@
               "end_col": 62
             },
             "name": "WIDE",
-            "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 1087,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 1088
-            },
+            "type": null,
             "resolved": 42949672972,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "pad",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 1023,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 1024
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fa",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fb",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Concat",
               "span": {
@@ -1230,28 +1347,98 @@
               "end_col": 46
             },
             "name": "PICK1",
-            "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 1087,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 1088
-            },
+            "type": null,
             "resolved": 42949672972,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "pad",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 1023,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 1024
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fa",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fb",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "FunctionCall",
               "span": {
@@ -1289,28 +1476,98 @@
               "end_col": 46
             },
             "name": "PICK3",
-            "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 1087,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 1088
-            },
+            "type": null,
             "resolved": 0,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "pad",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 1023,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 1024
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fa",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "fb",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "FunctionCall",
               "span": {

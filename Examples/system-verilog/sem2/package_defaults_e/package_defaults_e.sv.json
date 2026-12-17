@@ -213,27 +213,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {
@@ -1423,27 +1470,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {
@@ -1952,27 +2046,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {
@@ -2523,27 +2664,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {
@@ -2997,27 +3185,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {
@@ -3506,27 +3741,74 @@
             },
             "name": "DDR",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 63,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "timing_t",
+              "from_package": "package_defaults_e_cfg",
               "resolved": 64
             },
             "resolved": 22333915272534,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "t_refi",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                },
+                {
+                  "name": "t_zq",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 31,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 32
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Literal",
               "span": {

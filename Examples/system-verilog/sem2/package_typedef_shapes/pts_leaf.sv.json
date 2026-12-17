@@ -525,53 +525,84 @@
               "end_col": 63
             },
             "name": "PAIRS",
-            "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 21,
-                      "col": 22,
-                      "end_line": 21,
-                      "end_col": 23
-                    },
-                    "value": 1,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 21,
-                      "col": 24,
-                      "end_line": 21,
-                      "end_col": 25
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                },
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 15,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 32
-            },
+            "type": null,
             "resolved": 16909060,
             "string": false,
             "signed": false,
+            "aggregate": {
+              "kind": "array",
+              "msb": {
+                "kind": "Int",
+                "span": null,
+                "value": 1
+              },
+              "lsb": {
+                "kind": "Int",
+                "span": null,
+                "value": 0
+              },
+              "elem": {
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "x",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 7,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 8
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  },
+                  {
+                    "name": "y",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 7,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 8
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
+              }
+            },
             "default": {
               "kind": "Concat",
               "span": {

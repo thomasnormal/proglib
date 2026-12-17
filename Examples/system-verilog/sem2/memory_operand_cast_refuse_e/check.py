@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential receipt for a memory operand width-cast refusal."""
+"""Differential receipt for a memory operand width cast."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,7 +62,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("canonical E: exact ConversionExpression:width refusal")
+    print("canonical E: memory operand width cast yields x at time zero")
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-memory-operand-cast-") as work:
             work = Path(work)

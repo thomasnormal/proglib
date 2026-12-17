@@ -41,27 +41,46 @@
             },
             "name": "zero_word",
             "type": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 3,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
+              "kind": "TypeRef",
+              "name": "word_t",
+              "from_package": "widths_fixture",
               "resolved": 4
             },
             "resolved": 0,
             "string": false,
+            "aggregate": {
+              "kind": "struct",
+              "fields": [
+                {
+                  "name": "a",
+                  "type": {
+                    "kind": "scalar",
+                    "type": {
+                      "kind": "PackedType",
+                      "packed": [
+                        {
+                          "msb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 3,
+                            "resolved_width": null
+                          },
+                          "lsb": {
+                            "kind": "Int",
+                            "span": null,
+                            "value": 0,
+                            "resolved_width": null
+                          }
+                        }
+                      ],
+                      "resolved": 4
+                    },
+                    "signed": false,
+                    "two_state": false
+                  }
+                }
+              ]
+            },
             "default": {
               "kind": "Fill",
               "span": {

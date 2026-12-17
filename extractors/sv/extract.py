@@ -15924,53 +15924,6 @@ def _convert_sym_select_expr(sm, e, cname):
             }
         if selection not in ("IndexedUp", "IndexedDown"):
             return unsupported(sm, e, "RangeSelectExpression:" + selection)
-        # A package packed constant has one fixed declaration point, so its
-        # dynamic indexed part-select is safe to retain in the constant tier.
-        # Keep the select source-shaped by translating only the indexed
-        # window labels to the equivalent simple labels; no package value is
-        # folded here.  Module parameters and signals remain on the loud
-        # dynamic-indexed boundary below.
-        try:
-            value_symbol = getattr(e.value, "symbol", None)
-            value_type = e.value.type.canonicalType
-            package_value = (
-                value_symbol is not None
-                and str(getattr(value_symbol, "kind", "")).split(".")[-1]
-                    == "Parameter"
-                and _pkg_of(value_symbol) is not None
-                and type(value_type).__name__ == "PackedArrayType"
-                and type(value_type.elementType.canonicalType).__name__ == "ScalarType"
-            )
-        except Exception:
-            package_value = False
-        if package_value:
-            with _SymPos():
-                base_expr = _convert_expr(sm, e.left)
-                width_expr = _convert_expr(sm, e.right)
-                value_expr = _convert_expr(sm, e.value)
-            if all(isinstance(node, dict) and node.get("kind") != "Unsupported"
-                   for node in (base_expr, width_expr, value_expr)):
-                one = {"kind": "Int", "span": node_span(sm, e), "value": 1,
-                       "resolved_width": 32}
-                if selection == "IndexedUp":
-                    msb = {"kind": "Binary", "span": node_span(sm, e),
-                           "width": _safe_width(e.left), "op": "+",
-                           "left": base_expr,
-                           "right": {"kind": "Binary", "span": node_span(sm, e),
-                                     "width": _safe_width(e.right), "op": "-",
-                                     "left": width_expr, "right": one}}
-                    lsb = base_expr
-                else:
-                    msb = base_expr
-                    lsb = {"kind": "Binary", "span": node_span(sm, e),
-                           "width": _safe_width(e.left), "op": "-",
-                           "left": base_expr,
-                           "right": {"kind": "Binary", "span": node_span(sm, e),
-                                     "width": _safe_width(e.right), "op": "-",
-                                     "left": width_expr, "right": one}}
-                return {"kind": "PartSel", "span": node_span(sm, e),
-                        "width": _safe_width(e), "value": value_expr,
-                        "msb": msb, "lsb": lsb}
         # A literal indexed base and fixed width can be normalized to the
         # existing constant PartSel executor. Parameter/dynamic bases stay
         # loud because folding them here would erase a family point.

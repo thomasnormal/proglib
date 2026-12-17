@@ -66,29 +66,48 @@
                 "resolved_width": null
               },
               "elem": {
-                "kind": "scalar",
-                "type": {
-                  "kind": "PackedType",
-                  "packed": [
-                    {
-                      "msb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 2,
-                        "resolved_width": null
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "a",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
                       },
-                      "lsb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 0,
-                        "resolved_width": null
-                      }
+                      "signed": false,
+                      "two_state": false
                     }
-                  ],
-                  "resolved": 3
-                },
-                "signed": false,
-                "two_state": false
+                  },
+                  {
+                    "name": "b",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  },
+                  {
+                    "name": "c",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
               }
             },
             "aggregate_default": [

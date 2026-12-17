@@ -98,19 +98,108 @@
             "type": null,
             "resolved": null,
             "string": false,
-            "default": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 3,
-                "col": 29,
-                "end_line": 3,
-                "end_col": 56
+            "aggregate": {
+              "kind": "array",
+              "msb": {
+                "kind": "Int",
+                "span": null,
+                "value": 0,
+                "resolved_width": null
               },
-              "sv_kind": "AssignmentPattern:integral-shape",
-              "text": "'{'{v: 8'hFD}, '{v: 8'h05}}"
+              "lsb": {
+                "kind": "Binary",
+                "span": null,
+                "width": null,
+                "op": "-",
+                "left": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 3,
+                    "col": 24,
+                    "end_line": 3,
+                    "end_col": 25
+                  },
+                  "value": 2,
+                  "resolved_width": null
+                },
+                "right": {
+                  "kind": "Int",
+                  "span": null,
+                  "value": 1,
+                  "resolved_width": null
+                }
+              },
+              "elem": {
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "v",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 7,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 8
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
+              }
             },
+            "aggregate_default": [
+              [
+                {
+                  "name": "v",
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 3,
+                      "col": 36,
+                      "end_line": 3,
+                      "end_col": 41
+                    },
+                    "width": 8,
+                    "bits": "11111101"
+                  }
+                }
+              ],
+              [
+                {
+                  "name": "v",
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 3,
+                      "col": 49,
+                      "end_line": 3,
+                      "end_col": 54
+                    },
+                    "width": 8,
+                    "bits": "00000101"
+                  }
+                }
+              ]
+            ],
             "package": "signed_struct_elem_pkg",
-            "unsupported": "PackageParameter:signed-packed-aggregate-element: IEEE 1800-2023 \u00a7\u00a76.24.1 and 7.2.1 require sign extension, but the parser envelope does not retain an unambiguous signed aggregate value"
+            "resolved_bits": "1111110100000101",
+            "resolved_signed": false
           }
         ],
         "types": [],
@@ -531,7 +620,7 @@
                             }
                           },
                           "right": {
-                            "kind": "SignedResize",
+                            "kind": "Resize",
                             "span": {
                               "line": 9,
                               "col": 48,
@@ -561,8 +650,7 @@
                                 "width": 32,
                                 "name": "f.k"
                               }
-                            },
-                            "explicit": true
+                            }
                           }
                         }
                       }

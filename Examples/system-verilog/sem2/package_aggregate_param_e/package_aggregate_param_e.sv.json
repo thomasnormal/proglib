@@ -75,29 +75,89 @@
                 }
               },
               "elem": {
-                "kind": "scalar",
-                "type": {
-                  "kind": "PackedType",
-                  "packed": [
-                    {
-                      "msb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 5,
-                        "resolved_width": null
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "lock",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
                       },
-                      "lsb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 0,
-                        "resolved_width": null
-                      }
+                      "signed": false,
+                      "two_state": false
                     }
-                  ],
-                  "resolved": 6
-                },
-                "signed": false,
-                "two_state": false
+                  },
+                  {
+                    "name": "mode",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 1,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 2
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  },
+                  {
+                    "name": "exec",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  },
+                  {
+                    "name": "write",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  },
+                  {
+                    "name": "read",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [],
+                        "resolved": 1
+                      },
+                      "signed": false,
+                      "two_state": false
+                    }
+                  }
+                ]
               }
             },
             "aggregate_default": [

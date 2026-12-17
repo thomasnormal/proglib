@@ -664,150 +664,38 @@
                 "width": 5,
                 "op": "*",
                 "left": {
-                  "kind": "FunctionCall",
+                  "kind": "Unsupported",
                   "span": {
                     "line": 13,
                     "col": 20,
                     "end_line": 13,
                     "end_col": 38
                   },
-                  "name": "<size cast>",
-                  "args": [
-                    {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 13,
-                        "col": 20,
-                        "end_line": 13,
-                        "end_col": 22
-                      },
-                      "name": "AW"
-                    },
-                    {
-                      "kind": "ArraySel",
-                      "span": {
-                        "line": 13,
-                        "col": 24,
-                        "end_line": 13,
-                        "end_col": 37
-                      },
-                      "width": 3,
-                      "name": "i_idx",
-                      "indices": [],
-                      "part": {
-                        "mode": "range",
-                        "left": {
-                          "kind": "Binary",
-                          "span": {
-                            "line": 13,
-                            "col": 30,
-                            "end_line": 13,
-                            "end_col": 34
-                          },
-                          "width": 32,
-                          "op": "-",
-                          "left": {
-                            "kind": "ParamRef",
-                            "span": {
-                              "line": 13,
-                              "col": 30,
-                              "end_line": 13,
-                              "end_col": 32
-                            },
-                            "name": "IW"
-                          },
-                          "right": {
-                            "kind": "Int",
-                            "span": {
-                              "line": 13,
-                              "col": 33,
-                              "end_line": 13,
-                              "end_col": 34
-                            },
-                            "value": 1,
-                            "resolved_width": 32
-                          }
-                        },
-                        "right": {
-                          "kind": "Int",
-                          "span": {
-                            "line": 13,
-                            "col": 35,
-                            "end_line": 13,
-                            "end_col": 36
-                          },
-                          "value": 0,
-                          "resolved_width": 32
-                        }
-                      }
-                    }
-                  ]
+                  "sv_kind": "ConversionExpression:parameter-dependent-width",
+                  "text": "AW'(i_idx[IW-1:0])"
                 },
                 "right": {
-                  "kind": "FunctionCall",
+                  "kind": "Unsupported",
                   "span": {
                     "line": 13,
                     "col": 41,
                     "end_line": 13,
                     "end_col": 47
                   },
-                  "name": "<size cast>",
-                  "args": [
-                    {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 13,
-                        "col": 41,
-                        "end_line": 13,
-                        "end_col": 43
-                      },
-                      "name": "AW"
-                    },
-                    {
-                      "kind": "ParamRef",
-                      "span": {
-                        "line": 13,
-                        "col": 45,
-                        "end_line": 13,
-                        "end_col": 46
-                      },
-                      "name": "K"
-                    }
-                  ]
+                  "sv_kind": "ConversionExpression:parameter-dependent-width",
+                  "text": "AW'(K)"
                 }
               },
               "right": {
-                "kind": "FunctionCall",
+                "kind": "Unsupported",
                 "span": {
                   "line": 13,
                   "col": 51,
                   "end_line": 13,
                   "end_col": 61
                 },
-                "name": "<size cast>",
-                "args": [
-                  {
-                    "kind": "ParamRef",
-                    "span": {
-                      "line": 13,
-                      "col": 51,
-                      "end_line": 13,
-                      "end_col": 53
-                    },
-                    "name": "AW"
-                  },
-                  {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 13,
-                      "col": 55,
-                      "end_line": 13,
-                      "end_col": 60
-                    },
-                    "width": 2,
-                    "name": "i_off"
-                  }
-                ]
+                "sv_kind": "ConversionExpression:parameter-dependent-width",
+                "text": "AW'(i_off)"
               }
             }
           },

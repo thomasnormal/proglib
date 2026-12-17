@@ -147,7 +147,7 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(target["kind"], "ArraySel")
         self.assertEqual(target["part"]["left"]["kind"], "Binary")
 
-    def test_package_constant_indexed_select_is_source_shaped(self):
+    def test_package_constant_indexed_select_is_refused(self):
         module = self.extract(
             "package cast_pkg; localparam logic [15:0] WORDS = {8'd8, 8'd4};"
             " endpackage"
@@ -158,8 +158,10 @@ class SymbolicPartSelects(unittest.TestCase):
             " end return ok; endfunction"
             " localparam int unsigned OFFSET = aligned() ? 8 : 3;"
             " assign o = i + OFFSET[7:0]; endmodule")
-        self.assertNotIn("RangeSelectExpression:dynamic-indexed", sv_kinds(module))
-        self.assertIn("PartSel", kinds(module))
+        self.assertEqual(kinds(module).count("PartSel"), 1)
+        self.assertEqual(module["processes"][0]["value"]["right"]["value"].get("name"),
+                         "OFFSET")
+        self.assertIn("ConversionExpression:Explicit", sv_kinds(module))
 
 
 if __name__ == "__main__":

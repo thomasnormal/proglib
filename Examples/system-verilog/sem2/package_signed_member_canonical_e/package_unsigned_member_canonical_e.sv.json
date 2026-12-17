@@ -183,29 +183,37 @@
                 }
               },
               "elem": {
-                "kind": "scalar",
-                "type": {
-                  "kind": "PackedType",
-                  "packed": [
-                    {
-                      "msb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 7,
-                        "resolved_width": null
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "v",
+                    "type": {
+                      "kind": "scalar",
+                      "type": {
+                        "kind": "PackedType",
+                        "packed": [
+                          {
+                            "msb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 7,
+                              "resolved_width": null
+                            },
+                            "lsb": {
+                              "kind": "Int",
+                              "span": null,
+                              "value": 0,
+                              "resolved_width": null
+                            }
+                          }
+                        ],
+                        "resolved": 8
                       },
-                      "lsb": {
-                        "kind": "Int",
-                        "span": null,
-                        "value": 0,
-                        "resolved_width": null
-                      }
+                      "signed": false,
+                      "two_state": false
                     }
-                  ],
-                  "resolved": 8
-                },
-                "signed": false,
-                "two_state": false
+                  }
+                ]
               }
             },
             "aggregate_default": [
@@ -692,8 +700,7 @@
                                 "width": 32,
                                 "name": "f.k"
                               }
-                            },
-                            "explicit": true
+                            }
                           }
                         }
                       }

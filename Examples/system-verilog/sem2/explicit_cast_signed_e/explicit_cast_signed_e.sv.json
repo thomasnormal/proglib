@@ -335,30 +335,18 @@
                   "name": "W"
                 },
                 {
-                  "kind": "Cast",
+                  "kind": "Ident",
                   "span": {
                     "line": 2,
-                    "col": 15,
+                    "col": 18,
                     "end_line": 2,
-                    "end_col": 20
+                    "end_col": 19
                   },
                   "width": 4,
-                  "signed": true,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 2,
-                      "col": 18,
-                      "end_line": 2,
-                      "end_col": 19
-                    },
-                    "width": 4,
-                    "name": "x",
-                    "signed": true
-                  }
+                  "name": "x",
+                  "signed": true
                 }
-              ],
-              "width": 8
+              ]
             }
           },
           {
@@ -401,29 +389,17 @@
                   "name": "W"
                 },
                 {
-                  "kind": "Cast",
+                  "kind": "Ident",
                   "span": {
                     "line": 3,
-                    "col": 15,
+                    "col": 18,
                     "end_line": 3,
-                    "end_col": 20
+                    "end_col": 19
                   },
                   "width": 4,
-                  "signed": false,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 3,
-                      "col": 18,
-                      "end_line": 3,
-                      "end_col": 19
-                    },
-                    "width": 4,
-                    "name": "b"
-                  }
+                  "name": "b"
                 }
-              ],
-              "width": 8
+              ]
             }
           }
         ],
