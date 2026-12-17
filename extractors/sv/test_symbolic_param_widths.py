@@ -106,6 +106,21 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(value["args"][0]["kind"], "ParamRef")
         self.assertEqual(value["args"][0]["name"], "W")
 
+    def test_child_localparam_size_cast_retains_source_shape(self):
+        module = self.extract(
+            "module top #(parameter int unsigned DEPTH = 4,"
+            " parameter int unsigned WIDTH = 8)"
+            " (input logic [WIDTH-1:0] i_d, output logic [WIDTH-1:0] o_q);"
+            " localparam int unsigned PW = $clog2(DEPTH);"
+            " localparam logic [PW-1:0] P_LAST = PW'(DEPTH - 1);"
+            " assign o_q = i_d ^ {{(WIDTH-PW){1'b0}}, P_LAST}; endmodule")
+        p_last = next(p for p in module["params"] if p["name"] == "P_LAST")
+        self.assertEqual(p_last["expr"]["kind"], "FunctionCall")
+        self.assertEqual(p_last["expr"]["name"], "<size cast>")
+        self.assertEqual(p_last["expr"]["args"][0]["kind"], "ParamRef")
+        self.assertEqual(p_last["expr"]["args"][0]["name"], "PW")
+        self.assertFalse(find(module, lambda n: n.get("kind") == "Unsupported"))
+
     def test_explicit_size_cast_of_signal_with_parameter_width_refuses(self):
         module = self.extract(
             "module top #(parameter int unsigned P = 2)"
