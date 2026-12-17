@@ -9156,6 +9156,25 @@ def _cast_size_is_fixed(expr):
     than freezing slang's default-point width.
     """
     try:
+        # A cast to a typedef declared in a package is resolved by slang as a
+        # TypeAliasType whose hierarchical path is ``pkg::name``.  Its cast
+        # syntax is only the bare alias name, so looking that syntax up in the
+        # module instance scope reports an unresolved name and incorrectly
+        # treats the width as point-dependent.  Inspect the alias declaration
+        # in its declaring package scope instead.  Package typedefs are
+        # elaborated outside the module parameter family, so a fixed source
+        # shape remains fixed at every module point.
+        target_type = getattr(expr, "type", None)
+        if (type(target_type).__name__ == "TypeAliasType"
+                and "::" in str(getattr(target_type, "hierarchicalPath", ""))):
+            alias_scope = getattr(target_type, "parentScope", None) or _SYM.scope
+            target = getattr(target_type, "targetType", None)
+            target_syntax = getattr(target, "typeSyntax", None)
+            if target_syntax is not None:
+                return not _sym_syntax_point_dependent(target_syntax, alias_scope)
+            canonical = getattr(target_type, "canonicalType", None)
+            return (canonical is not None
+                    and int(getattr(canonical, "bitWidth", 0)) > 0)
         syntax = expr.syntax
         # slang hands an inner cast the parenthesized operand of the outer one.
         while str(syntax.kind).split(".")[-1] == "ParenthesizedExpression":
