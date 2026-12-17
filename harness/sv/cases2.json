@@ -81641,6 +81641,36 @@
       "measured": "2026-12-16: package-qualified unsigned'($clog2(P_SZ)) plus one is retained source-shaped through package constant evaluation and agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on known, x, and z rows."
     },
     {
+      "name": "runtime_param_width_cast_refuse_w2",
+      "example": "sem2/runtime_param_width_cast_refuse",
+      "top": "runtime_param_width_cast_refuse",
+      "params": {"W": 2},
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "signals": ["i_off", "o_y"],
+      "stimulus": [{"i_off": "00000101"}, {"i_off": "x0000101"}, {"i_off": "zzzzzzzz"}],
+      "measured": "2026-12-17: runtime AW=W cast over fixed i_off[7:6] remains a named parameter-dependent-width refusal at W=2; simulator known, x, and z rows are recorded by the fixture receipt, with no canonical E value claimed."
+    },
+    {
+      "name": "runtime_param_width_cast_refuse_w3",
+      "example": "sem2/runtime_param_width_cast_refuse",
+      "top": "runtime_param_width_cast_refuse",
+      "params": {"W": 3},
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "signals": ["i_off", "o_y"],
+      "stimulus": [{"i_off": "00000101"}, {"i_off": "x0000101"}, {"i_off": "zzzzzzzz"}],
+      "measured": "2026-12-17: runtime AW=W cast over fixed i_off[7:6] remains a named parameter-dependent-width refusal at W=3; simulator known, x, and z rows are recorded by the fixture receipt, with no canonical E value claimed."
+    },
+    {
+      "name": "runtime_param_width_cast_refuse_w8",
+      "example": "sem2/runtime_param_width_cast_refuse",
+      "top": "runtime_param_width_cast_refuse",
+      "params": {"W": 8},
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "signals": ["i_off", "o_y"],
+      "stimulus": [{"i_off": "00000101"}, {"i_off": "x0000101"}, {"i_off": "zzzzzzzz"}],
+      "measured": "2026-12-17: runtime AW=W cast over fixed i_off[7:6] remains a named parameter-dependent-width refusal at W=8; simulator known, x, and z rows are recorded by the fixture receipt, with no canonical E value claimed."
+    },
+    {
       "name": "signed_child_param_neg8",
       "example": "sem2/signed_child_param",
       "top": "signed_parent",

@@ -8894,6 +8894,48 @@ def _convert_conversion_expr(sm, e):
             syntax = getattr(e, "syntax", None)
             children = _syntax_children(syntax) if syntax is not None else []
             if children and _sym_syntax_point_dependent(children[0], _SYM.scope):
+                direct_localparam_alias = False
+                target_point_dependent = False
+                try:
+                    parent = getattr(syntax, "parent", None)
+                    if (parent is not None
+                            and str(getattr(parent, "kind", "")).split(".")[-1]
+                            == "AssignmentExpression"):
+                        target = getattr(parent, "left", None)
+                        target_name = str(target).strip() if target is not None else ""
+                        target_symbol = _SYM.scope.lookupName(target_name)
+                        target_syntax = getattr(target_symbol, "syntax", None)
+                        target_decl = (getattr(target_syntax, "parent", None)
+                                       or target_syntax)
+                        target_scope = (getattr(target_symbol, "parentScope", None)
+                                        or _SYM.scope)
+                        target_point_dependent = _sym_syntax_point_dependent(
+                            target_decl, target_scope)
+                except Exception:
+                    target_point_dependent = False
+                try:
+                    width_name = str(children[0]).strip()
+                    width_symbol = _SYM.scope.lookupName(width_name)
+                    if bool(getattr(width_symbol, "isLocalParam", False)):
+                        initializer = getattr(getattr(width_symbol, "syntax", None),
+                                              "initializer", None)
+                        init_expr = getattr(initializer, "expr", None)
+                        direct_localparam_alias = (
+                            init_expr is not None
+                            and str(getattr(init_expr, "kind", "")).split(".")[-1]
+                            in ("IdentifierName", "ImplicitIdentifierName"))
+                except Exception:
+                    direct_localparam_alias = False
+                parameter_operand = (
+                    type(getattr(e, "operand", None)).__name__
+                    == "NamedValueExpression"
+                    and type(getattr(getattr(e, "operand", None), "symbol", None)).__name__
+                    in ("ParameterSymbol", "TypeParameterSymbol"))
+                if (_SYM_CONST_CTX == 0
+                        and ((direct_localparam_alias and not parameter_operand)
+                             or not target_point_dependent)):
+                    return unsupported(sm, e,
+                                       "ConversionExpression:parameter-dependent-width")
                 width = _syntax_expr(sm, children[0], _SYM.scope)
                 operand = _convert_expr(sm, e.operand)
                 if width.get("kind") != "Unsupported" and operand is not None:
