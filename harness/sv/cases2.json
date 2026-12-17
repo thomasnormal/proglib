@@ -81687,6 +81687,24 @@
       "signals": ["value"],
       "stimulus": [{}],
       "measured": "2026-12-16: the same signed four-bit child-parameter route keeps positive 4'b0111 without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
+    },
+    {
+      "name": "signed_child_param_widen_allones",
+      "example": "sem2/signed_child_param_widen",
+      "top": "signed_parent_widen",
+      "params": {"P": 65535},
+      "signals": ["value"],
+      "stimulus": [{}],
+      "measured": "2026-12-17: a signed 16-bit parent parameter forwarded to a signed 32-bit child retains the source sign through the widening parameter conversion; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on 64 one-bits."
+    },
+    {
+      "name": "signed_child_param_widen_positive",
+      "example": "sem2/signed_child_param_widen",
+      "top": "signed_parent_widen",
+      "params": {"P": 32767},
+      "signals": ["value"],
+      "stimulus": [{}],
+      "measured": "2026-12-17: the same signed narrow-to-wide forwarding preserves a legal positive 16-bit value without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
     }
   ]
 }

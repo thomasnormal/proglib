@@ -429,7 +429,13 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
   match lib.find? (·.name == i.module) with
   | none => .unsupported s!"module '{i.module}' is not in the envelope library"
   | some child =>
-      match i.given env child, i.prefix env with
+      -- Forward overrides after substituting the parent's source-shaped
+      -- parameter expressions.  In particular, a signed narrow parameter
+      -- must retain its width through §23.3.3 forwarding; evaluating the
+      -- raw `.paramRef` first collapses it to an `Int` and loses the sign
+      -- extension required by §§6.20.2, 11.6, and 11.8.
+      let forwarded := hParamInst (hParamVals env) i
+      match forwarded.given env child, i.prefix env with
       | .error e, _ => .unsupported e
       | _, .error e => .unsupported e
       | .ok given, .ok pfx =>
@@ -482,7 +488,7 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
                   -- Bind nested actuals in the original child scope. Hoisted
                   -- literals no longer carry their declaration or range.
                   let instances ← generatedInstances cenv (PDesign.surfaceFuel cargs) child'.generates
-                  let inst := { i with conns := i.conns.map (hParamConn (hParamVals env)) }
+                  let inst := forwarded
                   .ok { child := child'', decls := childDecls, instances, inst,
                         pfx := parentPfx ++ pfx, parentPfx, generated, generatedDecls }
           | .error e => .unsupported e
