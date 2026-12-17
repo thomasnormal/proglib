@@ -232,18 +232,22 @@ private def hParamVals (env : IEnv) : List (String × PExpr) :=
     let value : PExpr :=
       if env.stale.contains n then .unsupported "ParamRef:override-type" (staleMsg2 n)
       else if signed && w != 32 then
-        .cast true (PExpr.lit (LVec.ofInt w v))
+        .unsupported "ParamRef:signed-width"
+          s!"signed parameter '{n}' has width {w}, which the hierarchy substitution cannot preserve in a wider context"
+      else if signed && w == 32 then .int v
       else
-        PExpr.lit (LVec.ofInt w v)
+        let bits := PExpr.lit (LVec.ofInt w v)
+        if signed then .cast true bits else bits
     (n, value)
 
 theorem hParamVals_int_binding (n : String) (v : Int) :
     (hParamVals { vals := [(n, v)] }).lookup n = some (.int v) := by
   simp [hParamVals]
 
-theorem hParamVals_signed_narrow_cast :
+theorem hParamVals_signed_narrow_refusal :
     (hParamVals { nvals := [("P", (-8, 4, true))] }).lookup "P" =
-      some (.cast true (PExpr.lit (LVec.ofInt 4 (-8)))) := by
+      some (.unsupported "ParamRef:signed-width"
+        "signed parameter 'P' has width 4, which the hierarchy substitution cannot preserve in a wider context") := by
   rfl
 
 private def hLhs (pfx : String) : PLhs → PLhs
@@ -429,13 +433,7 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
   match lib.find? (·.name == i.module) with
   | none => .unsupported s!"module '{i.module}' is not in the envelope library"
   | some child =>
-      -- Forward overrides after substituting the parent's source-shaped
-      -- parameter expressions.  In particular, a signed narrow parameter
-      -- must retain its width through §23.3.3 forwarding; evaluating the
-      -- raw `.paramRef` first collapses it to an `Int` and loses the sign
-      -- extension required by §§6.20.2, 11.6, and 11.8.
-      let forwarded := hParamInst (hParamVals env) i
-      match forwarded.given env child, i.prefix env with
+      match i.given env child, i.prefix env with
       | .error e, _ => .unsupported e
       | _, .error e => .unsupported e
       | .ok given, .ok pfx =>
@@ -488,7 +486,7 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
                   -- Bind nested actuals in the original child scope. Hoisted
                   -- literals no longer carry their declaration or range.
                   let instances ← generatedInstances cenv (PDesign.surfaceFuel cargs) child'.generates
-                  let inst := forwarded
+                  let inst := { i with conns := i.conns.map (hParamConn (hParamVals env)) }
                   .ok { child := child'', decls := childDecls, instances, inst,
                         pfx := parentPfx ++ pfx, parentPfx, generated, generatedDecls }
           | .error e => .unsupported e

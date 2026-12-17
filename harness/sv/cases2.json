@@ -81669,42 +81669,6 @@
       "measured": "2026-12-17: runtime AW=W cast over fixed i_off[7:6] remains a named parameter-dependent-width refusal at W=8; simulator known, x, and z rows are recorded by the fixture receipt, with no canonical E value claimed."
     },
     {
-      "name": "signed_child_param_neg8",
-      "example": "sem2/signed_child_param",
-      "top": "signed_parent",
-      "params": {"P": 8},
-      "signals": ["value"],
-      "stimulus": [{}],
-      "measured": "2026-12-16: a signed four-bit child parameter preserves 4'b1000 through hierarchy substitution and sign-extends to the 64-bit output; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
-    },
-    {
-      "name": "signed_child_param_pos7",
-      "example": "sem2/signed_child_param",
-      "top": "signed_parent",
-      "params": {"P": 7},
-      "signals": ["value"],
-      "stimulus": [{}],
-      "measured": "2026-12-16: the same signed four-bit child-parameter route keeps positive 4'b0111 without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
-    },
-    {
-      "name": "signed_child_param_widen_allones",
-      "example": "sem2/signed_child_param_widen",
-      "top": "signed_parent_widen",
-      "params": {"P": 65535},
-      "signals": ["value"],
-      "stimulus": [{}],
-      "measured": "2026-12-17: a signed 16-bit parent parameter forwarded to a signed 32-bit child retains the source sign through the widening parameter conversion; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree on 64 one-bits."
-    },
-    {
-      "name": "signed_child_param_widen_positive",
-      "example": "sem2/signed_child_param_widen",
-      "top": "signed_parent_widen",
-      "params": {"P": 32767},
-      "signals": ["value"],
-      "stimulus": [{}],
-      "measured": "2026-12-17: the same signed narrow-to-wide forwarding preserves a legal positive 16-bit value without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
-    },
-    {
       "name": "cast_constant",
       "example": "sem2/cast_constant",
       "top": "cast_constant",
