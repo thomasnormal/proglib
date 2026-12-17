@@ -81705,6 +81705,14 @@
       "signals": ["value"],
       "stimulus": [{}],
       "measured": "2026-12-17: the same signed narrow-to-wide forwarding preserves a legal positive 16-bit value without extension ones; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
+    },
+    {
+      "name": "cast_constant",
+      "example": "sem2/cast_constant",
+      "top": "cast_constant",
+      "signals": ["i", "o"],
+      "stimulus": [{"i": "00000000"}, {"i": "00000001"}, {"i": "11111111"}, {"i": "xxxxxxxx"}, {"i": "zzzzzzzz"}, {"i": "10x1z0x1"}],
+      "measured": "2026-12-17: a constant function iterating over a package packed parameter and using an explicit 32-bit cast agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004; known inputs add the elaborated offset 8 and x/z inputs remain unknown."
     }
   ]
 }

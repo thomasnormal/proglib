@@ -3395,7 +3395,7 @@ end
 /-! ## `instantiate2` -/
 
 def PDesign.twoStateSignedWidthRefusalAt (d : PDesign) (args : List Int) : Res (Option String) := do
-  let envP ← bindPackageEnums { int32 := true } d.enums
+  let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
   let envP ← bindPackageParams envP d.packageParams
   let env0 ← bindParamsRes envP d.params args
   let env1 ← bindLocals env0 d.localParams
