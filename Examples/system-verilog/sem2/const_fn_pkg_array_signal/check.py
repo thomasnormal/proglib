@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential receipt for a package-array constant-function refusal."""
+"""Differential receipt for a package-array constant-function admission."""
 
 from pathlib import Path
 import shutil
@@ -11,11 +11,11 @@ ROOT = HERE.parents[3]
 SOURCE = HERE / "const_fn_pkg_array_signal.sv"
 ENVELOPE = HERE / (SOURCE.name + ".json")
 EXPECTED = [
-    ["a=0000", "y=0000"],
-    ["a=1010", "y=1010"],
-    ["a=1111", "y=1111"],
-    ["a=xxxx", "y=xxxx"],
-    ["a=zzzz", "y=zzzz"],
+    ["i_a=0000", "o_y=0000"],
+    ["i_a=1111", "o_y=1111"],
+    ["i_a=xxxx", "o_y=xxxx"],
+    ["i_a=zzzz", "o_y=zzzz"],
+    ["i_a=10x1", "o_y=10x1"],
 ]
 
 
@@ -34,15 +34,15 @@ def rows(output):
 
 
 TESTBENCH = """module tb;
-  logic [3:0] a;
-  wire [3:0] y;
-  const_fn_pkg_array_signal dut(.i_a(a), .o_y(y));
+  logic [3:0] i_a;
+  wire [3:0] o_y;
+  const_fn_pkg_array_demo dut(.i_a(i_a), .o_y(o_y));
   initial begin
-    a = 4'b0000; #1 $display("ROW a=%b y=%b", a, y);
-    a = 4'b1010; #1 $display("ROW a=%b y=%b", a, y);
-    a = 4'b1111; #1 $display("ROW a=%b y=%b", a, y);
-    a = 4'bxxxx; #1 $display("ROW a=%b y=%b", a, y);
-    a = 4'bzzzz; #1 $display("ROW a=%b y=%b", a, y);
+    i_a = 4'b0000; #1 $display("ROW i_a=%b o_y=%b", i_a, o_y);
+    i_a = 4'b1111; #1 $display("ROW i_a=%b o_y=%b", i_a, o_y);
+    i_a = 4'bxxxx; #1 $display("ROW i_a=%b o_y=%b", i_a, o_y);
+    i_a = 4'bzzzz; #1 $display("ROW i_a=%b o_y=%b", i_a, o_y);
+    i_a = 4'b10x1; #1 $display("ROW i_a=%b o_y=%b", i_a, o_y);
     $finish;
   end
 endmodule
@@ -52,7 +52,7 @@ endmodule
 def main():
     with tempfile.NamedTemporaryFile(suffix=".json") as generated:
         run(["python3", "extractors/sv/extract.py", "--top",
-             "const_fn_pkg_array_signal", "-o", generated.name,
+             "const_fn_pkg_array_demo", "-o", generated.name,
              str(SOURCE.relative_to(ROOT))])
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")

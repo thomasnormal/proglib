@@ -6,11 +6,11 @@
     "family": "pyslang-11"
   },
   "mode": "symbolic",
-  "top": "const_fn_pkg_array_signal",
+  "top": "const_fn_pkg_array_demo",
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/const_fn_pkg_array_signal/const_fn_pkg_array_signal.sv",
-      "sha256": "a76480202a4b615234cb1b75cd2dcd54d99665022ba72ee96a0d07e915cdc177"
+      "sha256": "23b9b819b0e71fa421428fff11f4f30dc9eb0590f3fef73df503b7eeef6b6d1a"
     }
   ],
   "packages": [
@@ -22,20 +22,20 @@
       {
         "kind": "Module",
         "span": {
-          "line": 6,
+          "line": 7,
           "col": 1,
-          "end_line": 20,
+          "end_line": 21,
           "end_col": 10
         },
-        "name": "const_fn_pkg_array_signal",
+        "name": "const_fn_pkg_array_demo",
         "imports": [],
         "params": [
           {
             "kind": "LocalParam",
             "span": {
-              "line": 18,
+              "line": 19,
               "col": 18,
-              "end_line": 18,
+              "end_line": 19,
               "end_col": 38
             },
             "name": "P_OK",
@@ -47,9 +47,9 @@
             "expr": {
               "kind": "FunctionCall",
               "span": {
-                "line": 18,
+                "line": 19,
                 "col": 25,
-                "end_line": 18,
+                "end_line": 19,
                 "end_col": 38
               },
               "name": "all_aligned",
@@ -64,9 +64,9 @@
           {
             "kind": "ParameterDecl",
             "span": {
-              "line": 3,
+              "line": 4,
               "col": 28,
-              "end_line": 3,
+              "end_line": 4,
               "end_col": 48
             },
             "name": "P_TBL",
@@ -126,9 +126,9 @@
                   "value": {
                     "kind": "Literal",
                     "span": {
-                      "line": 3,
+                      "line": 4,
                       "col": 37,
-                      "end_line": 3,
+                      "end_line": 4,
                       "end_col": 41
                     },
                     "width": 8,
@@ -142,9 +142,9 @@
                   "value": {
                     "kind": "Literal",
                     "span": {
-                      "line": 3,
+                      "line": 4,
                       "col": 43,
-                      "end_line": 3,
+                      "end_line": 4,
                       "end_col": 47
                     },
                     "width": 8,
@@ -163,54 +163,13 @@
           {
             "kind": "Port",
             "span": {
-              "line": 7,
-              "col": 21,
-              "end_line": 7,
-              "end_col": 24
-            },
-            "name": "i_a",
-            "dir": "in",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 7,
-                      "col": 16,
-                      "end_line": 7,
-                      "end_col": 17
-                    },
-                    "value": 3,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 7,
-                      "col": 18,
-                      "end_line": 7,
-                      "end_col": 19
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 4
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
               "line": 8,
               "col": 22,
               "end_line": 8,
               "end_col": 25
             },
-            "name": "o_y",
-            "dir": "out",
+            "name": "i_a",
+            "dir": "in",
             "width": {
               "kind": "PackedType",
               "packed": [
@@ -241,6 +200,47 @@
               ],
               "resolved": 4
             }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 9,
+              "col": 22,
+              "end_line": 9,
+              "end_col": 25
+            },
+            "name": "o_y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 17,
+                      "end_line": 9,
+                      "end_col": 18
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 19,
+                      "end_line": 9,
+                      "end_col": 20
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
           }
         ],
         "decls": [],
@@ -248,9 +248,9 @@
           {
             "kind": "Function",
             "span": {
-              "line": 10,
+              "line": 11,
               "col": 3,
-              "end_line": 17,
+              "end_line": 18,
               "end_col": 14
             },
             "name": "all_aligned",
@@ -265,9 +265,9 @@
             "body": {
               "kind": "Unsupported",
               "span": {
-                "line": 10,
+                "line": 11,
                 "col": 3,
-                "end_line": 17,
+                "end_line": 18,
                 "end_col": 14
               },
               "sv_kind": "SubroutineSymbol:body",
@@ -277,9 +277,9 @@
               {
                 "kind": "FnDecl",
                 "span": {
-                  "line": 11,
+                  "line": 12,
                   "col": 9,
-                  "end_line": 11,
+                  "end_line": 12,
                   "end_col": 11
                 },
                 "name": "all_aligned.ok",
@@ -295,17 +295,17 @@
               {
                 "kind": "FnAssign",
                 "span": {
-                  "line": 12,
+                  "line": 13,
                   "col": 5,
-                  "end_line": 12,
+                  "end_line": 13,
                   "end_col": 15
                 },
                 "target": {
                   "kind": "Ident",
                   "span": {
-                    "line": 11,
+                    "line": 12,
                     "col": 9,
-                    "end_line": 11,
+                    "end_line": 12,
                     "end_col": 11
                   },
                   "width": 1,
@@ -314,9 +314,9 @@
                 "value": {
                   "kind": "Literal",
                   "span": {
-                    "line": 12,
+                    "line": 13,
                     "col": 10,
-                    "end_line": 12,
+                    "end_line": 13,
                     "end_col": 14
                   },
                   "width": 1,
@@ -326,18 +326,18 @@
               {
                 "kind": "FnBlock",
                 "span": {
-                  "line": 13,
+                  "line": 14,
                   "col": 5,
-                  "end_line": 15,
+                  "end_line": 16,
                   "end_col": 8
                 },
                 "stmts": [
                   {
                     "kind": "FnDecl",
                     "span": {
-                      "line": 13,
+                      "line": 14,
                       "col": 23,
-                      "end_line": 13,
+                      "end_line": 14,
                       "end_col": 28
                     },
                     "name": "all_aligned.i",
@@ -366,9 +366,9 @@
                     "init": {
                       "kind": "Int",
                       "span": {
-                        "line": 13,
+                        "line": 14,
                         "col": 27,
-                        "end_line": 13,
+                        "end_line": 14,
                         "end_col": 28
                       },
                       "value": 0,
@@ -378,18 +378,18 @@
                   {
                     "kind": "FnFor",
                     "span": {
-                      "line": 13,
+                      "line": 14,
                       "col": 5,
-                      "end_line": 15,
+                      "end_line": 16,
                       "end_col": 8
                     },
                     "init": [
                       {
                         "kind": "FnDecl",
                         "span": {
-                          "line": 13,
+                          "line": 14,
                           "col": 23,
-                          "end_line": 13,
+                          "end_line": 14,
                           "end_col": 28
                         },
                         "name": "all_aligned.i",
@@ -418,9 +418,9 @@
                         "init": {
                           "kind": "Int",
                           "span": {
-                            "line": 13,
+                            "line": 14,
                             "col": 27,
-                            "end_line": 13,
+                            "end_line": 14,
                             "end_col": 28
                           },
                           "value": 0,
@@ -431,9 +431,9 @@
                     "cond": {
                       "kind": "Binary",
                       "span": {
-                        "line": 13,
+                        "line": 14,
                         "col": 30,
-                        "end_line": 13,
+                        "end_line": 14,
                         "end_col": 35
                       },
                       "width": 1,
@@ -441,9 +441,9 @@
                       "left": {
                         "kind": "Ident",
                         "span": {
-                          "line": 13,
+                          "line": 14,
                           "col": 23,
-                          "end_line": 13,
+                          "end_line": 14,
                           "end_col": 28
                         },
                         "width": 32,
@@ -452,9 +452,9 @@
                       "right": {
                         "kind": "Int",
                         "span": {
-                          "line": 13,
+                          "line": 14,
                           "col": 34,
-                          "end_line": 13,
+                          "end_line": 14,
                           "end_col": 35
                         },
                         "value": 2,
@@ -465,9 +465,9 @@
                       {
                         "kind": "FnIncDec",
                         "span": {
-                          "line": 13,
+                          "line": 14,
                           "col": 5,
-                          "end_line": 15,
+                          "end_line": 16,
                           "end_col": 8
                         },
                         "name": "all_aligned.i",
@@ -477,26 +477,26 @@
                     "body": {
                       "kind": "FnBlock",
                       "span": {
-                        "line": 14,
+                        "line": 15,
                         "col": 7,
-                        "end_line": 14,
+                        "end_line": 15,
                         "end_col": 74
                       },
                       "stmts": [
                         {
                           "kind": "FnIf",
                           "span": {
-                            "line": 14,
+                            "line": 15,
                             "col": 7,
-                            "end_line": 14,
+                            "end_line": 15,
                             "end_col": 74
                           },
                           "cond": {
                             "kind": "Binary",
                             "span": {
-                              "line": 14,
+                              "line": 15,
                               "col": 11,
-                              "end_line": 14,
+                              "end_line": 15,
                               "end_col": 62
                             },
                             "width": 1,
@@ -504,9 +504,9 @@
                             "left": {
                               "kind": "Binary",
                               "span": {
-                                "line": 14,
+                                "line": 15,
                                 "col": 12,
-                                "end_line": 14,
+                                "end_line": 15,
                                 "end_col": 52
                               },
                               "width": 32,
@@ -514,18 +514,18 @@
                               "left": {
                                 "kind": "Resize",
                                 "span": {
-                                  "line": 14,
+                                  "line": 15,
                                   "col": 12,
-                                  "end_line": 14,
+                                  "end_line": 15,
                                   "end_col": 44
                                 },
                                 "width": 32,
                                 "operand": {
                                   "kind": "PackageAggElem",
                                   "span": {
-                                    "line": 14,
+                                    "line": 15,
                                     "col": 16,
-                                    "end_line": 14,
+                                    "end_line": 15,
                                     "end_col": 43
                                   },
                                   "width": 8,
@@ -534,9 +534,9 @@
                                   "index": {
                                     "kind": "Ident",
                                     "span": {
-                                      "line": 13,
+                                      "line": 14,
                                       "col": 23,
-                                      "end_line": 13,
+                                      "end_line": 14,
                                       "end_col": 28
                                     },
                                     "width": 32,
@@ -547,9 +547,9 @@
                               "right": {
                                 "kind": "Literal",
                                 "span": {
-                                  "line": 14,
+                                  "line": 15,
                                   "col": 47,
-                                  "end_line": 14,
+                                  "end_line": 15,
                                   "end_col": 52
                                 },
                                 "width": 32,
@@ -559,9 +559,9 @@
                             "right": {
                               "kind": "Literal",
                               "span": {
-                                "line": 14,
+                                "line": 15,
                                 "col": 57,
-                                "end_line": 14,
+                                "end_line": 15,
                                 "end_col": 62
                               },
                               "width": 32,
@@ -571,17 +571,17 @@
                           "then": {
                             "kind": "FnAssign",
                             "span": {
-                              "line": 14,
+                              "line": 15,
                               "col": 64,
-                              "end_line": 14,
+                              "end_line": 15,
                               "end_col": 74
                             },
                             "target": {
                               "kind": "Ident",
                               "span": {
-                                "line": 11,
+                                "line": 12,
                                 "col": 9,
-                                "end_line": 11,
+                                "end_line": 12,
                                 "end_col": 11
                               },
                               "width": 1,
@@ -590,9 +590,9 @@
                             "value": {
                               "kind": "Literal",
                               "span": {
-                                "line": 14,
+                                "line": 15,
                                 "col": 69,
-                                "end_line": 14,
+                                "end_line": 15,
                                 "end_col": 73
                               },
                               "width": 1,
@@ -609,17 +609,17 @@
               {
                 "kind": "FnReturn",
                 "span": {
-                  "line": 16,
+                  "line": 17,
                   "col": 5,
-                  "end_line": 16,
+                  "end_line": 17,
                   "end_col": 15
                 },
                 "value": {
                   "kind": "Ident",
                   "span": {
-                    "line": 11,
+                    "line": 12,
                     "col": 9,
-                    "end_line": 11,
+                    "end_line": 12,
                     "end_col": 11
                   },
                   "width": 1,
@@ -634,17 +634,17 @@
           {
             "kind": "Assign",
             "span": {
-              "line": 19,
+              "line": 20,
               "col": 10,
-              "end_line": 19,
+              "end_line": 20,
               "end_col": 33
             },
             "target": {
               "kind": "Ident",
               "span": {
-                "line": 19,
+                "line": 20,
                 "col": 10,
-                "end_line": 19,
+                "end_line": 20,
                 "end_col": 13
               },
               "width": 4,
@@ -653,18 +653,18 @@
             "value": {
               "kind": "Ternary",
               "span": {
-                "line": 19,
+                "line": 20,
                 "col": 16,
-                "end_line": 19,
+                "end_line": 20,
                 "end_col": 33
               },
               "width": 4,
               "cond": {
                 "kind": "ParamRef",
                 "span": {
-                  "line": 19,
+                  "line": 20,
                   "col": 16,
-                  "end_line": 19,
+                  "end_line": 20,
                   "end_col": 20
                 },
                 "name": "P_OK"
@@ -672,9 +672,9 @@
               "then": {
                 "kind": "Ident",
                 "span": {
-                  "line": 19,
+                  "line": 20,
                   "col": 23,
-                  "end_line": 19,
+                  "end_line": 20,
                   "end_col": 26
                 },
                 "width": 4,
@@ -683,9 +683,9 @@
               "else": {
                 "kind": "Literal",
                 "span": {
-                  "line": 19,
+                  "line": 20,
                   "col": 29,
-                  "end_line": 19,
+                  "end_line": 20,
                   "end_col": 33
                 },
                 "width": 4,

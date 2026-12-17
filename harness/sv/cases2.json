@@ -81557,13 +81557,11 @@
     {
       "name": "const_fn_pkg_array_signal",
       "example": "sem2/const_fn_pkg_array_signal",
-      "top": "const_fn_pkg_array_signal",
-      "signals": [],
-      "stimulus": [
-        {}
-      ],
-      "refusal": "SubroutineSymbol:body",
-      "measured": "2026-12-14: package packed-struct array lookup in a constant function remains a named loader refusal; five source rows match the simulator oracle where available, while canonical E intentionally retains no value."
+      "top": "const_fn_pkg_array_demo",
+      "xrun_only": true,
+      "signals": ["i_a", "o_y"],
+      "stimulus": [{"i_a": "0000"}, {"i_a": "1111"}, {"i_a": "xxxx"}, {"i_a": "zzzz"}, {"i_a": "10x1"}],
+      "measured": "2026-12-17: a constant function indexes a package packed struct-array field and selects the unchanged input path; canonical E and Xcelium 24.03-s004 agree on known and x/z rows, while Icarus cannot elaborate the aggregate parameter syntax."
     },
     {
       "name": "automatic_function_call_refuse",

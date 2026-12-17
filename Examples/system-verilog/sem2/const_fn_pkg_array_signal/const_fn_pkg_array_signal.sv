@@ -1,10 +1,11 @@
+// Construct: package localparam array indexed inside a constant function called by a localparam (IEEE 1800-2023 §§11.2.1, 13.4.3).
 package const_tbl_pkg;
   typedef struct packed { logic [7:0] val; } entry_t;
   localparam entry_t [1:0] P_TBL = {8'd8, 8'd4};
 endpackage
 
-module const_fn_pkg_array_signal (
-  input logic [3:0] i_a,
+module const_fn_pkg_array_demo (
+  input  logic [3:0] i_a,
   output logic [3:0] o_y
 );
   function automatic bit all_aligned();
