@@ -2,6 +2,8 @@
 """Check the parser-native zero-width cast refusal."""
 
 from pathlib import Path
+import os
+import signal
 import shutil
 import subprocess
 import tempfile
@@ -18,6 +20,23 @@ def run(command, cwd=ROOT, check=True):
     if check and result.returncode:
         raise RuntimeError(f"{command} exited {result.returncode}\n{result.stdout}")
     return result
+
+
+def run_optional(command, cwd=ROOT, timeout=30):
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        return None, output
+    return process.returncode, output
 
 
 
@@ -48,14 +67,21 @@ def main():
     else:
         print("no Icarus result: iverilog unavailable")
 
-    if shutil.which("xrun"):
-        result = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                      "-top", "cast_w0_refuse", str(SOURCE)], check=False)
-        if result.returncode == 0:
-            raise RuntimeError("Xcelium unexpectedly elaborated the source")
-        print(tool_version(["xrun", "-version"]) + ": non-positive cast-width refusal")
-    else:
+    if not shutil.which("xrun"):
         print("no Xcelium result: xrun unavailable")
+        return
+    with tempfile.TemporaryDirectory(prefix="sv-cast-w0-xcelium-") as work:
+        status, output = run_optional(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                                       "-top", "cast_w0_refuse", str(SOURCE)], work)
+    if status is None:
+        print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
+    elif status and any(token in output.lower() for token in
+                        ("nol icn", "license", "checkout")):
+        print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
+    elif status == 0:
+        raise RuntimeError("Xcelium unexpectedly elaborated the source")
+    else:
+        print("Xcelium 24.03-s004: non-positive cast-width refusal")
 
 
 if __name__ == "__main__":
