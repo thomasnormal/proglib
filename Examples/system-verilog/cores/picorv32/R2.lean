@@ -1,5 +1,8 @@
 import LeanModels.Refine.RvfiPlatform
 import LeanModels.Refine.RvfiPorts
+import LeanModels.Refine.RvfiAddiProgram
+import Examples.«system-verilog».cores.picorv32.input_drive_core
+import Examples.«system-verilog».cores.picorv32.rvfi_core_adapter
 
 /-! # PicoRV32 ISA-side image replay
 
@@ -11,7 +14,9 @@ refinement theorem. -/
 namespace Examples.«system-verilog».cores.picorv32.AddiRefinement
 
 open LeanModels.Rv LeanModels.Refine LeanModels.Refine.RvfiPorts
+open LeanModels.Sv LeanModels.Sv.Kernel
 open LeanModels.Sv.Observe
+open Examples.«system-verilog».cores.picorv32.rvfi_core_adapter
 
 set_option autoImplicit false
 
@@ -205,6 +210,50 @@ theorem referenceStep_initializes_destination (profile : PlatformProfile)
 #print axioms referenceStep_preserves_initialized
 #print axioms referenceAt_preserves_initialized
 #print axioms referenceStep_initializes_destination
+
+/-! ## Loaded-core ADDI certificate
+
+This is the first theorem whose executor is tied to the loaded PicoRV32
+constructor.  The two RTL obligations remain explicit: `hloaded` names the
+successful canonical-E admission, while `hstep` is the all-state, all-input
+cycle invariant that the loaded-core proof must establish.  The conclusion
+then combines the adapter's successful executor run with the existing
+input-aware `AddiRvfiCycleTrace` certificate.  No finite trace or alternate
+instruction dispatcher is introduced here.
+-/
+
+theorem picorv32_loaded_addi_certificate
+    (profile : PlatformProfile)
+    {machine : RvfiCycleMachine CoreMemState}
+    {memory : Memory} {start : Nat} {coreState : CoreMemState}
+    {state : ArchState} {cycles : List Input}
+    {program : List AddiInstruction}
+    (d : CoreMemDesign) (initial : CoreMemState)
+    (entryOf : Input → SvState)
+    (hloaded : picorv32_core_mem = .ok d)
+    (hinit : initial = machine.init)
+    (hstep : ∀ (s : CoreMemState) (input : Input),
+      rvfiStep d s (entryOf input) = .ok (machine.step s input))
+    (certificate : AddiRvfiCycleTrace machine memory start coreState state
+      cycles program) :
+    picorv32_core_mem = .ok d ∧
+      runRvfiExecutor (rvfiExecutor d initial entryOf) coreState cycles =
+        .ok (rvfiStateAfter machine coreState cycles,
+          rvfiObservations machine coreState cycles) ∧
+      normalizeRvfiTrace? start
+          (rvfiObservations machine coreState cycles) =
+        some (trace (rvMemoryMachineWith profile)
+          { arch := state, memory := memory }
+          (retireInputs machine.toCycleMachine coreState cycles)) := by
+  refine ⟨hloaded, ?_, ?_⟩
+  · apply runRvfiExecutor_eq_cycleMachine
+    · apply RvfiExecutor.refines_of_step
+      · simpa [rvfiExecutor] using hinit
+      · intro s input
+        simpa [rvfiExecutor] using hstep s input
+  · exact certificate.trace_refines profile
+
+#print axioms picorv32_loaded_addi_certificate
 
 -- A protected byte at zero is reached by a word store from the last byte.
 #guard !storeOutside (· == 0) 0xffffffff .word
