@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import os
+import signal
 import shutil
 import subprocess
 import tempfile
@@ -43,14 +45,40 @@ endmodule
 """
 
 
-def run(cmd, cwd=ROOT):
-    result = subprocess.run(
+def run(cmd, cwd=ROOT, timeout=180):
+    process = subprocess.Popen(
         cmd, cwd=cwd, text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, timeout=180,
+        stderr=subprocess.STDOUT, start_new_session=True,
     )
-    if result.returncode:
-        raise RuntimeError(result.stdout)
-    return result.stdout
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise RuntimeError(f"{cmd[0]} timed out:\n{output}")
+    if process.returncode:
+        raise RuntimeError(output)
+    return output
+
+
+def run_optional(cmd, cwd=ROOT, timeout=30):
+    process = subprocess.Popen(
+        cmd, cwd=cwd, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, start_new_session=True,
+    )
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        return None, output
+    return process.returncode, output
 
 
 def main():
@@ -75,11 +103,18 @@ def main():
                 output = run(["vvp", str(executable)], directory)
                 version = run(["iverilog", "-V"], directory).splitlines()[0]
             else:
-                try:
-                    output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top", "tb", str(SOURCE), str(testbench)], directory)
-                except (RuntimeError, subprocess.TimeoutExpired) as exc:
-                    print(f"no Xcelium result: {exc}")
+                status, output = run_optional(
+                    ["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top", "tb", str(SOURCE), str(testbench)],
+                    directory,
+                )
+                if status is None:
+                    print("no Xcelium result: timeout")
                     continue
+                if status:
+                    if any(token in output.lower() for token in ("nol icn", "license", "checkout")):
+                        print("no Xcelium result: license unavailable")
+                        continue
+                    raise RuntimeError(output)
                 version = run(["xrun", "-version"], directory).splitlines()[0]
         rows = [line for line in output.splitlines() if line.startswith("ROW ")]
         if rows != EXPECTED:
