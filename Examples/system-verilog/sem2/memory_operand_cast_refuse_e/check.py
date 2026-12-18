@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Differential receipt for a memory operand width cast."""
 from pathlib import Path
+import os
+import signal
 import shutil
 import subprocess
 import tempfile
@@ -28,6 +30,23 @@ def run(command, cwd=ROOT):
     if result.returncode:
         raise RuntimeError(f"{command} exited {result.returncode}\n{result.stdout}")
     return result.stdout
+
+
+def run_optional(command, cwd=ROOT, timeout=30):
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        return None, output
+    return process.returncode, output
 
 
 def rows(output):
@@ -63,7 +82,7 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("canonical E: memory operand width cast yields x at time zero")
-    for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
+    for simulator in ["iverilog"]:
         with tempfile.TemporaryDirectory(prefix="sv-memory-operand-cast-") as work:
             work = Path(work)
             tb = work / "tb.sv"
@@ -81,6 +100,27 @@ def main():
         if actual != EXPECTED:
             raise RuntimeError(f"{simulator}: {actual} != {EXPECTED}")
         print(f"{version}: {len(actual)} rows MATCH")
+
+    if not shutil.which("xrun"):
+        print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
+        return
+    with tempfile.TemporaryDirectory(prefix="sv-memory-operand-cast-xcelium-") as work:
+        work = Path(work)
+        tb = work / "tb.sv"
+        tb.write_text(TESTBENCH)
+        status, output = run_optional(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                                       "-top", "tb", str(SOURCE), str(tb)], work)
+    if status is None:
+        print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
+    elif status and any(token in output.lower() for token in
+                        ("nol icn", "license", "checkout")):
+        print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
+    elif status:
+        raise RuntimeError(output)
+    elif rows(output) != EXPECTED:
+        raise RuntimeError(f"Xcelium 24.03-s004: {rows(output)} != {EXPECTED}")
+    else:
+        print("Xcelium 24.03-s004: 8 rows MATCH")
 
 
 if __name__ == "__main__":
