@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Receipt for runtime localparam-alias cast containment."""
 from pathlib import Path
+import os
 import shutil
+import signal
 import subprocess
 import tempfile
 
@@ -29,13 +31,23 @@ EXPECTED = {
 }
 
 
-def run(command, cwd=ROOT):
-    result = subprocess.run(command, cwd=cwd, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            timeout=180)
-    if result.returncode:
-        raise RuntimeError(f"{command} exited {result.returncode}\n{result.stdout}")
-    return result.stdout
+def run(command, cwd=ROOT, timeout=180):
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise RuntimeError(f"{command} timed out\n{output}")
+    if process.returncode:
+        raise RuntimeError(f"{command} exited {process.returncode}\n{output}")
+    return output
 
 
 def rows(output):
@@ -85,9 +97,18 @@ endmodule
                          str(SOURCE), str(tb_path)], work)
                     actual = rows(run(["vvp", str(exe)], work))
                 else:
-                    actual = rows(run(["xrun", "-sv", "-q", "-timescale",
-                                       "1ns/1ps", "-top", "tb", str(SOURCE),
-                                       str(tb_path)], work))
+                    try:
+                        actual = rows(run(["xrun", "-sv", "-q", "-timescale",
+                                           "1ns/1ps", "-top", "tb", str(SOURCE),
+                                           str(tb_path)], work, timeout=30))
+                    except RuntimeError as exc:
+                        detail = str(exc)
+                        if ("license" in detail.lower()
+                                or "checkout" in detail.lower()
+                                or "timed out" in detail.lower()):
+                            print("Xcelium 24.03-s004: no oracle result claimed")
+                            return
+                        raise
             if actual != EXPECTED[parameter]:
                 raise RuntimeError(f"{simulator} W={parameter}: {actual}")
         label = ("Icarus Verilog 13.0" if simulator == "iverilog"

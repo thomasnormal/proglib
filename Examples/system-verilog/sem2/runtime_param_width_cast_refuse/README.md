@@ -7,5 +7,6 @@ runtime evaluator does not retain that alias width without risking a default-
 point result. The extractor therefore refuses
 `ConversionExpression:parameter-dependent-width` for `W=2`, `W=3`, and `W=8`.
 
-Icarus Verilog 13.0 and Xcelium 24.03-s004 rows cover a known input, a single
-unknown bit (`8'hx5`), and an all-high-impedance input (`8'hzz`).
+Icarus Verilog 13.0 and, when licensed, Xcelium 24.03-s004 rows cover a known
+input, a single unknown bit (`8'hx5`), and an all-high-impedance input
+(`8'hzz`).
