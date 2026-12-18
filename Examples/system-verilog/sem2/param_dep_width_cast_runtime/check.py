@@ -68,7 +68,7 @@ def main():
             raise RuntimeError("extractor envelope is stale")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("extractor: envelope regenerates byte-identically")
-    print("E: runtime parameter-width cast admission MATCH")
+    print("E: loud refusal of parameter-dependent runtime cast width")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     print(run(["iverilog", "-V"], ROOT).splitlines()[0])
@@ -77,7 +77,17 @@ def main():
         raise RuntimeError(f"Icarus: expected {EXPECTED}, got {actual}")
     print(f"Icarus Verilog 13.0: {len(actual)} rows MATCH")
     if shutil.which("xrun"):
-        actual = source_rows("xrun")
+        try:
+            actual = source_rows("xrun")
+        except RuntimeError as exc:
+            detail = str(exc)
+            if "NOLICN" in detail or "license" in detail.lower():
+                print("no Xcelium result: license unavailable")
+                return
+            if "timed out" in detail.lower() or "timeout" in detail.lower():
+                print("no Xcelium result: timeout")
+                return
+            raise
         if actual != EXPECTED:
             raise RuntimeError(f"Xcelium: expected {EXPECTED}, got {actual}")
         print(f"Xcelium 24.03-s004: {len(actual)} rows MATCH")

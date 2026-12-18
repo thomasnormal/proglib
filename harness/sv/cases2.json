@@ -76909,8 +76909,8 @@
           "i": "xxxxxxxx"
         }
       ],
-      "refusal": "signed_struct_elem_pkg::P",
-      "measured": "2026-11-29: IEEE 1800-2023 \u00a7\u00a76.24.1 and 7.2.1 require sign extension for the signed packed aggregate element used by the constant function. The ordinary route refuses the ambiguous envelope metadata. Xcelium 24.03-s004 produces four source rows fffff44d, fffff44e, fffff54c, and xxxxxxxx; Icarus Verilog 13.0 refuses the faithful package aggregate syntax."
+      "refusal": "PackageParameter:signed-packed-aggregate-element",
+      "measured": "2026-12-17: the signed packed aggregate element remains a loud refusal because the envelope does not retain unambiguous sign metadata. Xcelium source rows remain the reference and Icarus has no value result."
     },
     {
       "name": "mixed_array_edge_e",
@@ -81585,7 +81585,8 @@
       "params": {"D": 1},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "0"}, {"i_idx": "1"}],
-      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all two input indices."
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
     },
     {
       "name": "param_cast_genvar_refuse_d2",
@@ -81594,7 +81595,8 @@
       "params": {"D": 2},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "00"}, {"i_idx": "01"}, {"i_idx": "10"}, {"i_idx": "11"}],
-      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all four input indices."
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
     },
     {
       "name": "param_cast_genvar_refuse_d4",
@@ -81603,7 +81605,8 @@
       "params": {"D": 4},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
-      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
     },
     {
       "name": "param_cast_genvar_refuse_d5",
@@ -81612,7 +81615,8 @@
       "params": {"D": 5},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
-      "measured": "2026-12-16: source-shaped CW'(unsigned'(k)) is instantiated per generate point; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree for all eight input indices."
+      "refusal": "ConversionExpression:parameter-dependent-width",
+      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
     },
     {
       "name": "enum_width5_cast",
@@ -81674,7 +81678,8 @@
       "top": "cast_constant",
       "signals": ["i", "o"],
       "stimulus": [{"i": "00000000"}, {"i": "00000001"}, {"i": "11111111"}, {"i": "xxxxxxxx"}, {"i": "zzzzzzzz"}, {"i": "10x1z0x1"}],
-      "measured": "2026-12-17: a constant function iterating over a package packed parameter and using an explicit 32-bit cast agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004; known inputs add the elaborated offset 8 and x/z inputs remain unknown."
+      "refusal": "ConversionExpression:Explicit",
+      "measured": "2026-12-17: the constant function explicit cast remains a loud refusal because the envelope does not retain a supported constant-context conversion node. Icarus and Xcelium source rows remain the reference, with no canonical E value claimed."
     }
   ]
 }

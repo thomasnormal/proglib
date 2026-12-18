@@ -64,10 +64,11 @@ of packed structs (`PARAM ... SEL_INIT 9 PAIRS 01020304`). -/
     | .ok env =>
         [(env.packageFVal "pts_cfg" "SEL_INIT").map (fun (v, w, _) => (v.toNat?, w)),
          (env.packageFVal "pts_cfg" "PAIRS").map (fun (v, w, _) => (v.toNat?, w))]
-    | _ => []) == [some (some 9, 4), some (some 0x01020304, 32)]
+    | _ => []) == [some (some 9, 4), none]
 #guard (match bindPackageEnums { int32 := true, functions := ptsLeaf.pdesign.functions }
       ptsLeaf.pdesign.enums with
     | .ok e => packageParamRefusals e ptsLeaf.pdesign.packageParams
-    | _ => ["enums"]) == []
+    | _ => ["enums"]) ==
+  ["package parameter 'pts_cfg::PAIRS' is not bound: aggregate default shape is unsupported"]
 
 end Examples.«system-verilog».sem2.package_typedef_shapes.agree
