@@ -23,3 +23,7 @@ Run the focused proof and simulator comparison with:
 lake env lean Examples/system-verilog/sem2/always_star_timezero_e/agree.lean
 python3 Examples/system-verilog/sem2/always_star_timezero_e/check.py
 ```
+
+The checker compares Icarus Verilog 13.0 and Xcelium 24.03-s004 when the
+bounded Xcelium startup completes. A startup timeout is reported as no oracle
+result, while completed nonzero exits and row mismatches remain hard failures.
