@@ -22,12 +22,12 @@ EXPECTED = [
 ]
 
 
-def run(args, cwd=ROOT):
+def run(args, cwd=ROOT, timeout=180):
     proc = subprocess.Popen(args, cwd=cwd, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             start_new_session=True)
     try:
-        out, err = proc.communicate(timeout=180)
+        out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -45,17 +45,17 @@ def rows(output):
             if line.startswith("ROW ")]
 
 
-def source_rows(tool):
+def source_rows(tool, timeout=180):
     with tempfile.TemporaryDirectory(prefix="sv-param-runtime-",
                                       dir=os.environ.get("TMPDIR", "/scratch")) as work:
         work = Path(work)
         if tool == "iverilog":
             exe = work / "sim"
             run(["iverilog", "-g2012", "-s", "tb", "-o", str(exe),
-                 str(SOURCE), str(TB)], work)
-            return rows(run(["vvp", str(exe)], work))
+                 str(SOURCE), str(TB)], work, timeout)
+            return rows(run(["vvp", str(exe)], work, timeout))
         return rows(run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                         "-top", "tb", str(SOURCE), str(TB)], work))
+                         "-top", "tb", str(SOURCE), str(TB)], work, timeout))
 
 
 def main():
@@ -78,7 +78,7 @@ def main():
     print(f"Icarus Verilog 13.0: {len(actual)} rows MATCH")
     if shutil.which("xrun"):
         try:
-            actual = source_rows("xrun")
+            actual = source_rows("xrun", timeout=30)
         except RuntimeError as exc:
             detail = str(exc)
             if "NOLICN" in detail or "license" in detail.lower():
