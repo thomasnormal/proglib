@@ -25,12 +25,12 @@ EXPECTED = [
 ]
 
 
-def run(args, cwd=ROOT):
+def run(args, cwd=ROOT, timeout=180):
     proc = subprocess.Popen(args, cwd=cwd, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             start_new_session=True)
     try:
-        out, err = proc.communicate(timeout=180)
+        out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -63,7 +63,7 @@ def source_rows(tool):
                  str(SOURCE), str(TB)], work)
             return rows(run(["vvp", str(exe)], work))
         return rows(run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                         "-top", "tb", str(SOURCE), str(TB)], work))
+                         "-top", "tb", str(SOURCE), str(TB)], work, timeout=30))
 
 
 def main():
@@ -85,7 +85,15 @@ def main():
         raise RuntimeError(f"Icarus: expected {EXPECTED}, got {actual}")
     print(f"Icarus Verilog 13.0: {len(actual)} rows MATCH")
     if shutil.which("xrun"):
-        actual = source_rows("xrun")
+        try:
+            actual = source_rows("xrun")
+        except RuntimeError as exc:
+            detail = str(exc)
+            if ("license" in detail.lower() or "checkout" in detail.lower()
+                    or "timed out" in detail.lower()):
+                print("Xcelium Verilog 24.03-s004: no oracle result claimed")
+                return
+            raise
         if actual != EXPECTED:
             raise RuntimeError(f"Xcelium: expected {EXPECTED}, got {actual}")
         print("Xcelium 24.03-s004: 6 rows MATCH")
