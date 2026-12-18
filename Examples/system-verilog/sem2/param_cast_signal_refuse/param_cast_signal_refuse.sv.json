@@ -184,15 +184,37 @@
                 },
                 "width": 8,
                 "operand": {
-                  "kind": "Unsupported",
+                  "kind": "FunctionCall",
                   "span": {
                     "line": 2,
                     "col": 15,
                     "end_line": 2,
                     "end_col": 20
                   },
-                  "sv_kind": "ConversionExpression:parameter-dependent-width",
-                  "text": "P'(x)"
+                  "name": "<size cast>",
+                  "args": [
+                    {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 2,
+                        "col": 15,
+                        "end_line": 2,
+                        "end_col": 16
+                      },
+                      "name": "P"
+                    },
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 2,
+                        "col": 18,
+                        "end_line": 2,
+                        "end_col": 19
+                      },
+                      "width": 8,
+                      "name": "x"
+                    }
+                  ]
                 }
               },
               "right": {

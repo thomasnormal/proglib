@@ -80,9 +80,11 @@ class LogicalImplication(unittest.TestCase):
         design = symbolic(
             "module divider #(parameter N=8)(input logic [3:0] a, output logic [7:0] y); "
             "always_comb y = N'(a); endmodule")
-        self.assertTrue(any(
-            n.get("sv_kind") == "ConversionExpression:parameter-dependent-width"
-            for n in nodes(design)))
+        casts = [n for n in nodes(design)
+                 if n.get("kind") == "FunctionCall"
+                 and n.get("name") == "<size cast>"]
+        self.assertEqual(len(casts), 1)
+        self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
 
     def test_symbolic_fixed_width_signed_type_cast_keeps_bits(self):
         design = symbolic(

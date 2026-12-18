@@ -8894,7 +8894,6 @@ def _convert_conversion_expr(sm, e):
             syntax = getattr(e, "syntax", None)
             children = _syntax_children(syntax) if syntax is not None else []
             if children and _sym_syntax_point_dependent(children[0], _SYM.scope):
-                direct_localparam_alias = False
                 target_point_dependent = False
                 try:
                     parent = getattr(syntax, "parent", None)
@@ -8913,27 +8912,22 @@ def _convert_conversion_expr(sm, e):
                             target_decl, target_scope)
                 except Exception:
                     target_point_dependent = False
+                direct_parameter_width = False
                 try:
                     width_name = str(children[0]).strip()
                     width_symbol = _SYM.scope.lookupName(width_name)
-                    if bool(getattr(width_symbol, "isLocalParam", False)):
-                        initializer = getattr(getattr(width_symbol, "syntax", None),
-                                              "initializer", None)
-                        init_expr = getattr(initializer, "expr", None)
-                        direct_localparam_alias = (
-                            init_expr is not None
-                            and str(getattr(init_expr, "kind", "")).split(".")[-1]
-                            in ("IdentifierName", "ImplicitIdentifierName"))
+                    direct_parameter_width = (
+                        type(width_symbol).__name__ in
+                        ("ParameterSymbol", "TypeParameterSymbol")
+                        and not getattr(width_symbol, "isLocalParam", False))
                 except Exception:
-                    direct_localparam_alias = False
-                parameter_operand = (
-                    type(getattr(e, "operand", None)).__name__
-                    == "NamedValueExpression"
-                    and type(getattr(getattr(e, "operand", None), "symbol", None)).__name__
-                    in ("ParameterSymbol", "TypeParameterSymbol"))
-                if (_SYM_CONST_CTX == 0
-                        and ((direct_localparam_alias and not parameter_operand)
-                             or not target_point_dependent)):
+                    direct_parameter_width = False
+                # A runtime cast of a signal can retain its source-shaped
+                # width expression when the width is a direct module
+                # parameter.  Localparam-derived and compound widths retain
+                # the existing target-point containment rule.
+                if (_SYM_CONST_CTX == 0 and not target_point_dependent
+                        and not direct_parameter_width):
                     return unsupported(sm, e,
                                        "ConversionExpression:parameter-dependent-width")
                 width = _syntax_expr(sm, children[0], _SYM.scope)

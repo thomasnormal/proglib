@@ -81642,6 +81642,51 @@
       "measured": "2026-12-16: package-qualified unsigned'($clog2(P_SZ)) plus one is retained source-shaped through package constant evaluation and agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on known, x, and z rows."
     },
     {
+      "name": "param_cast_signal_p1",
+      "example": "sem2/param_cast_signal_refuse",
+      "top": "param_cast_signal_refuse",
+      "params": {"P": 1},
+      "signals": ["x", "y"],
+      "stimulus": [{"x": "00000000"}, {"x": "00000001"}, {"x": "10100101"}, {"x": "xxxx0101"}, {"x": "zzzz0101"}, {"x": "xxxx1010"}, {"x": "zzzz1010"}],
+      "measured": "2026-12-18: parameter-sized P'(x) cast is retained source-shaped and agrees with canonical E and Icarus on known and x/z rows; Xcelium was unavailable or timed out, so no Xcelium oracle result is claimed."
+    },
+    {
+      "name": "param_cast_signal_p2",
+      "example": "sem2/param_cast_signal_refuse",
+      "top": "param_cast_signal_refuse",
+      "params": {"P": 2},
+      "signals": ["x", "y"],
+      "stimulus": [{"x": "00000000"}, {"x": "00000001"}, {"x": "10100101"}, {"x": "xxxx0101"}, {"x": "zzzz0101"}, {"x": "xxxx1010"}, {"x": "zzzz1010"}],
+      "measured": "2026-12-18: parameter-sized P'(x) cast is retained source-shaped and agrees with canonical E and Icarus on known and x/z rows; Xcelium was unavailable or timed out, so no Xcelium oracle result is claimed."
+    },
+    {
+      "name": "param_cast_signal_p4",
+      "example": "sem2/param_cast_signal_refuse",
+      "top": "param_cast_signal_refuse",
+      "params": {"P": 4},
+      "signals": ["x", "y"],
+      "stimulus": [{"x": "00000000"}, {"x": "00000001"}, {"x": "10100101"}, {"x": "xxxx0101"}, {"x": "zzzz0101"}, {"x": "xxxx1010"}, {"x": "zzzz1010"}],
+      "measured": "2026-12-18: parameter-sized P'(x) cast is retained source-shaped and agrees with canonical E and Icarus on known and x/z rows; Xcelium was unavailable or timed out, so no Xcelium oracle result is claimed."
+    },
+    {
+      "name": "param_cast_signal_p5",
+      "example": "sem2/param_cast_signal_refuse",
+      "top": "param_cast_signal_refuse",
+      "params": {"P": 5},
+      "signals": ["x", "y"],
+      "stimulus": [{"x": "00000000"}, {"x": "00000001"}, {"x": "10100101"}, {"x": "xxxx0101"}, {"x": "zzzz0101"}, {"x": "xxxx1010"}, {"x": "zzzz1010"}],
+      "measured": "2026-12-18: parameter-sized P'(x) cast is retained source-shaped and agrees with canonical E and Icarus on known and x/z rows; Xcelium was unavailable or timed out, so no Xcelium oracle result is claimed."
+    },
+    {
+      "name": "param_cast_signal_p8",
+      "example": "sem2/param_cast_signal_refuse",
+      "top": "param_cast_signal_refuse",
+      "params": {"P": 8},
+      "signals": ["x", "y"],
+      "stimulus": [{"x": "00000000"}, {"x": "00000001"}, {"x": "10100101"}, {"x": "xxxx0101"}, {"x": "zzzz0101"}, {"x": "xxxx1010"}, {"x": "zzzz1010"}],
+      "measured": "2026-12-18: parameter-sized P'(x) cast is retained source-shaped and agrees with canonical E and Icarus on known and x/z rows; Xcelium was unavailable or timed out, so no Xcelium oracle result is claimed."
+    },
+    {
       "name": "runtime_param_width_cast_refuse_w2",
       "example": "sem2/runtime_param_width_cast_refuse",
       "top": "runtime_param_width_cast_refuse",
