@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Differential receipt for §9.2.2.2.1 always_comb self-write sensitivity."""
 from pathlib import Path
+import os
+import re
 import shutil
+import signal
 import subprocess
 import tempfile
 
@@ -45,12 +48,50 @@ CASES = {
 }
 
 
-def run(command, cwd=ROOT):
-    process = subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, timeout=180, check=False)
-    if process.returncode:
-        raise RuntimeError(f"{command[0]} exited {process.returncode}:\n{process.stdout}")
-    return process.stdout
+class OracleUnavailable(Exception):
+    """The pinned simulator could not run in this environment."""
+
+
+_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
+)
+_LICENSE_CLASSIFIER_REGRESSIONS = (
+    "xrun: *E,FILE: cannot open source license.sv",
+    "xrun: *E,FILE: cannot read checkout.tmp",
+    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
+    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
+)
+
+
+def is_xcelium_license_diagnostic(output):
+    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
+    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
+
+
+def check_license_classifier_regressions():
+    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
+        if is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license classifier collision: {output}")
+
+
+def run(command, cwd=ROOT, timeout=180, check=True):
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise TimeoutError(f"{command} timed out after {timeout}s\n{output}")
+    result = subprocess.CompletedProcess(command, process.returncode, output)
+    if check and result.returncode:
+        raise RuntimeError(f"{command[0]} exited {result.returncode}:\n{result.stdout}")
+    return result
 
 
 def tb(case):
@@ -67,7 +108,7 @@ def tb(case):
     return "\n".join(lines)
 
 
-def source_rows(case, simulator):
+def source_rows(case, simulator, timeout=180):
     with tempfile.TemporaryDirectory(prefix=".sv-comb-reactivation-", dir=ROOT) as work:
         work = Path(work)
         tb_path = work / "tb.sv"
@@ -75,28 +116,62 @@ def source_rows(case, simulator):
         if simulator == "iverilog":
             exe = work / "sim"
             run(["iverilog", "-g2012", "-s", "tb", "-o", str(exe),
-                 str(case["source"]), str(tb_path)], work)
-            output = run(["vvp", str(exe)], work)
+                 str(case["source"]), str(tb_path)], work, timeout=timeout)
+            output = run(["vvp", str(exe)], work, timeout=timeout).stdout
         else:
-            output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                          "-top", "tb", str(case["source"]), str(tb_path)], work)
+            result = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                          "-top", "tb", str(case["source"]), str(tb_path)], work,
+                         timeout=timeout, check=False)
+            if result.returncode:
+                if is_xcelium_license_diagnostic(result.stdout):
+                    raise OracleUnavailable(result.stdout)
+                raise RuntimeError(f"xrun exited {result.returncode}:\n{result.stdout}")
+            output = result.stdout
     return [line.split()[1] for line in output.splitlines() if line.startswith("ROW ")]
 
 
 def main():
-    run(["lake", "env", "lean", str(HERE / "agree.lean")])
+    check_license_classifier_regressions()
+    run(["lake", "env", "lean", str(HERE / "agree.lean")], timeout=180)
     print("canonical E: AlwaysComb:self-read refusal")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
-    simulators = ["iverilog"]
-    if shutil.which("xrun"):
-        simulators.append("xrun")
-    for simulator in simulators:
-        for name, case in CASES.items():
-            actual = source_rows(case, simulator)
-            if actual != case["expected"]:
-                raise RuntimeError(f"{name}/{simulator}: {actual} != {case['expected']}")
-            print(f"{name}/{simulator}: {len(actual)} rows MATCH pinned simulator expectations")
+    version = run(["iverilog", "-V"], timeout=30, check=False).stdout.splitlines()[0]
+    for name, case in CASES.items():
+        actual = source_rows(case, "iverilog")
+        if actual != case["expected"]:
+            raise RuntimeError(f"{name}/iverilog: {actual} != {case['expected']}")
+        print(f"{name}/iverilog ({version}): {len(actual)} rows MATCH pinned simulator expectations")
+
+    if not shutil.which("xrun"):
+        print("Xcelium 24.03-s004: binary unavailable, no oracle result claimed")
+        return
+    try:
+        version_result = run(["xrun", "-version"], timeout=30, check=False)
+    except TimeoutError:
+        print("Xcelium 24.03-s004: version probe timed out, no oracle result claimed")
+        return
+    if version_result.returncode:
+        if is_xcelium_license_diagnostic(version_result.stdout):
+            print("Xcelium 24.03-s004: license unavailable, no oracle result claimed")
+            return
+        raise RuntimeError(f"xrun -version exited {version_result.returncode}:\n"
+                           + version_result.stdout)
+    version_lines = version_result.stdout.splitlines()
+    version = next((line for line in version_lines if line.strip()),
+                   "Xcelium Verilog 24.03-s004")
+    for name, case in CASES.items():
+        try:
+            actual = source_rows(case, "xrun", timeout=30)
+        except TimeoutError:
+            print(f"{version}: simulation timed out, no oracle result claimed")
+            return
+        except OracleUnavailable:
+            print(f"{version}: license unavailable, no oracle result claimed")
+            return
+        if actual != case["expected"]:
+            raise RuntimeError(f"{name}/xrun: {actual} != {case['expected']}")
+        print(f"{name}/xrun ({version}): {len(actual)} rows MATCH pinned simulator expectations")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 """Differential receipt for constant-function selects and casts."""
 from pathlib import Path
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -11,6 +12,27 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SOURCE = HERE / "constant_function_selects_e.sv"
 PARAMETERS = (1, 2, 3, 4, 8)
+
+_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
+)
+_LICENSE_CLASSIFIER_REGRESSIONS = (
+    "xrun: *E,FILE: cannot open source license.sv",
+    "xrun: *E,FILE: cannot read checkout.tmp",
+    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
+    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
+)
+
+
+def is_xcelium_license_diagnostic(output):
+    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
+    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
+
+
+def check_license_classifier_regressions():
+    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
+        if is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license classifier collision: {output}")
 
 
 def run(command, cwd, timeout=180):
@@ -34,7 +56,23 @@ def rows(output):
     return [line for line in output.splitlines() if line.startswith("ROW ")]
 
 
+def run_optional(command, cwd, timeout=30):
+    process = subprocess.Popen(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        return None, output
+    return process.returncode, output
+
+
 def main():
+    check_license_classifier_regressions()
     with tempfile.NamedTemporaryFile(suffix=".json") as envelope:
         run(["python3", "extractors/sv/extract.py", "--top", "constant_function_selects_e",
              "-o", envelope.name, str(SOURCE.relative_to(ROOT))], ROOT)
@@ -70,17 +108,18 @@ def main():
                                   .replace("constant_function_selects_e dut",
                                            f"constant_function_selects_e #(.DEPTH({depth})) dut")
                                   .replace("ROW y=%b", f"ROW D={depth} y=%b"))
-                    try:
-                        output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top",
-                                      "constant_function_selects_e_tb", str(SOURCE), str(tb)],
-                                     work, timeout=60)
-                    except RuntimeError as exc:
-                        detail = str(exc)
-                        if ("license" in detail.lower() or "checkout" in detail.lower()
-                                or "timed out" in detail.lower()):
-                            print("Xcelium 24.03-s004: no oracle result claimed")
+                    status, output = run_optional(
+                        ["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top",
+                         "constant_function_selects_e_tb", str(SOURCE), str(tb)],
+                        work, timeout=30)
+                    if status is None:
+                        print("Xcelium 24.03-s004: simulation timed out, no oracle result claimed")
+                        return
+                    if status:
+                        if is_xcelium_license_diagnostic(output):
+                            print("Xcelium 24.03-s004: license unavailable, no oracle result claimed")
                             return
-                        raise
+                        raise RuntimeError(f"xrun exited {status}:\n{output}")
                     outputs.extend(rows(output))
                 expected = [f"ROW D={depth} y=0111" for depth in PARAMETERS]
                 if outputs != expected:

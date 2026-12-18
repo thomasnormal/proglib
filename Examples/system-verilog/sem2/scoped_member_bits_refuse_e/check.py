@@ -2,6 +2,7 @@
 """Receipt for the scoped-member `$bits` admission wall."""
 from pathlib import Path
 import os
+import re
 import signal
 import shutil
 import subprocess
@@ -31,14 +32,45 @@ TESTBENCH = """module tb;
 endmodule
 """
 
+_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
+)
+_LICENSE_CLASSIFIER_REGRESSIONS = (
+    "xrun: *E,FILE: cannot open source license.sv",
+    "xrun: *E,FILE: cannot read checkout.tmp",
+    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
+    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
+)
+
+
+def is_xcelium_license_diagnostic(output):
+    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
+    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
+
+
+def check_license_classifier_regressions():
+    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
+        if is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license classifier collision: {output}")
+
 
 def run(command, cwd=ROOT, timeout=180):
-    result = subprocess.run(command, cwd=cwd, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            timeout=timeout)
-    if result.returncode:
-        raise RuntimeError(f"{command} exited {result.returncode}\n{result.stdout}")
-    return result.stdout
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise RuntimeError(f"{command[0]} timed out:\n{output}")
+    if process.returncode:
+        raise RuntimeError(f"{command} exited {process.returncode}\n{output}")
+    return output
 
 
 def run_optional(command, cwd=ROOT, timeout=30):
@@ -64,6 +96,7 @@ def rows(output):
 
 
 def main():
+    check_license_classifier_regressions()
     with tempfile.NamedTemporaryFile(suffix=".json") as generated:
         run(["python3", "extractors/sv/extract.py", "--top", "m",
              "-o", generated.name, str(SOURCE.relative_to(ROOT))])
@@ -103,8 +136,7 @@ def main():
                                        "-top", "tb", str(SOURCE), str(tb)], work)
     if status is None:
         print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
-    elif status and any(token in output.lower() for token in
-                        ("nol icn", "license", "checkout")):
+    elif status and is_xcelium_license_diagnostic(output):
         print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
     elif status:
         raise RuntimeError(output)
