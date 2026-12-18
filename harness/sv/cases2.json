@@ -81717,6 +81717,51 @@
       "measured": "2026-12-17: runtime AW=W cast over fixed i_off[7:6] remains a named parameter-dependent-width refusal at W=8; simulator known, x, and z rows are recorded by the fixture receipt, with no canonical E value claimed."
     },
     {
+      "name": "param_cast_memory_bit_p1",
+      "example": "sem2/param_cast_memory_bit_refuse",
+      "top": "param_cast_memory_bit_refuse",
+      "params": {"P": 1},
+      "signals": ["i", "y"],
+      "stimulus": [{"i": "00"}, {"i": "01"}, {"i": "10"}, {"i": "11"}, {"i": "xx"}, {"i": "zz"}],
+      "measured": "2026-12-18: direct parameter-sized cast of a memory bit-select agrees with canonical E and Icarus on known and x/z indices; Xcelium is probed by the fixture receipt."
+    },
+    {
+      "name": "param_cast_memory_bit_p2",
+      "example": "sem2/param_cast_memory_bit_refuse",
+      "top": "param_cast_memory_bit_refuse",
+      "params": {"P": 2},
+      "signals": ["i", "y"],
+      "stimulus": [{"i": "00"}, {"i": "01"}, {"i": "10"}, {"i": "11"}, {"i": "xx"}, {"i": "zz"}],
+      "measured": "2026-12-18: direct parameter-sized cast of a memory bit-select agrees with canonical E and Icarus on known and x/z indices; Xcelium is probed by the fixture receipt."
+    },
+    {
+      "name": "param_cast_memory_bit_p4",
+      "example": "sem2/param_cast_memory_bit_refuse",
+      "top": "param_cast_memory_bit_refuse",
+      "params": {"P": 4},
+      "signals": ["i", "y"],
+      "stimulus": [{"i": "00"}, {"i": "01"}, {"i": "10"}, {"i": "11"}, {"i": "xx"}, {"i": "zz"}],
+      "measured": "2026-12-18: direct parameter-sized cast of a memory bit-select agrees with canonical E and Icarus on known and x/z indices; Xcelium is probed by the fixture receipt."
+    },
+    {
+      "name": "param_cast_memory_bit_p5",
+      "example": "sem2/param_cast_memory_bit_refuse",
+      "top": "param_cast_memory_bit_refuse",
+      "params": {"P": 5},
+      "signals": ["i", "y"],
+      "stimulus": [{"i": "00"}, {"i": "01"}, {"i": "10"}, {"i": "11"}, {"i": "xx"}, {"i": "zz"}],
+      "measured": "2026-12-18: direct parameter-sized cast of a memory bit-select agrees with canonical E and Icarus on known and x/z indices; Xcelium is probed by the fixture receipt."
+    },
+    {
+      "name": "param_cast_memory_bit_p8",
+      "example": "sem2/param_cast_memory_bit_refuse",
+      "top": "param_cast_memory_bit_refuse",
+      "params": {"P": 8},
+      "signals": ["i", "y"],
+      "stimulus": [{"i": "00"}, {"i": "01"}, {"i": "10"}, {"i": "11"}, {"i": "xx"}, {"i": "zz"}],
+      "measured": "2026-12-18: direct parameter-sized cast of a memory bit-select agrees with canonical E and Icarus on known and x/z indices; Xcelium is probed by the fixture receipt."
+    },
+    {
       "name": "cast_constant",
       "example": "sem2/cast_constant",
       "top": "cast_constant",
