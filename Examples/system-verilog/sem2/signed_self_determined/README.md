@@ -8,8 +8,12 @@ The source-shaped AST keeps the distinct `s<` and `>=` operators; no cast or
 boolean approximation is introduced.
 
 Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 are checked on four
-known rows plus four x/z rows. Unknown operands produce the standard unknown
-comparison result rather than selecting a simulator-specific branch.
+known rows plus four x/z rows at the default width, and at parameter widths
+4, 5, and 9. The parameter rows exercise truncation and widening of the
+unsigned `8'h80` operand as well as signed negative values. Unknown operands
+produce the standard unknown comparison result rather than selecting a
+simulator-specific branch. If the Xcelium license or a bounded probe is
+unavailable, the checker records that no Xcelium result is claimed.
 
 Run the differential receipt with:
 
