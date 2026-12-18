@@ -36,6 +36,7 @@ def outputs : Res (List String) := do
   let m ← one 5 7
   pure [a, b, c, d, e, f, g, h, i, j, k, l, m]
 
-#guard outputs == .unsupported "unsupported expression 'ConversionExpression:parameter-dependent-width'"
+#guard outputs == .ok ["1", "0", "01", "10", "00", "00", "0001", "0010",
+  "0100", "1000", "00001", "10000", "00000"]
 
 end Examples.«system-verilog».sem2.param_cast_genvar_refuse

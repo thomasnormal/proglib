@@ -81584,8 +81584,7 @@
       "params": {"D": 1},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "0"}, {"i_idx": "1"}],
-      "refusal": "ConversionExpression:parameter-dependent-width",
-      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
+      "measured": "2026-12-18: IEEE 1800-2023 §6.24.1 sizes the cast from the generate-variable width at each elaborated point; canonical E and Icarus agree on D=1,2,4,5 known-index rows."
     },
     {
       "name": "param_cast_genvar_refuse_d2",
@@ -81594,8 +81593,7 @@
       "params": {"D": 2},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "00"}, {"i_idx": "01"}, {"i_idx": "10"}, {"i_idx": "11"}],
-      "refusal": "ConversionExpression:parameter-dependent-width",
-      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
+      "measured": "2026-12-18: IEEE 1800-2023 §6.24.1 sizes the cast from the generate-variable width at each elaborated point; canonical E and Icarus agree on D=1,2,4,5 known-index rows."
     },
     {
       "name": "param_cast_genvar_refuse_d4",
@@ -81604,8 +81602,7 @@
       "params": {"D": 4},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
-      "refusal": "ConversionExpression:parameter-dependent-width",
-      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
+      "measured": "2026-12-18: IEEE 1800-2023 §6.24.1 sizes the cast from the generate-variable width at each elaborated point; canonical E and Icarus agree on D=1,2,4,5 known-index rows."
     },
     {
       "name": "param_cast_genvar_refuse_d5",
@@ -81614,8 +81611,7 @@
       "params": {"D": 5},
       "signals": ["o_match"],
       "stimulus": [{"i_idx": "000"}, {"i_idx": "001"}, {"i_idx": "010"}, {"i_idx": "011"}, {"i_idx": "100"}, {"i_idx": "101"}, {"i_idx": "110"}, {"i_idx": "111"}],
-      "refusal": "ConversionExpression:parameter-dependent-width",
-      "measured": "2026-12-17: the source-shaped parameter-dependent explicit cast is a loud refusal until its width is retained per generate point. Icarus rows remain the reference, with no canonical E value claimed."
+      "measured": "2026-12-18: IEEE 1800-2023 §6.24.1 sizes the cast from the generate-variable width at each elaborated point; canonical E and Icarus agree on D=1,2,4,5 known-index rows."
     },
     {
       "name": "enum_width5_cast",

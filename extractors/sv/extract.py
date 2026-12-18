@@ -8926,12 +8926,22 @@ def _convert_conversion_expr(sm, e):
                 # width expression when the width is a direct module
                 # parameter.  Localparam-derived and compound widths retain
                 # the existing target-point containment rule.
-                if (_SYM_CONST_CTX == 0 and not target_point_dependent
-                        and not direct_parameter_width):
+                operand = _convert_expr(sm, e.operand)
+                genvar_operand = (isinstance(operand, dict)
+                                  and operand.get("kind") == "GenvarRef")
+                # The direct-parameter admission is limited to a runtime
+                # signal or one-bit memory select.  A literal or aggregate
+                # operand still depends on the surrounding parameterized
+                # target and must retain the existing loud refusal.  The
+                # GenvarRef path is handled separately below.
+                runtime_operand = (isinstance(operand, dict)
+                                   and operand.get("kind") in ("Ident", "BitSel"))
+                if (_SYM_CONST_CTX == 0 and not genvar_operand
+                        and not target_point_dependent
+                        and not (direct_parameter_width and runtime_operand)):
                     return unsupported(sm, e,
                                        "ConversionExpression:parameter-dependent-width")
                 width = _syntax_expr(sm, children[0], _SYM.scope)
-                operand = _convert_expr(sm, e.operand)
                 if width.get("kind") != "Unsupported" and operand is not None:
                     return {
                         "kind": "FunctionCall",
