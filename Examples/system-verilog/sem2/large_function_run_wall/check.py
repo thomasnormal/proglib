@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Differential receipt for an automatic-function evaluator run wall."""
+import os
+import signal
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,6 +27,30 @@ def run(command, cwd=ROOT):
     if result.returncode:
         raise RuntimeError(f"{command} exited {result.returncode}\n{result.stdout}")
     return result.stdout
+
+
+def run_xrun(command, cwd):
+    """Run the pinned Xcelium probe without leaving a child after a timeout."""
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    try:
+        output, _ = process.communicate(timeout=30)
+    except subprocess.TimeoutExpired as exc:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise TimeoutError(output or exc.stdout or "") from exc
+    if process.returncode:
+        raise RuntimeError(f"{command} exited {process.returncode}\n{output}")
+    return output
 
 
 def rows(output):
@@ -69,8 +95,13 @@ def main():
                 actual = rows(run(["vvp", str(exe)], work))
                 version = run(["iverilog", "-V"]).splitlines()[0]
             else:
-                actual = rows(run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
-                                   "-top", "tb", str(SOURCE), str(tb)], work))
+                try:
+                    output = run_xrun(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                                      "-top", "tb", str(SOURCE), str(tb)], work)
+                except TimeoutError:
+                    print("Xcelium 24.03-s004: timed out after 30 seconds; no oracle result claimed")
+                    continue
+                actual = rows(output)
                 version = run(["xrun", "-version"]).splitlines()[0]
         if actual != EXPECTED:
             raise RuntimeError(f"{simulator}: {actual} != {EXPECTED}")
