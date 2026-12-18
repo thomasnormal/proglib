@@ -78,6 +78,7 @@ remove.
 
 import argparse
 import copy
+import concurrent.futures
 import json
 import os
 import shutil
@@ -100,6 +101,13 @@ TIMEOUT_S = 120
 # Resolved in main() against the frontend pin, never at import: resolution
 # can REFUSE, and a refusal at import time would crash instead of reporting.
 SV_PYTHON = None
+
+# Extractor startup dominates this gate once the corpus contains thousands of
+# envelopes.  Keep the fan-out bounded so a CI runner does not fork an
+# unbounded number of frontends, while still completing the full sweep within
+# the phase wall.  Results are collected in envelope order below, so
+# parallelism cannot change the gate's output or verdict.
+DEFAULT_JOBS = min(16, max(4, os.cpu_count() or 1))
 
 
 def pinned_frontend():
@@ -271,6 +279,45 @@ def regenerate(schema, top, retain_loops, retain_proc_rewrites, defines, data_fi
         return f.read()
 
 
+def round_trip_one(env_path):
+    """Regenerate one envelope and return ``(row, notlive)``.
+
+    This is deliberately self-contained so it can run in a bounded worker
+    pool.  No shared mutable state is used except the already-resolved
+    ``SV_PYTHON`` executable.
+    """
+    rel = os.path.relpath(env_path, REPO)
+    try:
+        schema, top, retain_loops, retain_proc_rewrites, defines, data_files, recorded, sources, data_sources = plan(env_path)
+    except Skip as exc:
+        return ("REFUSE", False, rel,
+                "sources-not-in-tree: %s" % exc), True
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        return ("REFUSE", True, rel,
+                "unreadable-envelope: %s" % exc), False
+
+    workdir = tempfile.mkdtemp(prefix="sv_round_trip.")
+    try:
+        produced = regenerate(schema, top, retain_loops, retain_proc_rewrites, defines,
+                              data_files, recorded, sources, data_sources, workdir)
+    except RuntimeError as exc:
+        detail = str(exc)
+        if "timed out" in detail:
+            return ("TIMEOUT", True, rel, detail), False
+        return ("REFUSE", True, rel, "extractor-failed: " + detail), False
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+    with open(env_path, "rb") as f:
+        committed = f.read()
+    if produced == committed:
+        return ("MATCH", True, rel,
+                "%s%s" % (schema, " --top %s" % top if top else "")), False
+    return ("DIVERGE", True, rel,
+            "%d bytes committed vs %d regenerated"
+            % (len(committed), len(produced))), False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--list", action="store_true",
@@ -313,56 +360,35 @@ def main():
     n = {"MATCH": 0, "DIVERGE": 0, "REFUSE": 0, "TIMEOUT": 0}
     n_notlive = 0
 
-    for env_path in found:
-        rel = os.path.relpath(env_path, REPO)
-        try:
-            schema, top, retain_loops, retain_proc_rewrites, defines, data_files, recorded, sources, data_sources = plan(env_path)
-        except Skip as exc:
-            rows.append(("REFUSE", False, rel,
-                         "sources-not-in-tree: %s" % exc))
-            n["REFUSE"] += 1; n_notlive += 1
-            continue
-        except (ValueError, OSError, json.JSONDecodeError) as exc:
-            rows.append(("REFUSE", True, rel,
-                         "unreadable-envelope: %s" % exc))
-            n["REFUSE"] += 1
-            continue
-
-        if args.list:
+    if args.list:
+        # Listing performs no extraction and remains single-threaded for
+        # simple, stable diagnostics.
+        for env_path in found:
+            rel = os.path.relpath(env_path, REPO)
+            try:
+                schema, top, retain_loops, retain_proc_rewrites, *_ = plan(env_path)
+            except Skip as exc:
+                rows.append(("REFUSE", False, rel, "sources-not-in-tree: %s" % exc))
+                n_notlive += 1
+                continue
+            except (ValueError, OSError, json.JSONDecodeError) as exc:
+                rows.append(("REFUSE", True, rel, "unreadable-envelope: %s" % exc))
+                continue
             mode = "--retain-loops" if retain_loops else "--no-retain-loops"
             if retain_proc_rewrites:
                 mode += " --retain-proc-rewrites"
             rows.append((schema, True, rel,
                          ("--top %s " % top if top else "(single-file) ") + mode))
-            continue
-
-        workdir = tempfile.mkdtemp(prefix="sv_round_trip.")
-        try:
-            produced = regenerate(schema, top, retain_loops, retain_proc_rewrites, defines,
-                                  data_files, recorded, sources, data_sources, workdir)
-        except RuntimeError as exc:
-            detail = str(exc)
-            if "timed out" in detail:
-                rows.append(("TIMEOUT", True, rel, detail))
-                n["TIMEOUT"] += 1
-            else:
-                rows.append(("REFUSE", True, rel, "extractor-failed: " + detail))
-                n["REFUSE"] += 1
-            continue
-        finally:
-            shutil.rmtree(workdir, ignore_errors=True)
-
-        with open(env_path, "rb") as f:
-            committed = f.read()
-        if produced == committed:
-            rows.append(("MATCH", True, rel,
-                         "%s%s" % (schema, " --top %s" % top if top else "")))
-            n["MATCH"] += 1
-        else:
-            rows.append(("DIVERGE", True, rel,
-                         "%d bytes committed vs %d regenerated"
-                         % (len(committed), len(produced))))
-            n["DIVERGE"] += 1
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=DEFAULT_JOBS) as pool:
+            results = list(pool.map(round_trip_one, found))
+        for row, notlive in results:
+            rows.append(row)
+            verdict = row[0]
+            if verdict in n:
+                n[verdict] += 1
+            if notlive:
+                n_notlive += 1
 
     width = max([len(r[2]) for r in rows] + [0])
     for verdict, live, rel, note in rows:
