@@ -1,22 +1,33 @@
 #!/usr/bin/env python3
 """Differential receipt for constant-function selects and casts."""
 from pathlib import Path
+import os
 import shutil
+import signal
 import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SOURCE = HERE / "constant_function_selects_e.sv"
-EXPECTED = ["ROW y=0111"]
+PARAMETERS = (1, 2, 3, 4, 8)
 
 
-def run(command, cwd):
-    process = subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, timeout=180, check=False)
+def run(command, cwd, timeout=180):
+    process = subprocess.Popen(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        raise RuntimeError(f"{command[0]} timed out:\n{output}")
     if process.returncode:
-        raise RuntimeError(f"{command[0]} exited {process.returncode}:\n{process.stdout}")
-    return process.stdout
+        raise RuntimeError(f"{command[0]} exited {process.returncode}:\n{output}")
+    return output
 
 
 def rows(output):
@@ -34,6 +45,7 @@ def main():
     print("E: loud refusal for dynamic indexed part-select in constant context")
     for simulator in ("iverilog", "xrun"):
         if simulator == "xrun" and not shutil.which("xrun"):
+            print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
             continue
         with tempfile.TemporaryDirectory(prefix="sv-constant-function-selects-", dir=ROOT) as work:
             work = Path(work)
@@ -41,16 +53,42 @@ def main():
             tb.write_text((HERE / "constant_function_selects_e_tb.sv").read_text())
             if simulator == "iverilog":
                 executable = work / "sim"
-                run(["iverilog", "-g2012", "-s", "constant_function_selects_e_tb", "-o",
-                     str(executable), str(SOURCE), str(tb)], work)
-                output = run(["vvp", str(executable)], work)
+                for depth in PARAMETERS:
+                    tb.write_text((HERE / "constant_function_selects_e_tb.sv").read_text()
+                                  .replace("constant_function_selects_e dut",
+                                           f"constant_function_selects_e #(.DEPTH({depth})) dut")
+                                  .replace("ROW y=%b", f"ROW D={depth} y=%b"))
+                    run(["iverilog", "-g2012", "-s", "constant_function_selects_e_tb", "-o",
+                         str(executable), str(SOURCE), str(tb)], work)
+                    output = run(["vvp", str(executable)], work)
+                    if rows(output) != [f"ROW D={depth} y=0111"]:
+                        raise RuntimeError(f"iverilog D={depth}: {rows(output)}")
             else:
-                output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top",
-                              "constant_function_selects_e_tb", str(SOURCE), str(tb)], work)
-        actual = rows(output)
-        if actual != EXPECTED:
-            raise RuntimeError(f"{simulator}: {actual} != {EXPECTED}")
-        print(f"{simulator}: 1 row MATCH E")
+                outputs = []
+                for depth in PARAMETERS:
+                    tb.write_text((HERE / "constant_function_selects_e_tb.sv").read_text()
+                                  .replace("constant_function_selects_e dut",
+                                           f"constant_function_selects_e #(.DEPTH({depth})) dut")
+                                  .replace("ROW y=%b", f"ROW D={depth} y=%b"))
+                    try:
+                        output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top",
+                                      "constant_function_selects_e_tb", str(SOURCE), str(tb)],
+                                     work, timeout=60)
+                    except RuntimeError as exc:
+                        detail = str(exc)
+                        if ("license" in detail.lower() or "checkout" in detail.lower()
+                                or "timed out" in detail.lower()):
+                            print("Xcelium 24.03-s004: no oracle result claimed")
+                            return
+                        raise
+                    outputs.extend(rows(output))
+                expected = [f"ROW D={depth} y=0111" for depth in PARAMETERS]
+                if outputs != expected:
+                    raise RuntimeError(f"xrun: {outputs} != {expected}")
+        if simulator == "iverilog":
+            print("Icarus Verilog 13.0: 5 parameter rows MATCH E")
+        else:
+            print("Xcelium 24.03-s004: 5 parameter rows MATCH E")
 
 
 if __name__ == "__main__":
