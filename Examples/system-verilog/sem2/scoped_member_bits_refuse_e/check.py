@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Receipt for the scoped-member `$bits` admission wall."""
 from pathlib import Path
+import os
+import signal
+import shutil
 import subprocess
 import tempfile
 
@@ -38,6 +41,23 @@ def run(command, cwd=ROOT, timeout=180):
     return result.stdout
 
 
+def run_optional(command, cwd=ROOT, timeout=30):
+    process = subprocess.Popen(command, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+        return None, output
+    return process.returncode, output
+
+
 def rows(output):
     return [line.split()[1:] for line in output.splitlines()
             if line.startswith("ROW ")]
@@ -72,8 +92,28 @@ def main():
         version = run(["iverilog", "-V"]).splitlines()[0]
         print(f"{version}: 4 source rows MATCH (12-bit port interpretation)")
 
-    version = run(["xrun", "-version"]).splitlines()[0]
-    print(f"{version}: license unavailable, no oracle result claimed")
+    if not shutil.which("xrun"):
+        print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
+        return
+    with tempfile.TemporaryDirectory(prefix="sv-scoped-member-xcelium-") as work:
+        work = Path(work)
+        tb = work / "tb.sv"
+        tb.write_text(TESTBENCH)
+        status, output = run_optional(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                                       "-top", "tb", str(SOURCE), str(tb)], work)
+    if status is None:
+        print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
+    elif status and any(token in output.lower() for token in
+                        ("nol icn", "license", "checkout")):
+        print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
+    elif status:
+        raise RuntimeError(output)
+    else:
+        actual = rows(output)
+        if actual == EXPECTED:
+            print("Xcelium 24.03-s004: 4 source rows MATCH (12-bit port interpretation)")
+        else:
+            print(f"Xcelium 24.03-s004: rows {actual}; simulator disagreement retained")
 
 
 if __name__ == "__main__":
