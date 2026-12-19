@@ -36,10 +36,10 @@ CASES = [
     ("const-struct-reference", "struct R{unsigned x,y;}; unsigned f(const R &r){return r.x+r.y;} int main(){R r{3,5}; return f(r)-8;}"),
     ("pointer-parameter", "unsigned f(const unsigned *p){return p[0];} int main(){unsigned x=7; return f(&x)-7;}", "REFUSE"),
     ("void-pointer-parameter", "unsigned f(void *p){return *(unsigned*)p;} int main(){unsigned x=7; return f(&x)-7;}", "REFUSE"),
-    ("noinline-attribute", "__attribute__((noinline)) int f(int x){return x+1;} int main(){return f(4)-5;}", "REFUSE"),
+    ("noinline-attribute", "__attribute__((noinline)) int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
     ("unlikely-statement-attribute", "int main(){int x=3; if(x) [[unlikely]] return 0; return 1;}", "MATCH"),
-    ("always-inline-attribute", "__attribute__((always_inline)) inline int f(int x){return x+1;} int main(){return f(4)-5;}", "REFUSE"),
-    ("cold-attribute", "__attribute__((cold)) int f(int x){return x+1;} int main(){return f(4)-5;}", "REFUSE"),
+    ("always-inline-attribute", "__attribute__((always_inline)) inline int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
+    ("cold-attribute", "__attribute__((cold)) int f(int x){return x+1;} int main(){return f(4)-5;}", "MATCH"),
     ("void-early-return", "void f(unsigned &a,unsigned b){if(a<b)return;a=a-b;} int main(){unsigned a=3; f(a,5); return a-3;}", "REFUSE"),
     ("sizeof-typedef", "typedef unsigned U; int main(){return int(sizeof(U))-4;}", "REFUSE"),
     ("conditional-expression", "int main(){unsigned a=1,b=2; return (a==b?3u:4u)-4;}", "MATCH"),
@@ -53,12 +53,12 @@ CASES = [
     ("void-pointer-return", "void *f(void *p){return p;} int main(){unsigned x=7; return *(unsigned*)f(&x)-7;}", "REFUSE"),
     ("pointer-return", "unsigned *f(unsigned *p){return p;} int main(){unsigned x=7; return *f(&x)-7;}", "REFUSE"),
     ("function-pointer-call", "int h(int x){return x+1;} int main(){int (*p)(int)=h; return p(4)-5;}", "REFUSE"),
-    ("constexpr-function", "constexpr int f(int x){return x*x;} int main(){return f(4)-16;}", "REFUSE"),
-    ("for-declaration", "int main(){unsigned n=0; for(unsigned i=0;i<3;i++) n+=i; return n-3;}", "REFUSE"),
+    ("constexpr-function", "constexpr int f(int x){return x*x;} int main(){return f(4)-16;}", "MATCH"),
+    ("for-declaration", "int main(){unsigned n=0; for(unsigned i=0;i<3;i++) n+=i; return n-3;}", "MATCH"),
     ("bool-arithmetic", "int main(){bool b=true; int x=b+b; return x;}", "MATCH"),
     ("nullptr-bool", "int main(){int *p=nullptr; bool b=(p==nullptr); return b+true;}", "MATCH"),
     ("static-member-function", "struct S{static int abs(int x){return x+100;}}; int main(){return S::abs(-3);}", "REFUSE"),
-    ("cpp-inline-function", "inline int h(int x){return x+1;} int main(){return h(4);}", "REFUSE"),
+    ("cpp-inline-function", "inline int h(int x){return x+1;} int main(){return h(4);}", "MATCH"),
     ("resolved-overload", "int f(int){return 10;} long f(long){return 20;} int main(){return f(1);}", "REFUSE"),
     ("destructor-scope-exit", "int g=0; struct D{int v; ~D(){g=7;}}; int main(){{D d{1}; (void)d.v;} return g;}"),
     ("global-constructor-side-effect", "int counter=0; struct Init{Init(){counter=42;}}; Init init_obj; int main(){return counter;}"),
@@ -70,7 +70,7 @@ CASES = [
     ("local-array-object", "int main(){unsigned a[4]={0,0,0,0}; unsigned i=2; a[i]=5; return a[i];}", "REFUSE"),
     ("local-struct-object", "struct R{unsigned x,y;}; int main(){R r{}; r.x=3; r.y=5; return r.x+r.y;}", "REFUSE"),
     ("class-member-write", "struct C{int v; void set(int x){v=x;}}; int main(){C c; c.set(7); return c.v;}", "REFUSE"),
-    ("local-static-constant", "int f(int x){static const int k=16; return x+k;} int main(){return f(3);}", "REFUSE"),
+    ("local-static-constant", "int f(int x){static const int k=16; return x+k;} int main(){return f(3);}", "MATCH"),
     ("member-name-collision", "int get(){return 1;} struct S{int get(){return 3;}}; int main(){S s; return s.get();}", "REFUSE"),
     ("audit-static-member-object-eval", "struct A{static int f(int x){return x;}}; A a[2]; int i=0; int main(){return a[i++].f(4)*10+i-41;}", "REFUSE"),
     ("audit-static-member-pointer-eval", "struct A{static int f(int x){return x;}}; A a[1]; A *p=a; int n=0; A *get(){++n; return p;} int main(){return get()->f(1)*10+n-21;}", "REFUSE"),
@@ -108,7 +108,10 @@ def main():
             expected_codes = (0,) if expected == "MATCH" else (2, 3)
             if result.returncode not in expected_codes:
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
-    print("C++ door rows: 6 MATCH and 65 loud REFUSE, native Clang compilation succeeds")
+    matches = sum(case[2] == "MATCH" for case in CASES if len(case) > 2)
+    refusals = len(CASES) - matches
+    print("C++ door rows: %d MATCH and %d loud REFUSE, native Clang compilation succeeds" %
+          (matches, refusals))
     return 0
 
 

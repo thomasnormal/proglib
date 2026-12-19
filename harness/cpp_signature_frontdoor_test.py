@@ -14,14 +14,14 @@ EXTRACT = ROOT / "extractors" / "c" / "extract.py"
 RUNNER = ROOT / ".lake" / "build" / "bin" / "c-torture-run"
 CASES = [
     ("void-pointer-parameter", "int read(void *p){ return p != 0 ? 0 : 1; } int main(){ int x=1; return read(&x); }", 0, "C++ direct call has no C++ call rule"),
-    ("noinline-declaration", "__attribute__((noinline)) int f(){ return 0; } int main(){ return f(); }", 0, "C++ direct call has no C++ call rule"),
+    ("noinline-declaration", "__attribute__((noinline)) int f(){ return 0; } int main(){ return f(); }", 0, ""),
     ("noreturn-declaration", "[[noreturn]] void die(){ __builtin_abort(); } int main(){ return 0; }", 0, "C++ direct call has no C++ call rule"),
-    ("inline-definition", "inline int inc(int x){ return x + 1; } int main(){ return inc(1) - 2; }", 0, "C++ direct call has no C++ call rule"),
-    ("static-inline-definition", "static inline int twice(int x){ return x + x; } int main(){ return twice(2) - 4; }", 0, "C++ direct call has no C++ call rule"),
-    ("always-inline-declaration", "__attribute__((always_inline)) inline int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, "C++ direct call has no C++ call rule"),
-    ("cold-declaration", "__attribute__((cold)) int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, "C++ direct call has no C++ call rule"),
+    ("inline-definition", "inline int inc(int x){ return x + 1; } int main(){ return inc(1) - 2; }", 0, ""),
+    ("static-inline-definition", "static inline int twice(int x){ return x + x; } int main(){ return twice(2) - 4; }", 0, ""),
+    ("always-inline-declaration", "__attribute__((always_inline)) inline int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, ""),
+    ("cold-declaration", "__attribute__((cold)) int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, ""),
     ("void-pointer-result", "void *identity(void *p){ return p; } int main(){ int x=1; void *p=&x; return p==&x?0:1; }", 0, ""),
-    ("constexpr-declaration", "constexpr int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, "C++ direct call has no C++ call rule"),
+    ("constexpr-declaration", "constexpr int inc(int x){ return x + 1; } int main(){ return inc(2) - 3; }", 0, ""),
     ("static-member-call", "struct S{ static unsigned f(unsigned x){ return x+1; } }; int main(){ return S::f(2)==3?0:1; }", 0, "C++ direct call has no C++ call rule"),
 ]
 

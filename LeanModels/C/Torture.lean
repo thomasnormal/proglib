@@ -998,8 +998,48 @@ private def cppScalarCompoundOperand : Expr → Bool
         (type == .int || type == .unsignedInt)
   | _ => false
 
-def cppDoorExpressionReason : Expr → Option String
-  | .call .. => some "C++ direct call has no C++ call rule"
+private def cppCallCalleeHead : Expr → Expr
+  | .implicitCast _ sub .. => cppCallCalleeHead sub
+  | .paren sub .. => cppCallCalleeHead sub
+  | expression => expression
+
+private def cppDirectCallSupported (callee : Expr) : Bool :=
+  match cppCallCalleeHead callee with
+  | .declRef (some _) _ kind .. => kind == "FunctionDecl"
+  | _ => false
+
+private def cppDirectCallName (callee : Expr) : Option String :=
+  match cppCallCalleeHead callee with
+  | .declRef (some _) name kind .. =>
+      if kind == "FunctionDecl" then some name else none
+  | _ => none
+
+private def cppIntegralType : LeanModels.Clang.QualType → Bool
+  | .qualified _ _ base | .restrictQualified base => cppIntegralType base
+  | .cBuiltinKind kind =>
+      match kind with
+      | .bool | .char | .signedChar | .unsignedChar | .short | .unsignedShort
+      | .int | .unsignedInt | .long | .unsignedLong | .longLong
+      | .unsignedLongLong | .wchar | .int128 | .uint128 => true
+      | .float | .double | .longDouble => false
+  | .builtin _ => true
+  | _ => false
+
+private def cppScalarFunction (function : FunctionDefn) : Bool :=
+  match function.structuredType with
+  | some (.function result parameters false) =>
+      cppIntegralType result && parameters.all cppIntegralType
+  | _ => false
+
+private def cppDirectFunctionAllowed (functions : List FunctionDefn) (name : String) : Bool :=
+  let candidates := functions.filter (·.name == name)
+  candidates.length == 1 && candidates.all cppScalarFunction
+
+def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
+  | .call callee _ .. =>
+      if cppDirectCallSupported callee &&
+          (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
+      else some "C++ direct call has no C++ call rule"
   | .memberCall .. => some "C++ member call has no sequencing rule"
   | .construct .. => some "C++ construction semantics are not converted"
   | .defaultInit .. => some "C++ default member initialization is not converted"
@@ -1027,8 +1067,9 @@ def cppDoorExpressionReason : Expr → Option String
 def cppDoorReason (envl : Envelope) : Option String :=
   if envl.language != "cpp" then none
   else
+    let directFunctions := envl.unit.functionDefns ++ envl.definitionRegistry
     match envl.unit.exprs.findSome? fun expression =>
-        (expression.subexprs true).findSome? cppDoorExpressionReason with
+        (expression.subexprs true).findSome? (cppDoorExpressionReason directFunctions) with
     | some reason => some reason
     | none =>
         let functions := envl.unit.functionDefns ++ envl.definitionRegistry
