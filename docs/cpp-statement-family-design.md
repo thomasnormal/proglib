@@ -66,4 +66,20 @@ construct is undefined or that a refusal is semantically correct. Each future
 admission must add the parser-node combinations and the corresponding
 differential rows to the permanent battery.
 
+The source-derived local-declaration battery now includes three `for` init-scope
+rows: normal exit after `break`, a `continue` path, and a loop-body `return`.
+Each row is parsed from unchanged C++ by Clang 21.1.8, checked at `-O0` and
+`-O2` with UBSan enabled, and evaluated through the callable object frame. The
+Lean checks require the final scope stack to be empty and every parameter/init
+object to be ended, so these rows cover the loop-scope cleanup boundary rather
+than only the returned scalar.
+
+The same battery also covers a declaration inside a `while` body on `break`,
+`continue`, and `return`. These rows keep the declaration in the source-shaped
+body block; they do not lower it into a loop-carried value.
+
+The corresponding `do` body rows are present for all three exits as well, so
+the cleanup checks cover pre-test and post-test loop forms without changing the
+source node shape.
+
 **CPP-STMT DESIGN READY 2026-12-09**

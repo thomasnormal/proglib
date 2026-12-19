@@ -640,6 +640,14 @@ int direct_for(int value) { for (value = 0; value < 3; ++value) { continue; } re
             "local_chain": "int first = value, second = first; return second;",
             "local_shadow": "int local = value; { int local = 3; ++local; } return local;",
             "local_for": "for (int local = 0; local < value; ++local) { break; } return value;",
+            "local_for_continue": "for (int local = 0; local < 1; ++local) { continue; } return value;",
+            "local_for_return": "for (int local = 0; local < value; ++local) { return local; } return value;",
+            "local_while_break": "while (value > 0) { int local = value; break; } return value;",
+            "local_while_continue": "while (value > 0) { int local = value; value = 0; continue; } return value;",
+            "local_while_return": "while (value > 0) { int local = value; return local; } return value;",
+            "local_do_break": "do { int local = value; break; } while (value > 0); return value;",
+            "local_do_continue": "do { int local = value; value = 0; continue; } while (value > 0); return value;",
+            "local_do_return": "do { int local = value; return local; } while (value > 0); return value;",
             "local_not_literal": "int local = !2; return local;",
             "local_not": "int local = !value; return local;",
             "local_double_not": "int local = !!(value); return local;",
@@ -678,6 +686,31 @@ int direct_for(int value) { for (value = 0; value < 3; ++value) { continue; } re
             pending.extend((child, path + [index])
                            for index, child in enumerate(node.get("inner", [])))
         self.assertEqual(set(paths), set(functions))
+
+        def node_kinds(root):
+            pending = [root]
+            kinds = []
+            while pending:
+                node = pending.pop()
+                kinds.append(node.get("kind"))
+                pending.extend(node.get("inner", []))
+            return kinds
+
+        for name, required in {
+            "local_for": {"ForStmt", "DeclStmt", "BreakStmt"},
+            "local_for_continue": {"ForStmt", "DeclStmt", "ContinueStmt"},
+            "local_for_return": {"ForStmt", "DeclStmt", "ReturnStmt"},
+            "local_while_break": {"WhileStmt", "DeclStmt", "BreakStmt"},
+            "local_while_continue": {"WhileStmt", "DeclStmt", "ContinueStmt"},
+            "local_while_return": {"WhileStmt", "DeclStmt", "ReturnStmt"},
+            "local_do_break": {"DoStmt", "DeclStmt", "BreakStmt"},
+            "local_do_continue": {"DoStmt", "DeclStmt", "ContinueStmt"},
+            "local_do_return": {"DoStmt", "DeclStmt", "ReturnStmt"},
+        }.items():
+            function_node = probe["ast"]
+            for index in paths[name]:
+                function_node = function_node["inner"][index]
+            self.assertTrue(required <= set(node_kinds(function_node)), name)
 
         calls = [(name, value) for name in functions for value in (-32768, -7, 0, 9, 32767)]
         oracle = self.root / "locals_oracle.cpp"
@@ -722,6 +755,22 @@ int direct_for(int value) { for (value = 0; value < 3; ++value) { continue; } re
   | .ok function => match evaluateCallableObject 128 .lp64 function [⟨.signed 32, {value}⟩] with
     | .ok (.ok result) => result == ⟨.signed 32, {int(expected)}⟩
     | _ => false
+  | .error _ => false""")
+        for name in ("local_for", "local_for_continue", "local_for_return",
+                     "local_while_break", "local_while_continue", "local_while_return",
+                     "local_do_break", "local_do_continue", "local_do_return"):
+            guards.append(f"""#guard match {name} with
+  | .ok function => match CallableObjectFrame.start .lp64 function [⟨.signed 32, 9⟩] with
+    | .ok callable =>
+        let outcome := evaluateCallableObjectInFrame 128 callable
+        outcome.frame.scopes.isEmpty &&
+          outcome.frame.store.objects.objects.length == 2 &&
+          outcome.frame.store.objects.objects.all (fun object => object.phase == .ended) &&
+          outcome.frame.store.values.length == 2 &&
+          (match outcome.result with
+           | .ok (.ok _) => true
+           | _ => false)
+    | .error _ => false
   | .error _ => false""")
         self.assert_accepts(json.dumps(probe), "\n".join(guards),
                             options=("open LeanModels.Cpp.CallableObjectEvaluation\n"
