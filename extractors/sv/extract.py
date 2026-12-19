@@ -8890,6 +8890,39 @@ def _convert_conversion_expr(sm, e):
         if package_element is not None:
             return {"kind": "Resize", "span": node_span(sm, e),
                     "width": int(e.type.bitWidth), "operand": package_element}
+        # A localparam alias of a module parameter remains point-dependent
+        # even when Slang has already folded the alias out of the elaborated
+        # target expression.  Keep the runtime cast behind the same loud
+        # boundary as the direct parameter-width path (§6.24.1).  Without
+        # this parser-native check the generic symbolic call fallback below
+        # admits `AW'(signal)` as a FunctionCall and loses the alias width.
+        if _SYM is not None:
+            syntax = getattr(e, "syntax", None)
+            children = _syntax_children(syntax) if syntax is not None else []
+            if children:
+                try:
+                    width_name = str(children[0]).strip()
+                    width_symbol = _SYM.scope.lookupName(width_name)
+                    initializer = getattr(
+                        getattr(width_symbol, "syntax", None), "initializer", None)
+                    init_expr = getattr(initializer, "expr", None)
+                    localparam_alias = (
+                        bool(getattr(width_symbol, "isLocalParam", False))
+                        and init_expr is not None
+                        and str(getattr(init_expr, "kind", "")).split(".")[-1]
+                        in ("IdentifierName", "ImplicitIdentifierName"))
+                    parameter_operand = (
+                        type(getattr(e, "operand", None)).__name__
+                        == "NamedValueExpression"
+                        and type(getattr(getattr(e, "operand", None), "symbol", None)).__name__
+                        in ("ParameterSymbol", "TypeParameterSymbol"))
+                    if (_SYM_CONST_CTX == 0 and localparam_alias
+                            and not parameter_operand):
+                        return unsupported(
+                            sm, e,
+                            "ConversionExpression:parameter-dependent-width")
+                except Exception:
+                    pass
         if _SYM is not None and _sym_family_point_dependent():
             syntax = getattr(e, "syntax", None)
             children = _syntax_children(syntax) if syntax is not None else []
