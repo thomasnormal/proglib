@@ -78,6 +78,15 @@ class AssertionControlTasks(unittest.TestCase):
         self.assertIn("ExpressionStatement:CallExpression",
                       [node.get("sv_kind") for node in nodes(design)])
 
+    def test_control_in_other_process_is_contained_by_immediate_assertion(self):
+        design = lower(
+            'module top; logic signal; '
+            'initial begin $assertcontrol(1); end '
+            'always @* assert (signal); endmodule')
+        self.assertIn(
+            "AssertionControl:with-immediate-assertion",
+            [node.get("sv_kind") for node in nodes(design)])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -32615,6 +32615,12 @@ def convert_module(sm, inst):
 
     processes = hierarchy["port_procs"] + processes
     processes = _lower_stateful_processes(processes)
+    # Assertion-control tasks change the simulator's assertion state (§20.11).
+    # The self-check tier has no such state, so retain a loud refusal whenever
+    # the module contains an immediate assertion, even when the control task
+    # lives in a different procedural process from that assertion.
+    if any(_contains_immediate_assertion(process) for process in processes):
+        processes = [_contain_assertion_control(process) for process in processes]
     decls = _lower_stateful_processes(decls)
     _lower_multiple_variable_drivers(processes, decls)
     others.extend(_module_storage_collisions(ports, decls, processes, span))
