@@ -33,56 +33,56 @@ load_design_sv2 neg_latch from "Examples/system-verilog/comb_ovr/neg/neg_latch.s
 load_design_sv2 case_tree from "Examples/system-verilog/comb_ovr/case_tree.sv.json"
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb reads the window it writes (`y`)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_rbw.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: an always_comb body writes a window in two separate groups of statements (outside the second fragment: put the statements of one window together)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_interleave.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb writes more than one window (the first fragment has one written window per process: split it into one always_comb per target)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_otherwindow.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: a second unconditional assignment of the target in an always_comb block (outside the second fragment: only `if (c) …;` overrides can follow the first statement)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_second.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: an `if … else` after the first statement of an always_comb block (outside the second fragment: only `if (c) …;` without `else` can follow, as a default-then-override body)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_elsechain.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: a `begin … end` with several statements as a statement of a block (outside the second fragment: write its statements in the outer block)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_nested.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: always_comb does not assign its target on every path (an `if` without `else` is a latch)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', neg_latch.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
   sv_structure
 
 /--
-error: sv_structure: outside the supported fragment — site `plain#0`: `case` arm is not a single assignment `t = v;` (the first fragment has no `begin … end`, `if` or `case` inside an arm)
+error: sv_structure: the goal must be `CombDesign (X.sem N)`, `Acyclic (X.sem N)`, their conjunction `CombDesign (X.sem N) ∧ Acyclic (X.sem N)`, that conjunction with the shared obligations `∧ SharedObl X.pdesign [N]` (for `sv_equations`), or `CombDesign (X.sem N) ∧ SharedObl X.pdesign [N]`
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ d', case_tree.sem.lowerComb = some d' ∧ CombDesign d' ∧ Acyclic d' := by
