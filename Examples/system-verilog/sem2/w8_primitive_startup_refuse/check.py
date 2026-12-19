@@ -70,7 +70,7 @@ def main():
                 print(f"{xcelium_version}: {stem} startup rows MATCH")
             else:
                 print("Xcelium 24.03-s004 unavailable: no Xcelium oracle result claimed")
-    print("canonical E: Event:primitive-startup-edge refusal")
+    print("canonical E: Primitive:initial-input refusal")
 
 
 if __name__ == "__main__":

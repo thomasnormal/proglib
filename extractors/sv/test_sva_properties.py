@@ -8,6 +8,42 @@ import extract
 
 
 class SvaProperties(unittest.TestCase):
+    def test_assertion_control_with_concurrent_property_is_contained(self):
+        source = """module top(input logic clk, a);
+  initial $assertcontrol(2, 5);
+  assert property (@(posedge clk) a);
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "control_with_property.sv"
+            out = Path(directory) / "control_with_property.sv.json"
+            src.write_text(source)
+            extract.process_symbolic("top", [str(src)], [], str(out))
+            module = json.loads(out.read_text())["design"]["modules"][0]
+        self.assertEqual(len(module["properties"]), 1)
+        self.assertEqual(
+            module["processes"][0]["body"]["sv_kind"],
+            "AssertionControl:with-concurrent-assertion")
+
+    def test_assertion_control_in_generated_process_is_contained(self):
+        source = """module top(input logic clk, a);
+  generate if (1) begin : g
+    initial $assertcontrol(2, 5);
+  end endgenerate
+  assert property (@(posedge clk) a);
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "generated_control_with_property.sv"
+            out = Path(directory) / "generated_control_with_property.sv.json"
+            src.write_text(source)
+            extract.process_symbolic("top", [str(src)], [], str(out))
+            module = json.loads(out.read_text())["design"]["modules"][0]
+        self.assertEqual(len(module["properties"]), 1)
+        self.assertEqual(
+            module["generates"][0]["then"][0]["body"]["sv_kind"],
+            "AssertionControl:with-concurrent-assertion")
+
     def test_label_comes_from_slang_syntax_not_comment_text(self):
         source = """module top(input logic clk, a, b);
   // comment containing: colon before the assertion label

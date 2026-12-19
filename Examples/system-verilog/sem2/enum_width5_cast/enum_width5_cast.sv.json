@@ -70,80 +70,22 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 14,
                 "col": 31,
                 "end_line": 14,
                 "end_col": 56
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 14,
-                  "col": 36,
-                  "end_line": 14,
-                  "end_col": 55
-                },
-                "type": "enum_t",
-                "member": "M1",
-                "from_package": "enum_width5_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_width5_pkg::M1)"
             },
             "resolved": 1,
             "string": false,
             "signed": false
           }
         ],
-        "types": [
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 3,
-              "col": 11,
-              "end_line": 7,
-              "end_col": 4
-            },
-            "name": "enum_t",
-            "from_package": "enum_width5_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 4,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 5
-            },
-            "members": [
-              {
-                "name": "M0",
-                "value": 0
-              },
-              {
-                "name": "M1",
-                "value": 1
-              },
-              {
-                "name": "M2",
-                "value": 2
-              }
-            ]
-          }
-        ],
+        "types": [],
         "ports": [
           {
             "kind": "Port",

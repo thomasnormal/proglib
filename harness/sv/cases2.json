@@ -73497,6 +73497,7 @@
       "name": "explicit_cast_const_id0",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
+      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 0},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73505,12 +73506,13 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam loads and agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on four known/x rows."
+      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
     },
     {
       "name": "explicit_cast_const_id3",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
+      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 3},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73519,12 +73521,13 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=3; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
     },
     {
       "name": "explicit_cast_const_id7",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
+      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 7},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73533,12 +73536,13 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=7; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
     },
     {
       "name": "explicit_cast_const_id31",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
+      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 31},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73547,7 +73551,7 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-17: fixed package-enum int' cast in a typed localparam remains exact at ID=31; canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on four known/x rows."
+      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
     },
     {
       "name": "explicit_cast_runtime",
@@ -80590,6 +80594,17 @@
       "measured": "W7 closure: IEEE 1800-2023 clause 28 nand/nor truth tables now run in canonical E. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree with E on all seven rows, including x/z operands: 11, 10, 10, 00, 1x, x0, xx."
     },
     {
+      "name": "primitive_initial_input_refuse",
+      "example": "sem2/primitive_initial_input_refuse",
+      "top": "primitive_initial_input_refuse",
+      "signals": [],
+      "stimulus": [
+        {}
+      ],
+      "refusal": "Primitive:initial-input",
+      "measured": "2026-12-19: a two-input primitive reads inputs written by a time-zero initial process; Icarus reports ROW y=0 while canonical E previously returned y=x, so the narrow startup containment refuses this shape. No Xcelium result is claimed."
+    },
+    {
       "name": "w8_p20_primitive_startup_src",
       "example": "sem2/w8_primitive_startup_refuse",
       "file": "p20_src",
@@ -81617,17 +81632,19 @@
       "name": "enum_width5_cast",
       "example": "sem2/enum_width5_cast",
       "top": "enum_width5_cast",
+      "refusal": "ConversionExpression:Explicit",
       "signals": ["i_a", "o_y"],
       "stimulus": [{"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzz0101"}],
-      "measured": "2026-12-16: width-5 package-enum int' cast in a localparam agrees with canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on known, x, and z rows; the four-unknown stimuli recut the rejected audit probe's malformed one-unknown width."
+      "measured": "2026-12-18: canonical E refuses package-enum int' conversion as ConversionExpression:Explicit after the rejected width-5 x/z audit; Icarus Verilog 13.0 retains 3 reference rows, and Xcelium 24.03-s004 has no oracle result when bounded by the receipt checker."
     },
     {
       "name": "enum_widths_cast",
       "example": "sem2/enum_widths_cast",
       "top": "enum_widths_cast",
+      "refusal": "ConversionExpression:Explicit",
       "signals": ["i_a", "o2", "o3", "o4", "o5", "o6", "o7", "o8"],
       "stimulus": [{"i_a": "00000000"}, {"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzzzzzz"}],
-      "measured": "2026-12-16: package-enum int' casts cover fixed packed widths 2 through 8 with known, four-unknown, and all-high-impedance inputs; canonical E, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 agree."
+      "measured": "2026-12-18: canonical E refuses package-enum int' conversions at widths 2 through 8 as ConversionExpression:Explicit after the rejected width-family x/z audit; Icarus Verilog 13.0 retains 4 reference rows, and Xcelium 24.03-s004 has no oracle result when bounded by the receipt checker."
     },
     {
       "name": "package_cast_cascade",

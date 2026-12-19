@@ -34,6 +34,27 @@ extractor retains the source tree, while `load_design_sv2` stops with
 dependent ports then become unbound. This is a loader-tier boundary, not a
 parser disagreement.
 
+### Current ordinary-route observation
+
+On 2026-12-19 the approved extractor accepted the neutral
+`scoped-member-bits.sv` source and retained `header_zero.sequence_f` as a
+width-8 `PartSel` over the qualified package parameter. Loading that envelope
+through `load_design_sv2` refused before constructing the design with these
+first causes, in order:
+
+```text
+decl 'a': package-scoped parameter 'p_consts::W'
+package parameter 'p_consts::header_zero' is not bound: aggregate default shape is unsupported
+package parameter 'p_consts::W' is not bound: it reads 'p_consts::header_zero', which is not bound
+```
+
+The generic `$bits argument outside the declared-signal tier` text describes
+the fallback reached by unsupported query forms. This packed-struct package
+member reaches the earlier aggregate-default boundary, so the implementation
+must remove or refine that boundary before the retained `PartSel` `$bits`
+branch can be exercised. The source remains unchanged and no value is inferred
+from its all-zero initializer.
+
 ## Existing width definitions and the reuse decision
 
 The declared-signal extractor path already has the required member type-width

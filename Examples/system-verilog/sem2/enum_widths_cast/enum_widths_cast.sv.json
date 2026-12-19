@@ -70,27 +70,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 22,
                 "col": 32,
                 "end_line": 22,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 22,
-                  "col": 37,
-                  "end_line": 22,
-                  "end_col": 58
-                },
-                "type": "enum2_t",
-                "member": "E2_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E2_1)"
             },
             "resolved": 2,
             "string": false,
@@ -136,27 +124,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 23,
                 "col": 32,
                 "end_line": 23,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 23,
-                  "col": 37,
-                  "end_line": 23,
-                  "end_col": 58
-                },
-                "type": "enum3_t",
-                "member": "E3_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E3_1)"
             },
             "resolved": 4,
             "string": false,
@@ -202,27 +178,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 24,
                 "col": 32,
                 "end_line": 24,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 24,
-                  "col": 37,
-                  "end_line": 24,
-                  "end_col": 58
-                },
-                "type": "enum4_t",
-                "member": "E4_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E4_1)"
             },
             "resolved": 8,
             "string": false,
@@ -268,27 +232,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 25,
                 "col": 32,
                 "end_line": 25,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 25,
-                  "col": 37,
-                  "end_line": 25,
-                  "end_col": 58
-                },
-                "type": "enum5_t",
-                "member": "E5_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E5_1)"
             },
             "resolved": 16,
             "string": false,
@@ -334,27 +286,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 26,
                 "col": 32,
                 "end_line": 26,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 26,
-                  "col": 37,
-                  "end_line": 26,
-                  "end_col": 58
-                },
-                "type": "enum6_t",
-                "member": "E6_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E6_1)"
             },
             "resolved": 32,
             "string": false,
@@ -400,27 +340,15 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 27,
                 "col": 32,
                 "end_line": 27,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 27,
-                  "col": 37,
-                  "end_line": 27,
-                  "end_col": 58
-                },
-                "type": "enum7_t",
-                "member": "E7_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E7_1)"
             },
             "resolved": 64,
             "string": false,
@@ -466,322 +394,22 @@
               "resolved": 32
             },
             "expr": {
-              "kind": "Resize",
+              "kind": "Unsupported",
               "span": {
                 "line": 28,
                 "col": 32,
                 "end_line": 28,
                 "end_col": 59
               },
-              "width": 32,
-              "operand": {
-                "kind": "EnumRef",
-                "span": {
-                  "line": 28,
-                  "col": 37,
-                  "end_line": 28,
-                  "end_col": 58
-                },
-                "type": "enum8_t",
-                "member": "E8_1",
-                "from_package": "enum_widths_pkg"
-              },
-              "explicit": true
+              "sv_kind": "ConversionExpression:Explicit",
+              "text": "int'(enum_widths_pkg::E8_1)"
             },
             "resolved": 128,
             "string": false,
             "signed": false
           }
         ],
-        "types": [
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 3,
-              "col": 11,
-              "end_line": 3,
-              "end_col": 56
-            },
-            "name": "enum2_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 1,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 2
-            },
-            "members": [
-              {
-                "name": "E2_0",
-                "value": 0
-              },
-              {
-                "name": "E2_1",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 4,
-              "col": 11,
-              "end_line": 4,
-              "end_col": 56
-            },
-            "name": "enum3_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 2,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 3
-            },
-            "members": [
-              {
-                "name": "E3_0",
-                "value": 0
-              },
-              {
-                "name": "E3_1",
-                "value": 4
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 5,
-              "col": 11,
-              "end_line": 5,
-              "end_col": 56
-            },
-            "name": "enum4_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 3,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 4
-            },
-            "members": [
-              {
-                "name": "E4_0",
-                "value": 0
-              },
-              {
-                "name": "E4_1",
-                "value": 8
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 6,
-              "col": 11,
-              "end_line": 6,
-              "end_col": 57
-            },
-            "name": "enum5_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 4,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 5
-            },
-            "members": [
-              {
-                "name": "E5_0",
-                "value": 0
-              },
-              {
-                "name": "E5_1",
-                "value": 16
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 7,
-              "col": 11,
-              "end_line": 7,
-              "end_col": 57
-            },
-            "name": "enum6_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 5,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 6
-            },
-            "members": [
-              {
-                "name": "E6_0",
-                "value": 0
-              },
-              {
-                "name": "E6_1",
-                "value": 32
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 8,
-              "col": 11,
-              "end_line": 8,
-              "end_col": 57
-            },
-            "name": "enum7_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 6,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 7
-            },
-            "members": [
-              {
-                "name": "E7_0",
-                "value": 0
-              },
-              {
-                "name": "E7_1",
-                "value": 64
-              }
-            ]
-          },
-          {
-            "kind": "EnumType",
-            "span": {
-              "line": 9,
-              "col": 11,
-              "end_line": 9,
-              "end_col": 58
-            },
-            "name": "enum8_t",
-            "from_package": "enum_widths_pkg",
-            "base_width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 7,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": null,
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            },
-            "members": [
-              {
-                "name": "E8_0",
-                "value": 0
-              },
-              {
-                "name": "E8_1",
-                "value": 128
-              }
-            ]
-          }
-        ],
+        "types": [],
         "ports": [
           {
             "kind": "Port",

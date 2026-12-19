@@ -9312,40 +9312,22 @@ def _convert_integral_cast_node(sm, expr):
     if (_SYM is not None and _sym_enum_width_point_dependent(expr.type)):
         return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
 
-    # A package enum is elaborated outside the module family, so its packed
-    # width and member value are fixed at every parameter point.  Preserve an
-    # explicit cast from that enum to a fixed-width integral target (§6.19,
-    # §6.24.1, §11.2.1) instead of freezing Slang's default-point conversion.
-    # The operand remains source-shaped (`EnumRef`); in constant positions the
-    # envelope parser turns the explicit Resize into Param.sizeCastName, whose
-    # evaluator applies the enum's own unsigned width before the target
-    # context consumes it.  Other enum casts continue through the existing
-    # loud-refusal paths.
-    if (_SYM is not None and source_reason is None and target_reason is None
-            and source_width is not None and target_width is not None
-            and source_width > 0 and target_width > 0
-            and expr.type.isIntegral and _cast_size_is_fixed(expr)):
+    # Package enums are elaborated outside the module family, but their
+    # explicit conversion still crosses the four-state enum-to-integral
+    # boundary.  The generic scalar cast paths below can retain a Resize or
+    # Squash2 node and thereby lose the enum's X/Z extension behaviour
+    # (§§6.19, 6.24.1).  Refuse the parser-native explicit conversion until
+    # that boundary is represented exactly for every package-enum width.
+    if _SYM is not None:
         try:
             source_type = expr.operand.type.canonicalType
             package_enum = (
                 type(source_type).__name__ == "EnumType"
-                and _enum_name_of(expr.operand.type)[1] is not None
-                and not _sym_enum_width_point_dependent(expr.operand.type))
+                and _enum_name_of(expr.operand.type)[1] is not None)
         except Exception:
             package_enum = False
         if package_enum:
-            operand = _convert_expr(sm, expr.operand)
-            if (operand is not None and operand.get("kind") != "Unsupported"
-                    and (width_of(operand) == source_width
-                         or operand.get("kind") == "EnumRef")
-                    and _case_expression_ok(operand)):
-                return {
-                    "kind": "Resize",
-                    "span": node_span(sm, expr),
-                    "width": target_width,
-                    "operand": operand,
-                    "explicit": True,
-                }
+            return unsupported(sm, expr, "ConversionExpression:Explicit")
 
     # An explicit size cast whose width is a module parameter is elaborated
     # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
@@ -26270,6 +26252,21 @@ def _contains_immediate_assertion(node):
     return False
 
 
+def _contains_assertion_control(node):
+    """Find a retained assertion-control task in a converted subtree."""
+    if isinstance(node, dict):
+        return ((node.get("kind") == "Empty"
+                 and node.get("pure_diagnostic") in SYSCALL_ASSERT_CTRL)
+                or (node.get("kind") == "Unsupported"
+                    and node.get("sv_kind") ==
+                    "AssertionControl:with-immediate-assertion")
+                or any(
+                    _contains_assertion_control(value) for value in node.values()))
+    if isinstance(node, list):
+        return any(_contains_assertion_control(value) for value in node)
+    return False
+
+
 def _contains_warning_syscall(node):
     """Find an executable retained ``$warning`` task in a converted subtree."""
     if isinstance(node, dict):
@@ -26320,19 +26317,26 @@ def _known_truth(node):
     return "1" if result else "0"
 
 
-def _contain_assertion_control(node):
+def _contain_assertion_control(node, marker="AssertionControl:with-immediate-assertion"):
     if isinstance(node, list):
-        return [_contain_assertion_control(value) for value in node]
+        return [_contain_assertion_control(value, marker) for value in node]
     if not isinstance(node, dict):
         return node
     if node.get("kind") == "Empty" and node.get("pure_diagnostic") in SYSCALL_ASSERT_CTRL:
         return {
             "kind": "Unsupported",
             "span": node.get("span"),
-            "sv_kind": "AssertionControl:with-immediate-assertion",
+            "sv_kind": marker,
             "text": "assertion control state is not modelled",
         }
-    return {key: _contain_assertion_control(value) for key, value in node.items()}
+    if (node.get("kind") == "Unsupported"
+            and node.get("sv_kind") == "AssertionControl:with-immediate-assertion"
+            and marker != "AssertionControl:with-immediate-assertion"):
+        updated = dict(node)
+        updated["sv_kind"] = marker
+        return updated
+    return {key: _contain_assertion_control(value, marker)
+            for key, value in node.items()}
 
 
 def _scan_call(expression):
@@ -39979,6 +39983,18 @@ def convert_module_sym(sm, inst):
              "others": others, "functions": functions})
     _SYM.packages.update(function_packages)
     properties.extend(_SYM_PROPERTIES)
+    # Concurrent assertions retain their own property vocabulary, but their
+    # assertion state is still affected by $assertcontrol (§20.11).  The
+    # symbolic self-check tier has no state transition for that control.  A
+    # control in a sibling process must therefore stay a loud refusal whenever
+    # this module contains a concurrent property, just as the legacy route
+    # contains controls alongside immediate assertions.
+    if properties and (_contains_assertion_control(processes)
+                       or _contains_assertion_control(generates)):
+        processes = _contain_assertion_control(
+            processes, "AssertionControl:with-concurrent-assertion")
+        generates = _contain_assertion_control(
+            generates, "AssertionControl:with-concurrent-assertion")
     cell_refs = []
     def collect_cell_refs(node):
         if isinstance(node, dict):

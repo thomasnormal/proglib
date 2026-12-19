@@ -1955,6 +1955,22 @@ def coreMemPrimitiveDerivedStartupViol
     clockTargets.contains target &&
       processes.any fun p => (coreMemPProcessEdgeSources p).contains target
 
+/-! A primitive input written by a time-zero `initial` process is outside the
+    current startup executor.  The primitive is evaluated before the initial
+    process writes are replayed, so its output can remain `x` even though the
+    IEEE 1800 Active-region update makes the input known (§§4.4-4.7, 28).
+    Refuse this source-shaped family until the initial-to-primitive update is
+    represented in the startup event queue. -/
+def coreMemPrimitiveInitialInputViol
+    (d : PDesign) (generated : List PProcess) : Bool :=
+  let processes := d.processes ++ generated
+  let initialWrites := processes.foldl (fun names p =>
+    match p with
+    | .initial body => (coreMemStmtBlockingWrites body) ++ names
+    | _ => names) []
+  d.primitives.any fun primitive =>
+    (primitive.inputs.flatMap coreMemSignalNames).any (initialWrites.contains)
+
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
@@ -3787,7 +3803,11 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
           coreMemNetMetadataAllowed md || coreMemNetDriverAllowed md allForNet)
       if !generatedMetadataOk then
         .unsupported "NetSymbol:net-z:generate: generated net metadata does not prove a supported §6.6 net shape"
-      else match coreMemPrimitiveDerivedStartupViol d generated with
+      else match coreMemPrimitiveInitialInputViol d generated with
+      | true =>
+          .unsupported
+            "Primitive:initial-input: IEEE 1800-2023 §§4.4-4.7 and 28: a primitive input is written by a time-zero initial process; canonical E does not yet replay the primitive after the Active-region write"
+      | false => match coreMemPrimitiveDerivedStartupViol d generated with
       | true =>
           .unsupported
             "Event:primitive-startup-edge: IEEE 1800-2023 §§4.4/4.5: a primitive output establishes an edge-controlled clock during time-zero settling; canonical E does not yet model that startup Active event"
@@ -3942,6 +3962,9 @@ theorem PDesign.instantiateCoreMemFromGated_agree (envI : IEnv) (d : PDesign)
         split
         · exact .refl _ _
         · generalize coreMemDropGeneratedNetMarkers d generatedRaw = generated
+          cases hinit : coreMemPrimitiveInitialInputViol d generated with
+          | true => exact .refl _ _
+          | false =>
           cases hprim : coreMemPrimitiveDerivedStartupViol d generated with
           | true => exact .refl _ _
           | false =>

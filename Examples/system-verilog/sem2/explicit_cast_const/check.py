@@ -27,6 +27,20 @@ def run(args, cwd=ROOT):
         raise RuntimeError(f"{args[0]} exited {proc.returncode}:\n{out}{err}")
     return out
 
+def run_optional(args, cwd=ROOT, timeout=30):
+    proc = subprocess.Popen(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        out, _ = proc.communicate()
+        return None, out
+    return proc.returncode, out
+
 def rows(output):
     answer = []
     for line in output.splitlines():
@@ -43,7 +57,7 @@ def main():
             raise RuntimeError("extractor envelope is stale")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("extractor: envelope regenerates byte-identically")
-    print("E: fixed package-enum explicit cast 4/4 rows MATCH")
+    print("E: loud refusal of package-enum explicit cast after wrong x/z value")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     with tempfile.TemporaryDirectory(prefix="sv-explicit-cast-", dir=os.environ.get("TMPDIR", "/scratch")) as work:
@@ -53,14 +67,23 @@ def main():
     if actual != EXPECTED:
         raise RuntimeError(f"Icarus: expected {EXPECTED}, got {actual}")
     print("Icarus Verilog 13.0: 4 rows MATCH")
-    if shutil.which("xrun"):
-        with tempfile.TemporaryDirectory(prefix="sv-explicit-cast-xrun-", dir=os.environ.get("TMPDIR", "/scratch")) as work:
-            actual = rows(run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top", "tb", str(SOURCE), str(TB)], Path(work)))
-        if actual != EXPECTED:
-            raise RuntimeError(f"Xcelium: expected {EXPECTED}, got {actual}")
-        print("Xcelium 24.03-s004: 4 rows MATCH")
+    if not shutil.which("xrun"):
+        print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
+        return
+    with tempfile.TemporaryDirectory(prefix="sv-explicit-cast-xrun-",
+                                     dir=os.environ.get("TMPDIR", "/scratch")) as work:
+        status, output = run_optional(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
+                                       "-top", "tb", str(SOURCE), str(TB)], Path(work))
+    if status is None:
+        print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
+    elif status and any(token in output.lower() for token in ("nol icn", "license", "checkout")):
+        print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
+    elif status:
+        raise RuntimeError(output)
+    elif rows(output) != EXPECTED:
+        raise RuntimeError(f"Xcelium: expected {EXPECTED}, got {rows(output)}")
     else:
-        print("no Xcelium result: xrun unavailable")
+        print("Xcelium 24.03-s004: 4 rows MATCH")
 
 if __name__ == "__main__":
     main()
