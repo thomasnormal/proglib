@@ -82,11 +82,16 @@ on an arrow call. The remaining generic shape is:
 
 ### Typed call-chain boundary
 
-The remaining nested receiver is a call-chain shape, not a receiver cast. A
-future admission must retain the inner `CXXMemberCallExpr` occurrence and its
-canonical method identity, the inner result type and value category, and the
-outer member-call occurrence that consumes that result. The outer receiver
-cannot be typed from the inner method name or from a copied class spelling.
+The remaining nested receiver is a call-chain shape, not a receiver cast.
+`IntegralMemberCallChainSyntax.admit` now retains the inner
+`CXXMemberCallExpr` occurrence and the outer member-call occurrence, both
+method names and handles, both arrow forms, the inner receiver type, and the
+inner and outer result type/value-category records. `admitResolved` resolves
+both occurrence handles through the complete declaration probe and requires a
+single self-canonical `CXXMethodDecl` row for each method. A missing or
+ambiguous identity, missing typed result, computed receiver, or argument still
+refuses; the outer receiver is never typed from a method name or copied class
+spelling.
 
 Invocation must sequence the inner call before the outer receiver projection,
 threading the same object store and any observable effects through both calls.
@@ -97,10 +102,11 @@ returns a temporary with no retained lifetime, or raises before the outer call
 remains a refusal. Receiver conversion evidence is checked separately after
 the result object is established; it is never inferred from the chain.
 
-The one TinyXML2 nested-member-call refusal has no such result-object or body
-witness today. The kernel witness keeps it loud as `unsupportedReceiver` until
-those records and a two-call sequencing rule exist, while the ordinary direct
-receiver and field-base tiers remain unchanged.
+This evidence still does not admit execution. The one TinyXML2
+nested-member-call refusal has no result-object or body witness today. The
+kernel witness keeps it loud as `unsupportedReceiver` until those records and
+a two-call sequencing rule exist, while the ordinary direct receiver and
+field-base tiers remain unchanged.
 
 The other 472 refusals in that run are 314 unsupported argument lists, 155
 missing `this` owners, and 2 malformed names. This is source pricing only:

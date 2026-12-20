@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Documented the accepted C++ visibility, statement-family, member-call, and
+  SystemVerilog boundary updates from the 8a63dd01307 landing.
+
 - SystemVerilog: admit packed bit- and part-select targets in time-zero
   blocking assignments, preserving four-state scalar-window semantics while
   retaining refusals for concatenation and unpacked-memory targets.

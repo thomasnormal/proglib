@@ -12,6 +12,9 @@ construction, destruction, base conversions in source expressions or virtual
 dispatch. Virtual bases refuse: duplicating them would invent distinct objects
 where C++ requires sharing. Unsupported/dependent class contexts and class
 attributes other than visibility also remain loud.
+The source battery includes a GNU `VisibilityAttr` control that remains
+admitted and a standard `DeprecatedAttr` control that refuses at hierarchy
+admission; the policy does not infer semantics from an attribute spelling.
 
 The canonical probe must retain each complete class's abstractness and ordered
 direct base specifiers through Clang getters: structured canonical type,
@@ -52,7 +55,7 @@ non-vacuity, not implications whose only successful case is absent.
 ## Measured acceptance
 
 Strict matching Clang/LLVM 21.1.8 C++23 controls pass **55** fixture rows and
-**22** original-source rows at O0/O2 under UBSan. Eight compiled source shapes
+**22** original-source rows at O0/O2 under UBSan. Nine compiled source shapes
 and eleven altered-evidence cases refuse. Twenty-five kernel controls cover
 distinct diamond occurrences, const/mutable access, abstract complete roots,
 malformed graphs/worlds, identity/type/storage/lifetime mismatches and selected

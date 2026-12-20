@@ -1,8 +1,17 @@
 # C++ statement-family design
 
 This note records the semantics boundary for the five C++ proof-surface rows
-at public `origin/master` `5f1ad600ecb41181cbb2a82927ef512d86ecfbeb`. It is a
+at public `origin/master` `b7fd17c79aa9f8990b4b9905c03f11336e3323f4`. It is a
 design item only. It changes no evaluator or extractor code.
+
+## Current evidence boundary
+
+The current public rows are parser/evaluator witnesses, not source-derived
+C++ admissions: their independent native checks do not establish that the
+unchanged C++ source was evaluated by this tree. The audited scalar direct-call
+slice is separately accepted and has a current-base apply-check, but remains
+in the landing queue. No statement-family evaluator or shared-flow type change
+is claimed by this note.
 
 ## One source of statement meaning
 
@@ -66,20 +75,4 @@ construct is undefined or that a refusal is semantically correct. Each future
 admission must add the parser-node combinations and the corresponding
 differential rows to the permanent battery.
 
-The source-derived local-declaration battery now includes three `for` init-scope
-rows: normal exit after `break`, a `continue` path, and a loop-body `return`.
-Each row is parsed from unchanged C++ by Clang 21.1.8, checked at `-O0` and
-`-O2` with UBSan enabled, and evaluated through the callable object frame. The
-Lean checks require the final scope stack to be empty and every parameter/init
-object to be ended, so these rows cover the loop-scope cleanup boundary rather
-than only the returned scalar.
-
-The same battery also covers a declaration inside a `while` body on `break`,
-`continue`, and `return`. These rows keep the declaration in the source-shaped
-body block; they do not lower it into a loop-carried value.
-
-The corresponding `do` body rows are present for all three exits as well, so
-the cleanup checks cover pre-test and post-test loop forms without changing the
-source node shape.
-
-**CPP-STMT DESIGN READY 2026-12-09**
+**CPP-STMT DESIGN READY 2026-12-12**
