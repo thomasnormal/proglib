@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import os
+import re
 import signal
 import subprocess, tempfile
 import shutil
@@ -8,6 +9,27 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SOURCE = HERE / "package_signed_struct_elem_e.sv"
 TB = HERE / "package_signed_struct_elem_e_tb.sv"
+
+_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
+)
+_LICENSE_CLASSIFIER_REGRESSIONS = (
+    "xrun: *E,FILE: cannot open source license.sv",
+    "xrun: *E,FILE: cannot read checkout.tmp",
+    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
+    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
+)
+
+
+def is_xcelium_license_diagnostic(output):
+    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
+    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
+
+
+def check_license_classifier_regressions():
+    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
+        if is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license classifier collision: {output}")
 
 
 def run(cmd, cwd=ROOT, timeout=180):
@@ -43,6 +65,7 @@ def run_optional(cmd, cwd=ROOT, timeout=30):
 
 
 def main():
+    check_license_classifier_regressions()
     with tempfile.NamedTemporaryFile(suffix=".json") as f:
         run(["python3", "extractors/sv/extract.py", "--top", "package_signed_struct_elem_e", "-o", f.name, str(SOURCE)])
         if Path(f.name).read_bytes() != (HERE / "package_signed_struct_elem_e.sv.json").read_bytes():
@@ -64,8 +87,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="sv-signed-aggregate-xrun-") as w:
         status, out = run_optional(["xrun", "-sv", "-q", "-timescale", "1ns/1ps", "-top",
                                     "package_signed_struct_elem_e_tb", str(SOURCE), str(TB)], w)
-    if status is None or any(token in out.lower() for token in ("nol icn", "license", "checkout")):
-        print("Xcelium 24.03-s004: no oracle result claimed (license or timeout)")
+    if status is None:
+        print("Xcelium 24.03-s004: no oracle result claimed (timeout)")
+        return
+    if status and is_xcelium_license_diagnostic(out):
+        print("Xcelium 24.03-s004: no oracle result claimed (license unavailable)")
         return
     if status:
         raise RuntimeError(f"xrun exited {status}:\n{out}")
