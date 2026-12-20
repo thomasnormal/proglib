@@ -80621,6 +80621,52 @@
       "measured": "2026-12-19: a two-input primitive reads inputs written by a time-zero initial process; Icarus reports ROW y=0 while canonical E previously returned y=x, so the narrow startup containment refuses this shape. No Xcelium result is claimed."
     },
     {
+      "name": "primitive_dead_if_dead_only",
+      "example": "sem2/primitive_dead_if_recut",
+      "file": "dead_only",
+      "top": "dead_only",
+      "canonical_e": true,
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-21: IEEE 1800-2023 \u00a712.4 constant-folded false arm is not executable. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on one row y=0."
+    },
+    {
+      "name": "primitive_dead_if_live_input_refuse",
+      "example": "sem2/primitive_dead_if_recut",
+      "file": "dead_if",
+      "top": "dead_if",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "refusal": "Primitive:initial-input",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-21: the dead false arm is folded, but the live true arm writes primitive input b. Canonical E refuses Primitive:initial-input; Icarus Verilog 13.0 and Xcelium 24.03-s004 both report y=0."
+    },
+    {
+      "name": "primitive_dead_if_live_input_xz_refuse",
+      "example": "sem2/primitive_dead_if_recut",
+      "file": "dead_if_xz",
+      "top": "dead_if_xz",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
+      "refusal": "Primitive:initial-input",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-21: the dead false arm is folded while live true input b is assigned z. Canonical E refuses Primitive:initial-input; Icarus Verilog 13.0 and Xcelium 24.03-s004 both report y=x."
+    },
+    {
       "name": "w8_p20_primitive_startup_src",
       "example": "sem2/w8_primitive_startup_refuse",
       "file": "p20_src",

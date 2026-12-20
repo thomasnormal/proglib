@@ -680,6 +680,66 @@ def coreMemCaseBlockingWrites : List (List PExpr × PStmt) → List String
 
 end
 
+/-! The primitive-startup check needs a slightly narrower write walk than the
+   scheduler checks above.  A source-shaped `if` whose condition is already a
+   literal constant has only one executable arm (§12.4); retaining a write in
+   the other arm would turn a dead assignment into a time-zero primitive-input
+   violation.  This is deliberately only constant folding.  Conditions that
+   mention a signal, parameter, x/z, or any other unsupported expression keep
+   both arms so the admission check remains conservative. -/
+
+def coreMemConstTruth? (e : PExpr) : Option Bool :=
+  match evalInt ({} : IEnv) e with
+  | .ok v => some (v != 0)
+  | .error _ => none
+
+#guard coreMemConstTruth? (.lit (LVec.lit "0")) == some false
+#guard coreMemConstTruth? (.lit (LVec.lit "1")) == some true
+#guard coreMemConstTruth? (.lit (LVec.lit "x")) == none
+
+mutual
+
+def coreMemStmtBlockingWritesExecutable : PStmt → List String
+  | .localDecl name _ _ => [name]
+  | .automaticDecl _ _ _ => []
+  | .blockingAssign name _ => [name]
+  | .nbaAssign _ _ => []
+  | .ifStmt cond yes none =>
+      match coreMemConstTruth? cond with
+      | some true => coreMemStmtBlockingWritesExecutable yes
+      | some false => []
+      | none => coreMemStmtBlockingWritesExecutable yes
+  | .ifStmt cond yes (some no) =>
+      match coreMemConstTruth? cond with
+      | some true => coreMemStmtBlockingWritesExecutable yes
+      | some false => coreMemStmtBlockingWritesExecutable no
+      | none =>
+          coreMemStmtBlockingWritesExecutable yes ++
+            coreMemStmtBlockingWritesExecutable no
+  | .block body => coreMemStmtBlockingWritesExecutableList body
+  | .forLoop _ _ _ _ body => coreMemStmtBlockingWritesExecutable body
+  | .blockingAssignL target _ => [target.name]
+  | .nbaAssignL _ _ => []
+  | .caseStmt _ items none _ _ => coreMemCaseBlockingWritesExecutable items
+  | .caseStmt _ items (some defaultBody) _ _ =>
+      coreMemCaseBlockingWritesExecutable items ++
+        coreMemStmtBlockingWritesExecutable defaultBody
+  | .unsupported _ _ => []
+
+def coreMemStmtBlockingWritesExecutableList : List PStmt → List String
+  | [] => []
+  | stmt :: rest =>
+      coreMemStmtBlockingWritesExecutable stmt ++
+        coreMemStmtBlockingWritesExecutableList rest
+
+def coreMemCaseBlockingWritesExecutable : List (List PExpr × PStmt) → List String
+  | [] => []
+  | item :: rest =>
+      coreMemStmtBlockingWritesExecutable item.2 ++
+        coreMemCaseBlockingWritesExecutable rest
+
+end
+
 def coreMemProcWrites : PProcess → List String
   | .alwaysFF _ body | .alwaysFFNegedge _ body | .alwaysPlain _ body
   | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body
@@ -1966,7 +2026,7 @@ def coreMemPrimitiveInitialInputViol
   let processes := d.processes ++ generated
   let initialWrites := processes.foldl (fun names p =>
     match p with
-    | .initial body => (coreMemStmtBlockingWrites body) ++ names
+    | .initial body => (coreMemStmtBlockingWritesExecutable body) ++ names
     | _ => names) []
   d.primitives.any fun primitive =>
     (primitive.inputs.flatMap coreMemSignalNames).any (initialWrites.contains)

@@ -1,0 +1,6 @@
+# dead_only.sv
+ROW y=0 a=x
+# dead_if.sv
+ROW y=0 a=x b=0
+# dead_if_xz.sv
+ROW y=x a=x b=z

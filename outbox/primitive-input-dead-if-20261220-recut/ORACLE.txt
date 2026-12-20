@@ -1,0 +1,4 @@
+Icarus 13.0 expected rows:
+dead_only: ROW y=0 a=x
+dead_if: ROW y=0 a=x b=0
+dead_if_xz: ROW y=x a=x b=z

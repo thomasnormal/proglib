@@ -1,0 +1,7 @@
+Xcelium 24.03-s004 (exact pinned executable)
+Command per source: xrun -64bit -access +rwc <source>.sv
+Rows:
+dead_only: ROW y=0 a=x
+dead_if: ROW y=0 a=x b=0
+dead_if_xz: ROW y=x a=x b=z
+All three commands completed with rc=0 and matched the Icarus rows.
