@@ -366,17 +366,42 @@ def record_layout_records(path, structured_records=None):
                   record.get("record_index") < 0)) or
                 (record.get("decl_id") is not None and
                  not isinstance(record.get("decl_id"), str)) or
+                type(record.get("name")) is not str or
                 record.get("tag_kind") not in ("struct", "union") or
                 type(record.get("size_bytes")) is not int or
                 record["size_bytes"] < 0 or
                 type(record.get("alignment_bytes")) is not int or
                 record["alignment_bytes"] < 0 or
-                not isinstance(record.get("fields"), list)):
+                not valid_record_layout_fields(record.get("fields"))):
             die("record layout probe returned an invalid record")
         by_offset.setdefault(offset, []).append(record)
     return {"layouts": by_offset,
             "structured_layouts": structured_layouts,
             "type_layouts": type_layouts}
+
+
+def valid_record_layout_fields(fields):
+    if not isinstance(fields, list):
+        return False
+    for field in fields:
+        if (not isinstance(field, dict) or
+                type(field.get("name")) is not str or
+                type(field.get("offset_bits")) is not int or
+                field["offset_bits"] < 0 or
+                type(field.get("bitfield")) is not bool):
+            return False
+        if (field.get("incomplete_array") is not None and
+                type(field.get("incomplete_array")) is not bool):
+            return False
+        if field["bitfield"] and (
+                type(field.get("width_bits")) is not int or
+                field["width_bits"] < 0):
+            return False
+        if (field.get("width_bits") is not None and
+                (type(field.get("width_bits")) is not int or
+                 field["width_bits"] < 0)):
+            return False
+    return True
 
 
 def record_kind_records(tree):
@@ -412,12 +437,16 @@ def structured_type_records(records):
             if record.get("kind") == "RecordLayout" and (
                     not isinstance(record.get("decl_id"), str) or
                     type(record.get("offset")) is not int or
+                    record["offset"] < 0 or
                     type(record.get("token_length")) is not int or
                     record["token_length"] <= 0 or
                     record.get("tag_kind") not in ("struct", "union") or
                     type(record.get("size_bytes")) is not int or
+                    record["size_bytes"] < 0 or
                     type(record.get("alignment_bytes")) is not int or
-                    not isinstance(record.get("fields"), list)):
+                    record["alignment_bytes"] < 0 or
+                    type(record.get("name")) is not str or
+                    not valid_record_layout_fields(record.get("fields"))):
                 die("structured record layout observation is invalid")
             if record.get("kind") == "RecordLayout":
                 semantic.append(record)

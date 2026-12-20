@@ -31,6 +31,36 @@ class StructuredTypeRecordTests(unittest.TestCase):
                 "constant_layout": True, "token_length": 1, "type": "int",
             }])
 
+    def test_record_layout_preserves_parser_fields(self):
+        rows = [{
+            "kind": "RecordLayout", "decl_id": "0x1", "offset": 0,
+            "token_length": 28, "name": "Widget", "tag_kind": "struct",
+            "size_bytes": 4, "alignment_bytes": 4,
+            "fields": [{"name": "value", "offset_bits": 0,
+                        "bitfield": False, "incomplete_array": False}],
+        }]
+        self.assertEqual(extract.structured_type_records(rows), rows)
+
+    def test_malformed_record_field_refuses(self):
+        with self.assertRaises(SystemExit):
+            extract.structured_type_records([{
+                "kind": "RecordLayout", "decl_id": "0x1", "offset": 0,
+                "token_length": 28, "name": "Widget", "tag_kind": "struct",
+                "size_bytes": 4, "alignment_bytes": 4,
+                "fields": [{"name": "value", "offset_bits": -1,
+                            "bitfield": False}],
+            }])
+
+    def test_bitfield_requires_nonnegative_width(self):
+        with self.assertRaises(SystemExit):
+            extract.structured_type_records([{
+                "kind": "RecordLayout", "decl_id": "0x1", "offset": 0,
+                "token_length": 28, "name": "Widget", "tag_kind": "struct",
+                "size_bytes": 4, "alignment_bytes": 4,
+                "fields": [{"name": "value", "offset_bits": 0,
+                            "bitfield": True}],
+            }])
+
 
 if __name__ == "__main__":
     unittest.main()
