@@ -80,12 +80,13 @@ def main():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")], ROOT)
     print("extractor: envelope regenerates byte-identically")
-    print("E: loud refusal for dynamic indexed part-select in constant context")
+    print("E: loud refusal for package aggregate member in constant context")
     for simulator in ("iverilog", "xrun"):
         if simulator == "xrun" and not shutil.which("xrun"):
             print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
             continue
-        with tempfile.TemporaryDirectory(prefix="sv-constant-function-selects-", dir=ROOT) as work:
+        with tempfile.TemporaryDirectory(prefix="sv-constant-function-selects-", dir=ROOT,
+                                     ignore_cleanup_errors=True) as work:
             work = Path(work)
             tb = work / "tb.sv"
             tb.write_text((HERE / "constant_function_selects_e_tb.sv").read_text())

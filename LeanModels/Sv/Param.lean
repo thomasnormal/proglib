@@ -2649,8 +2649,24 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
               | none => .ok (.arrayElem n is')
       | _ => .ok (.arrayElem n is')
   | .arrayPart n is mode a b => do
-      .ok (.arrayPart n (← PExpr.elabConstList env exact stub call σ is) mode
-        (← a.elabConst env exact stub call σ) (← b.elabConst env exact stub call σ))
+      let is' ← PExpr.elabConstList env exact stub call σ is
+      let a' ← a.elabConst env exact stub call σ
+      let b' ← b.elabConst env exact stub call σ
+      match is', localBase σ (.ident n) with
+      | [], some x => do
+          let av ← evalAt env (← ctype env a') a'
+          let bv ← evalAt env (← ctype env b') b'
+          match mode with
+          | .range => localSelect x false av bv
+          | .up =>
+              if bv <= 0 then
+                .error "indexed part select has non-positive width"
+              else localSelect x false (av + bv - 1) av
+          | .down =>
+              if bv <= 0 then
+                .error "indexed part select has non-positive width"
+              else localSelect x false av (av - bv + 1)
+      | _, _ => .ok (.arrayPart n is' mode a' b')
   | .aggregateMember n path => .ok (.aggregateMember n path)
   | .packageAggElem pkg n i => do .ok (.packageAggElem pkg n (← i.elabConst env exact stub call σ))
   | .unsupported k t => .ok (.unsupported k t)
@@ -2767,6 +2783,25 @@ def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
           | some x => do
               let i ← c.int σ idx
               let (lo, w, _) ← selWindow x.v.width x.dims idx.isLiteralIndex i i
+              let v ← c.assign σ w value
+              return .normal (localsSet σ n (x.v.insertAt lo v))
+      | .arrayPart n [] mode a b =>
+          match σ.lookup n with
+          | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
+          | some x => do
+              let av ← c.int σ a
+              let bv ← c.int σ b
+              let (m, l) ← match mode with
+                | .range => pure (av, bv)
+                | .up =>
+                    if bv <= 0 then
+                      throw "indexed part select has non-positive width"
+                    pure (av + bv - 1, av)
+                | .down =>
+                    if bv <= 0 then
+                      throw "indexed part select has non-positive width"
+                    pure (av, av - bv + 1)
+              let (lo, w, _) ← selWindow x.v.width x.dims false m l
               let v ← c.assign σ w value
               return .normal (localsSet σ n (x.v.insertAt lo v))
       | _ => .error "assignment target outside the constant-function tier"

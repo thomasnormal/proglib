@@ -16085,6 +16085,18 @@ def _sym_array_select_depth1(sm, e, symbol, part, selectors):
     selects, and literal labels over literal declared bounds, stay legacy."""
     dims = _syntax_packed_dims(sm, _decl_type_syntax(symbol))
     if not dims:
+        # The implicit function-result variable has no declaration syntax in
+        # Slang, although its packed range is fully present on the symbol
+        # type.  In a constant function (§13.4.3), retain its indexed
+        # part-select as an ArraySel so the evaluator can update the result
+        # window.  Ordinary procedural variables stay on the legacy path.
+        if (_SYM_CONST_CTX > 0 and part is not None
+                and part[0] in ("up", "down")):
+            source_type = e.value.type.canonicalType
+            if (type(source_type).__name__ == "PackedArrayType"
+                    and int(source_type.range.left) >= 0
+                    and int(source_type.range.right) == 0):
+                return True
         return False
     lsb = dims[0].get("lsb") or {}
     msb = dims[0].get("msb") or {}
@@ -16191,8 +16203,10 @@ def _sym_array_select(sm, e, cname):
         if type(current).__name__ != "NamedValueExpression":
             return None
         symbol = current.symbol
-        if (str(symbol.kind).split(".")[-1] not in ("Variable", "Net")
-                or symbol.name in _SYM.genvars):
+        symbol_kind = str(symbol.kind).split(".")[-1]
+        if (symbol_kind not in ("Variable", "Net", "FormalArgument")
+                or symbol.name in _SYM.genvars
+                or (symbol_kind == "FormalArgument" and _SYM_CONST_CTX == 0)):
             return None
         dims = _sym_packed_dims_count(current.type)
         depth = len(selectors) + (1 if part is not None else 0)
@@ -16227,11 +16241,16 @@ def _sym_array_select(sm, e, cname):
             if depth >= 2 and dims > 2:
                 return unsupported(sm, e, cname + ":nested-dynamic")
             return None
+        array_name = (str(symbol.name).rsplit(".", 1)[-1]
+                      if (symbol_kind == "FormalArgument"
+                          or (_SYM_CONST_CTX > 0
+                              and _decl_type_syntax(symbol) is None))
+                      else _storage_name(symbol))
         return {
             "kind": "ArraySel",
             "span": node_span(sm, e),
             "width": _safe_width(e),
-            "name": _storage_name(symbol),
+            "name": array_name,
             "indices": indices,
             "part": part_node,
         }
@@ -16444,7 +16463,7 @@ def _sym_dynamic_part_select(sm, e, cname, symbol, part, part_node, indices, dim
     source_type = e.value.type.canonicalType
     if int(source_type.range.left) < int(source_type.range.right):
         return None
-    if part[1].type.isSigned:
+    if part[1].type.isSigned and _SYM_CONST_CTX == 0:
         return unsupported(sm, e, cname + ":dynamic-signed-base")
     if int(part[1].type.bitWidth) > 32:
         # Icarus 12.0 truncates a wider index to its low 32 bits, Yosys 0.53
@@ -16453,11 +16472,16 @@ def _sym_dynamic_part_select(sm, e, cname, symbol, part, part_node, indices, dim
     base = _convert_expr(sm, part[1])
     if not _sym_tree_supported(base):
         return None
+    array_name = (str(symbol.name).rsplit(".", 1)[-1]
+                  if (str(symbol.kind).split(".")[-1] == "FormalArgument"
+                      or (_SYM_CONST_CTX > 0
+                          and _decl_type_syntax(symbol) is None))
+                  else _storage_name(symbol))
     return {
         "kind": "ArraySel",
         "span": node_span(sm, e),
         "width": _safe_width(e),
-        "name": _storage_name(symbol),
+        "name": array_name,
         "indices": [],
         "part": {"mode": part[0], "left": base, "right": part_node["right"]},
     }

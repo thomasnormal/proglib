@@ -929,15 +929,63 @@
                             "width": 1,
                             "op": "!=",
                             "left": {
-                              "kind": "Unsupported",
+                              "kind": "ArraySel",
                               "span": {
                                 "line": 16,
                                 "col": 17,
                                 "end_line": 16,
                                 "end_col": 31
                               },
-                              "sv_kind": "RangeSelectExpression:dynamic-indexed",
-                              "text": "bits[4*i +: 4]"
+                              "width": 4,
+                              "name": "bits",
+                              "indices": [],
+                              "part": {
+                                "mode": "up",
+                                "left": {
+                                  "kind": "Binary",
+                                  "span": {
+                                    "line": 16,
+                                    "col": 22,
+                                    "end_line": 16,
+                                    "end_col": 25
+                                  },
+                                  "width": 32,
+                                  "op": "*",
+                                  "left": {
+                                    "kind": "Int",
+                                    "span": {
+                                      "line": 16,
+                                      "col": 22,
+                                      "end_line": 16,
+                                      "end_col": 23
+                                    },
+                                    "value": 4,
+                                    "resolved_width": 32
+                                  },
+                                  "right": {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 12,
+                                      "col": 9,
+                                      "end_line": 12,
+                                      "end_col": 10
+                                    },
+                                    "width": 32,
+                                    "name": "words.i"
+                                  }
+                                },
+                                "right": {
+                                  "kind": "Int",
+                                  "span": {
+                                    "line": 16,
+                                    "col": 29,
+                                    "end_line": 16,
+                                    "end_col": 30
+                                  },
+                                  "value": 4,
+                                  "resolved_width": 32
+                                }
+                              }
                             },
                             "right": {
                               "kind": "Fill",

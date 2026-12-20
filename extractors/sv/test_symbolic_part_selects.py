@@ -163,6 +163,42 @@ class SymbolicPartSelects(unittest.TestCase):
                          "OFFSET")
         self.assertIn("ConversionExpression:Explicit", sv_kinds(module))
 
+    def test_constant_function_indexed_selects_and_result_target_are_retained(self):
+        module = self.extract(
+            "module top (output logic [1:0] up, output logic [1:0] down,"
+            " output logic [1:0] plain, output logic [7:0] changed);"
+            " function automatic logic [1:0] pick_up(input logic [7:0] value,"
+            " input int unsigned base); pick_up = value[base +: 2]; endfunction"
+            " function automatic logic [1:0] pick_down(input logic [7:0] value,"
+            " input int unsigned base); pick_down = value[base -: 2]; endfunction"
+            " function automatic logic [1:0] pick_plain(input logic [7:0] value);"
+            " pick_plain = value[3:2]; endfunction"
+            " function automatic logic [7:0] set_bits(input logic [7:0] value,"
+            " input int unsigned base); set_bits = value;"
+            " set_bits[base +: 2] = 2'b11; endfunction"
+            " localparam logic [1:0] a = pick_up(8'b10110100, 2);"
+            " localparam logic [1:0] b = pick_down(8'b10110100, 3);"
+            " localparam logic [1:0] c = pick_plain(8'b10110100);"
+            " localparam logic [7:0] d = set_bits(8'b10110100, 2);"
+            " assign up = a; assign down = b; assign plain = c;"
+            " assign changed = d; endmodule")
+        functions = {item["name"]: item for item in module["functions"]}
+        self.assertEqual(functions["pick_up"]["stmts"][0]["value"]["kind"],
+                         "ArraySel")
+        self.assertEqual(functions["pick_up"]["stmts"][0]["value"]["part"]["mode"],
+                         "up")
+        self.assertEqual(functions["pick_down"]["stmts"][0]["value"]["kind"],
+                         "ArraySel")
+        self.assertEqual(functions["pick_down"]["stmts"][0]["value"]["part"]["mode"],
+                         "down")
+        self.assertEqual(functions["pick_plain"]["stmts"][0]["value"]["kind"],
+                         "PartSel")
+        target = functions["set_bits"]["stmts"][1]["target"]
+        self.assertEqual(target["kind"], "ArraySel")
+        self.assertEqual(target["name"], "set_bits")
+        self.assertEqual(target["part"]["mode"], "up")
+        self.assertNotIn("AssignmentExpression:function-body", sv_kinds(module))
+
 
 if __name__ == "__main__":
     unittest.main()
