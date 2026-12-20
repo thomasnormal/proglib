@@ -113,7 +113,7 @@ These bars use each tier's checked-in differential corpus: `MATCH` rows divided 
 | --- | --- | --- |
 | Python | <progress value="94.4" max="100" aria-label="94.4% complete">94.4%</progress> **94.4%** | 4,981 / 5,274 differential rows ([coverage](docs/python-coverage.md)); proof interpreter: 4,894 / 5,274 |
 | C | <progress value="67.5" max="100" aria-label="67.5% complete">67.5%</progress> **67.5%** | 1,426 / 2,114 survey rows ([survey](docs/c-survey.md)) |
-| C++ | <progress value="0.2" max="100" aria-label="0.2% complete">0.2%</progress> **0.2%** | 4 / 1,761 differential rows ([coverage](docs/cpp-coverage.md)) |
+| C++ | <progress value="0.0" max="100" aria-label="0.0% complete">0.0%</progress> **0.0%** | 0 / 1,761 differential rows ([coverage](docs/cpp-coverage.md)) |
 | Rust | not measured | Experimental and paused: one slice of rustc MIR; its 30-program audit is not a coverage measurement ([slice 1](docs/rust-slice1.md)) |
 | SystemVerilog | <progress value="92.2" max="100" aria-label="92.2% complete">92.2%</progress> **92.2%** | 590 / 640 differential self-check rows ([coverage](docs/sv-coverage.md)) |
 <!-- LANGUAGE_PROGRESS:END -->
