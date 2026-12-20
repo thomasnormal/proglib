@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import re
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -24,6 +25,34 @@ EXPECTED = [
     ["readz", "1", "01", "zz", "00111100", "xxxxxxxx"],
     ["read3", "1", "01", "11", "00111100", "xxxxxxxx"],
 ]
+
+_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:xrun|xmsim)\s*:\s*\*(?:E|F),NOLICN:"
+)
+_LICENSE_CLASSIFIER_POSITIVES = (
+    "xrun: *E,NOLICN: license checkout failed",
+    "xmsim: *F,NOLICN: no license server",
+)
+_LICENSE_CLASSIFIER_REGRESSIONS = (
+    "xrun: *E,FILE: license_nolicn.sv",
+    "xrun: *E,FILE: checkout_nolicn.tmp",
+    "xmsim: *E,NAME: NOLICN_FILE",
+    "xmsim: *E,FILE: licensing_error.sv",
+    "xrun: *E,NOLICN : unrelated diagnostic",
+)
+
+
+def is_xcelium_license_diagnostic(output):
+    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
+
+
+def check_license_classifier_regressions():
+    for output in _LICENSE_CLASSIFIER_POSITIVES:
+        if not is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license diagnostic not recognized: {output}")
+    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
+        if is_xcelium_license_diagnostic(output):
+            raise RuntimeError(f"license classifier collision: {output}")
 
 
 def run(args, cwd=ROOT):
@@ -70,8 +99,18 @@ def source_rows(simulator):
 
 
 def main():
-    run(["lake", "env", "lean",
-         "Examples/system-verilog/sem2/always_star_memory_read_e/agree.lean"])
+    check_license_classifier_regressions()
+    source = HERE / "always_star_memory_read_e.sv"
+    envelope = source.with_suffix(source.suffix + ".json")
+    with tempfile.NamedTemporaryFile(suffix=".json") as generated:
+        run(["python3", "extractors/sv/extract.py", "--top",
+             "always_star_memory_read_e", "-o", generated.name,
+             str(source.relative_to(ROOT))])
+        if Path(generated.name).read_bytes() != envelope.read_bytes():
+            raise RuntimeError("stale envelope")
+    run(["lake", "build",
+         "Examples.«system-verilog».sem2.always_star_memory_read_e.agree"])
+    print("extractor: envelope regenerates byte-identically")
     print("E source-shaped @* memory read admission: PASS")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")

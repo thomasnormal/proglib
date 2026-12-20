@@ -19,9 +19,15 @@ read indices.
 The E rows are an execution receipt for this admitted slice.  They do not
 claim the full event scheduler or a whole-core trace.
 
+The checker regenerates the envelope byte-for-byte, builds the named
+agreement target, bounds descendant simulator processes, and recognizes only
+the exact Cadence `xrun`/`xmsim *E/*F,NOLICN:` license diagnostic. Filename and
+spaced-colon `NOLICN` collisions are regression-tested. Xcelium timeout,
+unavailability, or license refusal is recorded as no oracle result.
+
 Run the focused receipt and differential comparison with:
 
 ```text
-lake env lean Examples/system-verilog/sem2/always_star_memory_read_e/agree.lean
+lake build Examples.«system-verilog».sem2.always_star_memory_read_e.agree
 python3 Examples/system-verilog/sem2/always_star_memory_read_e/check.py
 ```
