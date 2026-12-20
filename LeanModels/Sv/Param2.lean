@@ -282,6 +282,22 @@ def narrowTargetExprWidthAssign (env : IEnv) (decls : List PDecl)
       | _, _ => none
   | _, _ => none
 
+def narrowTargetExprWidthAssignDirect (env : IEnv) (decls : List PDecl)
+    (target : String) (value : PExpr) : Option String :=
+  -- A whole-signal identifier is converted at the instantiated target width.
+  -- Function-result expressions remain refused until their width bridge exists.
+  match value with
+  | .ident _ => none
+  | _ => narrowTargetExprWidthAssign env decls target value
+
+def narrowTargetExprWidthAssignL (env : IEnv) (decls : List PDecl)
+    (target : PLhs) (value : PExpr) : Option String :=
+  -- Only a whole declared signal has the direct-identifier conversion frame.
+  -- Selects, concatenations, array paths, and members retain the refusal.
+  match target with
+  | .ident name => narrowTargetExprWidthAssignDirect env decls name value
+  | _ => narrowTargetExprWidthAssign env decls target.name value
+
 mutual
   def PStmt.twoStateSignedWidthViolFuel (env : IEnv) (decls : List PDecl) :
       Nat → PStmt → Option String
@@ -385,8 +401,8 @@ mutual
     | fuel + 1, .initial body => PStmt.narrowTargetExprWidthViolFuel env decls fuel body
     | fuel + 1, .alwaysEvent _ body | fuel + 1, .alwaysFFR _ _ body _ =>
         PStmt.narrowTargetExprWidthViolFuel env decls fuel body
-    | fuel + 1, .assign target value => narrowTargetExprWidthAssign env decls target value
-    | fuel + 1, .assignL target value => narrowTargetExprWidthAssign env decls target.name value
+    | fuel + 1, .assign target value => narrowTargetExprWidthAssignDirect env decls target value
+    | fuel + 1, .assignL target value => narrowTargetExprWidthAssignL env decls target value
     | fuel + 1, .unsupported .. => none
     termination_by fuel => fuel
     decreasing_by all_goals omega
@@ -404,7 +420,7 @@ mutual
     | fuel + 1, .forLoop _ _ _ _ body =>
         PStmt.narrowTargetExprWidthViolFuel env decls fuel body
     | fuel + 1, .blockingAssignL target value | fuel + 1, .nbaAssignL target value =>
-        narrowTargetExprWidthAssign env decls target.name value
+        narrowTargetExprWidthAssignL env decls target value
     | fuel + 1, .caseStmt _ items default? _ _ =>
         match PStmt.narrowTargetExprWidthViolItemsFuel env decls fuel items with
         | some msg => some msg
