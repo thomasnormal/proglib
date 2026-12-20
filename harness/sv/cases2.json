@@ -19868,7 +19868,11 @@
         {
           "a": "11"
         }
-      ]
+      ],
+      "canonical_e": true,
+      "refusal": "Schedule:preemptive",
+      "ecanon_obligation": "Schedule:level-level",
+      "measured": "2026-12-18: canonical E admits the write-then-read alias row and reports executor-order MATCH over 8 cycles, with obligations Schedule:level-level w and Schedule:level-level t. Icarus Verilog 13.0 (s20250103-64-gdad78d525) agrees on the source trace. The run2 route retains its Schedule:preemptive refusal for the shared blocking-write footprint."
     },
     {
       "name": "acg_alias_copy",
@@ -19903,7 +19907,11 @@
         {
           "a": "11"
         }
-      ]
+      ],
+      "canonical_e": true,
+      "refusal": "Schedule:preemptive",
+      "ecanon_obligation": "Schedule:level-level",
+      "measured": "2026-12-18: canonical E admits the separate always_comb copy row and reports executor-order MATCH over 8 cycles, with obligations Schedule:level-level w and Schedule:level-level t. Icarus Verilog 13.0 (s20250103-64-gdad78d525) agrees on the source trace. The run2 route retains its Schedule:preemptive refusal for the shared blocking-write footprint."
     },
     {
       "name": "acg_alias_far",
@@ -19992,7 +20000,11 @@
           "a": "1",
           "b": "1"
         }
-      ]
+      ],
+      "canonical_e": true,
+      "refusal": "Schedule:preemptive",
+      "ecanon_obligation": "Schedule:level-level",
+      "measured": "2026-12-18: canonical E admits the bit-disjoint alias row and reports executor-order MATCH over 8 cycles, with obligations Schedule:level-level t[0] and Schedule:level-level w. Icarus Verilog 13.0 (s20250103-64-gdad78d525) agrees on the source trace. The run2 route retains its Schedule:preemptive refusal for the shared blocking-write footprint."
     },
     {
       "name": "acg_alias_port_wr",
@@ -20027,7 +20039,11 @@
         {
           "a": "10"
         }
-      ]
+      ],
+      "canonical_e": true,
+      "refusal": "Schedule:preemptive",
+      "ecanon_obligation": "Schedule:level-level",
+      "measured": "2026-12-18: canonical E admits the port-loop write-then-read alias row and reports executor-order MATCH over 8 cycles, with obligations Schedule:level-level u.i, Schedule:level-level u.a, Schedule:level-level u.o, and Schedule:level-level w. Icarus Verilog 13.0 (s20250103-64-gdad78d525) agrees on the source trace. The run2 route retains its Schedule:preemptive refusal for the shared blocking-write footprint."
     },
     {
       "name": "acg_alias_hier_ok",
