@@ -15,6 +15,10 @@ import tempfile
 
 
 SENTINEL = "LEAN_SURFACES_XCELIUM_READY"
+_DIAGNOSTIC = re.compile(
+    r"^[ \t]*(?:(?:xrun|xmsim)[ \t]*:[ \t]*)?"
+    r"\*(?P<severity>[EF]),(?P<code>[A-Z][A-Z0-9_]*):"
+)
 PROBE_SOURCE = '''module probe;
   initial begin
     $display("LEAN_SURFACES_XCELIUM_READY");
@@ -24,13 +28,29 @@ endmodule
 '''
 
 
+def is_xcelium_license_diagnostic(output):
+    """Return true only for complete, anchored Xcelium NOLICN diagnostics.
+
+    A license word in an arbitrary diagnostic is not an availability result.
+    Every structured error or fatal diagnostic in the output must be the
+    pinned ``NOLICN`` code. Warning diagnostics are permitted alongside it.
+    """
+    codes = []
+    for line in output.splitlines():
+        match = _DIAGNOSTIC.match(line)
+        if match:
+            codes.append(match.group("code"))
+    return bool(codes) and all(code == "NOLICN" for code in codes)
+
+
 def classify_result(returncode, output):
     completed = SENTINEL in output.splitlines()
-    diagnostics = re.findall(r"\*[EF],([A-Z0-9_]+):", output)
-    if returncode == 0 and completed and not diagnostics:
+    has_diagnostic = any(_DIAGNOSTIC.match(line)
+                         for line in output.splitlines())
+    if returncode == 0 and completed and not has_diagnostic:
         return 0
-    if (returncode > 0 and not completed and diagnostics
-            and all(code == "NOLICN" for code in diagnostics)):
+    if (returncode > 0 and not completed
+            and is_xcelium_license_diagnostic(output)):
         return 77
     return 1
 

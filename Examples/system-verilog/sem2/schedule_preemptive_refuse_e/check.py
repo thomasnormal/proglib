@@ -2,14 +2,16 @@
 """Differential receipt for the default-then-override scheduling wall."""
 from pathlib import Path
 import os
-import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT))
+from harness.sv.xcelium_probe import is_xcelium_license_diagnostic
 SOURCE = HERE / "schedule_preemptive_refuse_e.sv"
 ENVELOPE = SOURCE.with_suffix(SOURCE.suffix + ".json")
 EXPECTED = [
@@ -34,28 +36,6 @@ TESTBENCH = r'''module tb;
     $finish;
   end
 endmodule'''
-
-
-_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
-    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
-)
-_LICENSE_CLASSIFIER_REGRESSIONS = (
-    "xrun: *E,FILE: cannot open source license.sv",
-    "xrun: *E,FILE: cannot read checkout.tmp",
-    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
-    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
-)
-
-
-def is_xcelium_license_diagnostic(output):
-    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
-    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
-
-
-def check_license_classifier_regressions():
-    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
-        if is_xcelium_license_diagnostic(output):
-            raise RuntimeError(f"license classifier collision: {output}")
 
 
 def run(command, cwd=ROOT, timeout=180, check=True):
@@ -84,7 +64,6 @@ def rows(output):
 
 
 def main():
-    check_license_classifier_regressions()
     with tempfile.NamedTemporaryFile(suffix=".json") as generated:
         result = run(["python3", "extractors/sv/extract.py", "--top",
                       "schedule_preemptive_refuse_e", "-o", generated.name,

@@ -2,14 +2,16 @@
 """Receipt for the always_comb default-then-override scheduling wall."""
 from pathlib import Path
 import os
-import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT))
+from harness.sv.xcelium_probe import is_xcelium_license_diagnostic
 SOURCE = HERE / "comb_default_override.sv"
 TESTBENCH = '''module tb;
   logic clk,en,a,b; logic q; w11_mod dut(clk,en,a,b,q);
@@ -22,28 +24,6 @@ TESTBENCH = '''module tb;
 endmodule
 '''
 EXPECTED = ["ROW t0 q=x", "ROW edge0 q=x", "ROW edge1 q=0"]
-
-
-_XCELIUM_LICENSE_DIAGNOSTIC = re.compile(
-    r"(?im)^\s*(?:xrun\s*:\s*)?\*(?:E|F),NOLICN(?![A-Za-z0-9_])"
-)
-_LICENSE_CLASSIFIER_REGRESSIONS = (
-    "xrun: *E,FILE: cannot open source license.sv",
-    "xrun: *E,FILE: cannot read checkout.tmp",
-    "xrun: *E,FILE: licensing_error.sv has invalid syntax",
-    "xrun: *E,NAME: unknown identifier NOLICN_FILE",
-)
-
-
-def is_xcelium_license_diagnostic(output):
-    """Recognize Cadence's pinned NOLICN diagnostic, not filename substrings."""
-    return _XCELIUM_LICENSE_DIAGNOSTIC.search(output) is not None
-
-
-def check_license_classifier_regressions():
-    for output in _LICENSE_CLASSIFIER_REGRESSIONS:
-        if is_xcelium_license_diagnostic(output):
-            raise RuntimeError(f"license classifier collision: {output}")
 
 
 class OracleUnavailable(Exception):
@@ -75,7 +55,6 @@ def rows(output):
 
 
 def main():
-    check_license_classifier_regressions()
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("E: loads with the open schedule obligation Schedule:preemptive (nxt) pinned")
     if not shutil.which("iverilog") or not shutil.which("vvp"):

@@ -87,6 +87,31 @@ class ClassifyResultTests(unittest.TestCase):
             xcelium_probe.classify_result(-signal.SIGTERM, LICENSE_ERROR), 1
         )
 
+    def test_license_matcher_accepts_only_anchored_nolicn_diagnostics(self):
+        for prefix in ("xrun", "xmsim", ""):
+            for severity in ("E", "F"):
+                label = "%s: " % prefix if prefix else ""
+                output = "%s*%s,NOLICN: license checkout failed" % (
+                    label, severity)
+                with self.subTest(output=output):
+                    self.assertTrue(
+                        xcelium_probe.is_xcelium_license_diagnostic(output))
+
+    def test_license_matcher_mutations_remain_hard_failures(self):
+        outputs = (
+            "licensee: *E,NOLICN: unrelated diagnostic",
+            "xrun: *E,NOLICN_FILE: wrong code",
+            "xrun: *E,NAME: unknown identifier NOLICN_FILE",
+            "prefix xrun: *E,NOLICN: not anchored",
+            "xrun: *E,NOLICN: license checkout failed\n"
+            "xrun: *E,ELABERR: invalid module",
+        )
+        for output in outputs:
+            with self.subTest(output=output):
+                self.assertFalse(
+                    xcelium_probe.is_xcelium_license_diagnostic(output))
+                self.assertEqual(xcelium_probe.classify_result(1, output), 1)
+
 
 class ProbeXceliumTests(unittest.TestCase):
     def setUp(self):
