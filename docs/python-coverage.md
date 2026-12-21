@@ -10,9 +10,9 @@ What the Lean model of Python runs, measured. Everything outside the modelled ti
 
 | rows | agree with CPython | disagree | recorded refusals |
 |---:|---:|---:|---:|
-| 5274 | 4981 | 57 | 236 |
+| 5274 | 4985 | 53 | 236 |
 
-Of the 5038 rows the model decides, 4981 agree with CPython (98.9%). A *recorded refusal* is a row kept in the suite to pin a known gap: the model must refuse it, and the suite fails if it ever answers instead.
+Of the 5038 rows the model decides, 4985 agree with CPython (98.9%). A *recorded refusal* is a row kept in the suite to pin a known gap: the model must refuse it, and the suite fails if it ever answers instead.
 
 ### What the theorems can see
 
@@ -20,7 +20,7 @@ The rows above run through the runner's interpreter (`LeanModels/Python/Monadic/
 
 | rows | agree with CPython | disagree | refused |
 |---:|---:|---:|---:|
-| 5274 | 4894 | 11 | 369 |
+| 5274 | 4902 | 11 | 361 |
 
 ## Grammar
 
