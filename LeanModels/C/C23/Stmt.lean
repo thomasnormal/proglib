@@ -1626,20 +1626,7 @@ def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CallArgu
                 (fun _ => lay.vlaBoundExprType declarationTy)
               if bound.any vlaBoundHasParameterEffect then count + 1 else count
           | _ => count
-        -- An adjusted parameter whose parser type is pointer-to-array carries
-        -- a nested VLA extent.  Its side-effecting bound is part of the
-        -- pointee type, so the one direct-bound admission above does not
-        -- apply.  Keep the parser-native distinction instead of inferring it
-        -- from the flat type spelling.
-        let nestedPointerVla := structuredType.any fun type =>
-          match type.unqualified with
-          | .pointer pointee =>
-              match pointee.unqualified with
-              | .array _ none => true
-              | _ => false
-          | _ => false
         if parameterBound.any vlaBoundHasCall ||
-            (parameterBound.any vlaBoundHasParameterEffect && nestedPointerVla) ||
             effectCount > 1 then
           refuseUnsupported "variably modified parameter bound evaluation"
         let (ctx, boundValue) ← evalVlaBoundCached ctx id parameterBound
