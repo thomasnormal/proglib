@@ -249,7 +249,7 @@ jobs:
             lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-
       - name: Notebook and pinned SV frontend dependencies
         run: |
-          python3 -m pip install --user nbformat nbclient jupyter-core ipykernel
+          python3 -m pip install --user nbformat nbclient jupyter-core ipykernel python-dateutil
           python3.12 -m pip install --user "$CI_PYSLANG"
       - name: Native frontend and circuit simulator dependencies
         run: |
