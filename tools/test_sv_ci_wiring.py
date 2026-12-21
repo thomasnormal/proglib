@@ -18,6 +18,26 @@ class SvCiWiringTests(unittest.TestCase):
         )
         self.assertIn("tools/sv_library_build_modules.txt", source)
 
+    def test_harness_phases_build_their_lean_prerequisites(self):
+        source = CI_SCRIPT.read_text(encoding="utf-8")
+        expected = {
+            "spice-dram-bank-256x32-adversarial": "LeanModels.Spice.DramBank256x32",
+            "spice-dram-sense-adversarial": "LeanModels.Spice.DramDifferentialSense",
+            "circuit-equation-provenance": "LeanModels.Circuit.Surface",
+        }
+        for phase, module in expected.items():
+            with self.subTest(phase=phase):
+                self.assertIn(f'maybe_lean "{phase}"', source)
+                self.assertIn(
+                    f"lake -q --log-level=error build {module}",
+                    source,
+                )
+
+    def test_python_axiom_census_builds_modules_on_github_runners(self):
+        source = CI_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('if [ "${GITHUB_ACTIONS:-}" = "true" ]; then', source)
+        self.assertIn('lake -q --log-level=error build "${mods[@]}"', source)
+
     def test_canonical_e_backend_is_run_by_the_sv2_suite(self):
         source = CI_SCRIPT.read_text(encoding="utf-8")
         match = re.search(
