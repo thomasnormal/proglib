@@ -86,6 +86,10 @@ structure PreemptSummary where
   reactive : Bool
   writes : List String
   reads : List BWin
+  /-- A plain edge process with blocking writes can expose each write while it
+      is suspended.  This is tracked separately from the reactive multi-write
+      footprint used for `always_comb`. -/
+  plainBlocking : Bool
 
 mutual
   /-- Blocking writes only, matching canonical E's §4.7 footprint rule. -/
@@ -120,11 +124,21 @@ end
 def preemptTouches (writes : List String) (reads : List BWin) : Bool :=
   writes.any fun name => reads.any fun w => w.1 == name
 
+def preemptWriteOverlap (left right : List String) : Bool :=
+  left.any fun name => right.any fun other => name == other
+
 def preemptPair (p q : PreemptSummary) : Bool :=
   let pExposes := p.reactive && p.writes.length > 1
   let qExposes := q.reactive && q.writes.length > 1
+  let pPlainExposes := p.plainBlocking && !p.writes.isEmpty
+  let qPlainExposes := q.plainBlocking && !q.writes.isEmpty
+  let plainConflict :=
+    (pPlainExposes &&
+      (preemptTouches p.writes q.reads || preemptWriteOverlap p.writes q.writes)) ||
+    (qPlainExposes &&
+      (preemptTouches q.writes p.reads || preemptWriteOverlap q.writes p.writes))
   (pExposes && preemptTouches p.writes q.reads) ||
-    (qExposes && preemptTouches q.writes p.reads)
+    (qExposes && preemptTouches q.writes p.reads) || plainConflict
 
 def firstPreemptUnsafeSummary (ps : List PreemptSummary) (i : Nat) : Option (Nat × Nat) :=
   match ps with
@@ -147,11 +161,18 @@ def firstPreemptUnsafe
       | none => firstPreemptUnsafe rest (i + 1)
 
 def Process2.preemptSummary (wd : String → Option Nat) : Process2 → PreemptSummary
-  | .alwaysComb body => { reactive := true, writes := body.preemptBlockingWrites, reads := body.preemptReads wd }
-  | .alwaysFF _ body | .alwaysPlain _ body | .alwaysFFR _ _ body _ =>
-      { reactive := false, writes := [], reads := body.preemptReads wd }
-  | .assign _ value => { reactive := false, writes := [], reads := value.rdW wd }
-  | .unsupported _ _ => { reactive := false, writes := [], reads := [] }
+  | .alwaysComb body =>
+      { reactive := true, writes := body.preemptBlockingWrites,
+        reads := body.preemptReads wd, plainBlocking := false }
+  | .alwaysFF _ body | .alwaysFFR _ _ body _ =>
+      { reactive := false, writes := [], reads := body.preemptReads wd,
+        plainBlocking := false }
+  | .alwaysPlain _ body =>
+      { reactive := false, writes := body.preemptBlockingWrites,
+        reads := body.preemptReads wd, plainBlocking := true }
+  | .assign _ value =>
+      { reactive := false, writes := [], reads := value.rdW wd, plainBlocking := false }
+  | .unsupported _ _ => { reactive := false, writes := [], reads := [], plainBlocking := false }
 
 /-- The first refusal for the preemptive profile, if any. -/
 def Design2.preemptionReport (m : Design2) : Option (String × String) :=
@@ -244,13 +265,20 @@ end
 
 def Process.preemptSummary (wd : String → Option Nat) : Process → PreemptSummary
   | .alwaysComb body =>
-      { reactive := true, writes := body.preemptBlockingWrites, reads := body.preemptReads wd }
-  | .alwaysFF _ body | .alwaysPlain _ body =>
-      { reactive := false, writes := [], reads := body.preemptReads wd }
-  | .assign _ value => { reactive := false, writes := [], reads := value.preemptReads wd }
+      { reactive := true, writes := body.preemptBlockingWrites,
+        reads := body.preemptReads wd, plainBlocking := false }
+  | .alwaysFF _ body =>
+      { reactive := false, writes := [], reads := body.preemptReads wd,
+        plainBlocking := false }
+  | .alwaysPlain _ body =>
+      { reactive := false, writes := body.preemptBlockingWrites,
+        reads := body.preemptReads wd, plainBlocking := true }
+  | .assign _ value =>
+      { reactive := false, writes := [], reads := value.preemptReads wd, plainBlocking := false }
   | .primitive _ _ left right =>
-      { reactive := false, writes := [], reads := left.preemptReads wd ++ right.preemptReads wd }
-  | .unsupported _ _ => { reactive := false, writes := [], reads := [] }
+      { reactive := false, writes := [], reads := left.preemptReads wd ++ right.preemptReads wd,
+        plainBlocking := false }
+  | .unsupported _ _ => { reactive := false, writes := [], reads := [], plainBlocking := false }
 
 def Design.preemptionReport (d : Design) : Option (String × String) :=
   let wd := d.preemptWd
@@ -306,6 +334,16 @@ private def safeCombEdge : Design2 :=
       .alwaysComb (.blockingAssign (.ident "q") (.ident "a")),
       .alwaysFF "clk" (.nbaAssign (.ident "r") (.ident "q"))] }
 
+private def plainRace : Design :=
+  { name := "preempt_plain_race"
+    decls := #[
+      { name := "clk", width := 1, isInput := true },
+      { name := "a", width := 8, init := some (.ofNat 8 1) },
+      { name := "b", width := 8, init := some (.ofNat 8 2) }]
+    processes := #[
+      .alwaysPlain "clk" (.blockingAssign "a" (.ident "b")),
+      .alwaysPlain "clk" (.blockingAssign "b" (.ident "a"))] }
+
 
 #guard indep.preemptionReport == none
 #guard safeNba.preemptionReport == none
@@ -317,5 +355,9 @@ private def safeCombEdge : Design2 :=
   match p with | .unsupported "Schedule:preemptive" _ => true | _ => false
 #guard safeCombRead.preemptionReport == none
 #guard safeCombEdge.preemptionReport == none
+#guard plainRace.preemptionAdmits == false
+#guard match plainRace.preemptionReport with
+  | some ("Schedule:preemptive", _) => true
+  | _ => false
 
 end LeanModels.Sv
