@@ -1616,7 +1616,17 @@ def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CallArgu
         -- resulting row extent for dereference and sizeof operations.
         let parameterBound := (lay.vlaBoundExprAt id).orElse
           (fun _ => lay.vlaBoundExprType ty)
-        if parameterBound.any vlaBoundHasParameterEffect then
+        -- A single parser-retained side-effecting bound is executable here.  The
+        -- entry evaluations of two such parameter bounds have unspecified order,
+        -- so retain the loud refusal in that genuinely nondeterministic case.
+        let effectCount := (d :: ps).foldl (init := 0) fun count declaration =>
+          match declaration with
+          | .param declarationId _ declarationTy _ _ .. =>
+              let bound := (lay.vlaBoundExprAt declarationId).orElse
+                (fun _ => lay.vlaBoundExprType declarationTy)
+              if bound.any vlaBoundHasParameterEffect then count + 1 else count
+          | _ => count
+        if parameterBound.any vlaBoundHasCall || effectCount > 1 then
           refuseUnsupported "variably modified parameter bound evaluation"
         let (ctx, boundValue) ← evalVlaBoundCached ctx id parameterBound
         let ctx ← match id, boundValue with

@@ -5,7 +5,6 @@
     "c-audit/audit8/xe08_extern_internal_hidden_ub.c",
     "c-audit/audit8/xr03_fnptr_array.c",
     "c-audit/audit8/xu05_cast_operand_write_type_read.c",
-    "c-audit/audit8/xv14_param_postinc_sizeof.c",
     "c-audit/audit8/xv19_star_proto_def.c",
     "c-audit/audit8/xv20_star_proto_side_effect.c",
     "c-audit/audit8/xv27_typeof_type_postinc.c",

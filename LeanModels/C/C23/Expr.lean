@@ -1918,9 +1918,18 @@ def vlaBoundWriteTargets : VlaBound → List (Option String)
   | .member base _ _ .. => vlaBoundWriteTargets base
   | .declRef .. | .literal .. | .call .. => []
 
-/-! Parameter VLA bounds are evaluated on function entry.  The C envelope
-does not retain a TypeLoc for side-effecting parameter bounds, so accepting
-one would invent an evaluation order or effect. -/
+/-! Parameter VLA bounds are evaluated on function entry.  Parser-retained
+bounds can execute their supported expression forms, while calls remain a
+loud refusal because no envelope call route exists. -/
+/-- A parameter bound containing a call still lacks an executable envelope route. -/
+def vlaBoundHasCall : VlaBound → Bool
+  | .call .. => true
+  | .unary _ _ sub .. | .paren sub .. | .cast _ sub .. | .castTo _ sub .. => vlaBoundHasCall sub
+  | .binary _ lhs rhs .. => vlaBoundHasCall lhs || vlaBoundHasCall rhs
+  | .cond c t f .. => vlaBoundHasCall c || vlaBoundHasCall t || vlaBoundHasCall f
+  | .member base .. => vlaBoundHasCall base
+  | .declRef .. | .literal .. => false
+
 def vlaBoundHasParameterEffect : VlaBound → Bool
   | .unary op _ sub .. => (op == "++" || op == "--") || vlaBoundHasParameterEffect sub
   | .binary op lhs rhs .. =>
@@ -2005,9 +2014,13 @@ is only used to discharge a conflict when both sides name different objects.
 An absent identity keeps the conservative refusal required by C23 §6.5p2. -/
 def indirectObjectKey : Expr → Option String
   | .index base .. => (lvalueKey base).map ("index:" ++ ·)
-  | .unop op sub .. =>
-      if op == "*" then (lvalueKey sub).map ("deref:" ++ ·) else none
-  | .member base field .. => (lvalueKey base).map (· ++ "." ++ field)
+  | .unop op _sub .. =>
+      -- A dereferenced pointer's stored value is not a distinct object
+      -- identity.  Pointer variables may alias even when their names differ.
+      if op == "*" then none else none
+  | .member _base _field .. =>
+      -- Arrow/member designators likewise require pointer-value alias analysis.
+      none
   | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => indirectObjectKey sub
   | expression => lvalueKey expression
 
