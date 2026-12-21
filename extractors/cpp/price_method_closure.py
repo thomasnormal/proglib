@@ -14,8 +14,11 @@ from compare_ast import (POINTER_PATTERN, publish_report, refuse_numeric_token,
 FORMAT = "cpp-method-closure-pricing-1"
 SCHEMA = "cpp-canonical-probe-0.3"
 PROFILE = "integral-callables-and-records-2026-10-20"
+# Refreshed after the source-shaped switch execution change in
+# d6f33f137ef87bced79f9b6003af0ff507dc1013.  The old pin was the
+# 2026-10-20 Callable body and made the control fail before inspecting input.
 BASELINE_MODEL_SHA256 = {
-    "LeanModels/Cpp/Callable.lean": "02f4bd5f4f0ef893dc71f3d873f68b12463711faa160b82c1f0498d3e59c17ef",
+    "LeanModels/Cpp/Callable.lean": "5e6059d88bc55e2601dadbb1bce2d7c3c9175a20dd7aa74203724bacca0c82db",
     "LeanModels/Cpp/LocalFunction.lean": "a73cf2a369815ead88adb27a1f56e08c7afc7bbdd5ef0018f301b1a557032eed",
     "LeanModels/Cpp/AutomaticDeclarations.lean": "3ac2add160cbea5f33eedc761e2e4b34542364c6bda6db11d5ab958e70ba5dfb",
     "LeanModels/Cpp/RecordEvidence.lean": "34b168582d20a165482a3dbf752e40802b4eb60d9109d813f0ca18ef9a3d3e77"
