@@ -1,0 +1,454 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "aggregate_constant_context_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/aggregate_constant_context_e/aggregate_constant_context_e.sv",
+      "sha256": "8734909fdde5b008d357b0a3ea462bb9ba8369c0bbd74ebe298aae8942264226"
+    }
+  ],
+  "packages": [
+    "aggregate_constant_context_e_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 11,
+          "end_col": 10
+        },
+        "name": "aggregate_constant_context_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 9,
+              "col": 26,
+              "end_line": 9,
+              "end_col": 48
+            },
+            "name": "VALUE",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 21,
+                      "end_line": 9,
+                      "end_col": 22
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 23,
+                      "end_line": 9,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "expr": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 9,
+                "col": 34,
+                "end_line": 9,
+                "end_col": 48
+              },
+              "name": "select_mask",
+              "args": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 9,
+                    "col": 46,
+                    "end_line": 9,
+                    "end_col": 47
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              ],
+              "width": 4
+            },
+            "resolved": 15,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 24,
+              "end_line": 2,
+              "end_col": 38
+            },
+            "name": "MASK",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 19,
+                      "end_line": 2,
+                      "end_col": 20
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 21,
+                      "end_line": 2,
+                      "end_col": 22
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "resolved": 10,
+            "string": false,
+            "default": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 31,
+                "end_line": 2,
+                "end_col": 38
+              },
+              "width": 4,
+              "bits": "1010"
+            },
+            "package": "aggregate_constant_context_e_pkg",
+            "resolved_bits": "1010",
+            "resolved_signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 56,
+              "end_line": 5,
+              "end_col": 57
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 51,
+                      "end_line": 5,
+                      "end_col": 52
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 53,
+                      "end_line": 5,
+                      "end_col": 54
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 8,
+              "end_col": 14
+            },
+            "name": "select_mask",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 29,
+                      "end_line": 6,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 31,
+                      "end_line": 6,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 6,
+                  "col": 56,
+                  "end_line": 6,
+                  "end_col": 57
+                },
+                "name": "i",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 31,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 32
+                },
+                "dir": "in",
+                "init": null,
+                "signed": true
+              }
+            ],
+            "body": {
+              "kind": "Ternary",
+              "span": {
+                "line": 7,
+                "col": 19,
+                "end_line": 7,
+                "end_col": 74
+              },
+              "width": 4,
+              "cond": {
+                "kind": "PackageAggElem",
+                "span": {
+                  "line": 7,
+                  "col": 19,
+                  "end_line": 7,
+                  "end_col": 60
+                },
+                "width": 1,
+                "package": "aggregate_constant_context_e_pkg",
+                "name": "MASK",
+                "index": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 56,
+                    "end_line": 6,
+                    "end_col": 57
+                  },
+                  "width": 32,
+                  "name": "i"
+                }
+              },
+              "then": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 63,
+                  "end_line": 7,
+                  "end_col": 67
+                },
+                "width": 4,
+                "bits": "1111"
+              },
+              "else": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 70,
+                  "end_line": 7,
+                  "end_col": 74
+                },
+                "width": 4,
+                "bits": "0000"
+              }
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 7,
+                  "col": 5,
+                  "end_line": 7,
+                  "end_col": 75
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 3,
+                    "end_line": 8,
+                    "end_col": 14
+                  },
+                  "width": 4,
+                  "name": "select_mask"
+                },
+                "value": {
+                  "kind": "Ternary",
+                  "span": {
+                    "line": 7,
+                    "col": 19,
+                    "end_line": 7,
+                    "end_col": 74
+                  },
+                  "width": 4,
+                  "cond": {
+                    "kind": "PackageAggElem",
+                    "span": {
+                      "line": 7,
+                      "col": 19,
+                      "end_line": 7,
+                      "end_col": 60
+                    },
+                    "width": 1,
+                    "package": "aggregate_constant_context_e_pkg",
+                    "name": "MASK",
+                    "index": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 6,
+                        "col": 56,
+                        "end_line": 6,
+                        "end_col": 57
+                      },
+                      "width": 32,
+                      "name": "i"
+                    }
+                  },
+                  "then": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 7,
+                      "col": 63,
+                      "end_line": 7,
+                      "end_col": 67
+                    },
+                    "width": 4,
+                    "bits": "1111"
+                  },
+                  "else": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 7,
+                      "col": 70,
+                      "end_line": 7,
+                      "end_col": 74
+                    },
+                    "width": 4,
+                    "bits": "0000"
+                  }
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 10,
+              "col": 10,
+              "end_line": 10,
+              "end_col": 19
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 10,
+                "col": 10,
+                "end_line": 10,
+                "end_col": 11
+              },
+              "width": 4,
+              "name": "y"
+            },
+            "value": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 10,
+                "col": 14,
+                "end_line": 10,
+                "end_col": 19
+              },
+              "name": "VALUE"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

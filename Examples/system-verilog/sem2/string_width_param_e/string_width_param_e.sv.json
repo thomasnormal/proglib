@@ -1,0 +1,338 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "string_width_param_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/string_width_param_e/string_width_param_e.sv",
+      "sha256": "d99cb218c9da4e57c8de5c11a3ba7a9ececee84a26f131bb14aa7ecd65d3f4fa"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "string_width_param_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 48,
+              "end_line": 1,
+              "end_col": 59
+            },
+            "name": "MODE",
+            "type": null,
+            "default": {
+              "kind": "Literal",
+              "span": {
+                "line": 1,
+                "col": 55,
+                "end_line": 1,
+                "end_col": 59
+              },
+              "width": 16,
+              "bits": "0110111101101110"
+            },
+            "resolved": null,
+            "string": true
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 17,
+              "end_line": 2,
+              "end_col": 18
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 3,
+              "col": 47,
+              "end_line": 3,
+              "end_col": 48
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 3,
+                      "col": 19,
+                      "end_line": 3,
+                      "end_col": 43
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "Ternary",
+                      "span": {
+                        "line": 3,
+                        "col": 20,
+                        "end_line": 3,
+                        "end_col": 40
+                      },
+                      "width": null,
+                      "cond": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 3,
+                          "col": 20,
+                          "end_line": 3,
+                          "end_col": 32
+                        },
+                        "width": null,
+                        "op": "==",
+                        "left": {
+                          "kind": "ParamRef",
+                          "span": {
+                            "line": 3,
+                            "col": 20,
+                            "end_line": 3,
+                            "end_col": 24
+                          },
+                          "name": "MODE"
+                        },
+                        "right": {
+                          "kind": "Unsupported",
+                          "span": {
+                            "line": 3,
+                            "col": 28,
+                            "end_line": 3,
+                            "end_col": 32
+                          },
+                          "sv_kind": "Syntax:StringLiteralExpression",
+                          "text": "\"on\""
+                        }
+                      },
+                      "then": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 35,
+                          "end_line": 3,
+                          "end_col": 36
+                        },
+                        "value": 1,
+                        "resolved_width": null
+                      },
+                      "else": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 39,
+                          "end_line": 3,
+                          "end_col": 40
+                        },
+                        "value": 2,
+                        "resolved_width": null
+                      }
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 3,
+                        "col": 42,
+                        "end_line": 3,
+                        "end_col": 43
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 44,
+                      "end_line": 3,
+                      "end_col": 45
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 4,
+              "col": 10,
+              "end_line": 4,
+              "end_col": 18
+            },
+            "target": {
+              "kind": "ArraySel",
+              "span": {
+                "line": 4,
+                "col": 10,
+                "end_line": 4,
+                "end_col": 14
+              },
+              "width": 1,
+              "name": "y",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 4,
+                    "col": 12,
+                    "end_line": 4,
+                    "end_col": 13
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 4,
+                "col": 17,
+                "end_line": 4,
+                "end_col": 18
+              },
+              "width": 1,
+              "name": "a"
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "GenerateIf",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "label": "extra",
+            "else_label": null,
+            "cond": {
+              "kind": "Binary",
+              "span": {
+                "line": 5,
+                "col": 7,
+                "end_line": 5,
+                "end_col": 19
+              },
+              "width": 1,
+              "op": "!=",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 5,
+                  "col": 7,
+                  "end_line": 5,
+                  "end_col": 11
+                },
+                "name": "MODE"
+              },
+              "right": {
+                "kind": "Literal",
+                "span": {
+                  "line": 5,
+                  "col": 15,
+                  "end_line": 5,
+                  "end_col": 19
+                },
+                "width": 16,
+                "bits": "0110111101101110"
+              }
+            },
+            "then": [
+              {
+                "kind": "Assign",
+                "span": {
+                  "line": 6,
+                  "col": 12,
+                  "end_line": 6,
+                  "end_col": 23
+                },
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 6,
+                    "col": 12,
+                    "end_line": 6,
+                    "end_col": 16
+                  },
+                  "width": 1,
+                  "name": "y",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 14,
+                        "end_line": 6,
+                        "end_col": 15
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
+                  ],
+                  "part": null
+                },
+                "value": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 6,
+                    "col": 19,
+                    "end_line": 6,
+                    "end_col": 23
+                  },
+                  "width": 1,
+                  "bits": "0"
+                }
+              }
+            ],
+            "else": null
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
