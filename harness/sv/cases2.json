@@ -323,6 +323,8 @@
       "example": "sem2/loader_system_tasks_family",
       "file": "display_fixture",
       "top": "display_fixture",
+      "canonical_e": true,
+      "canonical_e_refusal": true,
       "refusal": "SysCall:$display",
       "signals": [],
       "stimulus": [
