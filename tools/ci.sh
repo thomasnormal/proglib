@@ -1158,6 +1158,12 @@ py_examples_axioms() {
       mods+=("Examples.python.$e.proof")
     fi
   done
+  # GitHub jobs use isolated runners, so build the exact modules consumed by
+  # the census before asking Lean to inspect their declarations. Developer
+  # runs retain the existing no-build path and use their warm cache.
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    lake -q --log-level=error build "${mods[@]}" || return
+  fi
   lp=$(ls -d .lake/build/lib/lean .lake/packages/*/.lake/build/lib/lean 2>/dev/null | paste -sd:)
   python3 harness/lean_axiom_census.py --modules "${mods[@]}" --lean-path "$lp" --gate -o /dev/null
 }
@@ -1178,11 +1184,11 @@ sv_envelope_fresh_step
 maybe "spice-dram-bank-256x32-source" Examples/spice/dram_bank_256x32/generate.py \
   python3 Examples/spice/dram_bank_256x32/generate.py --check
 maybe_lean "spice-dram-bank-256x32-adversarial" harness/spice/dram_bank_256x32_source_test.lean \
-  lake env lean --run harness/spice/dram_bank_256x32_source_test.lean
+  bash -c 'lake -q --log-level=error build LeanModels.Spice.DramBank256x32 && lake env lean --run harness/spice/dram_bank_256x32_source_test.lean'
 maybe_lean "spice-dram-sense-adversarial" harness/spice/dram_sense_amp_source_test.lean \
-  lake env lean --run harness/spice/dram_sense_amp_source_test.lean
-maybe "circuit-equation-provenance" harness/spice/equation_provenance_test.py \
-  python3 harness/spice/equation_provenance_test.py
+  bash -c 'lake -q --log-level=error build LeanModels.Spice.DramDifferentialSense && lake env lean --run harness/spice/dram_sense_amp_source_test.lean'
+maybe_lean "circuit-equation-provenance" harness/spice/equation_provenance_test.py \
+  bash -c 'lake -q --log-level=error build LeanModels.Circuit.Surface && python3 harness/spice/equation_provenance_test.py'
 # The Verilog-A extractor drives a pinned OpenVAF checkout (gitignored, ~785MB
 # with build tree) — present on lab hosts, absent on stock runners.
 maybe "verilog-a-extractor-tests" extractors/veriloga/openvaf_ast/Cargo.toml python3 extractors/veriloga/test_extract.py
