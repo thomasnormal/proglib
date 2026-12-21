@@ -116,6 +116,31 @@ refuses as `unsupportedReceiver`; admitting it would require a typed result
 object, a second call's body and state/effect sequencing, so it is priced as a
 separate call-chain tier.
 
+## Nested receiver and lifetime semantics
+
+The parser-native `LeanModels.Cpp.NestedMemberCalls` tier now admits the narrow
+zero-argument shape `CXXMemberCallExpr(MemberExpr(CXXMemberCallExpr(...)))`.
+It retains both call occurrence handles, names, result and receiver type
+records, value categories, and conversion wrappers.  This is the direct AST
+meaning required by N4950 `[expr.call]` and `[class.mfct.non.static]`.  The
+outer call is bound to an explicitly supplied object id produced by the inner
+call.  The object id is threaded unchanged into the outer call, so a type
+spelling cannot silently select another object or fabricate a receiver.
+
+The object-store gate follows N4950 `[basic.life]`.  A receiver must be
+initialized and alive.  `ObjectStore.endFullExpression` ends a temporary
+receiver at the full-expression boundary required by `[class.temporary]`, and
+the next call refuses with `lifetimeEnded`.  A reference binding uses
+`extendTemporary` to retain the same object identity through the enclosing
+scope, then `endScope` ends it.  Const-qualified receivers reject a non-const
+method.  Missing, uninitialized, ended, released, mismatched, and unsupported
+receiver records are refusals, never values.
+
+`harness/cpp_nested_member_lifetime_test.py` supplies four pinned Clang 21.1.8
+rows for the named edge cases.  Each row passes at `-O0`, `-O2`, and with
+UBSan/ASan.  The rows are compiler differential evidence for the semantic
+boundary and do not infer object identity from native output.
+
 The argument census gives the next narrow candidate a concrete price. Twelve
 refused calls pass a direct `IntegerLiteral` (`int`) as their only argument;
 two more use the distinct tree `ImplicitCastExpr:IntegralCast(IntegerLiteral)`.
