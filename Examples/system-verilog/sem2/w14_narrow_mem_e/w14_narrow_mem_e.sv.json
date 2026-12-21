@@ -1,0 +1,628 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "w14_narrow_mem_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/w14_narrow_mem_e/w14_narrow_mem_e.sv",
+      "sha256": "c5c0f39ea2266d70f93bb426aa2b11cfcf81723771c1fd737309e6be1a161e91"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 16,
+          "end_col": 10
+        },
+        "name": "w14_narrow_mem_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 28,
+              "end_line": 2,
+              "end_col": 35
+            },
+            "name": "P_W",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 28,
+                      "end_line": 2,
+                      "end_col": 35
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 28,
+                      "end_line": 2,
+                      "end_col": 35
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 2,
+                "col": 34,
+                "end_line": 2,
+                "end_col": 35
+              },
+              "value": 8,
+              "resolved_width": 32
+            },
+            "resolved": 8,
+            "string": false,
+            "signed": false
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 3,
+              "col": 28,
+              "end_line": 3,
+              "end_col": 35
+            },
+            "name": "P_D",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 28,
+                      "end_line": 3,
+                      "end_col": 35
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 28,
+                      "end_line": 3,
+                      "end_col": 35
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 3,
+                "col": 34,
+                "end_line": 3,
+                "end_col": 35
+              },
+              "value": 4,
+              "resolved_width": 32
+            },
+            "resolved": 4,
+            "string": false,
+            "signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 37,
+              "end_line": 5,
+              "end_col": 40
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 6,
+              "col": 37,
+              "end_line": 6,
+              "end_col": 39
+            },
+            "name": "we",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 7,
+              "col": 37,
+              "end_line": 7,
+              "end_col": 41
+            },
+            "name": "addr",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 7,
+                      "col": 19,
+                      "end_line": 7,
+                      "end_col": 32
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "SysCall",
+                      "span": {
+                        "line": 7,
+                        "col": 19,
+                        "end_line": 7,
+                        "end_col": 30
+                      },
+                      "name": "$clog2",
+                      "args": [
+                        {
+                          "kind": "ParamRef",
+                          "span": {
+                            "line": 7,
+                            "col": 26,
+                            "end_line": 7,
+                            "end_col": 29
+                          },
+                          "name": "P_D"
+                        }
+                      ],
+                      "resolved": null
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 7,
+                        "col": 31,
+                        "end_line": 7,
+                        "end_col": 32
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 33,
+                      "end_line": 7,
+                      "end_col": 34
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 37,
+              "end_line": 8,
+              "end_col": 42
+            },
+            "name": "wdata",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 8,
+                      "col": 19,
+                      "end_line": 8,
+                      "end_col": 24
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 8,
+                        "col": 19,
+                        "end_line": 8,
+                        "end_col": 22
+                      },
+                      "name": "P_W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 8,
+                        "col": 23,
+                        "end_line": 8,
+                        "end_col": 24
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 25,
+                      "end_line": 8,
+                      "end_col": 26
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 9,
+              "col": 37,
+              "end_line": 9,
+              "end_col": 42
+            },
+            "name": "rdata",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 9,
+                      "col": 19,
+                      "end_line": 9,
+                      "end_col": 24
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 9,
+                        "col": 19,
+                        "end_line": 9,
+                        "end_col": 22
+                      },
+                      "name": "P_W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 9,
+                        "col": 23,
+                        "end_line": 9,
+                        "end_col": 24
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 25,
+                      "end_line": 9,
+                      "end_col": 26
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "UnpackedDecl",
+            "span": {
+              "line": 11,
+              "col": 19,
+              "end_line": 11,
+              "end_col": 34
+            },
+            "name": "mem_q",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 11,
+                      "col": 10,
+                      "end_line": 11,
+                      "end_col": 15
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 11,
+                        "col": 10,
+                        "end_line": 11,
+                        "end_col": 13
+                      },
+                      "name": "P_W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 11,
+                        "col": 14,
+                        "end_line": 11,
+                        "end_col": 15
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 11,
+                      "col": 16,
+                      "end_line": 11,
+                      "end_col": 17
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "unpacked": [
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 11,
+                    "col": 26,
+                    "end_line": 11,
+                    "end_col": 27
+                  },
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 11,
+                    "col": 28,
+                    "end_line": 11,
+                    "end_col": 33
+                  },
+                  "width": null,
+                  "op": "-",
+                  "left": {
+                    "kind": "ParamRef",
+                    "span": {
+                      "line": 11,
+                      "col": 28,
+                      "end_line": 11,
+                      "end_col": 31
+                    },
+                    "name": "P_D"
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 11,
+                      "col": 32,
+                      "end_line": 11,
+                      "end_col": 33
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 12,
+              "col": 3,
+              "end_line": 14,
+              "end_col": 6
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 13,
+                "col": 5,
+                "end_line": 13,
+                "end_col": 34
+              },
+              "stmts": [
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 13,
+                    "col": 5,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "cond": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 13,
+                      "col": 9,
+                      "end_line": 13,
+                      "end_col": 11
+                    },
+                    "width": 1,
+                    "name": "we"
+                  },
+                  "then": {
+                    "kind": "NonblockingAssign",
+                    "span": {
+                      "line": 13,
+                      "col": 13,
+                      "end_line": 13,
+                      "end_col": 34
+                    },
+                    "target": {
+                      "kind": "ArraySel",
+                      "span": {
+                        "line": 13,
+                        "col": 13,
+                        "end_line": 13,
+                        "end_col": 24
+                      },
+                      "width": 8,
+                      "name": "mem_q",
+                      "indices": [
+                        {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 13,
+                            "col": 19,
+                            "end_line": 13,
+                            "end_col": 23
+                          },
+                          "width": 2,
+                          "name": "addr"
+                        }
+                      ],
+                      "part": null,
+                      "unpacked": true
+                    },
+                    "value": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 13,
+                        "col": 28,
+                        "end_line": 13,
+                        "end_col": 33
+                      },
+                      "width": 8,
+                      "name": "wdata"
+                    }
+                  },
+                  "else": null
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 15,
+              "col": 10,
+              "end_line": 15,
+              "end_col": 29
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 15,
+                "col": 10,
+                "end_line": 15,
+                "end_col": 15
+              },
+              "width": 8,
+              "name": "rdata"
+            },
+            "value": {
+              "kind": "ArraySel",
+              "span": {
+                "line": 15,
+                "col": 18,
+                "end_line": 15,
+                "end_col": 29
+              },
+              "width": 8,
+              "name": "mem_q",
+              "indices": [
+                {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 15,
+                    "col": 24,
+                    "end_line": 15,
+                    "end_col": 28
+                  },
+                  "width": 2,
+                  "name": "addr"
+                }
+              ],
+              "part": null,
+              "unpacked": true
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
