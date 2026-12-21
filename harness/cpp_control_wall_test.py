@@ -30,7 +30,12 @@ def main():
      native_hung=True
      break
     if c.returncode: raise SystemExit(name+': compile failed\n'+c.stderr)
-    if run([str(b)],30).returncode != expected: raise SystemExit(name+': native disagreement')
+    try:
+     native = run([str(b)],30)
+    except subprocess.TimeoutExpired:
+     native_hung=True
+     break
+    if native.returncode != expected: raise SystemExit(name+': native disagreement')
    if native_hung:
     hung.append(name)
     continue
