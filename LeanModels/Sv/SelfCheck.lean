@@ -372,123 +372,126 @@ private def addName (name : String) (names : List String) : List String :=
 private def addNames (names : List String) (acc : List String) : List String :=
   names.foldl (fun seen name => addName name seen) acc
 
-partial def Expr.readNames : Expr → List String
+/-! Kernel-reducible structural metadata walkers.  The adjacent partial
+    declarations above are retained as the comparison oracle for this packet. -/
+mutual
+def Expr.readNames : Expr → List String
   | .lit _ | .unsupported _ _ => []
   | .ident name => [name]
-  | .unary _ arg | .reduce _ arg | .resizeSigned _ arg | .squash2 arg =>
-      Expr.readNames arg
+  | .unary _ arg | .reduce _ arg | .resizeSigned _ arg | .squash2 arg => Expr.readNames arg
   | .binary _ left right => Expr.readNames left ++ Expr.readNames right
-  | .ternary cond thenE elseE =>
-      Expr.readNames cond ++ Expr.readNames thenE ++ Expr.readNames elseE
-  | .concat parts => parts.toList.flatMap Expr.readNames
+  | .ternary cond thenE elseE => Expr.readNames cond ++ Expr.readNames thenE ++ Expr.readNames elseE
+  | .concat parts => exprReadNamesList parts.toList
+private def exprReadNamesList : List Expr → List String
+  | [] => []
+  | x :: xs => Expr.readNames x ++ exprReadNamesList xs
+end
 
-partial def SExpr.readNames : SExpr → List String
+mutual
+def SExpr.readNames : SExpr → List String
   | .m0 e => Expr.readNames e
   | .unary _ arg | .resize _ arg | .signedResize _ arg | .squash2 arg
   | .clog2 arg | .enumName arg _ _ => SExpr.readNames arg
   | .binary _ left right | .scmp _ left right | .caseEq left right
   | .caseNe left right | .caseMatch _ left right | .logAnd left right
   | .logOr left right => SExpr.readNames left ++ SExpr.readNames right
-  | .ternary cond thenE elseE =>
-      SExpr.readNames cond ++ SExpr.readNames thenE ++ SExpr.readNames elseE
-  | .concat parts => parts.toList.flatMap SExpr.readNames
-  | .selectRead _ _ _ value index | .compoundRead _ _ _ value index =>
-      SExpr.readNames value ++ SExpr.readNames index
-  | .bitQuery _ operand controls =>
-      SExpr.readNames operand ++ controls.toList.flatMap SExpr.readNames
+  | .ternary cond thenE elseE => SExpr.readNames cond ++ SExpr.readNames thenE ++ SExpr.readNames elseE
+  | .concat parts => sexprReadNamesList parts.toList
+  | .selectRead _ _ _ value index | .compoundRead _ _ _ value index => SExpr.readNames value ++ SExpr.readNames index
+  | .bitQuery _ operand controls => SExpr.readNames operand ++ sexprReadNamesList controls.toList
   | .sformatf _ operand _ => SExpr.readNames operand
-  | .arrayDisplay elements =>
-      elements.toList.flatMap fun (element, _) => SExpr.readNames element
-  | .aggregateMember base path =>
-      [base] ++ path.toList.flatMap fun (_, index) =>
-        index.map SExpr.readNames |>.getD []
+  | .arrayDisplay elements => argReadNamesList elements.toList
+  | .aggregateMember base path => base :: pathReadNamesList path.toList
+private def sexprReadNamesList : List SExpr → List String
+  | [] => []
+  | x :: xs => SExpr.readNames x ++ sexprReadNamesList xs
+private def argReadNamesList : List (SExpr × Bool) → List String
+  | [] => []
+  | (arg, _) :: rest => SExpr.readNames arg ++ argReadNamesList rest
+private def pathReadNamesList : List (Option String × Option SExpr) → List String
+  | [] => []
+  | (_, index) :: rest => (match index with | none => [] | some i => SExpr.readNames i) ++ pathReadNamesList rest
+end
 
-partial def Stmt.readNames : Stmt → List String
+mutual
+def Stmt.readNames : Stmt → List String
   | .blockingAssign _ value | .nbaAssign _ value => Expr.readNames value
-  | .ifStmt cond thenBranch elseBranch =>
-      Expr.readNames cond ++ Stmt.readNames thenBranch ++
-        (elseBranch.map Stmt.readNames |>.getD [])
-  | .block body => body.toList.flatMap Stmt.readNames
+  | .ifStmt cond thenBranch elseBranch => Expr.readNames cond ++ Stmt.readNames thenBranch ++ (match elseBranch with | none => [] | some b => Stmt.readNames b)
+  | .block body => stmtReadNamesList body.toList
   | .unsupported _ _ => []
+private def stmtReadNamesList : List Stmt → List String
+  | [] => []
+  | x :: xs => Stmt.readNames x ++ stmtReadNamesList xs
+end
 
-partial def SStmt.readNames : SStmt → List String
+private def packedTargetReadNamesStructural : List PackedTarget → List String
+  | [] => []
+  | target :: rest => (match target with | .whole _ _ _ => [] | .selected _ _ _ _ _ index => SExpr.readNames index) ++ packedTargetReadNamesStructural rest
+
+private def packedAssignReadNamesStructural (value : SExpr) : List PackedTarget → List String
+  | [] => SExpr.readNames value
+  | target :: rest =>
+      (match target with
+      | .whole _ _ _ => []
+      | .selected _ _ _ _ _ index => SExpr.readNames index) ++
+      packedAssignReadNamesStructural value rest
+private def packedTargetListsReadNamesStructural : List (List PackedTarget) → List String
+  | [] => []
+  | targets :: rest => packedTargetReadNamesStructural targets ++ packedTargetListsReadNamesStructural rest
+
+mutual
+def SStmt.readNames : SStmt → List String
   | .m0 s => Stmt.readNames s
   | .assign _ _ value => SExpr.readNames value
-  | .selectedAssign _ _ _ _ _ index value
-  | .selectedNbaAssign _ _ _ _ _ index value =>
-      SExpr.readNames index ++ SExpr.readNames value
+  | .selectedAssign _ _ _ _ _ index value | .selectedNbaAssign _ _ _ _ _ index value => SExpr.readNames index ++ SExpr.readNames value
   | .distUniformAssign _ seed _ _ _ => [seed]
-  | .packedAssign targets value | .packedNbaAssign targets value =>
-      targets.flatMap fun target =>
-        match target with
-        | .whole _ _ _ => []
-        | .selected _ _ _ _ _ index => SExpr.readNames index
-      ++ SExpr.readNames value
-  | .scanf input _ outputs result =>
-      SExpr.readNames input ++
-        (outputs ++ [result]).flatMap fun targets =>
-          targets.flatMap fun target =>
-            match target with
-            | .whole _ _ _ => []
-            | .selected _ _ _ _ _ index => SExpr.readNames index
-  | .ifStmt cond thenBranch elseBranch =>
-      SExpr.readNames cond ++ SStmt.readNames thenBranch ++
-        (elseBranch.map SStmt.readNames |>.getD [])
-  | .block body => body.toList.flatMap SStmt.readNames
-  | .forLoop initializers condition steps body =>
-      initializers.toList.flatMap SStmt.readNames ++ SExpr.readNames condition ++
-        steps.toList.flatMap SStmt.readNames ++ SStmt.readNames body
-  | .forAfterInit condition steps body | .forHeader condition steps body
-  | .forAfterBody condition steps body | .forAfterStep condition steps body =>
-      SExpr.readNames condition ++ steps.toList.flatMap SStmt.readNames ++
-        SStmt.readNames body
+  | .packedAssign targets value | .packedNbaAssign targets value => packedAssignReadNamesStructural value targets
+  | .scanf input _ outputs result => SExpr.readNames input ++ packedTargetListsReadNamesStructural (outputs ++ [result])
+  | .ifStmt cond thenBranch elseBranch => SExpr.readNames cond ++ SStmt.readNames thenBranch ++ (match elseBranch with | none => [] | some b => SStmt.readNames b)
+  | .block body => sstmtReadNamesList body.toList
+  | .forLoop initializers condition steps body => sstmtReadNamesList initializers.toList ++ SExpr.readNames condition ++ sstmtReadNamesList steps.toList ++ SStmt.readNames body
+  | .forAfterInit condition steps body | .forHeader condition steps body | .forAfterBody condition steps body | .forAfterStep condition steps body => SExpr.readNames condition ++ sstmtReadNamesList steps.toList ++ SStmt.readNames body
   | .repeatLoop count _ body => SExpr.readNames count ++ SStmt.readNames body
   | .repeatBody _ body | .repeatAfterBody _ body => SStmt.readNames body
   | .doWhileLoop condition body => SExpr.readNames condition ++ SStmt.readNames body
-  | .localDecl _ _ _ init => init.map SExpr.readNames |>.getD []
-  | .sysCall _ _ args | .strobe _ args | .monitor _ args | .severity args | .fatal args =>
-      args.toList.flatMap fun (arg, _) => SExpr.readNames arg
+  | .localDecl _ _ _ init => match init with | none => [] | some i => SExpr.readNames i
+  | .sysCall _ _ args | .strobe _ args | .monitor _ args | .severity args | .fatal args => args.toList.flatMap fun (arg, _) => SExpr.readNames arg
   | .waitCond condition | .waitExpr condition _ => SExpr.readNames condition
-  | .breakLoop | .continueLoop | .finish | .skip | .delay _ | .waitEvent _ _
-  | .triggerEvent _ => []
+  | .breakLoop | .continueLoop | .finish | .skip | .delay _ | .waitEvent _ _ | .triggerEvent _ => []
+private def sstmtReadNamesList : List SStmt → List String
+  | [] => []
+  | x :: xs => SStmt.readNames x ++ sstmtReadNamesList xs
+end
 
-partial def Stmt.writeNames : Stmt → List String
+mutual
+def Stmt.writeNames : Stmt → List String
   | .blockingAssign target _ | .nbaAssign target _ => [target]
-  | .ifStmt _ thenBranch elseBranch =>
-      Stmt.writeNames thenBranch ++ (elseBranch.map Stmt.writeNames |>.getD [])
-  | .block body => body.toList.flatMap Stmt.writeNames
+  | .ifStmt _ thenBranch elseBranch => Stmt.writeNames thenBranch ++ (match elseBranch with | none => [] | some b => Stmt.writeNames b)
+  | .block body => stmtWriteNamesList body.toList
   | .unsupported _ _ => []
+private def stmtWriteNamesList : List Stmt → List String
+  | [] => []
+  | x :: xs => Stmt.writeNames x ++ stmtWriteNamesList xs
+end
 
-partial def SStmt.writeNames : SStmt → List String
+mutual
+def SStmt.writeNames : SStmt → List String
   | .m0 s => Stmt.writeNames s
-  | .assign _ target _ | .selectedAssign target _ _ _ _ _ _
-  | .selectedNbaAssign target _ _ _ _ _ _ => [target]
+  | .assign _ target _ | .selectedAssign target _ _ _ _ _ _ | .selectedNbaAssign target _ _ _ _ _ _ => [target]
   | .distUniformAssign target seed _ _ _ => [target, seed]
-  | .packedAssign targets _ | .packedNbaAssign targets _ =>
-      targets.map fun target =>
-        match target with
-        | .whole name _ _ | .selected name _ _ _ _ _ => name
-  | .scanf _ _ outputs result =>
-      (outputs ++ [result]).flatMap fun targets =>
-        targets.map fun target =>
-          match target with
-          | .whole name _ _ | .selected name _ _ _ _ _ => name
-  | .ifStmt _ thenBranch elseBranch =>
-      SStmt.writeNames thenBranch ++ (elseBranch.map SStmt.writeNames |>.getD [])
-  | .block body => body.toList.flatMap SStmt.writeNames
-  | .forLoop initializers _ steps body =>
-      initializers.toList.flatMap SStmt.writeNames ++
-        steps.toList.flatMap SStmt.writeNames ++ SStmt.writeNames body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.flatMap SStmt.writeNames ++ SStmt.writeNames body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => SStmt.writeNames body
+  | .packedAssign targets _ | .packedNbaAssign targets _ => targets.map fun target => match target with | .whole name _ _ | .selected name _ _ _ _ _ => name
+  | .scanf _ _ outputs result => (outputs ++ [result]).flatMap fun targets => targets.map fun target => match target with | .whole name _ _ | .selected name _ _ _ _ _ => name
+  | .ifStmt _ thenBranch elseBranch => SStmt.writeNames thenBranch ++ (match elseBranch with | none => [] | some b => SStmt.writeNames b)
+  | .block body => sstmtWriteNamesList body.toList
+  | .forLoop initializers _ steps body => sstmtWriteNamesList initializers.toList ++ sstmtWriteNamesList steps.toList ++ SStmt.writeNames body
+  | .forAfterInit _ steps body | .forHeader _ steps body | .forAfterBody _ steps body | .forAfterStep _ steps body => sstmtWriteNamesList steps.toList ++ SStmt.writeNames body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body | .doWhileLoop _ body => SStmt.writeNames body
   | .localDecl name _ _ _ => [name]
-  | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ | .severity _ | .fatal _
-  | .finish | .skip | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _
-  | .triggerEvent _
-  | .breakLoop | .continueLoop => []
+  | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ | .severity _ | .fatal _ | .finish | .skip | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ | .breakLoop | .continueLoop => []
+private def sstmtWriteNamesList : List SStmt → List String
+  | [] => []
+  | x :: xs => SStmt.writeNames x ++ sstmtWriteNamesList xs
+end
 
 private def outputStreamName : String := "$output"
 

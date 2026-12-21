@@ -103,63 +103,51 @@ def elabDesign (d : Design) : Except String SvWorld := do
          , regionQ := fun r => if r == Region.active then List.range procs.size else []
          , out := {} }
 
-private partial def m0Writes : Stmt → List (Bool × String)
+mutual
+private def m0WritesListStructural : List Stmt → List (Bool × String)
+  | [] => []
+  | stmt :: rest => m0Writes stmt ++ m0WritesListStructural rest
+
+private def m0Writes : Stmt → List (Bool × String)
   | .blockingAssign name _ | .nbaAssign name _ => [(false, name)]
-  | .ifStmt _ t e => m0Writes t ++ (e.toList.flatMap m0Writes)
-  | .block body => body.toList.flatMap m0Writes
+  | .ifStmt _ t e => m0Writes t ++
+      (match e with | none => [] | some branch => m0Writes branch)
+  | .block body => m0WritesListStructural body.toList
   | .unsupported _ _ => []
+end
 
 private def targetWrite : PackedTarget → Bool × String
   | .whole name _ _ | .selected name _ _ _ _ _ => (false, name)
 
-/-- Possible writes and edge sensitivities. This is conservative across
-branches: the kernel does not yet publish individual procedural edges. -/
-private partial def timedAccesses : SStmt → List (Bool × String)
+mutual
+private def timedAccessesListStructural : List SStmt → List (Bool × String)
+  | [] => []
+  | stmt :: rest => timedAccesses stmt ++ timedAccessesListStructural rest
+
+private def timedAccesses : SStmt → List (Bool × String)
   | .m0 body => m0Writes body
   | .assign _ name _ | .selectedAssign name _ _ _ _ _ _
   | .selectedNbaAssign name _ _ _ _ _ _ | .localDecl name _ _ _ => [(false, name)]
-  -- `$dist_uniform` is an inout call: both the target and the seed are written.
   | .distUniformAssign target seed _ _ _ => [(false, target), (false, seed)]
   | .packedAssign targets _ | .packedNbaAssign targets _ => targets.map targetWrite
   | .scanf _ _ outputs result => (outputs.flatten ++ result).map targetWrite
   | .waitEvent signal _ => [(true, signal)]
   | .waitExpr expression _ => expression.readNames.map (true, ·)
-  | .waitCond condition => (SExpr.readNames condition).map (fun name => (true, name))
-  | .ifStmt _ t e => timedAccesses t ++ (e.toList.flatMap timedAccesses)
-  | .block body => body.toList.flatMap timedAccesses
+  | .waitCond condition => condition.readNames.map (true, ·)
+  | .ifStmt _ t e => timedAccesses t ++
+      (match e with | none => [] | some branch => timedAccesses branch)
+  | .block body => timedAccessesListStructural body.toList
   | .forLoop initializers _ steps body =>
-      initializers.toList.flatMap timedAccesses ++ steps.toList.flatMap timedAccesses ++
-        timedAccesses body
+      timedAccessesListStructural initializers.toList ++
+        timedAccessesListStructural steps.toList ++ timedAccesses body
   | .forAfterInit _ steps body | .forHeader _ steps body
   | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.flatMap timedAccesses ++ timedAccesses body
+      timedAccessesListStructural steps.toList ++ timedAccesses body
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => timedAccesses body
-  | .breakLoop | .continueLoop | .triggerEvent _ | .sysCall _ _ _ | .strobe _ _ | .monitor _ _ | .severity _ | .fatal _
-  | .finish | .skip
-  | .delay _ => []
-
-/-- Timing controls are illegal inside `always_comb`.  Keep that boundary at
-the timed loader rather than letting a suspended comb process become an
-unwakeable dormant process. -/
-partial def hasTimingControl : SStmt → Bool
-  | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ => true
-  | .m0 _ | .assign _ _ _ | .selectedAssign _ _ _ _ _ _ _
-  | .selectedNbaAssign _ _ _ _ _ _ _ | .distUniformAssign _ _ _ _ _
-  | .packedAssign _ _ | .packedNbaAssign _ _ | .scanf _ _ _ _
-  | .breakLoop | .continueLoop | .localDecl _ _ _ _ | .sysCall _ _ _
-  | .strobe _ _ | .monitor _ _ | .severity _ | .fatal _ | .finish | .skip => false
-  | .ifStmt _ thenBranch elseBranch =>
-      hasTimingControl thenBranch || (elseBranch.map hasTimingControl).getD false
-  | .block body => body.toList.any hasTimingControl
-  | .forLoop initializers _ steps body =>
-      initializers.toList.any hasTimingControl || steps.toList.any hasTimingControl ||
-        hasTimingControl body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.any hasTimingControl || hasTimingControl body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => hasTimingControl body
+  | .breakLoop | .continueLoop | .triggerEvent _ | .sysCall _ _ _ | .strobe _ _
+  | .monitor _ _ | .severity _ | .fatal _ | .finish | .skip | .delay _ => []
+end
 
 partial def SExpr.hasUnsupported : SExpr → Bool
   | .m0 e => Expr.hasUnsupported e
@@ -257,22 +245,30 @@ private def isDeferredTimedUnsupported (kind : String) : Bool :=
     kind == "DynamicCast:expression-effects" ||
     kind == "DynamicCast:type-or-effects"
 
-partial def Expr.hasTimedUnsupported : Expr → Bool
+def Expr.hasTimedUnsupported : Expr → Bool
   | .unsupported kind _ => !isDeferredTimedUnsupported kind
   | .lit _ | .ident _ => false
   | .unary _ a | .reduce _ a | .resizeSigned _ a | .squash2 a => a.hasTimedUnsupported
   | .binary _ a b => a.hasTimedUnsupported || b.hasTimedUnsupported
   | .ternary c a b => c.hasTimedUnsupported || a.hasTimedUnsupported || b.hasTimedUnsupported
-  | .concat ps => ps.toList.any Expr.hasTimedUnsupported
+  | .concat ps =>
+      let rec goExprConcat : List Expr → Bool
+        | [] => false
+        | x :: xs => x.hasTimedUnsupported || goExprConcat xs
+      goExprConcat ps.toList
 
-partial def Stmt.hasTimedUnsupported : Stmt → Bool
+def Stmt.hasTimedUnsupported : Stmt → Bool
   | .unsupported kind _ => !isDeferredTimedUnsupported kind
   | .blockingAssign _ e | .nbaAssign _ e => e.hasTimedUnsupported
   | .ifStmt c t e => c.hasTimedUnsupported || t.hasTimedUnsupported ||
-      (e.map Stmt.hasTimedUnsupported |>.getD false)
-  | .block body => body.toList.any Stmt.hasTimedUnsupported
+      (match e with | none => false | some branch => branch.hasTimedUnsupported)
+  | .block body =>
+      let rec goStmtBlock : List Stmt → Bool
+        | [] => false
+        | x :: xs => x.hasTimedUnsupported || goStmtBlock xs
+      goStmtBlock body.toList
 
-private partial def sExprHasTimedUnsupported : SExpr → Bool
+private def sExprHasTimedUnsupported : SExpr → Bool
   | .m0 e => e.hasTimedUnsupported
   | .unary _ arg | .resize _ arg | .signedResize _ arg | .squash2 arg
   | .clog2 arg | .enumName arg _ _ => sExprHasTimedUnsupported arg
@@ -281,50 +277,132 @@ private partial def sExprHasTimedUnsupported : SExpr → Bool
   | .logOr left right => sExprHasTimedUnsupported left || sExprHasTimedUnsupported right
   | .ternary cond thenE elseE =>
       sExprHasTimedUnsupported cond || sExprHasTimedUnsupported thenE || sExprHasTimedUnsupported elseE
-  | .concat parts => parts.toList.any sExprHasTimedUnsupported
+  | .concat parts =>
+      let rec goSExprConcat : List SExpr → Bool
+        | [] => false
+        | x :: xs => sExprHasTimedUnsupported x || goSExprConcat xs
+      goSExprConcat parts.toList
   | .selectRead _ _ _ value index | .compoundRead _ _ _ value index =>
       sExprHasTimedUnsupported value || sExprHasTimedUnsupported index
   | .bitQuery _ operand controls =>
-      sExprHasTimedUnsupported operand || controls.toList.any sExprHasTimedUnsupported
+      let rec goSExprControls : List SExpr → Bool
+        | [] => false
+        | x :: xs => sExprHasTimedUnsupported x || goSExprControls xs
+      sExprHasTimedUnsupported operand || goSExprControls controls.toList
   | .sformatf _ operand _ => sExprHasTimedUnsupported operand
-  | .arrayDisplay elements => elements.toList.any (fun (element, _) => sExprHasTimedUnsupported element)
-  | .aggregateMember _ path => path.toList.any (fun (_, index) =>
-      index.map sExprHasTimedUnsupported |>.getD false)
+  | .arrayDisplay elements =>
+      let rec goSExprArray : List (SExpr × Bool) → Bool
+        | [] => false
+        | (element, _) :: xs => sExprHasTimedUnsupported element || goSExprArray xs
+      goSExprArray elements.toList
+  | .aggregateMember _ path =>
+      let rec goSExprPath : List (Option String × Option SExpr) → Bool
+        | [] => false
+        | (_, index) :: xs =>
+            (match index with | none => false | some i => sExprHasTimedUnsupported i) || goSExprPath xs
+      goSExprPath path.toList
 
-private partial def SStmt.hasTimedUnsupported : SStmt → Bool
+private def SStmt.hasTimedUnsupported : SStmt → Bool
   | .m0 s => s.hasTimedUnsupported
   | .assign _ _ value => sExprHasTimedUnsupported value
   | .selectedAssign _ _ _ _ _ index value
   | .selectedNbaAssign _ _ _ _ _ index value =>
       sExprHasTimedUnsupported index || sExprHasTimedUnsupported value
   | .distUniformAssign _ _ _ _ _ => false
-  | .packedAssign targets value | .packedNbaAssign targets value =>
-      targets.any (fun target => match target with
-        | .whole _ _ _ => false
-        | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index) ||
-      sExprHasTimedUnsupported value
+  | .packedAssign targets value =>
+      let rec goPackedAssign : List PackedTarget → Bool
+        | [] => false
+        | target :: rest =>
+            (match target with
+            | .whole _ _ _ => false
+            | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index) || goPackedAssign rest
+      goPackedAssign targets || sExprHasTimedUnsupported value
+  | .packedNbaAssign targets value =>
+      let rec goPackedNba : List PackedTarget → Bool
+        | [] => false
+        | target :: rest =>
+            (match target with
+            | .whole _ _ _ => false
+            | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index) || goPackedNba rest
+      goPackedNba targets || sExprHasTimedUnsupported value
   | .scanf input _ outputs result =>
-      sExprHasTimedUnsupported input ||
-        (outputs ++ [result]).any (fun targets => targets.any (fun target => match target with
-          | .whole _ _ _ => false
-          | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index))
+      let rec goScanTargets : List PackedTarget → Bool
+        | [] => false
+        | target :: rest =>
+            (match target with
+            | .whole _ _ _ => false
+            | .selected _ _ _ _ _ index => sExprHasTimedUnsupported index) || goScanTargets rest
+      let rec goScanLists : List (List PackedTarget) → Bool
+        | [] => false
+        | targets :: rest => goScanTargets targets || goScanLists rest
+      sExprHasTimedUnsupported input || goScanLists (outputs ++ [result])
   | .ifStmt cond thenBranch elseBranch =>
       sExprHasTimedUnsupported cond || SStmt.hasTimedUnsupported thenBranch ||
-        (elseBranch.map SStmt.hasTimedUnsupported |>.getD false)
-  | .block body => body.toList.any SStmt.hasTimedUnsupported
+        (match elseBranch with | none => false | some branch => SStmt.hasTimedUnsupported branch)
+  | .block body =>
+      let rec goSStmtBlock : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goSStmtBlock xs
+      goSStmtBlock body.toList
   | .forLoop initializers condition steps body =>
-      initializers.toList.any SStmt.hasTimedUnsupported || sExprHasTimedUnsupported condition ||
-        steps.toList.any SStmt.hasTimedUnsupported || SStmt.hasTimedUnsupported body
-  | .forAfterInit condition steps body | .forHeader condition steps body
-  | .forAfterBody condition steps body | .forAfterStep condition steps body =>
-      sExprHasTimedUnsupported condition || steps.toList.any SStmt.hasTimedUnsupported ||
-        SStmt.hasTimedUnsupported body
+      let rec goForInit : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goForInit xs
+      let rec goForSteps : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goForSteps xs
+      goForInit initializers.toList || sExprHasTimedUnsupported condition ||
+        goForSteps steps.toList || SStmt.hasTimedUnsupported body
+  | .forAfterInit condition steps body =>
+      let rec goAfterInit : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goAfterInit xs
+      sExprHasTimedUnsupported condition || goAfterInit steps.toList || SStmt.hasTimedUnsupported body
+  | .forHeader condition steps body =>
+      let rec goHeader : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goHeader xs
+      sExprHasTimedUnsupported condition || goHeader steps.toList || SStmt.hasTimedUnsupported body
+  | .forAfterBody condition steps body =>
+      let rec goAfterBody : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goAfterBody xs
+      sExprHasTimedUnsupported condition || goAfterBody steps.toList || SStmt.hasTimedUnsupported body
+  | .forAfterStep condition steps body =>
+      let rec goAfterStep : List SStmt → Bool
+        | [] => false
+        | x :: xs => SStmt.hasTimedUnsupported x || goAfterStep xs
+      sExprHasTimedUnsupported condition || goAfterStep steps.toList || SStmt.hasTimedUnsupported body
   | .repeatLoop count _ body | .doWhileLoop count body =>
       sExprHasTimedUnsupported count || SStmt.hasTimedUnsupported body
   | .repeatBody _ body | .repeatAfterBody _ body => SStmt.hasTimedUnsupported body
-  | .localDecl _ _ _ init => init.map sExprHasTimedUnsupported |>.getD false
-  | .sysCall _ _ args | .strobe _ args | .monitor _ args | .severity args | .fatal args =>
-      args.toList.any (fun (arg, _) => sExprHasTimedUnsupported arg)
+  | .localDecl _ _ _ init =>
+      match init with | none => false | some i => sExprHasTimedUnsupported i
+  | .sysCall _ _ args =>
+      let rec goSysCall : List (SExpr × Bool) → Bool
+        | [] => false
+        | (arg, _) :: xs => sExprHasTimedUnsupported arg || goSysCall xs
+      goSysCall args.toList
+  | .strobe _ args =>
+      let rec goStrobe : List (SExpr × Bool) → Bool
+        | [] => false
+        | (arg, _) :: xs => sExprHasTimedUnsupported arg || goStrobe xs
+      goStrobe args.toList
+  | .monitor _ args =>
+      let rec goMonitor : List (SExpr × Bool) → Bool
+        | [] => false
+        | (arg, _) :: xs => sExprHasTimedUnsupported arg || goMonitor xs
+      goMonitor args.toList
+  | .severity args =>
+      let rec goSeverity : List (SExpr × Bool) → Bool
+        | [] => false
+        | (arg, _) :: xs => sExprHasTimedUnsupported arg || goSeverity xs
+      goSeverity args.toList
+  | .fatal args =>
+      let rec goFatal : List (SExpr × Bool) → Bool
+        | [] => false
+        | (arg, _) :: xs => sExprHasTimedUnsupported arg || goFatal xs
+      goFatal args.toList
   | .breakLoop | .continueLoop | .finish | .skip | .delay _ | .waitEvent _ _
   | .triggerEvent _ => false
   | .waitCond cond | .waitExpr cond _ => sExprHasTimedUnsupported cond
@@ -339,17 +417,34 @@ private def SelfCheck.SProc.hasTimedUnsupported : SProc → Bool
       sExprHasTimedUnsupported guard || SStmt.hasTimedUnsupported body
   | .alwaysFFResetDualGuarded _ _ clockGuard resetGuard body
   | .alwaysFFResetHighDualGuarded _ _ clockGuard resetGuard body =>
-      sExprHasTimedUnsupported clockGuard || sExprHasTimedUnsupported resetGuard ||
-        SStmt.hasTimedUnsupported body
+      sExprHasTimedUnsupported clockGuard || sExprHasTimedUnsupported resetGuard || SStmt.hasTimedUnsupported body
   | .alwaysFFReset _ _ body | .alwaysFFResetHigh _ _ body => SStmt.hasTimedUnsupported body
   | .alwaysFFExprReset clock _ reset _ body =>
       sExprHasTimedUnsupported clock || sExprHasTimedUnsupported reset || SStmt.hasTimedUnsupported body
   | .alwaysFFExprEvents events body =>
-      events.any (fun (event, _) => sExprHasTimedUnsupported event) || SStmt.hasTimedUnsupported body
+      let rec goFFEvents : List (SExpr × Edge) → Bool
+        | [] => false
+        | (event, _) :: xs => sExprHasTimedUnsupported event || goFFEvents xs
+      goFFEvents events || SStmt.hasTimedUnsupported body
   | .alwaysFFExprEvent event _ body => sExprHasTimedUnsupported event || SStmt.hasTimedUnsupported body
-  | .alwaysEvent events body | .alwaysExprEvent events body | .alwaysMixedEvent events body =>
-      events.any (fun (_, _, guard) => guard.map sExprHasTimedUnsupported |>.getD false) ||
-        SStmt.hasTimedUnsupported body
+  | .alwaysEvent events body =>
+      let rec goEvents : List (String × Edge × Option SExpr) → Bool
+        | [] => false
+        | (_, _, guard) :: xs =>
+            (match guard with | none => false | some g => sExprHasTimedUnsupported g) || goEvents xs
+      goEvents events || SStmt.hasTimedUnsupported body
+  | .alwaysExprEvent events body =>
+      let rec goExprEvents : List (SExpr × Edge × Option SExpr) → Bool
+        | [] => false
+        | (_, _, guard) :: xs =>
+            (match guard with | none => false | some g => sExprHasTimedUnsupported g) || goExprEvents xs
+      goExprEvents events || SStmt.hasTimedUnsupported body
+  | .alwaysMixedEvent events body =>
+      let rec goMixedEvents : List (SExpr × Edge × Option SExpr) → Bool
+        | [] => false
+        | (_, _, guard) :: xs =>
+            (match guard with | none => false | some g => sExprHasTimedUnsupported g) || goMixedEvents xs
+      goMixedEvents events || SStmt.hasTimedUnsupported body
   | .assign _ value => sExprHasTimedUnsupported value
   | .assignSelected _ _ _ _ _ index value =>
       sExprHasTimedUnsupported index || sExprHasTimedUnsupported value
@@ -374,25 +469,28 @@ def hasExplicitBothEdge (d : SelfCheck.Design) : Bool :=
 private def mergePostponedKinds (left right : Bool × Bool) : Bool × Bool :=
   (left.1 || right.1, left.2 || right.2)
 
-private partial def postponedKinds : SStmt → Bool × Bool
+mutual
+private def postponedKindsListStructural : List SStmt → Bool × Bool
+  | [] => (false, false)
+  | stmt :: rest => mergePostponedKinds (postponedKinds stmt) (postponedKindsListStructural rest)
+
+private def postponedKinds : SStmt → Bool × Bool
   | .strobe _ _ => (true, false)
   | .monitor _ _ => (false, true)
   | .ifStmt _ thenBranch elseBranch =>
       mergePostponedKinds (postponedKinds thenBranch)
-        (elseBranch.map postponedKinds |>.getD (false, false))
-  | .block body => body.toList.foldl (fun kinds stmt =>
-      mergePostponedKinds kinds (postponedKinds stmt)) (false, false)
+        (match elseBranch with | none => (false, false) | some branch => postponedKinds branch)
+  | .block body => postponedKindsListStructural body.toList
   | .forLoop initializers _ steps body =>
-      [initializers.toList, steps.toList].foldl (fun kinds statements =>
-        statements.foldl (fun acc stmt => mergePostponedKinds acc (postponedKinds stmt)) kinds)
-        (postponedKinds body)
+      mergePostponedKinds (postponedKindsListStructural initializers.toList)
+        (mergePostponedKinds (postponedKindsListStructural steps.toList) (postponedKinds body))
   | .forAfterInit _ steps body | .forHeader _ steps body
   | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.foldl (fun kinds stmt => mergePostponedKinds kinds (postponedKinds stmt))
-        (postponedKinds body)
+      mergePostponedKinds (postponedKindsListStructural steps.toList) (postponedKinds body)
   | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
   | .doWhileLoop _ body => postponedKinds body
   | _ => (false, false)
+end
 
 private def hasCompetingPostponedOutput (d : SelfCheck.Design) : Bool :=
   let kinds := d.procs.toList.foldl (fun all proc =>
@@ -400,6 +498,104 @@ private def hasCompetingPostponedOutput (d : SelfCheck.Design) : Bool :=
     | .initial body => mergePostponedKinds all (postponedKinds body)
     | _ => all) (false, false)
   kinds.1 && kinds.2
+
+mutual
+private def hasFinishListStructural : List SStmt → Bool
+  | [] => false
+  | x :: xs => hasFinish x || hasFinishListStructural xs
+
+def hasFinish : SStmt → Bool
+  | .finish => true
+  | .ifStmt _ thenBranch elseBranch =>
+      hasFinish thenBranch || (match elseBranch with | none => false | some branch => hasFinish branch)
+  | .block body => hasFinishListStructural body.toList
+  | .forLoop initializers _ steps body =>
+      hasFinishListStructural initializers.toList || hasFinishListStructural steps.toList || hasFinish body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      hasFinishListStructural steps.toList || hasFinish body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasFinish body
+  | _ => false
+
+end
+
+mutual
+private def hasFatalListStructural : List SStmt → Bool
+  | [] => false
+  | x :: xs => hasFatal x || hasFatalListStructural xs
+
+def hasFatal : SStmt → Bool
+  | .fatal _ => true
+  | .ifStmt _ thenBranch elseBranch =>
+      hasFatal thenBranch || (match elseBranch with | none => false | some branch => hasFatal branch)
+  | .block body => hasFatalListStructural body.toList
+  | .forLoop initializers _ steps body =>
+      hasFatalListStructural initializers.toList || hasFatalListStructural steps.toList || hasFatal body
+  | .forAfterInit _ steps body | .forHeader _ steps body
+  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
+      hasFatalListStructural steps.toList || hasFatal body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
+  | .doWhileLoop _ body => hasFatal body
+  | _ => false
+
+end
+
+mutual
+private def hasTimingControlListStructural : List SStmt → Bool
+  | [] => false
+  | x :: xs => hasTimingControl x || hasTimingControlListStructural xs
+/-- Timing controls are illegal inside `always_comb`.  Keep that boundary at
+the timed loader rather than letting a suspended comb process become an
+unwakeable dormant process. -/
+def hasTimingControl : SStmt → Bool
+  | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ => true
+  | .ifStmt _ thenBranch elseBranch => hasTimingControl thenBranch || (match elseBranch with | none => false | some b => hasTimingControl b)
+  | .block body => hasTimingControlListStructural body.toList
+  | .forLoop initializers _ steps body => hasTimingControlListStructural initializers.toList || hasTimingControlListStructural steps.toList || hasTimingControl body
+  | .forAfterInit _ steps body | .forHeader _ steps body | .forAfterBody _ steps body | .forAfterStep _ steps body => hasTimingControlListStructural steps.toList || hasTimingControl body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body | .doWhileLoop _ body => hasTimingControl body
+  | _ => false
+end
+
+mutual
+private def hasFinishAfterWriteListStructural : List SStmt → Bool
+  | [] => false
+  | first :: second :: rest => (SStmt.writeNames first != [] && hasFinish second) || hasFinishAfterWriteListStructural (second :: rest)
+  | _ => false
+private def hasFinishAfterWriteAnyListStructural : List SStmt → Bool
+  | [] => false
+  | x :: xs => hasFinishAfterWrite x || hasFinishAfterWriteAnyListStructural xs
+def hasFinishAfterWrite : SStmt → Bool
+  | .ifStmt _ thenBranch elseBranch => hasFinishAfterWrite thenBranch || (match elseBranch with | none => false | some b => hasFinishAfterWrite b)
+  | .block body => hasFinishAfterWriteListStructural body.toList || hasFinishAfterWriteAnyListStructural body.toList
+  | .forLoop initializers _ steps body => hasFinishAfterWriteAnyListStructural initializers.toList || hasFinishAfterWriteAnyListStructural steps.toList || hasFinishAfterWrite body
+  | .forAfterInit _ steps body | .forHeader _ steps body | .forAfterBody _ steps body | .forAfterStep _ steps body => hasFinishAfterWriteAnyListStructural steps.toList || hasFinishAfterWrite body
+  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body | .doWhileLoop _ body => hasFinishAfterWrite body
+  | _ => false
+end
+
+def hasDuplicateName : List String → Bool
+  | [] => false
+  | name :: rest => rest.contains name || hasDuplicateName rest
+
+mutual
+private def hasRepeatedWriteListStructural : List SStmt → List String → Bool
+  | [], _ => false
+  | stmt :: rest, seen =>
+      let writes := SStmt.writeNames stmt
+      let duplicate := writes.any (seen.contains ·)
+      if hasTimingControl stmt then
+        duplicate || hasRepeatedWrite stmt || hasRepeatedWriteListStructural rest []
+      else
+        duplicate || hasRepeatedWrite stmt || hasRepeatedWriteListStructural rest (seen ++ writes)
+def hasRepeatedWrite : SStmt → Bool
+  | .m0 stmt => hasDuplicateName (Stmt.writeNames stmt)
+  | .ifStmt _ thenBranch elseBranch => hasRepeatedWrite thenBranch || (match elseBranch with | none => false | some b => hasRepeatedWrite b)
+  | .block body => hasRepeatedWriteListStructural body.toList []
+  | .forLoop _ _ _ body | .forAfterInit _ _ body | .forHeader _ _ body | .forAfterBody _ _ body | .forAfterStep _ _ body | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body | .doWhileLoop _ body => hasRepeatedWrite body
+  | _ => false
+end
 
 partial def startupAccess : SProc → Option InitialAccess
   | .initial body | .alwaysComb body
@@ -467,78 +663,30 @@ def startupOrderReport (d : SelfCheck.Design) : Option String :=
   | some (i, j) =>
       some s!"time-zero processes {i} and {j} overlap; IEEE 1800-2023 §§4.7/9.2 leave startup order open"
 
-partial def hasFinish : SStmt → Bool
-  | .finish => true
-  | .ifStmt _ thenBranch elseBranch =>
-      hasFinish thenBranch || (elseBranch.map hasFinish).getD false
-  | .block body => body.toList.any hasFinish
-  | .forLoop initializers _ steps body =>
-      initializers.toList.any hasFinish || steps.toList.any hasFinish ||
-        hasFinish body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.any hasFinish || hasFinish body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => hasFinish body
-  | _ => false
 
-partial def hasFatal : SStmt → Bool
-  | .fatal _ => true
-  | .ifStmt _ thenBranch elseBranch =>
-      hasFatal thenBranch || (elseBranch.map hasFatal).getD false
-  | .block body => body.toList.any hasFatal
-  | .forLoop initializers _ steps body =>
-      initializers.toList.any hasFatal || steps.toList.any hasFatal || hasFatal body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.any hasFatal || hasFatal body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => hasFatal body
-  | _ => false
+mutual
+private def startupPrefixReadsListStructural : List SStmt → List String → List String × Bool
+  | [], reads => (reads, true)
+  | statement :: rest, reads =>
+      let (readsBefore, complete) := startupPrefixReads statement
+      let reads := reads ++ readsBefore
+      if complete then startupPrefixReadsListStructural rest reads else (reads, false)
 
-partial def hasFinishAfterWrite : SStmt → Bool
-  | .ifStmt _ thenBranch elseBranch =>
-      hasFinishAfterWrite thenBranch || (elseBranch.map hasFinishAfterWrite).getD false
-  | .block body =>
-      let rec adjacent : List SStmt → Bool
-        | first :: second :: rest =>
-            (SStmt.writeNames first != [] && hasFinish second) || adjacent (second :: rest)
-        | _ => false
-      adjacent body.toList || body.toList.any hasFinishAfterWrite
-  | .forLoop initializers _ steps body =>
-      initializers.toList.any hasFinishAfterWrite || steps.toList.any hasFinishAfterWrite ||
-        hasFinishAfterWrite body
-  | .forAfterInit _ steps body | .forHeader _ steps body
-  | .forAfterBody _ steps body | .forAfterStep _ steps body =>
-      steps.toList.any hasFinishAfterWrite || hasFinishAfterWrite body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => hasFinishAfterWrite body
-  | _ => false
+private def startupPrefixReads : SStmt → List String × Bool
+  | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ =>
+      ([], false)
+  | .ifStmt condition thenBranch elseBranch =>
+      let (thenReads, thenComplete) := startupPrefixReads thenBranch
+      let (elseReads, elseComplete) :=
+        match elseBranch with
+        | none => ([], true)
+        | some branch => startupPrefixReads branch
+      (SExpr.readNames condition ++ thenReads ++ elseReads,
+        thenComplete && elseComplete)
+  | .block body => startupPrefixReadsListStructural body.toList []
+  | statement => (SStmt.readNames statement, !hasTimingControl statement)
+end
 
-def hasDuplicateName : List String → Bool
-  | [] => false
-  | name :: rest => rest.contains name || hasDuplicateName rest
-
-partial def hasRepeatedWrite : SStmt → Bool
-  | .m0 stmt => hasDuplicateName (SStmt.writeNames (.m0 stmt))
-  | .ifStmt _ thenBranch elseBranch =>
-      hasRepeatedWrite thenBranch || (elseBranch.map hasRepeatedWrite).getD false
-  | .block body =>
-      let rec scan : List SStmt → List String → Bool
-        | [], _ => false
-        | stmt :: rest, seen =>
-            let writes := SStmt.writeNames stmt
-            let duplicate := writes.any (seen.contains ·)
-            if hasTimingControl stmt then
-              duplicate || hasRepeatedWrite stmt || scan rest []
-            else
-              duplicate || hasRepeatedWrite stmt || scan rest (seen ++ writes)
-      scan body.toList []
-  | .forLoop _ _ _ body | .forAfterInit _ _ body | .forHeader _ _ body
-  | .forAfterBody _ _ body | .forAfterStep _ _ body
-  | .repeatLoop _ _ body | .repeatBody _ body | .repeatAfterBody _ body
-  | .doWhileLoop _ body => hasRepeatedWrite body
-  | _ => false
 
 def hasInitialRepeatedWriteAndMultiplePendingProcesses (d : SelfCheck.Design) : Bool :=
   d.procs.toList.any (fun proc =>
@@ -571,25 +719,6 @@ def hasDuplicateContinuousTarget (d : SelfCheck.Design) : Bool :=
     | [] => false
     | target :: rest => rest.contains target || duplicate rest
   duplicate targets
-
-private partial def startupPrefixReads : SStmt → List String × Bool
-  | .delay _ | .waitEvent _ _ | .waitExpr _ _ | .waitCond _ | .triggerEvent _ =>
-      ([], false)
-  | .ifStmt condition thenBranch elseBranch =>
-      let (thenReads, thenComplete) := startupPrefixReads thenBranch
-      let (elseReads, elseComplete) :=
-        elseBranch.map startupPrefixReads |>.getD ([], true)
-      (SExpr.readNames condition ++ thenReads ++ elseReads,
-        thenComplete && elseComplete)
-  | .block body =>
-      let rec scan : List SStmt → List String → List String × Bool
-        | [], reads => (reads, true)
-        | statement :: rest, reads =>
-            let (readsBefore, complete) := startupPrefixReads statement
-            let reads := reads ++ readsBefore
-            if complete then scan rest reads else (reads, false)
-      scan body.toList []
-  | statement => (SStmt.readNames statement, !hasTimingControl statement)
 
 def hasContinuousStartupRead (d : SelfCheck.Design) : Bool :=
   let targets := d.procs.toList.filterMap (fun proc =>
