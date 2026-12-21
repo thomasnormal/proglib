@@ -54,7 +54,7 @@ example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (lp_
 
 example (N : Nat) (hN : 2 ≤ N) (hN' : N ≤ 32) : CombDesign (lp_shl_neg.sem N) := by
   sv_structure
-  all_goals (intros; omega)
+  all_goals (intros; simp_all; omega)
 
 /--
 error: sv_structure: the parameter values could not be read off the instantiation environment: the localparam `S` is the 32-bit `int` 0 in the instantiation, and the summary's value of its definition is 1099511627776: the value of the definition `1 << N` is 1099511627776 at these parameters, outside the signed 32-bit range [-2147483648, 2147483647]: the instantiation's value is its 32-bit wrap 0 (IEEE 1800-2023 §11.4, §11.6.1, §11.8.1: every result of an `int` expression is 32 bits wide), and the summary reads the unbounded value, so a localparam whose value leaves the range is outside the fragment
@@ -65,7 +65,7 @@ example : CombDesign (lp_shl_wide.sem 40) := by
 
 example (N : Nat) (hN' : N ≤ 30) : CombDesign (lp_shl_wide.sem N) := by
   sv_structure
-  all_goals (intros; omega)
+  all_goals (intros; simp_all; omega)
 
 /-- `(N - 16) >> 1` for every `N ≥ 1`: the instantiation's value of `S` is `if N - 16 < 0 then N - 16 + 2^32 else N - 16`
 (the 32-bit pattern) divided by 2, the summary's `(N - 16) % 2^32 / 2`, which `sv_structure` shows to be the same number
@@ -79,7 +79,7 @@ theorem lp_shr_neg_comb (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
 
 example (N : Nat) (hN : 16 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (lp_shr_neg.sem N) := by
   sv_structure
-  all_goals (intros; omega)
+  all_goals (intros; simp_all; omega)
 
 /-- A non-negative amount (`9 ≤ N`), the operand negative below `N = 16`: the arithmetic shift rounds down in both
 readings. -/
