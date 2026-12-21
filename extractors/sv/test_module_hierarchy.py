@@ -112,7 +112,115 @@ class ModuleHierarchy(unittest.TestCase):
     def test_non_variable_child_ports_remain_loud(self):
         d = lower('module child(inout wire x);endmodule '
                   'module top(inout wire y);child u(.x(y));endmodule')
-        self.assertIn('PortConnection:storage', walls(d))
+        self.assertIn('PortConnection:direction', walls(d))
+
+    def test_scalar_input_net_child_matches_source_shaped_flattening(self):
+        d = lower('module child(input wire x); endmodule '
+                  'module top(input logic a); child u(.x(a)); endmodule')
+        self.assertFalse(walls(d))
+        ds = declarations(d)
+        self.assertEqual(len(ds), 1)
+        self.assertEqual(ds[0]['kind'], 'Net')
+        self.assertEqual(ds[0]['width'], 1)
+        procs = d['modules'][0]['processes']
+        self.assertEqual(len(procs), 1)
+        self.assertEqual(procs[0]['kind'], 'Assign')
+        self.assertTrue(procs[0].get('hierarchy_port_connection'))
+        self.assertEqual(procs[0]['value']['name'], 'a')
+
+    def test_scalar_output_net_child_matches_source_shaped_flattening(self):
+        d = lower('module child(output wire x); assign x = 1\'b1; endmodule '
+                  'module top(output logic y); child u(.x(y)); endmodule')
+        self.assertFalse(walls(d))
+        ds = declarations(d)
+        self.assertEqual(len(ds), 1)
+        self.assertEqual(ds[0]['kind'], 'Net')
+        self.assertEqual(ds[0]['width'], 1)
+        port_assigns = [p for p in d['modules'][0]['processes']
+                        if p.get('hierarchy_port_connection')]
+        self.assertEqual(len(port_assigns), 1)
+        self.assertEqual(port_assigns[0]['target']['name'], 'y')
+        self.assertEqual(port_assigns[0]['value']['name'], ds[0]['name'])
+
+    def test_scalar_output_net_child_with_wire_actual_is_admitted(self):
+        d = lower('module child(output wire x); assign x = 1\'b1; endmodule '
+                  'module top(output wire y); child u(.x(y)); endmodule')
+        self.assertFalse(walls(d))
+
+    def test_output_net_actual_with_continuous_second_driver_is_loud(self):
+        d = lower('module child(output wire x); assign x = 1\'b1; endmodule '
+                  'module top(output wire y); assign y = 1\'b0; '
+                  'child u(.x(y)); endmodule')
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_unconnected_input_net_remains_loud(self):
+        d = lower('module child(input wire x); endmodule '
+                  'module top; child u(); endmodule')
+        self.assertIn('PortConnection:unconnected-net-input', walls(d))
+
+    def test_self_driven_input_net_remains_loud(self):
+        d = lower('module child(input wire x); assign x = 1\'b0; endmodule '
+                  'module top(input logic a); child u(.x(a)); endmodule')
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_instance_output_second_driver_remains_loud(self):
+        d = lower(
+            "module leaf(output wire y); assign y = 1'b1; endmodule "
+            "module child(input wire x); leaf z(.y(x)); endmodule "
+            "module top(input logic a); child u(.x(a)); endmodule")
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_gate_output_second_driver_remains_loud(self):
+        d = lower(
+            "module child(input wire x); buf g(x, 1'b1); endmodule "
+            "module top(input logic a); child u(.x(a)); endmodule")
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_inout_second_driver_remains_loud(self):
+        d = lower(
+            'module leaf(inout wire y); endmodule '
+            'module child(input wire x); leaf z(.y(x)); endmodule '
+            'module top(input logic a); child u(.x(a)); endmodule')
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_another_output_port_connection_to_actual_net_is_loud(self):
+        d = lower(
+            'module leaf(output wire y); assign y = 1\'b1; endmodule '
+            'module child(output wire x); leaf z(.y(x)); endmodule '
+            'module top(output wire a); child u(.x(a)); leaf q(.y(a)); endmodule')
+        self.assertIn('PortConnection:driver', walls(d))
+
+    def test_implicit_pull_net_port_connections_remain_loud(self):
+        rows = [
+            ('input tri0', 'input logic a', '.x(a)'),
+            ('input tri1', 'input logic a', '.x(a)'),
+            ('output tri0', 'output logic y', '.x(y)'),
+            ('output tri1', 'output logic y', '.x(y)'),
+        ]
+        for formal, actual_decl, connection in rows:
+            with self.subTest(formal=formal):
+                d = lower(
+                    f"module child({formal} x); assign x = 1'bz; endmodule "
+                    f"module top({actual_decl}); child u({connection}); endmodule")
+                self.assertIn('PortConnection:net-kind', walls(d))
+
+    def test_child_net_port_width_mismatch_remains_loud(self):
+        d = lower('module child(input wire [3:0] x); endmodule '
+                  'module top(input logic a); child u(.x(a)); endmodule')
+        self.assertIn('PortConnection:width', walls(d))
+
+    def test_child_output_net_port_width_mismatch_remains_loud(self):
+        d = lower('module child(output wire [3:0] x); endmodule '
+                  'module top(output logic y); child u(.x(y)); endmodule')
+        self.assertIn('PortConnection:width', walls(d))
+
+    def test_convert_net_rejected_kind_remains_loud(self):
+        for net_kind in ('tri', 'tri0', 'tri1', 'wand', 'wor', 'trireg',
+                         'supply0', 'supply1', 'uwire'):
+            with self.subTest(net_kind=net_kind):
+                d = lower(f'module child(input {net_kind} x); endmodule '
+                          'module top(input logic a); child u(.x(a)); endmodule')
+                self.assertIn('PortConnection:net-kind', walls(d))
 
     def test_unconnected_variable_child_ports_keep_storage_without_drivers(self):
         d = lower('module child(input logic x, output logic y); assign y=x; '

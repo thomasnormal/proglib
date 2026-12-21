@@ -32068,11 +32068,11 @@ def _hierarchy_instance_members(sm, instance, route, context, depth):
 
 
 def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
-    """Build the m0 continuous assignments for one scalar variable-port child.
+    """Build the m0 continuous assignments for one admitted child port.
 
     The parser has already resolved each connection to its formal port and its
-    actual expression.  Keep only the exact variable-port, equal-width shape;
-    every other direction, storage kind, or conversion remains a loud
+    actual expression.  Keep only the exact plain-wire or variable, equal-width
+    shape; every other direction, storage kind, or conversion remains a loud
     hierarchy refusal rather than a guessed flattening.
     """
     port_by_name = {port.name: port for port in ports}
@@ -32081,6 +32081,84 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
     if len(instance.portConnections) != len(ports):
         return [], unsupported(sm, instance, "PortConnection:arity")
     procs = []
+
+    def target_root(expression):
+        """Return the parser-resolved root symbol of an assignment target."""
+        if type(expression).__name__ == "AssignmentExpression":
+            expression = getattr(expression, "left", None)
+        root = getattr(expression, "symbol", None)
+        if root is None:
+            root = getattr(getattr(expression, "value", None), "symbol", None)
+        return root
+
+    def nested_driver_targets(scope, symbol, allowed_instance=None):
+        """Find non-port-connection drivers visible in a legacy child scope.
+
+        The symbolic route uses Slang's complete driver table below.  Legacy
+        extraction has no AnalysisManager, so inspect the already-resolved
+        child members and their port targets.  This is a conservative check:
+        an unclassified driver refuses instead of being admitted as a value.
+        """
+        def same_symbol(left, right):
+            return (left is right
+                    or (getattr(left, "name", None) == getattr(right, "name", None)
+                        and getattr(left, "name", None) is not None))
+
+        for member in getattr(scope, "__iter__", lambda: ())():
+            member_kind = type(member).__name__
+            if member_kind == "ContinuousAssignSymbol":
+                left = getattr(getattr(member, "assignment", None), "left", None)
+                if getattr(getattr(left, "symbol", None), "name", None) == getattr(symbol, "name", None):
+                    return True
+                continue
+            if member_kind not in ("InstanceSymbol", "PrimitiveInstanceSymbol"):
+                continue
+            if (allowed_instance is not None
+                    and (member is allowed_instance
+                         or getattr(member, "name", None) == getattr(allowed_instance, "name", None))):
+                continue
+            for child_connection in getattr(member, "portConnections", ()):
+                child_port = getattr(child_connection, "port", None)
+                direction = str(getattr(child_port, "direction", "")).split(".")[-1]
+                if member_kind == "InstanceSymbol" and direction not in ("Out", "InOut"):
+                    continue
+                target = getattr(child_connection, "expression", None)
+                if target is None:
+                    target = child_connection
+                if same_symbol(target_root(target), symbol):
+                    return True
+        return False
+
+    def single_input_formal_driver(backing):
+        """Require the formal's sole resolved driver to be its port link."""
+        if _SYM is not None:
+            try:
+                drivers = list(lower_proc._drivers(sys.modules[__name__], backing))
+            except Exception:
+                return False
+            if len(drivers) != 1:
+                return False
+            return type(getattr(drivers[0], "containingSymbol", None)).__name__ == "InstanceBodySymbol"
+        return not nested_driver_targets(getattr(backing, "parentScope", None), backing)
+
+    def single_output_actual_driver(actual_symbol):
+        """Require an output connection's actual net to have one driver."""
+        if actual_symbol is None:
+            return False
+        if _SYM is not None:
+            try:
+                drivers = list(lower_proc._drivers(sys.modules[__name__], actual_symbol))
+            except Exception:
+                return False
+            if len(drivers) != 1:
+                return False
+            owner = getattr(drivers[0], "containingSymbol", None)
+            return (type(owner).__name__ == "InstanceSymbol"
+                    and (owner is instance
+                         or getattr(owner, "name", None) == getattr(instance, "name", None)))
+        return not nested_driver_targets(getattr(actual_symbol, "parentScope", None),
+                                         actual_symbol, allowed_instance=instance)
+
     for connection in instance.portConnections:
         formal = getattr(connection, "port", None)
         pname = getattr(formal, "name", None)
@@ -32088,18 +32166,45 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
         if port is None:
             return [], unsupported(sm, instance, "PortConnection:name", pname or "")
         backing = getattr(port, "internalSymbol", None)
-        if type(backing).__name__ != "VariableSymbol":
+        backing_kind = type(backing).__name__
+        if backing_kind not in ("VariableSymbol", "NetSymbol"):
             return [], unsupported(sm, connection, "PortConnection:storage", pname)
+        if backing_kind == "NetSymbol":
+            net_kind = str(getattr(getattr(backing, "netType", None),
+                                   "netKind", "")).split(".")[-1]
+            # The admitted route is deliberately one-entry.  A source-shaped
+            # assignment models plain wire only.  Other net kinds carry
+            # resolution, pulls, charge, or user-defined behaviour that this
+            # envelope does not represent.
+            if net_kind != "Wire":
+                return [], unsupported(sm, connection,
+                                       "PortConnection:net-kind", pname)
         direction = str(getattr(port, "direction", "")).split(".")[-1]
         if direction not in ("In", "Out"):
             return [], unsupported(sm, connection, "PortConnection:direction", pname)
+        # A connected input net has the port connection itself as its one
+        # source-shaped driver.  Slang's driver table also reports any
+        # continuous assignment (or child instance output) in the child's
+        # scope.  Such a second driver coerces the formal to inout and is
+        # outside this one-way input-port contract (§23.3.3.3).  Inspect the
+        # parser's resolved driver records instead of guessing from source
+        # text or changing the net into a variable.
+        if backing_kind == "NetSymbol" and direction == "In":
+            if not single_input_formal_driver(backing):
+                return [], unsupported(sm, connection, "PortConnection:driver", pname)
         width = getattr(getattr(port, "type", None), "bitWidth", None)
         expression = getattr(connection, "expression", None)
         if width is None:
             return [], unsupported(sm, connection, "PortConnection:shape", pname)
         if expression is None:
+            if backing_kind == "NetSymbol" and direction == "In":
+                return [], unsupported(sm, connection,
+                                       "PortConnection:unconnected-net-input", pname)
             continue
         if type(expression).__name__ == "EmptyArgumentExpression":
+            if backing_kind == "NetSymbol" and direction == "In":
+                return [], unsupported(sm, connection,
+                                       "PortConnection:unconnected-net-input", pname)
             continue
         child_name = _hierarchy_binding_name(owner_name, route, backing)
         child_value = {"kind": "Ident", "span": sym_span(sm, port),
@@ -32144,6 +32249,10 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
             target_width = getattr(getattr(expression.left, "type", None), "bitWidth", None)
             if target_width != width:
                 return [], unsupported(sm, connection, "PortConnection:width", pname)
+            if (backing_kind == "NetSymbol"
+                    and type(target_root(expression.left)).__name__ == "NetSymbol"
+                    and not single_output_actual_driver(target_root(expression.left))):
+                return [], unsupported(sm, connection, "PortConnection:driver", pname)
             procs.append({"kind": "Assign", "span": sym_span(sm, connection),
                           "target": target, "value": child_value,
                           "hierarchy_port_connection": True,
@@ -32551,8 +32660,18 @@ def convert_module(sm, inst):
             if k == "Port":
                 if route:
                     backing = getattr(m, "internalSymbol", None)
-                    if type(backing).__name__ != "VariableSymbol":
+                    backing_kind = type(backing).__name__
+                    if backing_kind not in ("VariableSymbol", "NetSymbol"):
                         others.append(unsupported(sm, m, "PortConnection:storage"))
+                    elif backing_kind == "NetSymbol":
+                        declaration = convert_net(sm, backing)
+                        if isinstance(declaration, list):
+                            decls.extend(declaration)
+                        elif (isinstance(declaration, dict)
+                              and declaration.get("kind") == "Unsupported"):
+                            others.append(declaration)
+                        else:
+                            decls.append(declaration)
                     else:
                         declaration = convert_var(sm, backing)
                         if isinstance(declaration, list):
