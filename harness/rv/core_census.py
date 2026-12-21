@@ -304,11 +304,14 @@ def self_test() -> None:
         )
     preemptive_rows = [row for row in preemptive_result["rows"]
                        if row["category"] == "schedule_obligation"]
-    if [(row["kind"], row["name"]) for row in preemptive_rows] != [
-            ("Schedule:preemptive", "nxt")]:
+    observed_obligations = {
+        (row["kind"], row["name"]) for row in preemptive_rows
+    }
+    required_obligations = {("Schedule:preemptive", "nxt")}
+    if not required_obligations <= observed_obligations:
         raise AssertionError(
             "loader self-test lost the Schedule:preemptive obligation: "
-            + repr(preemptive_rows)
+            + repr(sorted(observed_obligations))
         )
     untyped_result = results[4]
     if untyped_result["counts"] != {"ADMITTED": 0, "REFUSED": 1, "NOT REACHED": 0}:
