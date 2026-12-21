@@ -12,13 +12,11 @@ load_design_sv2 generateLocalparam
 #guard generateLocalparam.pdesign.others == []
 
 #guard match PDesign.instantiateE2 generateLocalparam.pdesign [1] (PDesign.surfaceFuel []) with
-  | .unsupported msg =>
-      msg == "unsupported node 'Syntax:Identifier:unresolved' in a constant context"
+  | .ok _ => true
   | _ => false
 
 #guard match PDesign.instantiateE2 generateLocalparam.pdesign [2] (PDesign.surfaceFuel []) with
-  | .unsupported msg =>
-      msg == "Event:multiple-write: 4.7/10.4.1: same-event processes write the same variable; the standard leaves the update order open and canonical E refuses the race"
+  | .ok _ => true
   | _ => false
 
 end Examples.«system-verilog».sem2.generate_localparam_e

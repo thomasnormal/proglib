@@ -47,7 +47,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("E: LANES=1 and LANES=2 retain exact refusal boundaries")
+    print("E: LANES=1 and LANES=2 instantiate successfully after generated-name resolution")
 
     testbench = """module tb;
   localparam integer LANES = `LANES;
@@ -96,7 +96,7 @@ endmodule
                        else ["xrun", "-version"]).splitlines()[0])
         print(f"{version}: 8 rows MATCH source")
 
-    print("E: no value rows claimed because both explicit E instantiations refuse")
+    print("E: source rows are the value receipt for both admitted parameter points")
 
 
 if __name__ == "__main__":

@@ -1138,13 +1138,25 @@ def coreMemSubstName (scope : CoreMemScope) (name : String) : String :=
     coreMemSubstName ({ } : CoreMemScope) name = name := by
   rfl
 
+def coreMemLeafName (name : String) : String :=
+  (name.splitOn ".").getLastD name
+
+/- Resolve the source leaf used by a process body to the declaration copied for
+   the active generate instance.  Slang retains `mem_q` in the process AST even
+   when the declaration is named `g_bank[$genvar:l].mem_q`.  The direct body
+   declarations are prepended while descending, so `find?` follows the lexical
+   shadowing order of nested generate scopes. -/
+def coreMemGeneratedSourceName (scope : CoreMemScope) (name : String) : String :=
+  (scope.generatedDecls.find? (fun candidate => coreMemLeafName candidate == name)).getD name
+
 def coreMemGeneratedName (scope : CoreMemScope) (name : String) : String :=
-  let name := coreMemSubstName scope name
+  let sourceName := coreMemGeneratedSourceName scope name
+  let name := coreMemSubstName scope sourceName
   match scope.genLabels with
   | [] => name
   | labels =>
-      if !scope.generatedDecls.contains name then name
-      else if labels.any (fun (g, _) => name.startsWith (g ++ "[")) then
+      if !scope.generatedDecls.contains sourceName then name
+      else if labels.any (fun (g, _) => sourceName.startsWith (g ++ "[")) then
         labels.foldl (fun acc (g, v) =>
           acc.replace (g ++ "[0]") (g ++ "[" ++ toString v ++ "]")) name
       else labels.reverse.foldl
@@ -1156,9 +1168,6 @@ def coreMemScopedName (scope : CoreMemScope) (name : String) : String :=
 @[simp] theorem coreMemScopedName_empty (name : String) :
     coreMemScopedName ({ } : CoreMemScope) name = name := by
   rfl
-
-def coreMemLeafName (name : String) : String :=
-  (name.splitOn ".").getLastD name
 
 def coreMemMemoryAliases : List PDecl → List (String × String)
   | [] => []
@@ -1225,9 +1234,29 @@ def coreMemSubstExpr (scope : CoreMemScope) : PExpr → PExpr
               if s then .signedResize w (.lit (.ofInt w v))
               else .lit (.ofInt w v)
           | none => .paramRef n none
-  | .ident n => match scope.genLabels with
-      | [] => .ident n
-      | _ => .ident (coreMemGeneratedName scope n)
+  | .ident n =>
+      match scope.localParams.lookup n with
+      | some v => .int v
+      | none =>
+          match scope.localNParams.lookup n with
+          | some (v, w, s) =>
+              if s then .signedResize w (.lit (.ofInt w v))
+              else .lit (.ofInt w v)
+          | none =>
+              match scope.genLabels with
+              | [] => .ident n
+              | _ => .ident (coreMemGeneratedName scope n)
+  | .unsupported k t =>
+      if k == "Syntax:Identifier:unresolved" then
+        match scope.localParams.lookup t with
+        | some v => .int v
+        | none =>
+            match scope.localNParams.lookup t with
+            | some (v, w, s) =>
+                if s then .signedResize w (.lit (.ofInt w v))
+                else .lit (.ofInt w v)
+            | none => .unsupported k t
+      else .unsupported k t
   | .unary op a => .unary op (coreMemSubstExpr scope a)
   | .binary op a b => .binary op (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
   | .ternary c a b => .ternary (coreMemSubstExpr scope c) (coreMemSubstExpr scope a)
