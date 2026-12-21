@@ -68,9 +68,10 @@ def main():
         if actual != EXPECTED:
             raise RuntimeError(f"xrun: {actual!r} != {EXPECTED!r}")
         print("Xcelium 24.03-s004: 5 source rows MATCH")
-    receipt = run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    if "MemberAccessExpression:packed-array-chain" not in receipt:
-        raise RuntimeError(f"ordinary E did not report the exact refusal: {receipt}")
+    # Lean's #guard checks are silent on success.  The companion theorem
+    # already pins the exact refusal message, so the process status is the
+    # observable checker result here.
+    run(["lake", "env", "lean", str(HERE / "agree.lean")])
     print("ordinary E: loud MemberAccessExpression:packed-array-chain refusal")
 
 
