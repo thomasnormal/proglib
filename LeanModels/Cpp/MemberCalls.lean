@@ -951,11 +951,8 @@ private def receiverPlan (raw : Raw) : Except IntegralMemberCallSyntaxError Rece
       pure {receiver, casts, field := none, base := none, fieldName := none}
   | _ => throw .unsupportedReceiver
 
-def admit (raw : Raw) :
+private def admitMember (raw : Raw) (member : Raw) :
     Except IntegralMemberCallSyntaxError IntegralMemberCallSyntax := do
-  unless raw.text "kind" == some "CXXMemberCallExpr" do
-    throw .notMemberCall
-  let member ← callChild raw
   unless member.text "kind" == some "MemberExpr" do
     throw .malformedChildren
   let receiverIsArrow ← match member.field "isArrow" with
@@ -989,6 +986,66 @@ def admit (raw : Raw) :
     receiverIsArrow := receiverIsArrow, receiverCast := receiverPlan.casts,
     receiverField := receiverPlan.field, receiverBase := receiverPlan.base,
     receiverFieldName := receiverPlan.fieldName}
+
+def admit (raw : Raw) :
+    Except IntegralMemberCallSyntaxError IntegralMemberCallSyntax := do
+  unless raw.text "kind" == some "CXXMemberCallExpr" do
+    throw .notMemberCall
+  let member ← callChild raw
+  admitMember raw member
+
+structure IntegralMemberIntegerCallSyntax where
+  call : IntegralMemberCallSyntax
+  argument : IntegralMemberIntegerArgument
+  ordinal : Nat
+  deriving Repr, BEq, Inhabited
+
+inductive IntegralMemberIntegerCallSyntaxError where
+  | notMemberCall
+  | malformedChildren
+  | unsupportedArguments
+  | call (reason : IntegralMemberCallSyntaxError)
+  | argument (reason : IntegralMemberIntegerArgumentError)
+  deriving Repr, BEq, Inhabited
+
+/-- Admit the exact two-child call shape used by the direct-int family. The
+member child and its immediate integer literal remain parser nodes. This
+function does not infer a conversion, overload, parameter or body. -/
+def admitWithIntegerArgument (raw : Raw) :
+    Except IntegralMemberIntegerCallSyntaxError IntegralMemberIntegerCallSyntax := do
+  unless raw.text "kind" == some "CXXMemberCallExpr" do throw .notMemberCall
+  let some (.array children) := raw.field "inner" | throw .malformedChildren
+  let (member, argument, rest) := match children with
+    | [member, argument] => (member, argument, [])
+    | _ => (raw, raw, children)
+  unless rest.isEmpty do throw .unsupportedArguments
+  let call ← admitMember raw member |>.mapError .call
+  let argument ← IntegralMemberIntegerArgument.admit argument |>.mapError .argument
+  pure {call, argument, ordinal := 0}
+
+structure IntegralMemberIntegerCall where
+  callSyntax : IntegralMemberIntegerCallSyntax
+  bound : IntegralMemberBoundIntegerArgument
+  parameter : IntegralMemberParameterEvidence
+  deriving Repr, BEq, Inhabited
+
+inductive IntegralMemberIntegerCallError where
+  | methodMismatch
+  | ordinalMismatch
+  | argument (reason : IntegralMemberIntegerArgumentError)
+  deriving Repr, BEq, Inhabited
+
+/-- Join the parser call and literal with one independently witnessed
+parameter. Method identity and source ordinal are checked before the exact
+`int` binding. No overload, conversion, variadic tail or body is inferred. -/
+def bindToParameter (callEvidence : IntegralMemberIntegerCallSyntax)
+    (parameter : IntegralMemberParameterEvidence) :
+    Except IntegralMemberIntegerCallError IntegralMemberIntegerCall := do
+  unless callEvidence.call.method == parameter.method do throw .methodMismatch
+  unless callEvidence.ordinal == parameter.ordinal do throw .ordinalMismatch
+  let bound ← IntegralMemberIntegerArgument.bindTo callEvidence.argument parameter
+    |>.mapError .argument
+  pure {callSyntax := callEvidence, bound, parameter}
 
 /-- Resolve one retained method occurrence to exactly one canonical probe handle. -/
 def resolveCanonical (probe : DeclarationProbe) (evidence : IntegralMemberCallSyntax) :

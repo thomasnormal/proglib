@@ -1049,6 +1049,63 @@ private def bindingResultError (raw : Raw) : Option IntegralMemberCallError :=
 #guard boundWitnessedIntegerArgument.map (fun bound =>
     (bound.parameter, bound.parameterType, bound.argument.value)) ==
     some (h "0x10", .builtin .int, 0)
+
+private def rawIntegerMemberCall : Raw := rawObject [
+  ("kind", rawText "CXXMemberCallExpr"),
+  ("type", rawObject [("qualType", rawText "int")]),
+  ("inner", .array [rawMember methodHandle.value receiverHandle.value "set",
+    rawIntegerArgument "0xf" "7"])]
+
+private def integerMemberCallSyntax :
+    Option IntegralMemberCallSyntax.IntegralMemberIntegerCallSyntax :=
+  (IntegralMemberCallSyntax.admitWithIntegerArgument rawIntegerMemberCall).toOption
+
+private def boundIntegerMemberCall :
+    Option IntegralMemberCallSyntax.IntegralMemberIntegerCall := do
+  let callShape ← integerMemberCallSyntax
+  let parameter ← parameterEvidence
+  IntegralMemberCallSyntax.bindToParameter callShape parameter |>.toOption
+
+#guard integerMemberCallSyntax.map (fun callShape =>
+    (callShape.call.method, callShape.call.receiver, callShape.call.name,
+      callShape.argument.occurrence, callShape.argument.sourceType,
+      callShape.argument.value, callShape.ordinal)) ==
+    some (methodHandle, receiverHandle, "set", h "0xf", "int", 7, 0)
+#guard IntegralMemberCallSyntax.admit rawIntegerMemberCall matches
+  .error .unsupportedArguments
+#guard (IntegralMemberCallSyntax.admitWithIntegerArgument
+    (rawWithField rawIntegerMemberCall "inner"
+      (.array [rawMember methodHandle.value receiverHandle.value "set",
+        rawIntegerCastArgument]))).toOption.isNone
+#guard (IntegralMemberCallSyntax.admitWithIntegerArgument
+    (rawWithField rawIntegerMemberCall "inner"
+      (.array [rawMember methodHandle.value receiverHandle.value "set",
+        rawIntegerArgument "0xf" "7", rawIntegerArgument "0x11" "8"]))) matches
+  .error .unsupportedArguments
+#guard boundIntegerMemberCall.map (fun call =>
+    (call.bound.parameter, call.bound.parameterType,
+      call.bound.argument.value, call.parameter.ordinal)) ==
+    some (h "0x10", .builtin .int, 7, 0)
+private def integerMemberCallMethodMismatch : Bool :=
+  match integerMemberCallSyntax, parameterEvidence with
+  | some callShape, some parameter =>
+      match IntegralMemberCallSyntax.bindToParameter callShape
+        {parameter with method := h "0x99"} with
+      | .error .methodMismatch => true
+      | _ => false
+  | _, _ => false
+
+private def integerMemberCallOrdinalMismatch : Bool :=
+  match integerMemberCallSyntax, parameterEvidence with
+  | some callShape, some parameter =>
+      match IntegralMemberCallSyntax.bindToParameter callShape
+        {parameter with ordinal := 1} with
+      | .error .ordinalMismatch => true
+      | _ => false
+  | _, _ => false
+
+#guard integerMemberCallMethodMismatch
+#guard integerMemberCallOrdinalMismatch
 #guard (IntegralMemberIntegerArgument.admit
     (rawObject [("kind", rawText "CharacterLiteral")])).toOption.isNone
 #guard (IntegralMemberIntegerArgument.admit rawIntegerCastArgument).toOption.isNone
