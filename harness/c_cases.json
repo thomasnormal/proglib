@@ -778,8 +778,8 @@
   {
     "id": "vla-parameter-bound-side-effect-refusal",
     "source": "int f(int n, int a[n++]) { return n; } int main(void) { int a[4] = {0, 0, 0, 0}; return f(3, a) == 4 ? 0 : 1; }",
-    "expect": "refuse",
-    "error": "variably modified parameter bound evaluation"
+    "expect": "match",
+    "return_value": 0
   },
   {
     "id": "vla-parameter-bound-call-refusal",
@@ -797,8 +797,8 @@
   {
     "id": "vla-parameter-bound-side-effect-audit",
     "source": "int f(int n, int a[n++]) { (void)a; return n; } int main(void) { int b[4] = {0}; return f(3, b); }",
-    "expect": "refuse",
-    "error": "variably modified parameter bound evaluation"
+    "expect": "match",
+    "return_value": 4
   },
   {
     "id": "vla-parameter-bound-call-audit",
