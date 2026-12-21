@@ -7,6 +7,7 @@ import unittest
 
 
 CI_SCRIPT = Path(__file__).resolve().with_name("ci.sh")
+CI_WORKFLOW = CI_SCRIPT.parents[1] / ".github" / "workflows" / "ci.yml"
 
 
 class SvCiWiringTests(unittest.TestCase):
@@ -38,6 +39,15 @@ class SvCiWiringTests(unittest.TestCase):
         self.assertIn('if [ "${GITHUB_ACTIONS:-}" = "true" ]; then', source)
         self.assertIn('lake -q --log-level=error build "${mods[@]}"', source)
 
+    def test_scheduled_long_job_builds_and_stamps_python_runner(self):
+        source = CI_WORKFLOW.read_text(encoding="utf-8")
+        build = source.index("name: Build Python runner and record source stamp")
+        harness = source.index('name: "long: Python harnesses"')
+        self.assertLess(build, harness)
+        section = source[build:harness]
+        self.assertIn("lake -q --log-level=error build leanmodels-run", section)
+        self.assertIn("python3 tools/leanpy --stamp-after-build", section)
+
     def test_canonical_e_backend_is_run_by_the_sv2_suite(self):
         source = CI_SCRIPT.read_text(encoding="utf-8")
         match = re.search(
@@ -53,6 +63,29 @@ class SvCiWiringTests(unittest.TestCase):
         self.assertIn("--case o3_param_f3", invocation)
         self.assertIn("--case o3_lparam_f3", invocation)
         self.assertIn("--case o3_gen_f3", invocation)
+
+    def test_lean_backed_harnesses_build_their_imports_first(self):
+        source = CI_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            'lake -q --log-level=error build "${mods[@]}" || return',
+            source,
+        )
+        self.assertIn(
+            "lake -q --log-level=error build LeanModels.Spice.DramBank256x32",
+            source,
+        )
+        self.assertIn(
+            "lake -q --log-level=error build LeanModels.Spice.DramDifferentialSense",
+            source,
+        )
+        self.assertIn(
+            'maybe_lean "circuit-equation-provenance"',
+            source,
+        )
+        self.assertIn(
+            "lake -q --log-level=error build LeanModels.Circuit.Surface",
+            source,
+        )
 
 
 if __name__ == "__main__":

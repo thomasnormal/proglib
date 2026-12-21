@@ -296,6 +296,19 @@ jobs:
             --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRING_BYTES_PLUGIN"
       - name: Restore Mathlib build cache
         run: lake exe cache get
+      # The target-group matrix saves one cache per group. Those caches are
+      # not restored into this job's aggregate .lake tree, so build the runner
+      # here before any Python harness consumes its absolute path. Stamp it
+      # from the same checkout so leanpy can reject stale cache products.
+      - name: Build Python runner and record source stamp
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set -euo pipefail
+          lake -q --log-level=error build leanmodels-run
+          python3 tools/leanpy --stamp-after-build
       # The SV smoke set first: a broken toolchain or core library is known in
       # minutes, not at the end of the full build.
       - name: "long: SV smoke build (first)"

@@ -1091,6 +1091,7 @@ step  "conflict-markers" conflict_markers
 step  "argv-guards"     argv_guards
 step  "ci-entrypoint-tests" python3 tools/test_ci_entrypoint.py
 step  "ci-aggregate-tests" python3 tools/test_ci_aggregate.py
+step  "ci-fast-guard-tests" python3 tools/test_ci_fast_guards.py
 step  "sv-ci-wiring-tests" python3 tools/test_sv_ci_wiring.py
 step  "cpp-ci-wiring-tests" python3 tools/test_cpp_ci.py
 step  "xcelium-probe-tests" python3 harness/sv/test_xcelium_probe.py
@@ -1158,9 +1159,11 @@ py_examples_axioms() {
       mods+=("Examples.python.$e.proof")
     fi
   done
-  # GitHub jobs use isolated runners, so build the exact modules consumed by
-  # the census before asking Lean to inspect their declarations. Developer
-  # runs retain the existing no-build path and use their warm cache.
+  # The scheduled target-group jobs build on isolated runners.  Their Lake
+  # caches are not available in this harness job, so make the exact modules
+  # consumed by the census available here before invoking Lean.  On a
+  # developer host the A11 gate keeps this phase on the existing no-build
+  # path, as it does for the other Lean-backed CI phases.
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
     lake -q --log-level=error build "${mods[@]}" || return
   fi
