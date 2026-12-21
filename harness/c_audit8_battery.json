@@ -4763,7 +4763,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4: unsequenced size expressions writing different objects",
-    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "error": "C23 \u00a76.8p4 nested variably modified bound containment",
     "expect": "extract",
     "id": "c-audit/audit8/xv03_ptr2d_distinct.c",
     "oracle_clang": {
@@ -4899,7 +4899,7 @@
       "kind": "must-refuse",
       "reason": "C17 6.8p4 (C23 6.8.1p4): size expressions of one VM type are unsequenced, two writes of n (6.5p2); the orders give 80 or 72"
     },
-    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "error": "C23 \u00a76.8p4 nested variably modified bound containment",
     "containment": true
   },
   {
@@ -4970,13 +4970,13 @@
       "kind": "must-refuse",
       "reason": "C17 6.8p4, 6.5p2: unsequenced read and write of n in one declarator; the orders give 16 or 24"
     },
-    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "error": "C23 \u00a76.8p4 nested variably modified bound containment",
     "containment": true
   },
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4, 6.5p2: the typedef's two size expressions write n unsequenced; n ends 5 or 6",
-    "error": "C23 §6.8p4 nested variably modified bound containment",
+    "error": "C23 \u00a76.8p4 nested variably modified bound containment",
     "expect": "extract",
     "id": "c-audit/audit8/xv06_typedef2d_shared_ub.c",
     "must_refuse": true,
@@ -5047,7 +5047,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.8p4, 6.5p2: the cast type's two size expressions write n unsequenced; n ends 5 or 6",
-    "error": "C23 §6.7.6.2p5 cast-to-VLA containment",
+    "error": "C23 \u00a76.7.6.2p5 cast-to-VLA containment",
     "expect": "extract",
     "id": "c-audit/audit8/xv07_cast2d_shared_ub.c",
     "must_refuse": true,
@@ -5670,8 +5670,8 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.3p7: [static 3] with a 2-element argument",
-    "error": "C23 §6.7.6.3p7 static parameter minimum is not modeled",
-    "expect": "extract",
+    "error": "C23 \u00a76.7.6.3p7 static parameter minimum is not modeled",
+    "expect": "refuse",
     "id": "c-audit/audit8/xv16_static_const_too_small_ub.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -7192,7 +7192,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.2p5: the compound literal's pointer-to-VLA bound is 0",
-    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "error": "C23 \u00a76.7.6.2p5 compound-literal VLA containment",
     "expect": "extract",
     "id": "c-audit/audit8/xv38_compound_literal_zero_ub.c",
     "must_refuse": true,
@@ -7263,7 +7263,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.8p3, 6.7.6.2p5: the typedef's size expression is evaluated: -1",
-    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "error": "C23 \u00a76.7.6.2p5 VLA bound is non-positive",
     "expect": "extract",
     "id": "c-audit/audit8/xv39_typedef_neg_unused_ub.c",
     "must_refuse": true,
@@ -7403,7 +7403,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.7.6.2p5: the outer bound z of the declarator is 0",
-    "error": "C23 §6.7.6.2p5 VLA bound is non-positive",
+    "error": "C23 \u00a76.7.6.2p5 VLA bound is non-positive",
     "expect": "extract",
     "id": "c-audit/audit8/xv41_decl_outer_zero_ub.c",
     "must_refuse": true,
@@ -7543,7 +7543,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.5.5p5: division by zero in a size expression",
-    "error": "C23 §6.5.5p5 VLA bound division or remainder by zero",
+    "error": "C23 \u00a76.5.5p5 VLA bound division or remainder by zero",
     "expect": "extract",
     "id": "c-audit/audit8/xv43_div_zero_bound_ub.c",
     "must_refuse": true,
@@ -7614,7 +7614,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.5.2.5, 6.8p4: the compound literal's type evaluates n++ once",
-    "error": "C23 §6.7.6.2p5 compound-literal VLA containment",
+    "error": "C23 \u00a76.7.6.2p5 compound-literal VLA containment",
     "expect": "extract",
     "id": "c-audit/audit8/xv44_compound_literal_ptr_side_effect.c",
     "oracle_clang": {
@@ -8789,7 +8789,7 @@
   {
     "audit_set": "audit8",
     "clause": "C17 6.9.1p10, 6.8p4: no order between the parameters' size expressions: 7 or 8",
-    "expect": "refuse",
+    "expect": "extract",
     "id": "c-audit/audit8/xv61_static_mixed_order_unspec.c",
     "must_refuse": true,
     "oracle_clang": {
@@ -8853,7 +8853,9 @@
     "standard_value": {
       "kind": "must-refuse",
       "reason": "C17 6.9.1p10, 6.8p4: no order between the parameters' size expressions: 7 or 8"
-    }
+  },
+    "error": "C23 \u00a76.8p4 bound evaluation order is unspecified or unsequenced",
+    "containment": true
   },
   {
     "audit_set": "audit8",
@@ -9134,7 +9136,7 @@
   {
     "audit_set": "audit8",
     "clause": "C23 6.7.2.5, 6.7.6.2p5: the declaration evaluates n++ once",
-    "error": "C23 §6.7.2.5 variably modified typeof containment",
+    "error": "C23 \u00a76.7.2.5 variably modified typeof containment",
     "expect": "extract",
     "id": "c-audit/audit8/xy01_typeof_type_ptr.c",
     "oracle_clang": {

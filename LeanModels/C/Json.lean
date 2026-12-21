@@ -264,6 +264,37 @@ def parseRequiredStructuredQualType (j : Json) (name : String) :
     | none => throw s!"missing parser-native structured type '{name}'"
 
 
+partial def parseVlaBound (j : Json) : Except String VlaBound := do
+  let kind ← getStr j "kind"
+  let ty ← getStr j "type"
+  match kind with
+  | "IntegerLiteral" => pure (.literal (← getStr j "value") ty)
+  | "DeclRefExpr" => pure (.declRef ((← getOptStr j "decl_id").map DeclarationId.mk)
+      (← getStr j "name") ty)
+  | "UnaryOperator" => pure (.unary (← getStr j "op") (← getBool j "postfix")
+      (← parseVlaBound (← getField j "sub")) ty)
+  | "BinaryOperator" => pure (.binary (← getStr j "op")
+      (← parseVlaBound (← getField j "lhs")) (← parseVlaBound (← getField j "rhs")) ty)
+  | "ConditionalOperator" => pure (.cond
+      (← parseVlaBound (← getField j "cond"))
+      (← parseVlaBound (← getField j "then"))
+      (← parseVlaBound (← getField j "else")) ty)
+  | "ParenExpr" => pure (.paren (← parseVlaBound (← getField j "sub")) ty)
+  | "MemberExpr" => pure (.member (← parseVlaBound (← getField j "base"))
+      (← getStr j "member") (← getBool j "arrow") ty
+      ((← getOptStr j "member_decl_id").map DeclarationId.mk)
+      ((← getOptStr j "record_decl_id").map DeclarationId.mk))
+  | "ImplicitCastExpr" => pure (.cast (← getStr j "cast")
+      (← parseVlaBound (← getField j "sub")) ty)
+  | "CStyleCastExpr" =>
+      let sub ← parseVlaBound (← getField j "sub")
+      match ← getOptNat j "cast_bits", ← getOptNat j "cast_signed" with
+      | some bits, some signed => pure (.castTo (← getStr j "cast") sub (signed != 0) bits ty)
+      | _, _ => pure (.cast (← getStr j "cast") sub ty)
+  | "CallExpr" => pure (.call (← getStr j "callee") ty)
+  | _ => throw s!"unsupported parser VLA bound node '{kind}'"
+
+
 partial def parseExpr (j : Json) : Except String Expr := do
   let kind ← getStr j "kind"
   withCtx kind do
@@ -387,8 +418,14 @@ partial def parseExpr (j : Json) : Except String Expr := do
         let structuredArgType ← match getOptNode j "structured_arg_type" with
           | none => pure none
           | some value => some <$> parseStructuredQualType value
+        let boundExpressions ← match getOptNode j "bound_exprs" with
+          | none => pure []
+          | some value => (← value.getArr?).toList.mapM parseVlaBound
         return .typeTrait (← getStr j "trait") (← getOptStr j "arg_type")
-          (← optSub "sub") (← ty) span structuredArgType
+          (← optSub "sub") (← match getOptNode j "bound_expr" with
+            | none => pure none
+            | some value => some <$> parseVlaBound value)
+          boundExpressions (← ty) span structuredArgType
           (← getOptNat j "operand_size_bytes") (← getOptNat j "operand_alignment_bytes")
           structuredType
     | "ConstantExpr" =>
@@ -445,6 +482,7 @@ partial def parseDecl (j : Json) : Except String Decl := do
               | some v => some <$> parseExpr v)
           ((← getOptStr j "record_decl_id").map DeclarationId.mk)
           (← getBool j "va_list") span (← parseRequiredStructuredQualType j "structured_type")
+          ((← getOptStr j "previous_decl").map DeclarationId.mk)
     -- `name` is OPTIONAL (§6.7.6.3): absent and `null` are one absence.
     | "ParmVarDecl" =>
         let id ← getOptStr j "decl_id"
@@ -596,31 +634,13 @@ def parseExternal (j : Json) : Except String External :=
   withCtx "external" do
     return { name := ← getStr j "name", ty := ← getOptStr j "type" }
 
-partial def parseVlaBound (j : Json) : Except String VlaBound := do
-  let kind ← getStr j "kind"
-  let ty ← getStr j "type"
-  match kind with
-  | "IntegerLiteral" => pure (.literal (← getStr j "value") ty)
-  | "DeclRefExpr" => pure (.declRef ((← getOptStr j "decl_id").map DeclarationId.mk)
-      (← getStr j "name") ty)
-  | "UnaryOperator" => pure (.unary (← getStr j "op") (← getBool j "postfix")
-      (← parseVlaBound (← getField j "sub")) ty)
-  | "BinaryOperator" => pure (.binary (← getStr j "op")
-      (← parseVlaBound (← getField j "lhs")) (← parseVlaBound (← getField j "rhs")) ty)
-  | "ConditionalOperator" => pure (.cond
-      (← parseVlaBound (← getField j "cond"))
-      (← parseVlaBound (← getField j "then"))
-      (← parseVlaBound (← getField j "else")) ty)
-  | "ParenExpr" => pure (.paren (← parseVlaBound (← getField j "sub")) ty)
-  | "ImplicitCastExpr" => pure (.cast (← getStr j "cast")
-      (← parseVlaBound (← getField j "sub")) ty)
-  | "CallExpr" => pure (.call (← getStr j "callee") ty)
-  | _ => throw s!"unsupported parser VLA bound node '{kind}'"
-
 def parseTypeLayout (j : Json) : Except String TypeLayout := withCtx "type_layout" do
   let boundExpression ← match getOptNode j "bound_expr" with
     | none => pure none
     | some value => some <$> parseVlaBound value
+  let boundExpressions ← match getOptNode j "bound_exprs" with
+    | none => pure []
+    | some value => (← value.getArr?).toList.mapM parseVlaBound
   return { declaration := (← getOptStr j "decl_id").map DeclarationId.mk
            ty := ← getStr j "type"
            sizeBytes := ← getNat j "size_bytes"
@@ -633,7 +653,12 @@ def parseTypeLayout (j : Json) : Except String TypeLayout := withCtx "type_layou
              match value.getObjVal? "kind" with
              | .ok (.str kind) => some kind
              | _ => none)
-           boundExpression }
+           boundExpression
+           boundExpressions
+           typeExpression := match getOptNode j "type_expr" with
+             | none => none
+             | some value => (parseVlaBound value).toOption
+           unsupportedReason := ← getOptStr j "unsupported_reason" }
 
 def parseStructuredExprType (j : Json) : Except String StructuredExprType := withCtx "structured_expr_type" do
   return { exprId := some (DeclarationId.mk (← getStr j "expr_id"))

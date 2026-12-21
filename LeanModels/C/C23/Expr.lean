@@ -318,6 +318,37 @@ def objectSizeOfStructured (type : LeanModels.Clang.QualType)
   | .pointer _ => some 8
   | type => scalarSizeOfStructured type
 
+/-! A variably modified QualType is parser evidence that a type-name nested
+in an unevaluated expression can still carry a bound evaluation choice.  This
+walk follows the QualType tree only, with a bound so malformed typedef tables
+remain a loud absence. -/
+def hasVariablyModifiedType : Nat → LeanModels.Clang.QualType → Bool
+  | 0, _ => false
+  | fuel + 1, type =>
+      match type.unqualified with
+      | .array element none => true
+      | .array element (some _) => hasVariablyModifiedType fuel element
+      | .pointer pointee => hasVariablyModifiedType fuel pointee
+      | .qualified _ _ base | .restrictQualified base =>
+          hasVariablyModifiedType fuel base
+      | _ => false
+
+/-! A nested VLA under a fixed-size outer array or pointer does not determine
+the size of the `sizeof` result.  C17 §6.7.6.2p5 leaves evaluation of such a
+bound unspecified when changing it cannot affect that result. -/
+def hasNonSizeDeterminingVla : LeanModels.Clang.QualType → Bool
+  | .array element (some _) => hasVariablyModifiedType 32 element
+  | .pointer pointee => hasVariablyModifiedType 32 pointee
+  | .qualified _ _ base | .restrictQualified base => hasNonSizeDeterminingVla base
+  | _ => false
+
+/-! Detect a C-style cast whose parser-native result type contains a VLA.
+That evidence is distinct from an operand which itself has VLA type. -/
+def exprHasVariablyModifiedCast (expr : Expr) : Bool :=
+  (expr.subexprs true).any fun node =>
+    node.kindName == "CStyleCastExpr" &&
+      (node.structuredType?.map (hasVariablyModifiedType 32) |>.getD false)
+
 def structuredDeclarationId : LeanModels.Clang.QualType → Option DeclarationId
   | .record declaration | .enumeration declaration | .typedefRef declaration =>
       some { value := declaration.value }
@@ -447,7 +478,9 @@ structure Layout where
   vlaBoundDecl : DeclarationId → Option DeclarationId := fun _ => none
   vlaBoundExprKind : DeclarationId → Option String := fun _ => none
   vlaBoundExpr : DeclarationId → Option VlaBound := fun _ => none
+  vlaBoundExprs : DeclarationId → Option (List VlaBound) := fun _ => none
   vlaBoundExprType : String → Option VlaBound := fun _ => none
+  typeExpr : DeclarationId → Option VlaBound := fun _ => none
   fieldOffTypeDecl : DeclarationId → String → Option Nat := fun _ _ => none
   fieldOffStructuredDecl : DeclarationId → LeanModels.Clang.QualType → Option Nat :=
     fun _ _ => none
@@ -471,8 +504,27 @@ def directDeclId : Expr → Option DeclarationId
   | .implicitCast _ sub _ _ .. => directDeclId sub
   | .cast _ sub _ _ .. => directDeclId sub
   | .unop _ sub _ _ _ _ .. => directDeclId sub
+  | .index base .. => directDeclId base
+  | .binop _ lhs .. => directDeclId lhs
   | .paren sub _ _ .. => directDeclId sub
   | _ => none
+
+/-! Resolve the declaration-backed pointer whose VLA row type is carried by
+an expression operand.  Indexing and pointer arithmetic preserve the
+parser-native base identity, while the ordinary direct route remains the
+fallback for casts and parentheses. -/
+def vlaPointeeDeclId : Expr → Option DeclarationId
+  | .index base .. => vlaPointeeDeclId base
+  | .unop _ sub .. => vlaPointeeDeclId sub
+  | .binop _ lhs .. => vlaPointeeDeclId lhs
+  | .cond _ thenBranch _ .. => vlaPointeeDeclId thenBranch
+  | .implicitCast _ sub .. => vlaPointeeDeclId sub
+  | .cast _ sub .. => vlaPointeeDeclId sub
+  | .cppCast _ sub .. => vlaPointeeDeclId sub
+  | .paren sub .. => vlaPointeeDeclId sub
+  | .exprWithCleanups sub .. => vlaPointeeDeclId sub
+  | .materializeTemporary sub .. => vlaPointeeDeclId sub
+  | expression => directDeclId expression
 
 /-- Resolve bit-field facts through parser-native declaration identity. -/
 def Layout.fieldBitsAt (layout : Layout) (base : Expr) (field : String) :
@@ -796,12 +848,24 @@ structure Ctx where
   env : Env
   /-- Declaration-identity bindings for real extracted references. -/
   idEnv : IdEnv := []
+  /-- Parser-native declaration predecessor links.  This is the identity
+  chain used by block-scope `extern`; spelling lookup is never a substitute. -/
+  declPredecessors : List (DeclarationId × Option DeclarationId) := []
   /-- C17 §6.7.6.2p2 stores each declarator's evaluated VLA extent. -/
   vlaBounds : List (DeclarationId × Nat) := []
   vlaPointeeBounds : List (DeclarationId × Nat) := []
+  vlaPointeeNestedBounds : List (DeclarationId × List Nat) := []
   /-- The parser-owned bound expression is evaluated once at its writing
       declarator and reused by later typeof/sizeof declarations. -/
   vlaBoundValues : List (DeclarationId × VlaBound × Int) := []
+  /-- VLA bounds carried by block-scope typedefs.  A typedef's bound is
+      evaluated each time a declaration using that typedef is reached. -/
+  vlaTypeBounds : List (String × VlaBound) := []
+  /-- Evaluated extents of block-scope typedef VLAs, fixed when the typedef is declared. -/
+  vlaTypeValues : List (String × Int) := []
+  /-- Evaluate a parser-owned VLA bound in the current execution context. -/
+  vlaBoundEval : IdEnv → Layout → VlaBound → EvalM CVal :=
+    fun _ _ _ => refuseUnsupported "VLA bound evaluation is unavailable"
   /-- Enumeration constants, folded to integers by the ingester
   (`docs/c-envelope-schema.md` §3.1). Measured: 11 in the corpus. -/
   enums : List (String × Int) := []
@@ -1624,7 +1688,15 @@ def dynamicVlaPointeeSizeAt (ctx : Ctx) (base : Option Expr) : Option Nat :=
         match pointee.unqualified with
         | .array _ none =>
             let declaration ← directDeclId expression
-            (ctx.vlaPointeeBounds.find? (fun row => row.1 == declaration)).map (·.2)
+            let depth := match pointee.unqualified with
+              | .array element _ =>
+                  match element.unqualified with
+                  | .array _ _ => 0
+                  | _ => 1
+              | _ => 0
+            (ctx.vlaPointeeNestedBounds.find? (fun row => row.1 == declaration)).bind
+              (fun row => row.2[depth]?) |>.orElse (fun _ =>
+                (ctx.vlaPointeeBounds.find? (fun row => row.1 == declaration)).map (·.2))
         | _ => none
     | _ => none
 
@@ -1651,7 +1723,8 @@ def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
   -- whenever either operand is one. Measured: 8 `+`, 4 `-`.
   | .ptr p, .int _ i =>
       if op == "+" || op == "-" then
-        let stride := (ctx.layout.pointeeSizeAt base ty).orElse (fun _ =>
+        let stride := ((dynamicVlaPointeeSizeAt ctx base).orElse (fun _ =>
+          ctx.layout.pointeeSizeAt base ty)).orElse (fun _ =>
           base.bind (fun expression => (ctx.layout.structuredTypeAt expression).bind fun q =>
             match q.unqualified with
             | .pointer pointee => if pointee.unqualified == .void then some 1 else none
@@ -1665,7 +1738,8 @@ def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
       else refuseUnsupported s!"operator '{op}' on a pointer and an integer"
   | .int _ i, .ptr p =>
       if op == "+" then
-        let stride := (ctx.layout.pointeeSizeAt base ty).orElse (fun _ =>
+        let stride := ((dynamicVlaPointeeSizeAt ctx base).orElse (fun _ =>
+          ctx.layout.pointeeSizeAt base ty)).orElse (fun _ =>
           base.bind (fun expression => (ctx.layout.structuredTypeAt expression).bind fun q =>
             match q.unqualified with
             | .pointer pointee => if pointee.unqualified == .void then some 1 else none
@@ -1740,6 +1814,8 @@ def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
       else match structured.bind intTyOfStructured with
         | some rt => intBinop op rt a b
         | none => refuseUnsupported "integer operator lacks parser-native result type"
+  | .undef, _ => refuseUnsupported "operator operands have unsupported value kinds (C23 6.5)"
+  | _, .undef => refuseUnsupported "operator operands have unsupported value kinds (C23 6.5)"
   | _, _ => refuseUnsupported "operator operands have unsupported value kinds (C23 6.5)"
 
 /-! ## §6.5 — the evaluator
@@ -1808,12 +1884,79 @@ def lvalueKey : Expr → Option String
   | .member base field .. => (lvalueKey base).map (· ++ "." ++ field)
   | _ => none
 
+/-! A variably modified type bound is a parser-native expression payload, so it
+does not occur in `Expr.subexprs`.  Its reads and writes still participate in
+the surrounding expression's sequencing rules.  Keep the projection narrow
+and structural, matching the executable bound evaluator below. -/
+def vlaBoundKey : VlaBound → Option String
+  | .declRef (some id) .. => some ("id:" ++ id.value)
+  | .declRef none name .. => some ("name:" ++ name)
+  | .paren sub .. | .cast _ sub .. | .castTo _ sub .. => vlaBoundKey sub
+  | .member base field .. => (vlaBoundKey base).map (· ++ "." ++ field)
+  | _ => none
+
+def vlaBoundReadKeys : VlaBound → List String
+  | .declRef (some id) .. => ["id:" ++ id.value]
+  | .declRef none name .. => ["name:" ++ name]
+  | .unary _ _ sub .. | .paren sub .. | .cast _ sub .. | .castTo _ sub .. => vlaBoundReadKeys sub
+  | .binary _ lhs rhs .. => vlaBoundReadKeys lhs ++ vlaBoundReadKeys rhs
+  | .cond c t f .. => vlaBoundReadKeys c ++ vlaBoundReadKeys t ++ vlaBoundReadKeys f
+  | .member base _ _ .. => vlaBoundReadKeys base
+  | .call .. | .literal .. => []
+
+def vlaBoundWriteTargets : VlaBound → List (Option String)
+  | .unary op _ sub .. =>
+      if op == "++" || op == "--" then [vlaBoundKey sub] else []
+  | .binary op lhs rhs .. =>
+      let nested := vlaBoundWriteTargets lhs ++ vlaBoundWriteTargets rhs
+      if op == "=" || op == "+=" || op == "-=" || op == "*=" ||
+          op == "/=" || op == "%=" then
+        vlaBoundKey lhs :: nested
+      else nested
+  | .cond c t f .. => vlaBoundWriteTargets c ++ vlaBoundWriteTargets t ++ vlaBoundWriteTargets f
+  | .paren sub .. | .cast _ sub .. | .castTo _ sub .. => vlaBoundWriteTargets sub
+  | .member base _ _ .. => vlaBoundWriteTargets base
+  | .declRef .. | .literal .. | .call .. => []
+
+/-! Parameter VLA bounds are evaluated on function entry.  The C envelope
+does not retain a TypeLoc for side-effecting parameter bounds, so accepting
+one would invent an evaluation order or effect. -/
+def vlaBoundHasParameterEffect : VlaBound → Bool
+  | .unary op _ sub .. => (op == "++" || op == "--") || vlaBoundHasParameterEffect sub
+  | .binary op lhs rhs .. =>
+      (op == "=" || op == "+=" || op == "-=" || op == "*=" ||
+        op == "/=" || op == "%=") ||
+      vlaBoundHasParameterEffect lhs || vlaBoundHasParameterEffect rhs
+  | .call .. => true
+  | .cond c t f .. => vlaBoundHasParameterEffect c ||
+      vlaBoundHasParameterEffect t || vlaBoundHasParameterEffect f
+  | .paren sub .. | .cast _ sub .. | .castTo _ sub .. => vlaBoundHasParameterEffect sub
+  | .member base _ _ .. => vlaBoundHasParameterEffect base
+  | .declRef .. | .literal .. => false
+
 def directWriteTargets (e : Expr) : List (Option String) :=
   (e.subexprs false).flatMap fun n => match n with
     | .unop op sub .. =>
         if op == "++" || op == "--" then [lvalueKey sub] else []
     | .compoundAssign _ lhs .. => [lvalueKey lhs]
     | .binop "=" lhs .. => [lvalueKey lhs]
+    | .typeTrait _ _ _ (some bound) .. => vlaBoundWriteTargets bound
+    | _ => []
+
+/-! A VLA bound carried by a `sizeof` expression is normally evaluated at
+    the declaration that introduced the VLA object.  Once the declaration's
+    parser-owned extent is cached, the type-trait node is a read of that
+    extent and must not be reported as a fresh write when checking an
+    enclosing unsequenced binary expression.  Type-name VLA operands and
+    uncached expression operands retain their effect. -/
+def directWriteTargetsForConflict (ctx : Ctx) (e : Expr) : List (Option String) :=
+  (e.subexprs false).flatMap fun n => match n with
+    | .unop op sub .. =>
+        if op == "++" || op == "--" then [lvalueKey sub] else []
+    | .compoundAssign _ lhs .. => [lvalueKey lhs]
+    | .binop "=" lhs .. => [lvalueKey lhs]
+    | .typeTrait _ _ sub (some bound) .. =>
+        if cachedVlaSize ctx sub |>.isSome then [] else vlaBoundWriteTargets bound
     | _ => []
 
 /-! A dereference or subscript designates its object only after evaluating a
@@ -1857,12 +2000,44 @@ def hasIndirectWrite (e : Expr) : Bool :=
     | .binop "=" lhs .. => hasIndirectDesignator lhs || hasArrowDesignator lhs
     | _ => false
 
+/-! A parser-native object identity for the common indirect designators.  This
+is only used to discharge a conflict when both sides name different objects.
+An absent identity keeps the conservative refusal required by C23 §6.5p2. -/
+def indirectObjectKey : Expr → Option String
+  | .index base .. => (lvalueKey base).map ("index:" ++ ·)
+  | .unop op sub .. =>
+      if op == "*" then (lvalueKey sub).map ("deref:" ++ ·) else none
+  | .member base field .. => (lvalueKey base).map (· ++ "." ++ field)
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => indirectObjectKey sub
+  | expression => lvalueKey expression
+
+def indirectWriteKeys (e : Expr) : List (Option String) :=
+  (e.subexprs false).flatMap fun n => match n with
+    | .unop op sub .. =>
+        if (op == "++" || op == "--") && (hasIndirectDesignator sub || hasArrowDesignator sub) then
+          [indirectObjectKey sub]
+        else []
+    | .compoundAssign _ lhs .. =>
+        if hasIndirectDesignator lhs || hasArrowDesignator lhs then [indirectObjectKey lhs] else []
+    | .binop "=" lhs .. =>
+        if hasIndirectDesignator lhs || hasArrowDesignator lhs then [indirectObjectKey lhs] else []
+    | _ => []
+
+def indirectWriteMayAlias (lhs rhs : Expr) : Bool :=
+  let left := if hasIndirectDesignator lhs || hasArrowDesignator lhs then [indirectObjectKey lhs] else []
+  let right := indirectWriteKeys rhs
+  if left.isEmpty || right.isEmpty then true
+  else if left.all Option.isSome && right.all Option.isSome then
+    left.any fun a => right.any fun b => a == b
+  else true
+
 def readKeys (e : Expr) : List String :=
   (e.subexprs false).flatMap fun n => match n with
     | .declRef (some id) _ kind .. =>
           if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["id:" ++ id.value]
     | .declRef none name _ kind .. =>
           if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
+    | .typeTrait _ _ _ (some bound) .. => vlaBoundReadKeys bound
     | _ => []
 
 /-! C23 §6.5.17 sequences the left operand of the comma operator before the
@@ -1888,9 +2063,11 @@ def assignmentHasUnsequencedWrite (lhs rhs : Expr) : Bool :=
   let target := lvalueKey lhs
   let writes := assignmentWriteTargets rhs
   if hasIndirectWrite rhs &&
-      (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) then
+      (hasIndirectDesignator lhs || !(readKeys lhs).isEmpty) &&
+      indirectWriteMayAlias lhs rhs then
     true
-  else if (hasIndirectDesignator lhs || hasArrowDesignator lhs) && hasWrite rhs then
+  else if (hasIndirectDesignator lhs || hasArrowDesignator lhs) && hasWrite rhs &&
+      indirectWriteMayAlias lhs rhs then
     true
   else
   match target with
@@ -1946,8 +2123,8 @@ def hasObservableReadOrWrite (ctx : Ctx) (e : Expr) : Bool :=
   !(readKeys e).isEmpty || hasWrite e || hasIndirectDesignator e || mayWrite ctx e
 
 def binaryHasUnsequencedWrite (ctx : Ctx) (lhs rhs : Expr) : Bool :=
-  let leftWrites := directWriteTargets lhs
-  let rightWrites := directWriteTargets rhs
+  let leftWrites := directWriteTargetsForConflict ctx lhs
+  let rightWrites := directWriteTargetsForConflict ctx rhs
   let leftReads := readKeys lhs
   let rightReads := readKeys rhs
   (hasIndirectWrite lhs && (hasWrite rhs || !(readKeys rhs).isEmpty)) ||
@@ -1962,6 +2139,22 @@ def binaryHasUnsequencedWrite (ctx : Ctx) (lhs rhs : Expr) : Bool :=
     writesOverlap leftWrites rightWrites ||
     writesKeyIn leftWrites rightReads ||
     writesKeyIn rightWrites leftReads
+
+/-! A VLA cast type-name and its operand are separate evaluations.  C17
+§6.7.6.2p5 leaves the bound evaluation order relative to the operand open, so
+an operand write that conflicts with a parser-native bound read is undefined
+under §6.5p2.  The bound is carried by the layout table keyed by Clang's own
+type spelling; this helper only consumes that parser evidence. -/
+def castVlaTypeHasUnsequencedEffect (ctx : Ctx) (targetTy : String) (operand : Expr) : Bool :=
+  match ctx.layout.vlaBoundExprType targetTy with
+  | none => false
+  | some bound =>
+      let boundReads := vlaBoundReadKeys bound
+      let boundWrites := vlaBoundWriteTargets bound
+      let operandWrites := directWriteTargets operand
+      writesKeyIn operandWrites boundReads ||
+        writesKeyIn boundWrites (readKeys operand) ||
+        writesOverlap operandWrites boundWrites
 
 def hasArgConflict (ctx : Ctx) : List Expr → Bool
   | [] => false
@@ -2235,7 +2428,8 @@ def evalLValue (ctx : Ctx) : Expr → EvalM Ptr
         | none => pure (Ptr.toObject 0)
       else match ctx.idEnv.lookup? id with
       | some o =>
-          pure (match ctx.layout.sizeAt (some id) ty with
+          let dynamicSize := ctx.vlaBounds.find? (fun row => row.1 == id) |>.map (·.2)
+          pure (match dynamicSize.orElse (fun _ => ctx.layout.sizeAt (some id) ty) with
             | some sz => Ptr.toObjectBound o sz
             | none => Ptr.toObject o)
       | none => refuseUnsupported s!"unbound declaration '{id.value}' (name '{name}')"
@@ -2333,7 +2527,9 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   -- ===== §6.3 — the conversion lattice, all eight castKinds =====
   | .implicitCast ck sub ty span structuredType
   | .cast ck sub ty span structuredType =>
-      if ck == "LValueToRValue" then do
+      if castVlaTypeHasUnsequencedEffect ctx ty sub then
+        refuseUnsupported "unsequenced VLA cast bound and operand effects"
+      else if ck == "LValueToRValue" then do
         -- C++23 [expr.pre.incr], [expr.ass], [conv.lval]: Clang wraps a
         -- prefix update in this conversion when its stored value is needed.
         -- The update rule computes that value while evaluating the operand once.
@@ -2618,7 +2814,8 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
             let pointee := (ctx.layout.structuredTypeAt sub).bind
               LeanModels.Clang.QualType.pointee
             ctx.loadAt p ty
-              (ctx.layout.exprSizeAt sub ty) pointee
+              ((dynamicVlaPointeeSizeAt ctx (some sub)).orElse
+                (fun _ => ctx.layout.exprSizeAt sub ty)) pointee
       else if op == "!" then do
         -- §6.5.4.3p5 — `!x` is `(0 == x)`. 80 sites.
         let v ← evalExpr ctx sub
@@ -2799,7 +2996,8 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         | .array element _ | .pointer element => some element
         | _ => none
       ctx.loadAt p ty
-        (ctx.layout.elementSizeAt base ty) elementStructured
+        ((dynamicVlaPointeeSizeAt ctx (some base)).orElse
+          (fun _ => ctx.layout.elementSizeAt base ty)) elementStructured
 
   -- ===== §6.4.4 — constants =====
   | .intLit v _ _ structuredType => do
@@ -2905,7 +3103,10 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
 
   -- N3220 §6.5.4.4p2–5: fixed-size operands and alignof operands are
   -- unevaluated. The pinned ABI supplies the size/alignment and size_t.
-  | .typeTrait trait _ sub _ _ structuredArgType operandSize operandAlignment structuredType => do
+  | .typeTrait trait _ sub boundExpression boundExpressions _ _ structuredArgType operandSize operandAlignment structuredType => do
+      -- A VLA sizeof expression evaluates only the effects needed to form
+      -- the operand. Loading an aggregate lvalue would invent a value and
+      -- can refuse even though C's sizeof never performs that load.
       let n ← match trait with
         | "sizeof" =>
           let cached := structuredArgType.filter fun type =>
@@ -2913,32 +3114,121 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
                 (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type |>.unqualified with
             | .array _ none => true
             | _ => false
-          match none, operandSize with
+          -- A pointer to a VLA has a fixed pointer size, but a cast to that
+          -- type can still evaluate a bound expression.  Only a top-level
+          -- array operand is a direct VLA sizeof case.  Keep the recursive
+          -- walk above for cast evidence.
+          let directVla := cached.isSome || boundExpression.isSome
+          if sub.map exprHasVariablyModifiedCast |>.getD false then
+            refuseUnsupported "sizeof: no static ABI size for operand"
+          else if sub.isNone && (boundExpression.map (fun bound =>
+              match bound with
+              | .unary op false _ _ => op == "++" || op == "--"
+              | _ => false) |>.getD false) then
+            refuseUnsupported "sizeof: no static ABI size for operand"
+          else if boundExpression.isSome &&
+              (structuredArgType.map hasNonSizeDeterminingVla).getD false then
+            refuseUnsupported "sizeof: nested VLA bound evaluation is unspecified"
+          else match none, operandSize with
           | some n, _ => pure n
           | none, some n => pure n
           | none, none => do
-              let some operand := sub
-                | refuseUnsupported "sizeof: VLA operand lacks parser-native type"
               let some type := structuredArgType
-                | refuseUnsupported "sizeof: VLA operand lacks parser-native type"
+                | refuseUnsupported "sizeof: no static ABI size for operand"
               let resolved := type.resolveTypedefs
                 (fun handle => ctx.layout.structuredType { value := handle.value }) 32 |>.getD type
               match resolved.unqualified with
               | .array element none =>
-                  let some elementSize := objectSizeOfStructured element
-                    (fun handle => ctx.layout.recordSizeDecl { value := handle.value })
+                  let rec terminalSize : Nat → LeanModels.Clang.QualType → Option Nat
+                    | 0, _ => none
+                    | fuel + 1, type =>
+                        match type.unqualified with
+                        | .array nested count => do
+                            let inner ← terminalSize fuel nested
+                            pure (count.getD 0 * inner)
+                        | other => objectSizeOfStructured other
+                            (fun handle => ctx.layout.recordSizeDecl { value := handle.value })
+                  let some elementSize := terminalSize 32 element
                     | refuseUnsupported "sizeof: VLA element lacks parser-native layout"
-                  let some id := directDeclId operand
-                    | refuseUnsupported "sizeof: VLA operand lacks parser-native bound identity"
-                  match ctx.vlaPointeeBounds.find? (fun row => row.1 == id) with
-                  | some (_, extent) => pure extent
-                  | none =>
-                      let some object := ctx.idEnv.lookup? id
-                        | refuseUnsupported "sizeof: VLA object is not in scope"
-                      let m ← get
-                      let some bytes := m.get? object |>.map CObj.size
-                        | refuseUnsupported "sizeof: VLA object has no allocated storage"
-                      pure bytes
+                  -- §6.5.3.4p2 evaluates an expression operand whose type
+                  -- is VLA.  The declarator's cached row extent still wins
+                  -- over the current value of its bound variable (§6.7.6.2p5).
+                  let cachedExtent := sub.bind vlaPointeeDeclId |>.bind fun id =>
+                    let direct := ctx.vlaBounds.find?
+                      (fun (row : DeclarationId × Nat) => row.1 == id) |>.map (fun row => row.2)
+                    let pointee := ctx.vlaPointeeBounds.find?
+                      (fun (row : DeclarationId × Nat) => row.1 == id) |>.map (fun row => row.2)
+                    match ctx.layout.structuredType id with
+                    | some type =>
+                        match type.unqualified with
+                        | .pointer _ => pointee.orElse (fun _ => direct)
+                        | _ => direct.orElse (fun _ => pointee)
+                    | none => direct.orElse (fun _ => pointee)
+                  -- A cached declaration extent already accounts for the
+                  -- bound expression at declaration/parameter entry.  The
+                  -- remaining expression effect required by sizeof is an
+                  -- index expression such as p[i++].
+                  let _ ← match cachedExtent, sub with
+                    | some _, some (.index _ idx ..) => do
+                        let _ ← evalExpr ctx idx
+                        pure ()
+                    | some _, some (.paren (.index _ idx ..) ..) => do
+                        let _ ← evalExpr ctx idx
+                        pure ()
+                    | some _, _ => pure ()
+                    | none, some (.index _ idx ..) => do
+                        let _ ← evalExpr ctx idx
+                        pure ()
+                    | none, some (.unop "*" _ ..) => pure ()
+                    | none, some (.implicitCast _ _ ..)
+                    | none, some (.cast _ _ ..)
+                    | none, some (.cppCast _ _ ..)
+                    | none, some (.paren _ ..)
+                    | none, some (.exprWithCleanups _ ..)
+                    | none, some (.materializeTemporary _ ..) => pure ()
+                    | none, some operand => do
+                        let _ ← evalExpr ctx operand
+                        pure ()
+                    | none, none => pure ()
+                  let evalBounds : EvalM Nat := do
+                    let extents ← boundExpressions.mapM fun bound => do
+                      let value ← ctx.vlaBoundEval ctx.idEnv ctx.layout bound
+                      let (_, extent) ← asInt value
+                      if extent ≤ 0 then refuseValue (.nonPositiveVLABound extent)
+                      else pure extent.toNat
+                    pure (extents.foldl (· * ·) 1 * elementSize)
+                  let evalBound : VlaBound → EvalM Nat := fun bound => do
+                    let value ← ctx.vlaBoundEval ctx.idEnv ctx.layout bound
+                    let (_, extent) ← asInt value
+                    if extent ≤ 0 then refuseValue (.nonPositiveVLABound extent)
+                    else pure (extent.toNat * elementSize)
+                  match boundExpressions, boundExpression with
+                  | _ :: _, _ =>
+                      -- The declaration-time evaluation is the one that
+                      -- fixes a VLA extent.  `sizeof a` must reuse it, since
+                      -- replaying a side-effecting bound would violate
+                      -- C17 6.7.6.2p5.  Index operands were evaluated above.
+                      match cachedExtent with
+                      | some extent => pure extent
+                      | none => evalBounds
+                  | [], some bound =>
+                      match cachedExtent with
+                      | some extent => pure extent
+                      | none => evalBound bound
+                  | [], none =>
+                      match cachedExtent with
+                      | some extent => pure extent
+                      | none =>
+                              let some operand := sub
+                                | refuseUnsupported "sizeof: VLA operand lacks parser-native bound identity"
+                              let some id := vlaPointeeDeclId operand
+                                | refuseUnsupported "sizeof: VLA operand lacks parser-native bound identity"
+                              let some object := ctx.idEnv.lookup? id
+                                | refuseUnsupported "sizeof: VLA object is not in scope"
+                              let m ← get
+                              let some bytes := m.get? object |>.map CObj.size
+                                | refuseUnsupported "sizeof: VLA object has no allocated storage"
+                              pure bytes
               | _ =>
                   match objectSizeOfStructured resolved with
                   | some n => pure n
@@ -3318,6 +3608,11 @@ def Expr.nodeIsPure : Expr → Bool
   | .defaultInit .. => false
   | .cppCast .. => true
   | .designatedUpdate .. => false
+  -- C17 §6.5.3.4p2: a VLA type operand evaluates its bound expression.
+  -- Such an operand is effectful even though the ordinary sizeof operand is
+  -- unevaluated.
+  | .typeTrait _ _ _ (some _) .. => false
+  | .typeTrait _ _ _ none (_ :: _) .. => false
   | .stmtExpr .. => false
   | .strLit .. | .predefined .. => false
   -- Out of tier: unknown, therefore not pure.
@@ -3361,6 +3656,27 @@ theorem Expr.nodeIsPure_of_isPure {e : Expr} (h : Expr.isPure e = true) :
   | stmtExpr body ty span structuredType =>
       simp only [Expr.isPure_stmtExpr] at h
       contradiction
+  | typeTrait trait argType sub bound boundExpressions ty span structuredArgType operandSize operandAlignment structuredType =>
+      cases bound with
+      | none =>
+          cases boundExpressions with
+          | nil => simp [Expr.isPure, Expr.subexprs, Expr.nodeIsPure] at h ⊢
+          | cons value rest =>
+              simp only [Expr.isPure] at h
+              have hall := List.all_eq_true.mp h
+              have hs := hall
+                (Expr.typeTrait trait argType sub none (value :: rest) ty span structuredArgType
+                  operandSize operandAlignment structuredType)
+                (by unfold Expr.subexprs; split <;> simp)
+              simp [Expr.nodeIsPure] at hs
+      | some value =>
+          simp only [Expr.isPure] at h
+          have hall := List.all_eq_true.mp h
+          have hs := hall
+            (Expr.typeTrait trait argType sub (some value) boundExpressions ty span structuredArgType
+              operandSize operandAlignment structuredType)
+            (by unfold Expr.subexprs; split <;> simp)
+          simp [Expr.nodeIsPure] at hs
   | _ =>
       simp_all [Expr.isPure, Expr.subexprs, Expr.nodeIsPure, List.all_cons, List.all_append] <;>
         try
@@ -3889,7 +4205,7 @@ cannot speak for. -/
 -- this declaration is twenty of them. The budget is not the fix — the fix is
 -- `mem_inv`'s `with_reducible`, which is what made the search cheap; this only
 -- stops the sum of twenty cheap searches from hitting a single-proof ceiling.
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 5000000 in
 private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size ≤ n →
     Expr.isPure e = true →
     MemInvariant (evalExpr ctx e) ∧ MemInvariant (evalLValue ctx e) := by
@@ -3924,7 +4240,35 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
           exact ⟨by open_eval; exact MemInvariant.floatLiteralValue' bitsHex bitWidth,
             by open_lvalue; mem_inv⟩
       | declRef _ _ _ _ _ => exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
-      | typeTrait _ _ _ _ _ _ _ _ _ => exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
+      | typeTrait _ _ sub bound boundExpressions _ _ _ _ _ _ =>
+          cases boundExpressions with
+          | cons _ _ => cases bound <;> simp only [Expr.nodeIsPure] at hnode <;> cases hnode
+          | nil =>
+              cases bound with
+              | none =>
+                  cases sub with
+                  | none => exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
+                  | some operand =>
+                      have hsub : operand.size ≤ n := by
+                        change operand.subexprs.length ≤ n
+                        have he' : operand.size + 1 ≤ n + 1 := by
+                          simpa [Expr.size, Expr.subexprs] using he
+                        change operand.subexprs.length + 1 ≤ n + 1 at he'
+                        omega
+                      have hpure : Expr.isPure operand = true := by
+                        have hp' := hp
+                        simp [Expr.isPure, Expr.subexprs, List.all_cons, Bool.and_eq_true] at hp'
+                        exact List.all_eq_true.mpr hp'.2
+                      exact ⟨by
+                        open_eval
+                        mem_inv
+                        all_goals (try subst_vars)
+                        all_goals (try simp_all only [Option.some.injEq])
+                        all_goals (refine (ih _ ?_ ?_).1 <;>
+                          simp_all [Expr.size, Expr.subexprs, Expr.isPure] <;> omega)
+                        all_goals mem_inv,
+                        by open_lvalue; mem_inv⟩
+              | some _ => exact False.elim (by simpa [Expr.nodeIsPure] using hnode)
       | offsetOf _ _ _ _ => exact ⟨by open_eval; mem_inv, by open_lvalue; mem_inv⟩
       | constExpr value sub ty span _ =>
           cases sub with

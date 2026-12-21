@@ -503,7 +503,7 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
         let type := structured.orElse (fun _ => initializationType ctx.layout nodeType none)
         checkInitializerOrder ctx declaration inits
         if inits.isEmpty then zeroInitStructured fuel ctx p ty type declaration
-        else
+        else do
           match type.map LeanModels.Clang.QualType.unqualified with
           | some (.array element (some extent)) =>
               let some stride := initializationStride ctx.layout declaration element
@@ -686,21 +686,57 @@ parser-owned subtree and returns the tail beginning at that label. It is used
 only after ordinary block-tail search fails, so declarations on the resumed
 tail remain checked by the existing lifetime rule. -/
 def findLabelDeep (name : String) (statements : List Stmt) :
-    Option (List Stmt × List Stmt) :=
-  let rec seek : List Stmt → List Stmt → Option (List Stmt × List Stmt)
-    | [], _ => none
-    | s :: rest, seen =>
+    Option (List Stmt × List Stmt × Option Nat) :=
+  let rec seek : Nat → List Stmt → List Stmt → Option (List Stmt × List Stmt × Option Nat)
+    | 0, _, _ => none
+    | _, [], _ => none
+    | fuel + 1, s :: rest, seen =>
         match s with
         | .label n body sp =>
-            if n == name then some (seen, seen.reverse ++ (.label n body sp :: rest))
-            else seek rest []
-        | .decl _ _ => seek rest (s :: seen)
-        | _ => seek rest []
-  seek (statements.flatMap Stmt.substmts) []
+            if n == name then
+              -- `seen` is accumulated backwards while walking this one
+              -- parser-owned compound.  Return it in source order so a
+              -- jump into the compound can install declarations that are in
+              -- scope at the label without replaying intervening effects.
+              some (seen.reverse, .label n body sp :: rest, sp.offset)
+            else seek fuel rest []
+        | .compound body _ =>
+            match seek fuel body [] with
+            | some (skipped, tail, offset) =>
+                -- A jump into a nested compound resumes at the label and
+                -- then continues with the enclosing compound's remaining
+                -- statements.  Keep that continuation in the parser-owned
+                -- statement list instead of falling off the function.
+                some (skipped, tail ++ rest, offset)
+            | none => seek fuel rest (s :: seen)
+        | .ifS _ thenBranch elseBranch _ =>
+            match seek fuel [thenBranch] [] with
+            | some (skipped, tail, offset) => some (skipped, tail ++ rest, offset)
+            | none => match elseBranch with
+              | some branch =>
+                  match seek fuel [branch] [] with
+                  | some (skipped, tail, offset) => some (skipped, tail ++ rest, offset)
+                  | none => seek fuel rest (s :: seen)
+              | none => seek fuel rest (s :: seen)
+        | .forS init _ _ body _ =>
+            match seek fuel (body :: init.toList) [] with
+            | some (skipped, tail, offset) => some (skipped, tail ++ rest, offset)
+            | none => seek fuel rest (s :: seen)
+        | .whileS _ body _ | .doS body _ _ =>
+            match seek fuel [body] [] with
+            | some (skipped, tail, offset) => some (skipped, tail ++ rest, offset)
+            | none => seek fuel rest (s :: seen)
+        | .switchS _ body _ =>
+            match seek fuel [body] [] with
+            | some (skipped, tail, offset) => some (skipped, tail ++ rest, offset)
+            | none => seek fuel rest (s :: seen)
+        | .decl _ _ => seek fuel rest (s :: seen)
+        | _ => seek fuel rest (s :: seen)
+  seek 10000 statements []
 
 def stmtHasInitializer : Stmt → Bool
   | .decl decls _ => decls.any fun decl => match decl with
-      | .var _ _ _ _ (some _) _ _ _ _ => true
+      | .var _ _ _ _ (some _) _ _ _ _ .. => true
       | _ => false
   | _ => false
 
@@ -853,6 +889,28 @@ def switchFindAux (ctx : Ctx) (cv : CVal) :
 def switchFind (ctx : Ctx) (cv : CVal) (body : Stmt) : EvalM (Option (List Stmt)) :=
   switchFindAux ctx cv (switchItems body) none none
 
+/-! Resolve a parser-linked declaration identity through the frame's object
+map.  The recursive predecessor walk is required for sibling-block `extern`
+chains.  It never consults a spelling. -/
+def resolvePredecessorObject (ctx : Ctx) (id : LeanModels.C.DeclarationId) :
+    Option ObjId :=
+  let rec walk : Nat → LeanModels.C.DeclarationId → Option ObjId
+    | 0, _ => none
+    | fuel + 1, current =>
+        match ctx.idEnv.lookup? current with
+        | some object => some object
+        | none =>
+            match ctx.declPredecessors.find? (fun row => row.1 == current) with
+            | some (_, some predecessor) => walk fuel predecessor
+            | _ =>
+                -- A first declaration may precede the definition in source
+                -- order.  Clang records the link on that later redeclaration,
+                -- so follow the unique successor when no predecessor exists.
+                match ctx.declPredecessors.find? (fun row => row.2 == some current) with
+                | some (successor, _) => walk fuel successor
+                | none => none
+  walk (ctx.declPredecessors.length + ctx.idEnv.length + 1) id
+
 mutual
 
 def execSwitch : Nat → Ctx → Expr → Stmt → ExecM Flow
@@ -909,7 +967,8 @@ def execStmt : Nat → Ctx → Stmt → ExecM Flow
     -- §6.8.5.1 — `if`. Measured: only 51 of 253 carry an `else`, so the
     -- else-less arm is the common path and is written first.
     | .ifS c t none _ => do
-        if (← evalCond ctx c) then execStmt fuel ctx t else pure .normal
+        let b ← evalCond ctx c
+        if b then execStmt fuel ctx t else pure .normal
     | .ifS c t (some (.compound body bsp)) _ => do
         if (← evalCond ctx c) then
           let f ← execStmt fuel ctx t
@@ -979,8 +1038,8 @@ def execBlock : Nat → Ctx → List Stmt → ExecM Flow
     | .label _ (.decl ds _) _ => do
         let ctx' ← declare fuel ctx ds
         execBlock fuel ctx' rest
-    | _ => do
-      let f ← execStmt fuel ctx s
+    | currentStmt => do
+      let f ← execStmt fuel ctx currentStmt
       match f with
       | .normal => execBlock fuel ctx rest
       | .goto l =>
@@ -1008,11 +1067,30 @@ def execBlock : Nat → Ctx → List Stmt → ExecM Flow
                   -- remains a loud refusal.  Fuel bounds repeated jumps.
                   match ctx.functionBody with
                   | some functionStatements =>
-                      match findLabelDeep l functionStatements with
-                      | some (skipped, tail) =>
-                          if skipped.any stmtHasInitializer then
-                            refuseUnsupported "goto skips an initialized block declaration"
-                          else execBlock fuel ctx tail
+                      match findLabel l functionStatements with
+                      | some tail => execBlock fuel ctx tail
+                      | none => match findLabelDeep l functionStatements with
+                      | some (skipped, tail, targetOffset) =>
+                          let backward : Bool := match targetOffset, currentStmt.span.offset with
+                            | some target, some current => target < current
+                            | _, _ => false
+                          if backward then
+                            execBlock fuel ctx tail
+                          else do
+                            let rec install : Nat → Ctx → List Stmt → ExecM Ctx
+                              | 0, _, _ => exhausted
+                              | _, c, [] => pure c
+                              | f + 1, c, q :: qs =>
+                                  match q with
+                                  | .decl ds _ =>
+                                      if stmtHasInitializer q then
+                                        refuseUnsupported "goto skips an initialized block declaration"
+                                      else do
+                                        let c' ← declare f c ds
+                                        install f c' qs
+                                  | _ => install f c qs
+                            let ctx' ← install fuel ctx skipped
+                            execBlock fuel ctx' tail
                       | none => pure (.goto l)
                   | none => pure (.goto l)
       | other => pure other
@@ -1057,21 +1135,46 @@ def evalVlaBound : Ctx → VlaBound → ExecM CVal
       | some n => pure (.int IntTy.int_ n)
       | none => refuseUnsupported "VLA bound literal is not an integer"
   | ctx, .declRef (some id) name ty => do
-      match ctx.idEnv.lookup? id with
-      | some o =>
-          let p := match ctx.layout.sizeAt (some id) ty with
-            | some sz => Ptr.toObjectBound o sz
-            | none => Ptr.toObject o
-          ctx.loadAt p ty (ctx.layout.sizeAt (some id) ty)
-            (ctx.layout.structuredTypeDecl id)
-      | none => refuseUnsupported s!"VLA bound declaration '{name}' is not in scope"
+      match ctx.enumIds.find? (fun row => row.1 == id) with
+      | some (_, value) => pure (.int IntTy.int_ value)
+      | none => match ctx.idEnv.lookup? id with
+          | some o =>
+              let p := match ctx.layout.sizeAt (some id) ty with
+                | some sz => Ptr.toObjectBound o sz
+                | none => Ptr.toObject o
+              ctx.loadAt p ty (ctx.layout.sizeAt (some id) ty)
+                (ctx.layout.structuredTypeDecl id)
+          | none => refuseUnsupported s!"VLA bound declaration '{name}' is not in scope"
   | _, .declRef none name _ => refuseUnsupported s!"VLA bound declaration '{name}' lacks parser identity"
+  | ctx, .member base field arrow ty memberId recordId => do
+      let declaration := recordId
+      let some owner := declaration | refuseUnsupported s!"VLA member '{field}' lacks record identity"
+      let baseId := match base with
+        | .declRef (some id) .. => some id
+        | .cast _ (.declRef (some id) ..) .. => some id
+        | .paren (.declRef (some id) ..) .. => some id
+        | _ => none
+      let some object := baseId.bind (fun id => ctx.idEnv.lookup? id)
+        | refuseUnsupported s!"VLA member base for '{field}' is not an object"
+      let some offset := ctx.layout.fieldOffDecl owner field
+        | refuseUnsupported s!"VLA member '{field}' has no layout offset"
+      let baseSize := ctx.layout.recordSizeDecl owner
+      let basePtr := match baseSize with
+        | some size => Ptr.toObjectBound object size
+        | none => Ptr.toObject object
+      let structured := ctx.layout.fieldStructuredDecl owner field
+      let size := ctx.layout.fieldSizeDecl owner field
+      ctx.loadAt (Mem.member basePtr offset) ty size structured
   | ctx, .cond condition thenBranch elseBranch _ => do
       let value ← evalVlaBound ctx condition
       let (_, n) ← asInt value
       if n != 0 then evalVlaBound ctx thenBranch else evalVlaBound ctx elseBranch
   | ctx, .paren sub _ => evalVlaBound ctx sub
   | ctx, .cast _ sub _ => evalVlaBound ctx sub
+  | ctx, .castTo _ sub signed bits _ => do
+      let value ← evalVlaBound ctx sub
+      let (_, n) ← asInt value
+      pure (convert { signed := signed, bits := bits } n)
   | ctx, .unary op isPostfix sub ty => do
       let value ← evalVlaBound ctx sub
       let (_, n) ← asInt value
@@ -1101,19 +1204,22 @@ def evalVlaBound : Ctx → VlaBound → ExecM CVal
         | "/=" | "/" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; if b == 0 then refuseUnsupported "VLA bound division by zero" else pure (.int IntTy.int_ (a / b))
         | "%" => do let (_, a) ← asInt lv; let (_, b) ← asInt rv; if b == 0 then refuseUnsupported "VLA bound remainder by zero" else pure (.int IntTy.int_ (a % b))
         | _ => refuseUnsupported s!"VLA bound assignment operator '{op}' is not modeled"
-      match lhs with
-      | .declRef (some id) _ storageTy =>
-          match ctx.idEnv.lookup? id with
-          | some object =>
-              let p := match ctx.layout.sizeAt (some id) storageTy with
-                | some size => Ptr.toObjectBound object size
-                | none => Ptr.toObject object
-              let (_, n) ← asInt value
-              liftEval (storeAtCtx ctx p storageTy (.int IntTy.int_ n)
-                (ctx.layout.structuredTypeDecl id))
-              pure (.int IntTy.int_ n)
-          | none => refuseUnsupported "VLA bound assignment declaration is not in scope"
-      | _ => pure value
+      if op == "=" || op == "+=" || op == "-=" || op == "*=" ||
+          op == "/=" || op == "%=" then
+        match lhs with
+        | .declRef (some id) _ storageTy =>
+            match ctx.idEnv.lookup? id with
+            | some object =>
+                let p := match ctx.layout.sizeAt (some id) storageTy with
+                  | some size => Ptr.toObjectBound object size
+                  | none => Ptr.toObject object
+                let (_, n) ← asInt value
+                liftEval (storeAtCtx ctx p storageTy (.int IntTy.int_ n)
+                  (ctx.layout.structuredTypeDecl id))
+                pure (.int IntTy.int_ n)
+            | none => refuseUnsupported "VLA bound assignment declaration is not in scope"
+        | _ => pure value
+      else pure value
   | _, .call callee _ => refuseUnsupported s!"VLA bound call '{callee}' is not modeled"
 
 def evalVlaBoundCached (ctx : Ctx) (declaration : Option DeclarationId)
@@ -1130,20 +1236,43 @@ def evalVlaBoundCached (ctx : Ctx) (declaration : Option DeclarationId)
           | _ => pure (ctx, some value)
   | _, none => pure (ctx, none)
   | _, some bound => do
-      let value ← evalVlaBound ctx bound
-      pure (ctx, some value)
+      match ctx.vlaBoundValues.find? (fun row => row.2.1 == bound) with
+      | some (_, _, value) => pure (ctx, some (.int IntTy.int_ value))
+      | none => do
+          let value ← evalVlaBound ctx bound
+          match value with
+          | .int _ _ => pure (ctx, some value)
+          | _ => pure (ctx, some value)
 
 def vlaPointeeElementSize (layout : Layout)
     (structured : Option LeanModels.Clang.QualType) : Option Nat :=
   structured.bind fun type =>
     match type.unqualified with
-    | .pointer (.array element none) =>
-        objectSizeOfStructured element
-          (fun handle => layout.recordSizeDecl { value := handle.value })
-    | .pointer (.pointer (.array element none)) =>
-        objectSizeOfStructured element
-          (fun handle => layout.recordSizeDecl { value := handle.value })
+    | .pointer pointee =>
+        match pointee.unqualified with
+        | .array element none =>
+            match element.unqualified with
+            | .array nested _ => objectSizeOfStructured nested
+                (fun handle => layout.recordSizeDecl { value := handle.value })
+            | _ => objectSizeOfStructured element
+                (fun handle => layout.recordSizeDecl { value := handle.value })
+        | _ => none
     | _ => none
+
+def evalVlaBoundList (ctx : Ctx) : List VlaBound → ExecM (Ctx × List Nat)
+  | [] => pure (ctx, [])
+  | bound :: rest => do
+      let value ← evalVlaBound ctx bound
+      let (_, n) ← asInt value
+      if n ≤ 0 then refuseValue (.nonPositiveVLABound n)
+      let (ctx, tail) ← evalVlaBoundList ctx rest
+      pure (ctx, n.toNat :: tail)
+
+def vlaNestedExtents (elementSize : Nat) : List Nat → List Nat
+  | [] => []
+  | extent :: rest =>
+      (extent * (rest.foldl (· * ·) 1) * elementSize) ::
+        vlaNestedExtents elementSize rest
 
 def declare : Nat → Ctx → List Decl → ExecM Ctx
   | 0, _, _ => exhausted
@@ -1154,8 +1283,18 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
         -- §6.7.6.3: a block-scope prototype declares a function and has no
         -- object storage or initializer to execute.
         declare fuel ctx ds
-    | .var id name ty storage init _recordId vaList _ structuredType => do
-        if storage == some "static" then
+    | .var id name ty storage init _recordId vaList _ structuredType previousDecl => do
+        if storage == some "extern" then
+          match id with
+          | none => refuseUnsupported "extern declaration lacks parser declaration identity"
+          | some declaration =>
+              match resolvePredecessorObject ctx declaration with
+              | none => refuseUnsupported "extern declaration predecessor object is not in scope"
+              | some object =>
+                  let ctx' := { ctx with env := (name, object) :: ctx.env }
+                  let ctx' := { ctx' with idEnv := (declaration, object) :: ctx'.idEnv }
+                  declare fuel ctx' ds
+        else if storage == some "static" then
           match staticBinding ctx id name structuredType with
           | .ok ctx' => declare fuel ctx' ds
           | .error reason => refuseUnsupported reason
@@ -1182,29 +1321,90 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                 | none => refuseUnsupported "reference initializer target is not in scope"
             | _ => refuseUnsupported "reference initializer requires a named lvalue"
           else
-          let variableLength := structuredType.any fun type =>
-            match type.unqualified with
-            | .array _ none => true
-            | _ => false
+          let ctx ← match id with
+            | some declaration =>
+                match ctx.layout.typeExpr declaration with
+                | some effect =>
+                    -- The parser-owned type expression is the same declaration-time
+                    -- VLA bound used below. Retain its cached value and updated
+                    -- memory so a typeof/sizeof use cannot replay side effects
+                    -- (C17 §6.7.6.2p5).
+                    let (ctx', _) ← evalVlaBoundCached ctx (some declaration) (some effect)
+                    pure ctx'
+                | none => pure ctx
+            | none => pure ctx
+          let typedefBound := ctx.vlaTypeBounds.find? (fun row => row.1 == ty) |>.map (·.2)
           let boundExpression := (ctx.layout.vlaBoundExprAt id).orElse
-            (fun _ => ctx.layout.vlaBoundExprType ty)
-          let (ctx, boundValue) ← evalVlaBoundCached ctx id boundExpression
-          let ctx := match id, boundValue, vlaPointeeElementSize ctx.layout structuredType with
+            (fun _ => (ctx.layout.vlaBoundExprType ty).orElse (fun _ => typedefBound))
+          -- A typeof/VM declaration can omit structuredType while its
+          -- parser-owned layout row still carries the VLA bound.  That row
+          -- is the declaration's type evidence and must select VLA storage.
+          let variableLength :=
+            structuredType.any fun type =>
+              match type.unqualified with
+              | .array _ none => true
+              | _ => false
+          let boundFromDecl := ctx.layout.vlaBoundExprAt id
+          let reuseTypeBound :=
+            boundFromDecl.isNone && (ctx.layout.vlaBoundExprType ty).isSome
+          let (ctx, boundValue) ←
+            if typedefBound.isSome then
+              match ty, ctx.vlaTypeValues.find? (fun row => row.1 == ty) with
+              | _, some (_, value) => pure (ctx, some (.int IntTy.int_ value))
+              | _, none => match boundExpression with
+                | some expression => do
+                    let value ← evalVlaBound ctx expression
+                    pure (ctx, some value)
+                | none => pure (ctx, none)
+            else if reuseTypeBound then evalVlaBoundCached ctx none boundExpression
+            else evalVlaBoundCached ctx id boundExpression
+          let pointeeElementSize :=
+            vlaPointeeElementSize ctx.layout structuredType |>.orElse
+              (fun _ => id.bind (fun declaration =>
+                ctx.layout.arrayElementSizeDeclAt (some declaration) ty ty))
+          let pointerToVla := structuredType.any fun type =>
+            match type.unqualified with
+            | .pointer pointee =>
+                match pointee.unqualified with
+                | .array _ none => true
+                | _ => false
+            | _ => false
+          -- The first bound in a direct VLA declaration has already been
+          -- evaluated above.  Do not walk `bound_exprs` again unless these
+          -- values describe a pointer-to-VLA pointee whose nested extents
+          -- are needed for its object bound.
+          let (ctx, nestedValues) ← match id.bind ctx.layout.vlaBoundExprs,
+              pointeeElementSize, pointerToVla with
+            | some expressions, some _, true => evalVlaBoundList ctx expressions
+            | _, _, _ => pure (ctx, [])
+          let nestedExtents := pointeeElementSize.map (fun elementSize =>
+            vlaNestedExtents elementSize nestedValues)
+          let ctx := match id, boundValue, pointeeElementSize with
             | some declaration, some (.int _ count), some elementSize =>
                 { ctx with vlaPointeeBounds :=
                     (declaration, count.toNat * elementSize) :: ctx.vlaPointeeBounds }
             | _, _, _ => ctx
+          let ctx := match id, nestedExtents with
+            | some declaration, some extents =>
+                if extents.isEmpty then ctx else
+                  { ctx with vlaPointeeNestedBounds :=
+                      (declaration, extents) :: ctx.vlaPointeeNestedBounds }
+            | _, _ => ctx
           let size? ← if vaList then pure (some 1) else if variableLength then
             match boundValue with
             | some value => do
                 let (_, count) ← asInt value
-                let some elementSize := id.bind ctx.layout.elementSizeDecl
+                let some elementSize := id.bind ctx.layout.elementSizeDecl |>.orElse (fun _ =>
+                  id.bind (fun declaration =>
+                    ctx.layout.arrayElementSizeDeclAt (some declaration) ty ty))
                   | refuseUnsupported s!"variable-length array '{ty}' lacks element layout"
                 if count ≤ 0 then refuseValue (.nonPositiveVLABound count)
                 else pure (some (count.toNat * elementSize))
             | none =>
             match ctx.layout.vlaBoundExprKindAt id, ctx.layout.vlaBoundDeclAt id,
-                id.bind ctx.layout.elementSizeDecl with
+                (id.bind ctx.layout.elementSizeDecl |>.orElse (fun _ =>
+                  id.bind (fun declaration =>
+                    ctx.layout.arrayElementSizeDeclAt (some declaration) ty ty))) with
             | some "DeclRefExpr", some boundId, some elementSize =>
                 match ctx.idEnv.lookup? boundId with
                 | some boundObj =>
@@ -1270,13 +1470,17 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
     | .empty _ => declare fuel ctx ds
     | .record .. | .enum .. =>
         declare fuel ctx ds
-    | .typedef id .. =>
-        match id.bind (fun declaration => ctx.layout.vlaBoundExprAt (some declaration)) with
+    | .typedef id name _ _ _ _ =>
+        let boundExpression := id.bind (fun declaration => ctx.layout.vlaBoundExprAt (some declaration))
+          |>.orElse (fun _ => ctx.layout.vlaBoundExprType name)
+        match boundExpression with
         | some expression => do
             let value ← evalVlaBound ctx expression
             let (_, count) ← asInt value
             if count ≤ 0 then refuseValue (.nonPositiveVLABound count)
-            declare fuel ctx ds
+            declare fuel { ctx with
+              vlaTypeBounds := (name, expression) :: ctx.vlaTypeBounds,
+              vlaTypeValues := (name, count) :: ctx.vlaTypeValues } ds
         | none => declare fuel ctx ds
     | _ => refuseUnsupported "non-object declaration in a block"
 
@@ -1337,6 +1541,8 @@ structure Program where
   locals and no typos (`docs/backlog/c.md` 2026-08-24-c-22). -/
   globals : Env := []
   globalIds : IdEnv := []
+  /-- Parser-native `previousDecl` links for declarations in this unit. -/
+  declPredecessors : List (DeclarationId × Option DeclarationId) := []
   stdoutObj : Option ObjId := none
 
 def Program.find? (p : Program) (name : String) : Option LeanModels.C.FunctionDefn :=
@@ -1402,7 +1608,26 @@ def bindParams (lay : Layout) : Ctx → List LeanModels.C.Decl → List CallArgu
                 | none => ctx.idEnv
               bindParams lay { ctx with env := env', idEnv := idEnv' } ps vs
           | none => refuseUnsupported "reference parameter requires a named lvalue argument"
-        else
+        else do
+        -- C23 §6.9.1p10 evaluates a variably modified parameter's size
+        -- expression on function entry.  The first parameter may establish
+        -- the bound used by a later pointer-to-VLA parameter, so evaluate it
+        -- after the preceding bindings have been installed and retain the
+        -- resulting row extent for dereference and sizeof operations.
+        let parameterBound := (lay.vlaBoundExprAt id).orElse
+          (fun _ => lay.vlaBoundExprType ty)
+        if parameterBound.any vlaBoundHasParameterEffect then
+          refuseUnsupported "variably modified parameter bound evaluation"
+        let (ctx, boundValue) ← evalVlaBoundCached ctx id parameterBound
+        let ctx ← match id, boundValue with
+          | some declaration, some (.int _ count) =>
+              if count ≤ 0 then
+                refuseUnsupported "variably modified parameter bound evaluation"
+              else match vlaPointeeElementSize lay structuredType with
+                | some elementSize => pure { ctx with vlaPointeeBounds :=
+                    (declaration, count.toNat * elementSize) :: ctx.vlaPointeeBounds }
+                | none => pure ctx
+          | _, _ => pure ctx
         match if vaList then some 1 else lay.sizeAtStructured id ty structuredType with
         | none => refuseUnsupported s!"no layout for parameter type '{ty}'"
         | some sz => do
@@ -1578,14 +1803,14 @@ private def uninitializedRegisterCandidate (body : Stmt)
     | .decl ds _ => ds
     | _ => []
   let found := declarations.any fun
-    | .var (some key) _ _ storage none _ false _ (some type) =>
+    | .var (some key) _ _ storage none _ false _ (some type) .. =>
         key == id && (storage.isNone || storage == some "auto" || storage == some "register") &&
           ((intTyOfStructured type).isSome || (floatBitsOfStructured type).isSome ||
             type.unqualified.pointerObject)
     | _ => false
   unless found do return false
   let complete := declarations.all fun
-    | .var _ _ _ _ _ _ _ _ type | .typedef _ _ _ _ _ type =>
+    | .var _ _ _ _ _ _ _ _ type .. | .typedef _ _ _ _ _ type =>
         type.any (!mayHideArrayBound ·)
     | .unsupported .. => false
     | _ => true
@@ -1595,7 +1820,7 @@ private def uninitializedRegisterCandidate (body : Stmt)
         | .declRef key .. => key.isNone || key == some id
         | _ => false
     | .cast _ _ _ _ type => type.any (!mayHideArrayBound ·)
-    | .typeTrait _ _ _ _ _ type _ _ _ => !type.any mayHideArrayBound
+    | .typeTrait _ _ _ _ _ _ _ type _ _ _ => !type.any mayHideArrayBound
     | _ => true
   return complete && noAddressUse && statements.all fun
     | .unsupported .. => false
@@ -1627,9 +1852,6 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
           refuseUnsupported "more arguments than parameters"
         if hasUnnamedPointerParam prog.layout f.params then
           refuseUnsupported "unnamed pointer parameter (array-bound effects are not retained by clang)"
-        if f.params.any fun param =>
-            (Decl.identity? param).any fun id => (prog.layout.vlaBoundExprKind id).isSome then
-          refuseUnsupported "variably modified parameter bound evaluation is not modeled"
         if hasUnretainedParamArrayEffects prog.layout f.params then
           refuseUnsupported "parameter array-bound effects are not retained by clang"
         if hasGotoControlledPointerIncrement body &&
@@ -2797,7 +3019,8 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
               | .ptr p => pure (some p)
               | _ => refuseUnsupported "C++ member call receiver is not an object pointer"
         let ctx0 : Ctx :=
-          ({ env := prog.globals, idEnv := prog.globalIds, enums := prog.enums,
+          ({ env := prog.globals, idEnv := prog.globalIds,
+             declPredecessors := prog.declPredecessors, enums := prog.enums,
              enumIds := prog.enumIds, layout := prog.layout,
              call := handler,
              construct := fun owner ctorType receiver arguments =>
@@ -2837,6 +3060,10 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
              uninitializedRegisterCandidate := uninitializedRegisterCandidate body,
              stdoutObj := prog.stdoutObj } : Ctx).withCompoundInit
         let ctx ← bindParams prog.layout ctx0 f.params fixedArgs
+        let baseCtx := ctx
+        let evalBound : IdEnv → Layout → VlaBound → EvalM CVal := fun ids layout bound =>
+          evalVlaBound { baseCtx with idEnv := ids, layout := layout } bound
+        let ctx := { ctx with vlaBoundEval := evalBound }
         let _ ← match f.constructor, f.owner with
           | true, some owner => runCtorInitializers ctx owner f.ctorInitializers
           | true, none => refuseUnsupported "C++ constructor lacks owner identity"

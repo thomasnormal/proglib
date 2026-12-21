@@ -39,6 +39,7 @@ COMPILE_FLAGS = ["--no-default-config", "-std=c23", "-O0", "-g",
                  "-D_FORTIFY_SOURCE=0", "-fno-strict-aliasing"]
 GCC_COMPILE_FLAGS = ["-std=c2x", "-O0", "-g", "-D_FORTIFY_SOURCE=0",
                      "-fno-strict-aliasing"]
+LINK_FLAGS = ["-lm"]
 
 
 def run(args, env=None, timeout=120):
@@ -198,7 +199,7 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
     flags = list(COMPILE_FLAGS)
     if row.get("sanitize"):
         flags += ["-fsanitize=undefined", "-fno-sanitize-recover=all"]
-    compiled = run([clang] + flags + ["-I", str(work), str(source), "-o", str(native)])
+    compiled = run([clang] + flags + ["-I", str(work), str(source), "-o", str(native)] + LINK_FLAGS)
     if compiled.returncode and expected_kind != "extract":
         return "ORACLE", "native compile failed: " + compiled.stderr[-800:]
     if expected_kind == "extract":
@@ -208,27 +209,27 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
         native_run = run([str(native)], timeout=30)
         optimized = work / (stem + "-o2")
         optimized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
-                                ["-O2", "-I", str(work), str(source), "-o", str(optimized)])
+                                ["-O2", "-I", str(work), str(source), "-o", str(optimized)] + LINK_FLAGS)
         if optimized_compile.returncode:
             return "ORACLE", "native O2 compile failed: " + optimized_compile.stderr[-800:]
         optimized_run = run([str(optimized)], timeout=30)
         gcc_binary = work / (stem + "-gcc")
         gcc_compile = run([gcc] + GCC_COMPILE_FLAGS + ["-I", str(work),
-                            str(source), "-o", str(gcc_binary)])
+                            str(source), "-o", str(gcc_binary)] + LINK_FLAGS)
         if gcc_compile.returncode:
             return "ORACLE", "GCC O0 compile failed: " + gcc_compile.stderr[-800:]
         gcc_run = run([str(gcc_binary)], timeout=30)
         gcc_optimized = work / (stem + "-gcc-o2")
         gcc_optimized_compile = run([gcc] + [x for x in GCC_COMPILE_FLAGS if x != "-O0"] +
                                     ["-O2", "-I", str(work), str(source),
-                                     "-o", str(gcc_optimized)])
+                                     "-o", str(gcc_optimized)] + LINK_FLAGS)
         if gcc_optimized_compile.returncode:
             return "ORACLE", "GCC O2 compile failed: " + gcc_optimized_compile.stderr[-800:]
         gcc_optimized_run = run([str(gcc_optimized)], timeout=30)
         sanitized = work / (stem + "-san")
         sanitized_compile = run([clang] + [x for x in COMPILE_FLAGS if x != "-O0"] +
                                 ["-O0", "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
-                                 "-I", str(work), str(source), "-o", str(sanitized)])
+                                 "-I", str(work), str(source), "-o", str(sanitized)] + LINK_FLAGS)
         if sanitized_compile.returncode:
             return "ORACLE", "sanitizer compile failed: " + sanitized_compile.stderr[-800:]
         sanitized_run = run([str(sanitized)], timeout=30)

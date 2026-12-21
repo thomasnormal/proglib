@@ -508,6 +508,11 @@ def structured_type_records(records):
                                 validate_bound(item)
             if "bound_expr" in record:
                 validate_bound(record["bound_expr"])
+            if "bound_exprs" in record:
+                if not isinstance(record["bound_exprs"], list):
+                    die("record layout probe returned invalid VLA bound list")
+                for bound in record["bound_exprs"]:
+                    validate_bound(bound)
         if record.get("kind") == "StructuredType":
             if (record.get("unsupported_static_param") is not None and
                     record.get("unsupported_static_param") is not True):
@@ -782,10 +787,12 @@ class Extractor:
                 return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
                         "storage": n.get("storageClass"),
                         "va_list": "__va_list_tag" in (n.get("type") or {}).get("desugaredQualType", ""),
+                        "previous_decl": n.get("previousDecl"),
                         "init": init}
         return {"decl_id": n.get("id"), "name": n.get("name"), "type": qual(n),
                 "storage": n.get("storageClass"),
                 "va_list": "__va_list_tag" in (n.get("type") or {}).get("desugaredQualType", ""),
+                "previous_decl": n.get("previousDecl"),
                 "init": self.node(init) if init else None}
 
     def e_ParmVarDecl(self, n):
@@ -1501,9 +1508,6 @@ def extract(path, source_name=None, standard="c23", language="c"):
     collect_member_records(tu)
     target = os.path.basename(path)
     structured_types = structured_type_records(joined["structured"])
-    for record in structured_types:
-        if record.get("unsupported_static_param"):
-            die("parser-provided [static] VLA parameter access is not modeled")
     enum_decl_values = {
         row["decl_id"]: row["enum_value"]
         for row in structured_types
@@ -1543,13 +1547,16 @@ def extract(path, source_name=None, standard="c23", language="c"):
     function_nodes = {}
     def collect_function_nodes(value):
         if isinstance(value, dict):
-            # Header-only template redeclarations can point at a Clang node
-            # omitted from the JSON AST. They are external evidence, not
-            # source functions whose definition identity we must resolve.
-            loc = value.get("loc") or {}
-            in_header = isinstance(loc, dict) and "includedFrom" in loc
+            # Keep declarations from included headers in the identity map as
+            # well.  Clang's parser-native `previousDecl` on a source
+            # redeclaration commonly points at a header declaration which is
+            # present in the AST but is not a source-level envelope node.  It
+            # still is the only sound identity edge for that declaration
+            # chain.  Header nodes with no body never become executable
+            # definitions, while header definitions continue through the
+            # existing registry path below.
             if (value.get("kind") == "FunctionDecl" and
-                    isinstance(value.get("id"), str) and not in_header):
+                    isinstance(value.get("id"), str)):
                 existing = function_nodes.get(value["id"])
                 if existing is None or len(kids(value)) > len(kids(existing)) or \
                         "previousDecl" in value or any(c.get("kind") == "CompoundStmt" for c in kids(value)):
@@ -1848,19 +1855,30 @@ def extract(path, source_name=None, standard="c23", language="c"):
     # clang's AST declaration identity. The probe reports the same source
     # offset; this join is over parser nodes, never over a type spelling.
     decl_ids_by_offset = {}
+    decl_ids_by_spelling_offset = {}
     decl_names_by_id = {}
+    enum_decl_ids_by_name = {}
     var_decl_ids_by_offset = {}
+    var_decl_candidates_by_offset = {}
     var_decl_ranges_by_offset = {}
     def collect_decl_offsets(node):
         if isinstance(node, dict):
             if node.get("id") and node.get("kind", "").endswith("Decl"):
                 if isinstance(node.get("name"), str):
                     decl_names_by_id[node["id"]] = node["name"]
+                if node.get("kind") == "EnumConstantDecl" and isinstance(node.get("name"), str):
+                    enum_decl_ids_by_name.setdefault(node["name"], []).append(node["id"])
                 offset = ast_decl_begin_offset(node)
                 if offset is not None:
                     decl_ids_by_offset.setdefault(offset, node["id"])
+                    begin = (node.get("range") or {}).get("begin") or {}
+                    spelling = begin.get("spellingLoc") or {}
+                    spelling_offset = spelling.get("offset")
+                    if isinstance(spelling_offset, int):
+                        decl_ids_by_spelling_offset.setdefault(spelling_offset, node["id"])
                     if node.get("kind") == "VarDecl":
                         var_decl_ids_by_offset.setdefault(offset, node["id"])
+                        var_decl_candidates_by_offset.setdefault(offset, []).append(node["id"])
                         end = ast_decl_end_offset(node)
                         if end is not None:
                             var_decl_ranges_by_offset.setdefault(offset, []).append(
@@ -1876,26 +1894,92 @@ def extract(path, source_name=None, standard="c23", language="c"):
         if isinstance(value, dict):
             out = {key: join_bound_expr(item) for key, item in value.items()}
             offset = out.pop("decl_offset", None)
+            spelling_offset = out.pop("decl_spelling_offset", None)
+            if spelling_offset is not None:
+                if not isinstance(spelling_offset, int) or spelling_offset < 0:
+                    die("record layout probe returned an invalid bound declaration spelling offset")
+                declaration = decl_ids_by_spelling_offset.get(spelling_offset)
+                if declaration is not None:
+                    out["decl_id"] = declaration
             if offset is not None:
                 if not isinstance(offset, int) or offset < 0:
                     die("record layout probe returned an invalid bound declaration offset")
                 declaration = decl_ids_by_offset.get(offset)
                 if declaration is None:
                     die("record layout probe bound declaration has no parser identity")
-                out["decl_id"] = declaration
+                if "decl_id" not in out:
+                    out["decl_id"] = declaration
             if out.get("kind") == "DeclRefExpr":
                 declaration_name = decl_names_by_id.get(out.get("decl_id"))
+                # Macro-expanded enum references can point at Clang's
+                # expansion-side identity, which is not emitted as a
+                # declaration node.  Preserve parser identity by joining the
+                # unique enum constant of the same name.  Ambiguous names
+                # retain the strict identity failure below so block scopes
+                # are never guessed from spelling.
+                if declaration_name is None and out.get("decl_kind") == "EnumConstant":
+                    candidates = enum_decl_ids_by_name.get(out.get("name"), [])
+                    if len(candidates) == 1:
+                        out["decl_id"] = candidates[0]
+                        declaration_name = out.get("name")
                 if (declaration_name is not None and
                         declaration_name != out.get("name")):
-                    die("structured bound reference declaration identity/name mismatch")
+                    # A declaration statement such as `int n = 3, m = 2`
+                    # gives both VarDecl nodes the same begin offset.  The
+                    # structured probe retains the referenced spelling, so
+                    # use that parser-owned name to disambiguate the offset
+                    # bucket before rejecting an actual identity mismatch.
+                    candidates = [candidate for candidate in
+                                  var_decl_candidates_by_offset.get(offset, [])
+                                  if decl_names_by_id.get(candidate) == out.get("name")]
+                    if len(candidates) == 1:
+                        out["decl_id"] = candidates[0]
+                        declaration_name = out.get("name")
+                    else:
+                        die("structured bound reference declaration identity/name mismatch")
             return out
         if isinstance(value, list):
             return [join_bound_expr(item) for item in value]
         return value
 
+    # Parameter-bound ordering is observed by the structured probe, while
+    # the executable refusal channel is carried by TypeLayout. Keep the
+    # parser identity so non-static parameter rows reach Lean for refusal.
+    unsequenced_parameter_decls = set()
+
+    # A nested VLA type spelling is the cast-containment wall only when the
+    # parser's TypeLayout offset lies inside a CStyleCastExpr. Parameter and
+    # declaration layouts can have the same shape but follow their own
+    # sequencing rule and must reach Lean.
+    cast_type_spans = []
+    def collect_cast_type_spans(node):
+        if isinstance(node, dict):
+            if node.get("kind") == "CStyleCastExpr":
+                span = node.get("span") or node.get("range") or {}
+                begin = span.get("offset")
+                end = span.get("end_offset")
+                if begin is None:
+                    begin = (span.get("begin") or {}).get("offset")
+                if end is None:
+                    end = (span.get("end") or {}).get("offset")
+                tok_len = (span.get("end") or {}).get("tokLen", 0)
+                if (isinstance(begin, int) and isinstance(end, int) and
+                        isinstance(tok_len, int)):
+                    cast_type_spans.append((begin, end + tok_len if tok_len else end))
+            for child in node.values():
+                collect_cast_type_spans(child)
+        elif isinstance(node, list):
+            for child in node:
+                collect_cast_type_spans(child)
+    collect_cast_type_spans(top)
+
     for record in ex.type_layouts:
+        # Preserve parser-native refusal markers in the envelope.  They are
+        # semantic boundaries, so extraction must not erase the AST before
+        # Lean can report the registered diagnostic.
+        refusal = None
         if record.get("unsupported_unsequenced_bound"):
-            die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
+            refusal = "C23 §6.8p4 bound evaluation order is unspecified or unsequenced"
         if record.get("unsupported_vla"):
             die("parser-provided '*' VLA bound is not modeled")
         if record.get("unsupported_static_vla"):
@@ -1908,33 +1992,51 @@ def extract(path, source_name=None, standard="c23", language="c"):
         if record.get("unsupported_macro_bound"):
             die("parser-provided macro-expanded VLA bound is not modeled")
         if record.get("unsupported_vla_cast"):
-            die("C23 §6.7.6.2p5 cast-to-VLA containment")
+            refusal = "C23 §6.7.6.2p5 cast-to-VLA containment"
         if record.get("unsupported_vla_compound_literal"):
             die("C23 §6.7.6.2p5 compound-literal VLA containment")
-        if record.get("unsupported_typeof_vla"):
-            die("C23 §6.7.2.5 variably modified typeof containment")
-        if record.get("unsupported_nested_vla_bound"):
+        # A `typeof(type-name)` whose type-name is a VLA carries the
+        # parser-owned bound expression in `bound_expr`.  The declaration
+        # evaluator executes that expression once at the declaration and
+        # caches the resulting extent, so this is an admitted VM type-name
+        # case rather than a blanket extraction refusal.
+        if record.get("unsupported_nested_vla_bound") and not record.get("unsupported_vla_cast"):
             die("C23 §6.8p4 nested variably modified bound containment")
         if record.get("unsupported_bound_division_by_zero"):
             die("C23 §6.5.5p5 VLA bound division or remainder by zero")
         if record.get("unsupported_indeterminate_bound"):
             die("C23 §6.3.2.1p2 VLA bound reads an indeterminate object")
-        if record.get("unsupported_nonpositive_bound"):
+        if record.get("unsupported_nonpositive_bound") and not record.get("unsupported_nonpositive_cast"):
             die("C23 §6.7.6.2p5 VLA bound is non-positive")
+        if record.get("unsupported_nonpositive_cast"):
+            refusal = "C23 §6.7.6.2p5 VLA bound is non-positive"
         if record.get("unsupported_static_parameter_minimum"):
-            die("C23 §6.7.6.3p7 static parameter minimum is not modeled")
+            refusal = "C23 §6.7.6.3p7 static parameter minimum is not modeled"
         if record.get("unsupported_pointer_vla_side_effect"):
-            die("C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled")
+            refusal = "C23 §6.7.6.2p5 pointer-to-VLA bound side effects are not modeled"
+        if refusal is not None:
+            record["unsupported_reason"] = refusal
         def bound_payload_has_write(value):
             if isinstance(value, dict):
                 if value.get("kind") == "CallExpr":
                     return True
                 if value.get("kind") == "UnaryOperator" and value.get("op") in ("++", "--"):
                     return True
+                if value.get("kind") == "BinaryOperator" and value.get("op") == "=":
+                    return True
+                if value.get("kind") == "CompoundAssignOperator":
+                    return True
                 return any(bound_payload_has_write(item) for item in value.values())
             if isinstance(value, list):
                 return any(bound_payload_has_write(item) for item in value)
             return False
+        in_cast = (isinstance(record.get("offset"), int) and
+                   any(begin <= record["offset"] < end
+                       for begin, end in cast_type_spans))
+        if (in_cast and isinstance(record.get("type"), str) and
+                "][" in record["type"] and
+                bound_payload_has_write(record.get("bound_expr"))):
+            die("C23 §6.7.6.2p5 cast-to-VLA containment")
         offset = record.get("offset")
         candidates = var_decl_ranges_by_offset.get(offset, [])
         token_length = record.get("token_length")
@@ -1956,6 +2058,11 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 record["bound_decl_id"] = bound_id
         if record.get("bound_expr") is not None:
             record["bound_expr"] = join_bound_expr(record["bound_expr"])
+        if record.get("bound_exprs") is not None:
+            record["bound_exprs"] = [join_bound_expr(bound)
+                                      for bound in record["bound_exprs"]]
+        if record.get("type_expr") is not None:
+            record["type_expr"] = join_bound_expr(record["type_expr"])
 
     # Join structured QualType observations by the parser node IDs from the
     # same Clang invocation.  Offsets remain provenance for diagnostics only.
@@ -1977,7 +2084,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
             if record.get("kind") == "RecordLayout":
                 continue
             if record.get("unsupported_unsequenced_bound"):
-                die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
+                if record.get("decl_id") is not None:
+                    unsequenced_parameter_decls.add(record["decl_id"])
             if record.get("kind") in ("StructuredExprType", "StructuredExprArgType"):
                 for compute_key in ("compute_lhs_type", "compute_result_type"):
                     if compute_key in record and not isinstance(record[compute_key], dict):
@@ -1996,14 +2104,115 @@ def extract(path, source_name=None, standard="c23", language="c"):
                                              "overridden_initializers": record.get("overridden_initializers", False),
                                              **{key: record[key] for key in
                                                 ("operand_size_bytes", "operand_alignment_bytes",
-                                                 "bound_expr", "bound_count", "unsupported_bound_kind",
+                                                 "bound_expr", "bound_exprs", "bound_count", "unsupported_bound_kind",
                                                  "unsupported_unsequenced_bound")
                                                 if key in record}})
                 continue
             structured_rows.append({"decl_id": record["decl_id"],
                                     "type": join_type(record["type"])})
 
+    # C17 6.9.1p10 leaves the order of parameter-bound evaluations
+    # unspecified.  A static parameter minimum is retained as a separate
+    # parser observation because it is not part of the adjusted QualType.
+    # Join that observation to a preceding bound write by the enclosing
+    # FunctionDecl's parser-native source span.  This keeps the refusal tied
+    # to the AST and avoids reconstructing the declaration from source text.
+    function_spans = []
+    def collect_function_spans(value):
+        if isinstance(value, dict):
+            if value.get("kind") == "FunctionDecl":
+                span = value.get("span")
+                if (isinstance(span, dict) and
+                        type(span.get("offset")) is int and
+                        type(span.get("end_offset")) is int):
+                    function_spans.append((span["offset"], span["end_offset"]))
+            for child in value.values():
+                collect_function_spans(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect_function_spans(child)
+    collect_function_spans(tu)
+    def owner_span(offset):
+        matches = [(end - start, start, end)
+                   for start, end in function_spans
+                   if start <= offset <= end]
+        return min(matches)[1:] if matches else None
+    def payload_has_write(value):
+        if isinstance(value, dict):
+            if value.get("kind") == "CallExpr":
+                return True
+            if value.get("kind") == "UnaryOperator" and value.get("op") in ("++", "--"):
+                return True
+            if value.get("kind") == "BinaryOperator" and value.get("op") == "=":
+                return True
+            if value.get("kind") == "CompoundAssignOperator":
+                return True
+            return any(payload_has_write(item) for item in value.values())
+        if isinstance(value, list):
+            return any(payload_has_write(item) for item in value)
+        return False
+    static_parameter_spans = {
+        owner_span(record["offset"])
+        for record in structured_types
+        if record.get("kind") == "StructuredType" and
+           record.get("unsupported_static_param") and
+           type(record.get("offset")) is int and owner_span(record["offset"]) is not None
+    }
+    static_parameter_decl_ids = {
+        record["decl_id"] for record in structured_types
+        if record.get("kind") == "StructuredType" and
+           record.get("unsupported_static_param") and
+           isinstance(record.get("decl_id"), str)
+    }
+    has_static_parameter = bool(static_parameter_decl_ids)
+    has_written_parameter_bound = any(
+        payload_has_write(record.get("bound_expr")) for record in ex.type_layouts)
+    if has_static_parameter and has_written_parameter_bound:
+        die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
+    for record in ex.type_layouts:
+        if (((static_parameter_spans and type(record.get("offset")) is int and
+              owner_span(record["offset"]) in static_parameter_spans) or
+             record.get("decl_id") in static_parameter_decl_ids) and
+                payload_has_write(record.get("bound_expr"))):
+            die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
+
+    for record in ex.type_layouts:
+        if record.get("decl_id") in unsequenced_parameter_decls:
+            record["unsupported_reason"] = "C23 §6.8p4 bound evaluation order is unspecified or unsequenced"
+
+    # Attach a parser-native sizeof(VLA) bound to the variable layout that owns
+    # the VLA type. Clang exposes the bound on StructuredExprArgType while the
+    # record-layout probe keys the array object by its VarDecl identity.
+    bound_by_decl = {}
+    arg_bound_by_expr = {row["expr_id"]: row.get("bound_expr")
+                         for row in structured_expr_rows
+                         if row.get("arg") and row.get("bound_expr") is not None}
+    def collect_vla_bound_owner(node):
+        if isinstance(node, dict):
+            if node.get("kind") == "UnaryExprOrTypeTraitExpr":
+                bound = arg_bound_by_expr.get(node.get("expr_id"))
+                sub = node.get("sub")
+                if bound is not None and isinstance(sub, dict):
+                    if sub.get("kind") == "DeclRefExpr" and isinstance(sub.get("decl_id"), str):
+                        bound_by_decl[sub["decl_id"]] = bound
+            for child in node.values():
+                collect_vla_bound_owner(child)
+        elif isinstance(node, list):
+            for child in node:
+                collect_vla_bound_owner(child)
+    collect_vla_bound_owner(top)
+    for record in ex.type_layouts:
+        decl_id = record.get("decl_id")
+        if record.get("bound_expr") is None and decl_id in bound_by_decl:
+            record["bound_expr"] = bound_by_decl[decl_id]
+
     structured_by_decl = {row["decl_id"]: row["type"] for row in structured_rows}
+    # The record-layout probe marks this containment directly from Clang's
+    # TypeOfType and PointerType nodes.  Keep the refusal tied to that
+    # parser-native marker and never inspect a displayed type spelling.
+    for record in ex.type_layouts:
+        if record.get("unsupported_typeof_vla"):
+            die("C23 §6.7.2.5 variably modified typeof containment")
     structured_by_expr = {row["expr_id"]: row["type"] for row in structured_expr_rows if not row.get("arg")}
     structured_expr_by_id = {}
     for row in structured_expr_rows:
@@ -2035,6 +2244,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                         operand["unsupported_bound_kind"])
                 if operand.get("bound_expr") is not None:
                     out["bound_expr"] = operand["bound_expr"]
+                if operand.get("bound_exprs") is not None:
+                    out["bound_exprs"] = operand["bound_exprs"]
                 if operand.get("bound_count") is not None:
                     out["bound_count"] = operand["bound_count"]
                 for key in ("operand_size_bytes", "operand_alignment_bytes"):
@@ -2135,7 +2346,13 @@ def extract(path, source_name=None, standard="c23", language="c"):
                           **({"bound_decl_id": r["bound_decl_id"]}
                              if r.get("bound_decl_id") is not None else {}),
                           **({"bound_expr": r["bound_expr"]}
-                             if r.get("bound_expr") is not None else {})}
+                             if r.get("bound_expr") is not None else {}),
+                          **({"bound_exprs": r["bound_exprs"]}
+                             if r.get("bound_exprs") is not None else {}),
+                          **({"type_expr": r["type_expr"]}
+                             if r.get("type_expr") is not None else {}),
+                          **({"unsupported_reason": r["unsupported_reason"]}
+                             if r.get("unsupported_reason") is not None else {})}
                          for r in ex.type_layouts],
         "structured_types": structured_rows,
         "structured_expr_types": structured_expr_rows,

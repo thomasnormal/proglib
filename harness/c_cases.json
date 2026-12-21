@@ -1363,8 +1363,8 @@
   {
     "id": "extern-local",
     "source": "int g = 3; int main(void) { extern int g; return g; }",
-    "expect": "refuse",
-    "error": "storage class"
+    "expect": "match",
+    "return_value": 3
   },
   {
     "id": "type-function-pointer",

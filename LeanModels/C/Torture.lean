@@ -220,6 +220,20 @@ def allDecls (envl : Envelope) : List Decl :=
     | .namespace _ items :: rest => nested items ++ nested rest
   nested envl.unit.items
 
+/-! The predecessor map is derived directly from the ingested declaration
+tree.  It is carried into every function frame so an `extern` in one block
+can follow a parser-linked chain whose earlier declaration lived in a sibling
+block. -/
+def declarationPredecessors (envl : Envelope) :
+    List (LeanModels.C.DeclarationId × Option LeanModels.C.DeclarationId) :=
+  (allDecls envl).filterMap fun d => match d with
+    | .var (some id) _ _ _ _ _ _ _ _ (some previous) => some (id, some previous)
+    | .var (some id) _ _ _ _ _ _ _ _ none => some (id, none)
+    | _ => none
+
+def isFileScopeExtern : LeanModels.C.Decl → Bool
+  | .var _ _ _ (some "extern") _ _ _ _ _ _ => true
+  | _ => false
 
 /-- Frontend layout observations are keyed by Clang declaration identity. -/
 def observedRecordLayouts (envl : Envelope) :
@@ -419,16 +433,16 @@ def layoutFor (envl : Envelope) : Layout :=
       | _ => none
     recordFact did |>.orElse (fun _ =>
       match ds.find? (fun q : Decl => match q with
-        | .var (some vid) _ _ _ _ (some rid) _ _ _ => vid == did
+        | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did
         | _ => false) with
-      | some (.var _ _ _ _ _ (some rid) _ _ _) => recordFact rid
+      | some (.var _ _ _ _ _ (some rid) _ _ _ ..) => recordFact rid
       | _ => structuredRecordIdFor did |>.bind (fun rid => recordFact rid))
   let parentRecordIdFor := fun did =>
     if (observedRecordLayout? envl did).isSome then some did else
       match ds.find? (fun q => match q with
-        | .var (some vid) _ _ _ _ rid _ _ _ => vid == did && rid.isSome
+        | .var (some vid) _ _ _ _ rid _ _ _ .. => vid == did && rid.isSome
         | _ => false) with
-      | some (.var _ _ _ _ _ (some rid) _ _ _) => some rid
+      | some (.var _ _ _ _ _ (some rid) _ _ _ ..) => some rid
       | _ => structuredRecordIdFor did
   let observedParentRecordFor := fun did =>
     (parentRecordIdFor did).bind (fun rid => ds.find? (fun q => match q with
@@ -497,7 +511,7 @@ def layoutFor (envl : Envelope) : Layout :=
   let observedFieldSizeDeclFor := fun (did : DeclarationId) (f : String) =>
     match ds.find? (fun q => match q with
       | .record (some rrid) _ _ (some _) _ _ => rrid == did
-      | .var (some vid) _ _ _ _ (some rid) _ _ _ => vid == did &&
+      | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did &&
           ds.any (fun r => match r with
             | .record (some rrid) _ _ (some _) _ _ => rrid == rid
             | _ => false)
@@ -505,7 +519,7 @@ def layoutFor (envl : Envelope) : Layout :=
     | some (.record _ _ _ (some layout) ..) =>
         fieldTypeSizeFor did f |>.orElse (fun _ =>
           if layout.tagKind == "union" then none else recordFieldSize layout f)
-    | some (.var _ _ _ _ _ (some rid) _ _ _) =>
+    | some (.var _ _ _ _ _ (some rid) _ _ _ ..) =>
         match ds.find? (fun q => match q with
           | .record (some rrid) _ _ (some _) _ _ => rrid == rid
           | _ => false) with
@@ -530,9 +544,9 @@ def layoutFor (envl : Envelope) : Layout :=
     | some fieldId => some fieldId
     | none =>
         match ds.find? (fun q : Decl => match q with
-          | .var (some vid) _ _ _ _ (some rid) _ _ _ => vid == did
+          | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did
           | _ => false) with
-        | some (.var _ _ _ _ _ (some rid) _ _ _) => fromRecord rid
+        | some (.var _ _ _ _ _ (some rid) _ _ _ ..) => fromRecord rid
         | _ => none
   let observedFieldStructuredDeclFor := fun (did : DeclarationId) (f : String) =>
     match observedParentRecordFor did with
@@ -553,9 +567,9 @@ def layoutFor (envl : Envelope) : Layout :=
     | _ => none
   let observedFlexibleDeclFor := fun (did : DeclarationId) (f : String) =>
     let recordId := (ds.find? (fun q => match q with
-      | .var (some vid) _ _ _ _ (some _) _ _ _ => vid == did
+      | .var (some vid) _ _ _ _ (some _) _ _ _ .. => vid == did
       | _ => false)).bind (fun q => match q with
-        | .var _ _ _ _ _ (some rid) _ _ _ => some rid
+        | .var _ _ _ _ _ (some rid) _ _ _ .. => some rid
         | _ => none) |>.orElse (fun _ => structuredRecordIdFor did)
     match recordId with
     | some rid =>
@@ -590,12 +604,12 @@ def layoutFor (envl : Envelope) : Layout :=
     | none => none
   let observedFieldOffTypeDeclFor := fun (did : DeclarationId) (memberTy : String) =>
     match ds.find? (fun q => match q with
-      | .var (some vid) _ _ _ _ (some rid) _ _ _ => vid == did &&
+      | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did &&
           ds.any (fun r => match r with
             | .record (some rrid) _ _ (some _) _ _ => rrid == rid
             | _ => false)
       | _ => false) with
-    | some (.var _ _ _ _ _ (some rid) _ _ _) =>
+    | some (.var _ _ _ _ _ (some rid) _ _ _ ..) =>
         match ds.find? (fun q => match q with
           | .record (some rrid) _ fields (some layout) _ _ .. => rrid == rid
           | _ => false) with
@@ -654,6 +668,9 @@ def layoutFor (envl : Envelope) : Layout :=
   let observedVlaBoundExpr := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id && row.boundExpression.isSome)
       |>.bind (·.boundExpression)
+  let observedVlaBoundExprs := fun id : DeclarationId =>
+    envl.typeLayouts.find? (fun row => row.declaration == some id && !row.boundExpressions.isEmpty)
+      |>.map (·.boundExpressions)
   let observedVlaBoundExprType := fun ty : String =>
     (envl.typeLayouts.find? (fun row => row.ty == ty && row.boundExpression.isSome)
       |>.bind (·.boundExpression)).orElse (fun _ =>
@@ -692,9 +709,9 @@ def layoutFor (envl : Envelope) : Layout :=
           | false => findExtra members initializers
       | _, _ => none
     match ds.find? (fun q => match q with
-      | .var (some declaration) _ _ _ (some (.initList ..)) _ _ _ _ => declaration == did
+      | .var (some declaration) _ _ _ (some (.initList ..)) _ _ _ _ .. => declaration == did
       | _ => false) with
-    | some (.var _ _ _ _ (some (.initList inits _ _ _ _ _)) (some owner) _ _ _) =>
+    | some (.var _ _ _ _ (some (.initList inits _ _ _ _ _)) (some owner) _ _ _ ..) =>
         observedMembersDeclFor owner |>.bind (fun members => findExtra members inits)
     | _ => none
   { zeroNullPointer := envl.zeroNullPointer
@@ -709,7 +726,11 @@ def layoutFor (envl : Envelope) : Layout :=
     vlaBoundDecl := observedVlaBoundDecl
     vlaBoundExprKind := observedVlaBoundExprKind
     vlaBoundExpr := observedVlaBoundExpr
+    vlaBoundExprs := observedVlaBoundExprs
     vlaBoundExprType := observedVlaBoundExprType
+    typeExpr := fun did : DeclarationId =>
+      envl.typeLayouts.find? (fun row => row.declaration == some did)
+        |>.bind (·.typeExpression)
     fieldSizeDecl := observedFieldSizeDeclFor
     fieldStructuredDecl := observedFieldStructuredDeclFor
     fieldDecl := observedFieldDeclFor
@@ -805,7 +826,7 @@ def setupGlobalsWithIds (fuel : Nat) (lay : Layout)
   | [], acc, ids => pure (acc, ids)
   | d :: ds, acc, ids =>
     match d with
-    | .var declaration nm ty storage init _recordId _vaList _ structuredType =>
+    | .var declaration nm ty storage init _recordId _vaList _ structuredType .. =>
         match acc.lookup? nm with
         | some o =>
             let ids' := match declaration with
@@ -855,13 +876,52 @@ def setupGlobals (fuel : Nat) (lay : Layout) :
     List LeanModels.C.Decl → Env → ExecM Env
   | decls, acc => (setupGlobalsWithIds fuel lay [] decls acc []).map Prod.fst
 
+def resolveGlobalPredecessor (ids : IdEnv)
+    (predecessors : List (LeanModels.C.DeclarationId × Option LeanModels.C.DeclarationId))
+    (id : LeanModels.C.DeclarationId) : Option ObjId :=
+  let rec walk : Nat → LeanModels.C.DeclarationId → Option ObjId
+    | 0, _ => none
+    | fuel + 1, current =>
+        match ids.lookup? current with
+        | some object => some object
+        | none =>
+            match predecessors.find? (fun row => row.1 == current) with
+            | some (_, some predecessor) => walk fuel predecessor
+            | _ =>
+                match predecessors.find? (fun row => row.2 == some current) with
+                | some (successor, _) => walk fuel successor
+                | none => none
+  walk (ids.length + predecessors.length + 1) id
+
+def bindGlobalExternIds (predecessors : List (LeanModels.C.DeclarationId × Option LeanModels.C.DeclarationId))
+    (decls : List LeanModels.C.Decl) (ids : IdEnv) : ExecM IdEnv :=
+  match decls with
+  | [] => pure ids
+  | d :: ds =>
+      match d with
+      | .var (some id) _ _ (some "extern") _ _ _ _ _ _ .. =>
+          match resolveGlobalPredecessor ids predecessors id with
+          | some object => bindGlobalExternIds predecessors ds ((id, object) :: ids)
+          | none => refuseUnsupported "extern object has no parser-linked definition"
+      | _ => bindGlobalExternIds predecessors ds ids
+
+def setupGlobalsAndIds (fuel : Nat) (lay : Layout)
+    (predecessors : List (LeanModels.C.DeclarationId × Option LeanModels.C.DeclarationId))
+    (enumIds : List (LeanModels.C.DeclarationId × Int)) :
+    List LeanModels.C.Decl → Env → ExecM (Env × IdEnv)
+  | decls, acc => do
+      let nonExtern := decls.filter fun d => !isFileScopeExtern d
+      let result ← setupGlobalsWithIds fuel lay enumIds nonExtern acc []
+      let ids ← bindGlobalExternIds predecessors decls result.2
+      pure (result.1, ids)
+
 /-! Block-scope `static` objects have file lifetime (§6.2.4p3), so they are
 created once before `main` and entered in the declaration-identity map that
 every function frame inherits.  `declare` then only binds the local spelling
 to that existing object on each invocation. -/
 def staticDecls (envl : Envelope) : List LeanModels.C.Decl :=
   (allDecls envl).filter fun d => match d with
-    | .var _ _ _ (some "static") _ _ _ _ _ => true
+    | .var _ _ _ (some "static") _ _ _ _ _ .. => true
     | _ => false
 
 def setupStaticsWithIds (fuel : Nat) (lay : Layout) :
@@ -869,7 +929,7 @@ def setupStaticsWithIds (fuel : Nat) (lay : Layout) :
   | [], acc, ids => pure (acc, ids)
   | d :: ds, acc, ids =>
     match d with
-    | .var (some declaration) nm ty _ init _ _ _ structuredType => do
+    | .var (some declaration) nm ty _ init _ _ _ structuredType .. => do
         match ids.find? (fun row => row.1 == declaration) with
         | some _ =>
             -- C17 §6.2.4p3: repeated parser views of one declaration
@@ -895,7 +955,7 @@ def setupStaticsWithIds (fuel : Nat) (lay : Layout) :
                 initObject fuel ({ env := acc, idEnv := ids', layout := lay } : Ctx).withCompoundInit
                   (Ptr.toObject o) ty e (some declaration |>.bind lay.structuredTypeDecl) declaration
                 setupStaticsWithIds fuel lay ds acc ids'
-    | .var none _ _ _ _ _ _ _ _ => setupStaticsWithIds fuel lay ds acc ids
+    | .var none _ _ _ _ _ _ _ _ .. => setupStaticsWithIds fuel lay ds acc ids
     | _ => setupStaticsWithIds fuel lay ds acc ids
 
 /-- **THE ORACLE-TESTS-COMPILER SHAPE, re-derived from the ingested AST.**
@@ -981,7 +1041,7 @@ def cppReferenceType : LeanModels.Clang.QualType → Bool
 
 def cppReferenceDecl : Decl → Bool
   | .param _ _ _ _ _ structuredType => structuredType.any cppReferenceType
-  | .var _ _ _ _ _ _ _ _ structuredType => structuredType.any cppReferenceType
+  | .var _ _ _ _ _ _ _ _ structuredType .. => structuredType.any cppReferenceType
   | _ => false
 
 private def cppScalarUpdateOperand : Expr → Bool
@@ -1084,7 +1144,11 @@ def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=
   let prog : Program := { fns := [], language := envl.language }
   let prog := { prog with layout := lay }
   let prog := { prog with enumIds := envl.unit.enumBindings }
+  let prog := { prog with declPredecessors := declarationPredecessors envl }
   do
+    match envl.typeLayouts.find? (fun row => row.unsupportedReason.isSome) with
+    | some row => refuseUnsupported (row.unsupportedReason.getD "parser-native layout is not modeled")
+    | none => pure ()
     if envl.language == "cpp" && hasCppDoorUnsupportedTop envl.unit.items then
       refuseUnsupported "C++ linkage declaration is not converted"
     if envl.language == "cpp" && hasCppStaticMember envl then
@@ -1106,7 +1170,8 @@ def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=
     let m ← get
     let (m', stdoutObj) := m.allocZeroed .static_ 1 (some "stdout-stream")
     set m'
-    let genv ← setupGlobalsWithIds fuel lay envl.unit.enumBindings envl.unit.fileScopeObjects [] []
+    let genv ← setupGlobalsAndIds fuel lay (declarationPredecessors envl)
+      envl.unit.enumBindings envl.unit.fileScopeObjects []
     let senv ← setupStaticsWithIds fuel lay (staticDecls envl) genv.1 genv.2
     let prog := { prog with globals := senv.1, globalIds := senv.2 }
     callByName fuel { prog with stdoutObj := some stdoutObj } "main" []

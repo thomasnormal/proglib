@@ -171,6 +171,9 @@ inductive VlaBound where
   | cond (condition thenBranch elseBranch : VlaBound) (ty : String)
   | paren (sub : VlaBound) (ty : String)
   | cast (castKind : String) (sub : VlaBound) (ty : String)
+  | castTo (castKind : String) (sub : VlaBound) (signed : Bool) (bits : Nat) (ty : String)
+  | member (base : VlaBound) (field : String) (arrow : Bool) (ty : String)
+      (memberId recordId : Option DeclarationId)
   | call (callee : String) (ty : String)
 deriving Repr, Inhabited, BEq, Lean.ToExpr
 
@@ -195,6 +198,14 @@ structure TypeLayout where
   boundExpressionKind : Option String := none
   /-- Parser-native expression for the VLA bound, when Clang exposes it. -/
   boundExpression : Option VlaBound := none
+  /-- All parser-native VLA bounds in nested array order. -/
+  boundExpressions : List VlaBound := []
+  /-- Parser-native side effect of a variably modified typeof operand. -/
+  typeExpression : Option VlaBound := none
+  /-- Parser-native refusal attached to a layout observation.  The frontend
+      has recognized the construct, but the semantic tier deliberately does
+      not admit it. -/
+  unsupportedReason : Option String := none
 deriving Repr, Inhabited, BEq, Lean.ToExpr
 
 /-! A recursive `QualType` observation joined to a parser declaration ID. -/
@@ -311,6 +322,8 @@ inductive Expr where
       (structuredType : Option LeanModels.Clang.QualType)
   /-- `sizeof`/`alignof`, over a type or over an expression. -/
   | typeTrait (trait : String) (argType : Option String) (sub : Option Expr)
+      (boundExpression : Option VlaBound)
+      (boundExpressions : List VlaBound)
       (ty : String) (span : CSpan)
       (structuredArgType : Option LeanModels.Clang.QualType)
       (operandSizeBytes operandAlignmentBytes : Option Nat)
@@ -354,7 +367,7 @@ def Expr.span : Expr → CSpan
   | .implicitCast _ _ _ span .. | .cast _ _ _ span .. | .initList _ _ _ _ span ..
   | .arrayInitList _ _ _ _ _ span .. | .designatedUpdate _ _ _ span ..
   | .implicitValueInit _ span .. | .compoundLit _ _ span ..
-  | .typeTrait _ _ _ _ span .. | .constExpr _ _ _ span .. | .vaArg _ _ span ..
+  | .typeTrait _ _ _ _ _ _ span .. | .constExpr _ _ _ span .. | .vaArg _ _ span ..
   | .offsetOf _ span ..
   | .genericSelection _ _ _ _ span ..
   | .stmtExpr _ _ span ..
@@ -373,6 +386,11 @@ inductive Decl where
       (storage : Option String) (init : Option Expr)
       (recordId : Option DeclarationId) (vaList : Bool) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
+      -- Parser-native predecessor identity (`previousDecl`). C's
+      -- block-scope `extern` declarations do not allocate an object. Their
+      -- predecessor chain identifies the file-scope object they denote, even
+      -- when an intervening block has ended (§6.2.1, §6.2.2).
+      (previousDecl : Option DeclarationId)
   /-- A parameter. `name` is **optional**, because C's is: §6.7.6.3 lets a
   prototype declare a parameter with no identifier (`int f(int);`), and
   clang reports one with no `name`.
@@ -449,6 +467,17 @@ inductive Stmt where
   | expr (e : Expr) (span : CSpan)
   | unsupported (cKind : String) (text : String) (span : CSpan)
 deriving Repr, Inhabited
+
+/-! The parser supplies a source offset for every statement node.  Statement
+execution uses this identity metadata to distinguish a backward `goto` from
+one that jumps forward into a declaration's scope. -/
+def Stmt.span : Stmt → CSpan
+  | .compound _ span | .decl _ span | .ifS _ _ _ span
+  | .forS _ _ _ _ span | .whileS _ _ span | .doS _ _ span
+  | .ret _ span | .breakS span | .continueS span | .nullStmt span
+  | .switchS _ _ span | .caseS _ _ span | .caseRange _ _ _ span
+  | .defaultS _ span | .goto _ span | .label _ _ span
+  | .attributed _ _ span | .expr _ span | .unsupported _ _ span => span
 
 /-- A function DEFINITION (or prototype, when `body = none`). `storage` is
 clang's `storageClass` — `"static"`, or `none` for external linkage. -/
@@ -587,7 +616,7 @@ def Expr.ty : Expr → String
   | .implicitCast _ _ t _ .. | .cast _ _ t _ .. => t
   | .initList _ _ _ t _ .. | .compoundLit _ t _ .. | .implicitValueInit t _ .. => t
   | .arrayInitList _ _ _ _ t _ .. | .designatedUpdate _ _ t _ .. => t
-  | .typeTrait _ _ _ t _ .. | .constExpr _ _ t _ .. | .vaArg _ t _ ..
+  | .typeTrait _ _ _ _ _ t _ .. | .constExpr _ _ t _ .. | .vaArg _ t _ ..
   | .offsetOf t _ _ _ => t
   | .genericSelection _ _ _ t _ _ => t
   | .stmtExpr _ t _ _ => t
@@ -609,7 +638,7 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .construct _ _ _ _ q
   | .defaultInit _ _ _ q
   | .cppCast _ _ _ _ q _
-  | .typeTrait _ _ _ _ _ _ _ _ q | .constExpr _ _ _ _ q | .vaArg _ _ _ q => q
+  | .typeTrait _ _ _ _ _ _ _ _ _ _ q | .constExpr _ _ _ _ q | .vaArg _ _ _ q => q
   | .offsetOf _ _ _ q => q
   | .genericSelection _ _ _ _ _ q => q
   | .stmtExpr _ _ _ q => q
@@ -690,7 +719,7 @@ def Expr.subexprs (e : Expr) (includeTraitOperands : Bool := true) : List Expr :
       e :: (control.subexprs includeTraitOperands ++ selected.subexprs includeTraitOperands)
   | .stmtExpr (some body) _ _ .. => e :: body.flatMap (·.subexprs includeTraitOperands)
   | .compoundLit i _ _ .. => e :: i.subexprs includeTraitOperands
-  | .typeTrait _ _ (some s) _ _ .. =>
+  | .typeTrait _ _ (some s) _ _ _ .. =>
       if includeTraitOperands then e :: s.subexprs includeTraitOperands else [e]
   | .constExpr _ (some s) _ _ .. => e :: s.subexprs includeTraitOperands
   | .vaArg ap _ _ .. => e :: ap.subexprs includeTraitOperands

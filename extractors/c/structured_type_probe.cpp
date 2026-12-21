@@ -110,6 +110,19 @@ std::optional<Json> boundExprJson(const clang::Expr *expression,
                               {"sub", std::move(*sub)}, {"type", type},
                               {"span", std::move(span)}};
   }
+  if (const auto *member = llvm::dyn_cast<clang::MemberExpr>(expression)) {
+    auto base = boundExprJson(member->getBase(), sources);
+    if (!base) return std::nullopt;
+    llvm::json::Object result{{"kind", "MemberExpr"},
+                              {"expr_id", nodeId(expression)},
+                              {"member", member->getMemberNameInfo().getName().getAsString()},
+                              {"arrow", member->isArrow()},
+                              {"member_decl_id", nodeId(member->getMemberDecl())},
+                              {"record_decl_id", nodeId(llvm::dyn_cast<clang::RecordDecl>(member->getMemberDecl()->getDeclContext()))},
+                              {"base", std::move(*base)},
+                              {"type", type}, {"span", std::move(span)}};
+    return Json(std::move(result));
+  }
   if (const auto *cast = llvm::dyn_cast<clang::ImplicitCastExpr>(expression)) {
     auto sub = boundExprJson(cast->getSubExpr(), sources);
     if (!sub) return std::nullopt;
@@ -117,6 +130,48 @@ std::optional<Json> boundExprJson(const clang::Expr *expression,
                               {"expr_id", nodeId(expression)},
                               {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)},
                               {"type", type}, {"span", std::move(span)}};
+  }
+  if (const auto *cast = llvm::dyn_cast<clang::CStyleCastExpr>(expression)) {
+    auto sub = boundExprJson(cast->getSubExpr(), sources);
+    if (!sub) return std::nullopt;
+    llvm::json::Object result{{"kind", "CStyleCastExpr"},
+                              {"expr_id", nodeId(expression)},
+                              {"cast", cast->getCastKindName()}, {"sub", std::move(*sub)},
+                              {"type", type}, {"span", std::move(span)}};
+    // Keep the target integer conversion parser-native.  The bound evaluator
+    // must apply the cast before using the value, and cannot infer signedness
+    // from a displayed type spelling.
+    if (const auto *builtin = cast->getType().getCanonicalType()->getAs<clang::BuiltinType>()) {
+      switch (builtin->getKind()) {
+      case clang::BuiltinType::SChar:
+        result["cast_signed"] = 1;
+        result["cast_bits"] = 8;
+        break;
+      case clang::BuiltinType::UChar:
+        result["cast_signed"] = 0;
+        result["cast_bits"] = 8;
+        break;
+      case clang::BuiltinType::Short:
+        result["cast_signed"] = 1;
+        result["cast_bits"] = 16;
+        break;
+      case clang::BuiltinType::UShort:
+        result["cast_signed"] = 0;
+        result["cast_bits"] = 16;
+        break;
+      case clang::BuiltinType::Int:
+        result["cast_signed"] = 1;
+        result["cast_bits"] = 32;
+        break;
+      case clang::BuiltinType::UInt:
+        result["cast_signed"] = 0;
+        result["cast_bits"] = 32;
+        break;
+      default:
+        break;
+      }
+    }
+    return Json(std::move(result));
   }
   return std::nullopt;
 }
@@ -127,6 +182,13 @@ void collectVariableArrays(clang::QualType type,
   type = type.getCanonicalType();
   if (const auto *array = llvm::dyn_cast<clang::VariableArrayType>(type.getTypePtrOrNull())) {
     result.push_back(array);
+    collectVariableArrays(array->getElementType(), result);
+    return;
+  }
+  // A fixed outer array can contain a variably modified pointer or array
+  // element.  Walk the complete parser type graph so `sizeof(int (*[2])[n])`
+  // retains the nested bound expression as well.
+  if (const auto *array = llvm::dyn_cast<clang::ArrayType>(type.getTypePtrOrNull())) {
     collectVariableArrays(array->getElementType(), result);
     return;
   }
@@ -868,14 +930,25 @@ public:
         collectVariableArrays(operand, arrays);
         if (!arrays.empty()) {
           row["bound_count"] = static_cast<int64_t>(arrays.size());
-          if (arrays.size() != 1) {
-            row["unsupported_bound_kind"] = "multiple-variable-array-bounds";
-          } else if (auto bound = boundExprJson(arrays.front()->getSizeExpr(),
-                                                context->getSourceManager())) {
-            row["bound_expr"] = std::move(*bound);
+          llvm::json::Array bounds;
+          bool unsupported = false;
+          std::string unsupportedKind;
+          for (const auto *array : arrays) {
+            auto bound = boundExprJson(array->getSizeExpr(),
+                                       context->getSourceManager());
+            if (!bound) {
+              unsupported = true;
+              unsupportedKind = array->getSizeExpr()->getStmtClassName();
+              break;
+            }
+            bounds.push_back(std::move(*bound));
+          }
+          if (unsupported) {
+            row["unsupported_bound_kind"] = unsupportedKind;
+          } else if (bounds.size() == 1) {
+            row["bound_expr"] = std::move(bounds.front());
           } else {
-            row["unsupported_bound_kind"] =
-                arrays.front()->getSizeExpr()->getStmtClassName();
+            row["bound_exprs"] = std::move(bounds);
           }
         }
       }
