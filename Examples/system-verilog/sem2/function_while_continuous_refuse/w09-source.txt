@@ -1,0 +1,41 @@
+Wall ID: w09
+Proglib rev: 62a77496e4a60606e00917ca1ff8f1ead89647fe
+Files: w09.sv (minimal neutral DUT), w09_tb.sv (Icarus testbench), w09.txt (this report)
+IEEE 1800-2023: §13.4 (Automatic functions), §12.7.1 / §12.7.4 (`for` / `while` loops in function bodies)
+
+SUMMARY
+-------
+An automatic combinational function with multiple statements (local variables,
+sequential assignments, and a loop such as `while` or `for` with indexed
+part-selects) elaborates (`INST_OK`, `unsupP = 0`) on Proglib `62a77496e` but
+refuses at execution time (`CoreMemDesign.step`) because the runtime function
+evaluator does not lower loop statements or dynamic-base part-selects inside
+multi-statement function bodies.
+
+EXACT VERIFIED REFUSAL (Proglib 62a77496e4a60606e00917ca1ff8f1ead89647fe)
+-------------------------------------------------------------------------
+- `extract.py w09.sv --top m_fn_loop`: extracts cleanly.
+- `PDesign.instantiateCoreMem pd []`: `INST_OK([], unsupP=0)`
+- `CoreMemDesign.step`:
+  `STEP_UNSUP: Statement:WhileLoopStatement: this statement is not converted in a function body`
+
+SIMULATOR ROWS (Icarus Verilog 13.0: `iverilog -g2012 w09.sv w09_tb.sv && vvp`)
+-------------------------------------------------------------------------------
+Tool: Icarus Verilog version 13.0 (devel)
+Command: `iverilog -g2012 -o sim_w09.vvp w09.sv w09_tb.sv && vvp sim_w09.vvp`
+Result: PASS (exit 0)
+
+| a | b | q |
+|----:|---:|---:|
+| 0 | 5 | 0 |
+| 19 | 5 | 3 |
+| 20 | 5 | 4 |
+| 19 | 0 | 0 |
+| 255 | 16 | 15 |
+
+REPRODUCTION
+------------
+1. Extract:
+   `python3 extractors/sv/extract.py w09.sv --top m_fn_loop -o w09.json`
+2. Instantiate at `[]` and step `CoreMemDesign.step` on `(a, b)` rows above.
+3. Expected once fixed: `q` matches all 5 Icarus 13.0 rows above (including `b = 0 -> q = 0`).
