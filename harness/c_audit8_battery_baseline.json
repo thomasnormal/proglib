@@ -7,7 +7,6 @@
     "c-audit/audit8/xu05_cast_operand_write_type_read.c",
     "c-audit/audit8/xv19_star_proto_def.c",
     "c-audit/audit8/xv20_star_proto_side_effect.c",
-    "c-audit/audit8/xv27_typeof_type_postinc.c",
     "c-audit/audit8/xv33_goto_back_reeval.c",
     "c-audit/audit8/xv34_goto_into_vla_ce.c",
     "c-audit/audit8/xv36_longjmp_out.c",
