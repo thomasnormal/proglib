@@ -12,11 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
     ("array-index-read", "int main(){ int a[3]={1,2,3}; return a[1]==2?0:1; }", 0, None),
-    ("array-index-write", "int main(){ int a[3]={0,0,0}; a[1]=7; return a[1]==7?0:1; }", 3,
-     "C++ assignment or shift semantics are not converted"),
+    ("array-index-write", "int main(){ int a[3]={0,0,0}; a[1]=7; return a[1]==7?0:1; }", 0, None),
     ("pointer-index-read", "int main(){ int a[3]={1,2,3}; int *p=a; return p[2]==3?0:1; }", 0, None),
     ("pointer-arithmetic-read", "int main(){ int a[3]={1,2,3}; int *p=a+1; return *(p+1)==3?0:1; }", 0, None),
     ("array-pointer-roundtrip", "int main(){ int a[2]={4,5}; int *p=&a[0]; return *(p+1)==5?0:1; }", 0, None),
+    ("pointer-index-write-wall", "int main(){ int a[3]={0,0,0}; int *p=a; p[1]=7; return p[1]==7?0:1; }", 3,
+     "C++ assignment or shift semantics are not converted"),
+    ("computed-index-write-wall", "int main(){ int a[3]={0,0,0}; int i=1; a[i]=7; return a[i]==7?0:1; }", 3,
+     "C++ assignment or shift semantics are not converted"),
 ]
 
 

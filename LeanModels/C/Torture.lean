@@ -1084,6 +1084,43 @@ private def cppIntegralType : LeanModels.Clang.QualType → Bool
   | .builtin _ => true
   | _ => false
 
+/-! C++23 [expr.sub] retains an array-element assignment as an ordinary
+`BinaryOperator` whose left child is an `ArraySubscriptExpr`.  The shared C
+evaluator already evaluates that parser node through `evalLValue`, `indexAddr`
+and `storeAtCtx`.  The C++ door admits only the parser evidence needed for
+that route here.  In particular, the base must be an actual array object
+followed by clang's `ArrayToPointerDecay`, and both the index and right hand
+side must carry integral parser types.  Pointer bases, computed indices and
+non-integral values remain explicit refusals until their C++ rules are added.
+-/
+private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType :=
+  match base with
+  | .implicitCast cast sub .. =>
+      if cast == "ArrayToPointerDecay" then
+        (sub.structuredType?).bind fun type =>
+          match type.unqualified with
+          | .array element (some _) => some element
+          | _ => none
+      else none
+  | _ =>
+      (base.structuredType?).bind fun type =>
+        match type.unqualified with
+        | .array element (some _) => some element
+        | _ => none
+
+private def cppArrayElementAssignment (lhs rhs : Expr) : Bool :=
+  match lhs with
+  | .index base idx .. =>
+      match cppArrayElementType base, idx.structuredType?, rhs.structuredType? with
+      | some element, some indexType, some rhsType =>
+          cppIntegralType element && cppIntegralType indexType &&
+            cppIntegralType rhsType &&
+            match idx with
+            | .intLit .. => true
+            | _ => false
+      | _, _, _ => false
+  | _ => false
+
 private def cppScalarFunction (function : FunctionDefn) : Bool :=
   match function.structuredType with
   | some (.function result parameters false) =>
@@ -1109,8 +1146,11 @@ def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Opt
       | .enumeration _ | .enumerationWithUnderlying _ _ =>
           some "C++ cast to enumeration lacks range semantics"
       | _ => none
-  | .binop op _ _ _ _ .. =>
-      if op == "=" || op == "<<" || op == ">>" then
+  | .binop op lhs rhs _ _ .. =>
+      if op == "=" then
+        if cppArrayElementAssignment lhs rhs then none
+        else some "C++ assignment or shift semantics are not converted"
+      else if op == "<<" || op == ">>" then
         some "C++ assignment or shift semantics are not converted"
       else none
   | .compoundAssign op lhs _ .. =>
