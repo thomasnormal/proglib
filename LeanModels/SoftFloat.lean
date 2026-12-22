@@ -24,5 +24,8 @@ import LeanModels.SoftFloat.Round
 import LeanModels.SoftFloat.RoundAlg
 import LeanModels.SoftFloat.Mul
 import LeanModels.SoftFloat.Theorems
+import LeanModels.SoftFloat.RoundWithAccuracy
+import LeanModels.SoftFloat.MulCorrect
+import LeanModels.SoftFloat.AddCorrect
 import LeanModels.SoftFloat.Transfer
 import LeanModels.SoftFloat.Binary
