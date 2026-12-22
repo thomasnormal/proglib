@@ -3518,13 +3518,12 @@ through `guard32` changes the selected generate branch (`fold_cgrow`, where
 def evalGenGuard (env : IEnv) (e : PExpr) : Except String Int :=
   if !env.stale.isEmpty && e.mentionsAny env.stale then
     .error "Constant:override-type — generate condition depends on an overridden untyped parameter"
-  else match e with
-  | .functionCall _ _ =>
+  else if e.hasCall then
       do
         let closed ← constCalls env e env.int32
         let ty ← ctype env closed
         evalAt env ty closed
-  | _ =>
+  else
       match ctype env e with
       | .ok ty =>
           match evalAt env ty e with

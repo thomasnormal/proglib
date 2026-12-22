@@ -604,12 +604,8 @@ theorem evalGenGuard_of_not_mentions {E : IEnv} {c : PExpr}
       | .error _ => evalGenGuard32 E c) := by
   unfold evalGenGuard
   rw [if_neg (by simp [h])]
-  cases c with
-  | functionCall name args =>
-      have : False := by simpa [PExpr.hasCall, PExpr.constDeps, PExpr.constDepsList,
-        ConstDep.isCall] using hc
-      exact this.elim
-  | _ => rfl
+  simp [hc]
+  rfl
 
 private theorem opdAffs_noCall {e : PExpr} {a : Aff} {as : List Aff}
     (h : opdAffs? e = some (a, as)) :
