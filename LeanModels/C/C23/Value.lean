@@ -441,6 +441,11 @@ end Ptr
 
 inductive CByte where
   | conc (b : UInt8)
+  /-- A byte whose payload is known only under the supplied bit mask.
+  Unknown bits remain representation-unknown while known bits retain their
+  concrete payload.  This is used by bit-field read-modify-write, where a
+  field can update a known subset of an otherwise indeterminate storage byte. -/
+  | masked (value mask : UInt8)
   | ptrByte (p : Ptr) (k : Nat)
   | ptrIntByte (p : Ptr) (k : Nat)
   /-- A function pointer's identity, kept as a parser declaration id rather
@@ -452,6 +457,7 @@ deriving Repr, Inhabited, BEq
 
 def CByte.renameAddress (resolve : ObjId → Nat) : CByte → CByte
   | .conc b => .conc b
+  | .masked value mask => .masked value mask
   | .ptrByte p k => .ptrByte (Ptr.renameAddress resolve p) k
   | .ptrIntByte p k => .ptrIntByte (Ptr.renameAddress resolve p) k
   | .funByte id => .funByte id

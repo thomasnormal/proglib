@@ -1044,6 +1044,7 @@ theorem pointerBytesCanonical_renameAddresses
           simpa [byteAddressCanonical, CByte.renameAddress] using hptr p hbyte
       | indet => trivial
       | conc v => trivial
+      | masked value mask => trivial
       | funByte id => trivial
 
 theorem ptrByte_beq_rename_of_canonical
@@ -2080,6 +2081,7 @@ pointer token is the model's ABI representation, so its byte order is the
 profile's little-endian order used by integer encodings. -/
 def characterByte : CByte → Option UInt8
   | .conc b => some b
+  | .masked _ _ => none
   | .ptrByte p k => some (UInt8.ofNat (((Ptr.exposedAddress p).toNat / (256 ^ k)) % 256))
   | .ptrIntByte p k => some (UInt8.ofNat (((Ptr.exposedAddress p).toNat / (256 ^ k)) % 256))
   | .funByte id => none
@@ -2137,6 +2139,7 @@ theorem decodeInt_indet (t : IntTy) (bs : List CByte)
           | inr htail => rw [ih htail]
       | ptrByte p k => simp [step]
       | ptrIntByte p k => simp [step]
+      | masked value mask => simp [step]
       | funByte id => simp [step]
       | indet => simp [step]
   simp [decodeInt, step, hfold]
@@ -2693,6 +2696,7 @@ theorem loadFunction_renameAddresses
                   | conc b => rw [hhead, hh]; rfl
                   | ptrByte q k => rw [hhead, hh]; rfl
                   | ptrIntByte q k => rw [hhead, hh]; rfl
+                  | masked value mask => rw [hhead, hh]; rfl
                   | indet => rw [hhead, hh]; rfl
 
 private def knownZeroPointerByte : CByte → Bool

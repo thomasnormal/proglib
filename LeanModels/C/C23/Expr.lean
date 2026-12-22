@@ -2185,6 +2185,34 @@ def bitFieldBytesNat : List CByte → Option Nat
       if bs.any (fun b => match b with | .conc _ => false | _ => true) then none
       else some (Mem.natOfBytes (bs.map (fun b => match b with | .conc x => x | _ => 0)))
 
+def bitFieldBytePayloadKnown : CByte → Option (Nat × Nat)
+  | .conc b => some (b.toNat, 255)
+  | .masked value known => some (value.toNat &&& known.toNat, known.toNat)
+  | .indet => some (0, 0)
+  | .ptrByte _ _ | .ptrIntByte _ _ | .funByte _ => none
+
+def bitFieldByteOfPayloadKnown (value known : Nat) : CByte :=
+  let value := value &&& known
+  if known == 0 then .indet
+  else if known == 255 then .conc (UInt8.ofNat value)
+  else .masked (UInt8.ofNat value) (UInt8.ofNat known)
+
+def bitFieldSpanNat : List CByte → Nat → Nat → Option Nat
+  | _, _, 0 => some 0
+  | [], _, _ => none
+  | byte :: rest, start, width =>
+      let count := min (8 - start) width
+      let mask := ((2 ^ count) - 1) * (2 ^ start)
+      match bitFieldBytePayloadKnown byte with
+      | none => none
+      | some (payload, known) =>
+          if known &&& mask != mask then none
+          else
+            match bitFieldSpanNat rest 0 (width - count) with
+            | none => none
+            | some tail =>
+                some (((payload &&& mask) / (2 ^ start)) ||| (tail <<< count))
+
 def bitFieldSignedValue (t : IntTy) (width raw : Nat) : Int :=
   let modulus := (2 : Nat) ^ width
   let value := raw % modulus
@@ -2197,16 +2225,13 @@ def mergeBitFieldBytes (bs : List CByte) (mask value : Nat) : Option (List CByte
     let factor := 256 ^ i
     let written := mask / factor % 256
     if written == 0 then return byte
-    -- A bit-field assignment updates a storage unit.  Bits outside the field
-    -- keep their prior value when it is concrete.  If that prior value is
-    -- indeterminate, the standard leaves the representation choice open, so
-    -- choose zero for the untouched bits and continue.  This is the same
-    -- per-byte choice used for padding and partial initialization.
-    let original ← match byte with
-      | .conc b => some b.toNat
-      | _ => some 0
-    let result := (original &&& Nat.xor written 255) ||| ((value / factor % 256) &&& written)
-    pure (.conc (UInt8.ofNat result))
+    match bitFieldBytePayloadKnown byte with
+    | none => none
+    | some (original, known) =>
+        let result := (original &&& Nat.xor written 255) |||
+          ((value / factor % 256) &&& written)
+        let resultKnown := known ||| written
+        pure (bitFieldByteOfPayloadKnown result resultKnown)
 
 def bitFieldByteCount (offsetBits width : Nat) : Nat :=
   (offsetBits % 8 + width + 7) / 8
@@ -2238,11 +2263,10 @@ def loadBitFieldAt (fieldTy : String) (fieldPtr : Ptr) (offsetBits width : Nat)
     | some t => pure t
     | none => refuseUnsupported (bitFieldTypeError structured fieldTy width)
   let bs ← readMem (fun m => m.loadBytes fieldPtr (bitFieldByteCount offsetBits width))
-  match bitFieldBytesNat bs with
+  match bitFieldSpanNat bs (offsetBits % 8) width with
   | none => refuseUnsupported "bit-field reads an indeterminate representation"
   | some raw =>
-      pure (.int storageTy (bitFieldSignedValue storageTy width
-        (raw / ((2 : Nat) ^ (offsetBits % 8)))))
+      pure (.int storageTy (bitFieldSignedValue storageTy width raw))
 
 /-- Update the bit-field's bytes for assignment or initialization. The offset
 is record-relative, while `fieldPtr` already points to the first byte. -/
