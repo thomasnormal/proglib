@@ -2201,34 +2201,62 @@ returning x for every downstream read. Refuse the parser node at admission
 instead of allowing that silent approximation (IEEE 1800-2023 §§11.5.1 and
 10.3). -/
 mutual
-def coreMemDynamicArrayTargetStmt : PStmt → Bool
-  | .unsupported kind _ => kind == "AssignmentExpression:target"
-  | .ifStmt _ yes none => coreMemDynamicArrayTargetStmt yes
+def coreMemDynamicArrayTargetPartStmt : PStmt → Bool
+  | .unsupported kind _ => kind == "AssignmentExpression:packed-vector-part-select"
+  | .ifStmt _ yes none => coreMemDynamicArrayTargetPartStmt yes
   | .ifStmt _ yes (some no) =>
-      coreMemDynamicArrayTargetStmt yes || coreMemDynamicArrayTargetStmt no
-  | .block body => coreMemDynamicArrayTargetStmtList body
-  | .forLoop _ _ _ _ body => coreMemDynamicArrayTargetStmt body
-  | .caseStmt _ items none _ _ => coreMemDynamicArrayTargetCase items
+      coreMemDynamicArrayTargetPartStmt yes || coreMemDynamicArrayTargetPartStmt no
+  | .block body => coreMemDynamicArrayTargetPartStmtList body
+  | .forLoop _ _ _ _ body => coreMemDynamicArrayTargetPartStmt body
+  | .caseStmt _ items none _ _ => coreMemDynamicArrayTargetPartCase items
   | .caseStmt _ items (some defaultBody) _ _ =>
-      coreMemDynamicArrayTargetCase items || coreMemDynamicArrayTargetStmt defaultBody
+      coreMemDynamicArrayTargetPartCase items || coreMemDynamicArrayTargetPartStmt defaultBody
   | _ => false
 
-def coreMemDynamicArrayTargetStmtList : List PStmt → Bool
+def coreMemDynamicArrayTargetPartStmtList : List PStmt → Bool
   | [] => false
-  | stmt :: rest => coreMemDynamicArrayTargetStmt stmt || coreMemDynamicArrayTargetStmtList rest
+  | stmt :: rest => coreMemDynamicArrayTargetPartStmt stmt || coreMemDynamicArrayTargetPartStmtList rest
 
-def coreMemDynamicArrayTargetCase : List (List PExpr × PStmt) → Bool
+def coreMemDynamicArrayTargetPartCase : List (List PExpr × PStmt) → Bool
   | [] => false
-  | item :: rest => coreMemDynamicArrayTargetStmt item.2 || coreMemDynamicArrayTargetCase rest
-end
+  | item :: rest => coreMemDynamicArrayTargetPartStmt item.2 || coreMemDynamicArrayTargetPartCase rest
 
-def coreMemDynamicArrayTargetViol : List PProcess → Bool
+def coreMemDynamicArrayTargetUnpackedStmt : PStmt → Bool
+  | .unsupported kind _ => kind == "AssignmentExpression:unpacked-array-element"
+  | .ifStmt _ yes none => coreMemDynamicArrayTargetUnpackedStmt yes
+  | .ifStmt _ yes (some no) =>
+      coreMemDynamicArrayTargetUnpackedStmt yes || coreMemDynamicArrayTargetUnpackedStmt no
+  | .block body => coreMemDynamicArrayTargetUnpackedStmtList body
+  | .forLoop _ _ _ _ body => coreMemDynamicArrayTargetUnpackedStmt body
+  | .caseStmt _ items none _ _ => coreMemDynamicArrayTargetUnpackedCase items
+  | .caseStmt _ items (some defaultBody) _ _ =>
+      coreMemDynamicArrayTargetUnpackedCase items || coreMemDynamicArrayTargetUnpackedStmt defaultBody
+  | _ => false
+
+def coreMemDynamicArrayTargetUnpackedStmtList : List PStmt → Bool
+  | [] => false
+  | stmt :: rest => coreMemDynamicArrayTargetUnpackedStmt stmt || coreMemDynamicArrayTargetUnpackedStmtList rest
+
+def coreMemDynamicArrayTargetUnpackedCase : List (List PExpr × PStmt) → Bool
+  | [] => false
+  | item :: rest => coreMemDynamicArrayTargetUnpackedStmt item.2 || coreMemDynamicArrayTargetUnpackedCase rest
+
+def coreMemDynamicArrayTargetPartViol : List PProcess → Bool
   | [] => false
   | .alwaysComb body :: rest =>
-      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
+      coreMemDynamicArrayTargetPartStmt body || coreMemDynamicArrayTargetPartViol rest
   | .alwaysImplicit body :: rest =>
-      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
-  | _ :: rest => coreMemDynamicArrayTargetViol rest
+      coreMemDynamicArrayTargetPartStmt body || coreMemDynamicArrayTargetPartViol rest
+  | _ :: rest => coreMemDynamicArrayTargetPartViol rest
+
+def coreMemDynamicArrayTargetUnpackedViol : List PProcess → Bool
+  | [] => false
+  | .alwaysComb body :: rest =>
+      coreMemDynamicArrayTargetUnpackedStmt body || coreMemDynamicArrayTargetUnpackedViol rest
+  | .alwaysImplicit body :: rest =>
+      coreMemDynamicArrayTargetUnpackedStmt body || coreMemDynamicArrayTargetUnpackedViol rest
+  | _ :: rest => coreMemDynamicArrayTargetUnpackedViol rest
+end
 
 /-! A self-read in an `always_comb` body is outside canonical E's atomic
 activation profile. IEEE 1800-2023 §9.2.2.2.1 removes variables written by
@@ -3917,8 +3945,10 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none =>
             let allProcesses := d.processes ++ generated
-            if coreMemDynamicArrayTargetViol allProcesses then
-              .unsupported "AssignmentExpression:target: IEEE 1800-2023 §§11.5.1 and 10.3: dynamic unpacked-array assignment target is outside canonical E's memory-target evaluator"
+            if coreMemDynamicArrayTargetPartViol allProcesses then
+              .unsupported "AssignmentExpression:target: IEEE 1800-2023 §11.5.1: dynamic packed-vector indexed part-select assignment target is outside canonical E's memory-target evaluator"
+            else if coreMemDynamicArrayTargetUnpackedViol allProcesses then
+              .unsupported "AssignmentExpression:target: IEEE 1800-2023 §10.3: dynamic unpacked-array element assignment target is outside canonical E's memory-target evaluator"
             else match coreMemCombSelfReadViol allProcesses with
             | some name =>
                 .unsupported s!"AlwaysComb:self-read: 9.2.2.2.1: always_comb reads '{name}' before writing it; canonical E refuses the simulator-dependent startup value"
