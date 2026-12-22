@@ -16743,8 +16743,7 @@
           "b": "11"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (1,11,1,0010,0000), (1,01,0,0000,0010), (0,10,1,0010,0010) for the three source rows. No canonical value is selected."
+      "measured": "2026-12-22: the packed `always_comb` targets are admitted on the run2 route. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (1,11,1,0010,0000), (1,01,0,0000,0010), (0,10,1,0010,0010) for the three source rows."
     },
     {
       "name": "label_n0_n0",
