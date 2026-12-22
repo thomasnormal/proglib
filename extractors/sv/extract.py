@@ -40496,6 +40496,7 @@ def _sym_top_compilation(top=None):
     point nor make the design's point look rejected (a testbench's
     `#(.N(v))` and `name.sem` override the DUT alone)."""
     options = CompilationOptions()
+    options.maxInstanceDepth = 1000
     options.languageVersion = SV_LANGUAGE_VERSION
     if _SYM_PARAM_OVERRIDES:
         options.paramOverrides = list(_SYM_PARAM_OVERRIDES)
