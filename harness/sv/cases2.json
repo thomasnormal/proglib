@@ -76725,8 +76725,30 @@
         }
       ],
       "memory": true,
-      "refusal": "AssignmentExpression:target",
-      "measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: a packed-array element followed by nested packed-struct member accesses is retained as separate source nodes. The current aggregate-target contract is not implemented, so mem2 refuses the chain instead of writing the wrong flat window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source values o=1010xxxx01011010, 1100xxxx11000011, z0x1xxxxx0x1x1z0."
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.8 and Table 6-7: an undriven 4-state variable is x. Xcelium 26.09-s001 is the oracle for the admitted value rows; Icarus 13.0 reports z for untouched bits because it treats this continuous-assignment target as a net. The model rows are pinned in the fixture agree.lean.",
+      "oracle_disagreement": {
+        "id": "iverilog-n3-nest-variable-init",
+        "sim": "iverilog",
+        "declared": "2026-12-22",
+        "reference": "IEEE 1800-2023 \u00a76.8 and Table 6-7: a variable without a driver or initial value is initialized to x; docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 reports z in the untouched bits of this partially continuously assigned 4-state variable, while the model and Xcelium retain x. Icarus treats the continuously assigned variable as a net for those bits. The deviation is limited to the named Icarus trace.",
+        "retirement_condition": "When Icarus retains x in the untouched variable bits for this row, this declaration must fail until it is removed after review.",
+        "source_sha256": "0cc9b36de5d32f1bd02ca369036521058bf0ef9e7bd9611059cd0f9047bce7e2",
+        "envelope_sha256": "00ee4a51fd763b26a7660df31545b592f3566881ad045ce8e6d1c3141c3c199f",
+        "case_sha256": "8e1cf22cdc9d69fbb10df1720dfc4f084c5bc2049493a0e1adf6e9f2c42dbb29",
+        "testbench_sha256": "254641180feccfd468941941aca5a1ea4975e3521184d815e6e0675a2ea65c5a",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 o=1010zzzz01011010 q=10100110",
+          "CYCLE 1 o=1100zzzz11000011 q=00110110",
+          "CYCLE 2 o=z0x1zzzzx0x1x1z0 q=x1z00110"
+        ],
+        "lean_trace": [
+          "CYCLE 0 o=1010xxxx01011010 q=10100110",
+          "CYCLE 1 o=1100xxxx11000011 q=00110110",
+          "CYCLE 2 o=z0x1xxxxx0x1x1z0 q=x1z00110"
+        ]
+      }
     },
     {
       "name": "n3_nest16b_memory",
@@ -76747,8 +76769,30 @@
         }
       ],
       "memory": true,
-      "refusal": "AssignmentExpression:target",
-      "measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: mem2 refuses the packed-array element/member chain rather than writing elements 7 and 6 for the intended bit window. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.8 and Table 6-7: an undriven 4-state variable is x. Xcelium 26.09-s001 is the oracle for the admitted value rows; Icarus 13.0 reports z for untouched bits because it treats this continuous-assignment target as a net. The model rows are pinned in the fixture agree.lean.",
+      "oracle_disagreement": {
+        "id": "iverilog-n3-nest16b-variable-init",
+        "sim": "iverilog",
+        "declared": "2026-12-22",
+        "reference": "IEEE 1800-2023 \u00a76.8 and Table 6-7: a variable without a driver or initial value is initialized to x; docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 reports z in the untouched bits of this partially continuously assigned 4-state variable, while the model and Xcelium retain x. Icarus treats the continuously assigned variable as a net for those bits. The deviation is limited to the named Icarus trace.",
+        "retirement_condition": "When Icarus retains x in the untouched variable bits for this row, this declaration must fail until it is removed after review.",
+        "source_sha256": "e7337b5029ec12cff0550a0d7823eda8e586305f0bf40da84b6463f1d3bf0186",
+        "envelope_sha256": "6418b90d1c53e7cde4d03bf44b75b5527913ac7c184b41943832ec1d0e1039d1",
+        "case_sha256": "de1f10f38a0c8a211fe14a2207ca6f639caeef1952c361a547cc251749d70c0d",
+        "testbench_sha256": "1ee8813759eca0eacc86d00477c1edaf452ea3b673c76850696e0a3018a38ea9",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 o=10100101zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz1010010110zzzzzz",
+          "CYCLE 1 o=10100101zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz0011110011zzzzzz",
+          "CYCLE 2 o=10100101zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzx1z0x0x1z0zzzzzz"
+        ],
+        "lean_trace": [
+          "CYCLE 0 o=10100101xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1010010110xxxxxx",
+          "CYCLE 1 o=10100101xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0011110011xxxxxx",
+          "CYCLE 2 o=10100101xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1z0x0x1z0xxxxxx"
+        ]
+      }
     },
     {
       "name": "n3_nest3b_memory",
@@ -76769,8 +76813,30 @@
         }
       ],
       "memory": true,
-      "refusal": "AssignmentExpression:target",
-      "measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: three-level packed-array/member chains are outside the current aggregate-target contract and are refused before mem2 can compute a flat offset. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.8 and Table 6-7: an undriven 4-state variable is x. Xcelium 26.09-s001 is the oracle for the admitted value rows; Icarus 13.0 reports z for untouched bits because it treats this continuous-assignment target as a net. The model rows are pinned in the fixture agree.lean.",
+      "oracle_disagreement": {
+        "id": "iverilog-n3-nest3b-variable-init",
+        "sim": "iverilog",
+        "declared": "2026-12-22",
+        "reference": "IEEE 1800-2023 \u00a76.8 and Table 6-7: a variable without a driver or initial value is initialized to x; docs/sv-oracle-disagreements.md",
+        "observed": "Icarus Verilog 13.0 reports z in the untouched bits of this partially continuously assigned 4-state variable, while the model and Xcelium retain x. Icarus treats the continuously assigned variable as a net for those bits. The deviation is limited to the named Icarus trace.",
+        "retirement_condition": "When Icarus retains x in the untouched variable bits for this row, this declaration must fail until it is removed after review.",
+        "source_sha256": "5a5efaec53749083d3e81b8ddd3b7dfc426ab2c70ddcc3a527186e83f9e57795",
+        "envelope_sha256": "82d8f33772ca5471de96eb8785fa0b3b7a983b60583c0697b431bf02a39eb101",
+        "case_sha256": "ac424138e1ede37dfea983637840e49fcab594bbbabb56bbef76d9bcd2b970b6",
+        "testbench_sha256": "3d740e73be2315b9d8f2002c6635d3a76b528b3e07854e28beb7f1edd7015ea3",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 o=1010101111000101010101011010zzzzzzzz",
+          "CYCLE 1 o=1010101111000110011001110011zzzzzzzz",
+          "CYCLE 2 o=1010101111001z0x1z0x1z01x1z0zzzzzzzz"
+        ],
+        "lean_trace": [
+          "CYCLE 0 o=1010101111000101010101011010xxxxxxxx",
+          "CYCLE 1 o=1010101111000110011001110011xxxxxxxx",
+          "CYCLE 2 o=1010101111001z0x1z0x1z01x1z0xxxxxxxx"
+        ]
+      }
     },
     {
       "name": "n3_nestff_memory",
@@ -76781,25 +76847,20 @@
       ],
       "stimulus": [
         {
-          "clk": "0",
           "d": "1010"
         },
         {
-          "clk": "1",
           "d": "0011"
         },
         {
-          "clk": "0",
           "d": "x1z0"
         },
         {
-          "clk": "1",
           "d": "0110"
         }
       ],
       "memory": true,
-      "refusal": "AssignmentExpression:target",
-      "measured": "IEEE 1800-2023 \u00a7\u00a77.4.6, 11.5.1: the always_ff twin is refused at its packed-array element/member target, avoiding the same wrong flat window on the memory route. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source trace."
+      "measured": "IEEE 1800-2023 \u00a7\u00a76.8 and Table 6-7: an undriven 4-state variable is x. Xcelium 26.09-s001 is the oracle for the admitted value rows; Icarus 13.0 reports z for untouched bits because it treats this continuous-assignment target as a net. The model rows are pinned in the fixture agree.lean."
     },
     {
       "name": "n1p_latch2_memory",
