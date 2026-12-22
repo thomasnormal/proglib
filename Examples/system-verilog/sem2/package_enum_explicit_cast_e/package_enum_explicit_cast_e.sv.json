@@ -1,0 +1,402 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "package_enum_explicit_cast_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/package_enum_explicit_cast_e/package_enum_explicit_cast_e.sv",
+      "sha256": "9c71c38244026b5e050a4c7e2c7dd16fc35cd68908ed51b12172244bf2b15f03"
+    }
+  ],
+  "packages": [
+    "package_enum_explicit_cast_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 7,
+          "col": 1,
+          "end_line": 12,
+          "end_col": 10
+        },
+        "name": "package_enum_explicit_cast_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 9,
+              "col": 27,
+              "end_line": 9,
+              "end_col": 85
+            },
+            "name": "P_SELECTED",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 21,
+                      "end_line": 9,
+                      "end_col": 23
+                    },
+                    "value": 15,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 24,
+                      "end_line": 9,
+                      "end_col": 25
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 16
+            },
+            "expr": {
+              "kind": "Resize",
+              "span": {
+                "line": 9,
+                "col": 40,
+                "end_line": 9,
+                "end_col": 85
+              },
+              "width": 16,
+              "operand": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 9,
+                  "col": 44,
+                  "end_line": 9,
+                  "end_col": 84
+                },
+                "name": "SELECTED",
+                "from_package": "package_enum_explicit_cast_pkg"
+              },
+              "explicit": true
+            },
+            "resolved": 166,
+            "string": false
+          },
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 10,
+              "col": 27,
+              "end_line": 10,
+              "end_col": 84
+            },
+            "name": "P_OTHER",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 10,
+                      "col": 21,
+                      "end_line": 10,
+                      "end_col": 23
+                    },
+                    "value": 15,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 10,
+                      "col": 24,
+                      "end_line": 10,
+                      "end_col": 25
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 16
+            },
+            "expr": {
+              "kind": "Resize",
+              "span": {
+                "line": 10,
+                "col": 37,
+                "end_line": 10,
+                "end_col": 84
+              },
+              "width": 16,
+              "operand": {
+                "kind": "EnumRef",
+                "span": {
+                  "line": 10,
+                  "col": 41,
+                  "end_line": 10,
+                  "end_col": 83
+                },
+                "type": "code_t",
+                "member": "CODE_OTHER",
+                "from_package": "package_enum_explicit_cast_pkg"
+              },
+              "explicit": true
+            },
+            "resolved": 60,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 4,
+              "col": 21,
+              "end_line": 4,
+              "end_col": 43
+            },
+            "name": "SELECTED",
+            "type": {
+              "kind": "TypeRef",
+              "name": "code_t",
+              "from_package": "package_enum_explicit_cast_pkg",
+              "resolved": 8
+            },
+            "resolved": 166,
+            "string": false,
+            "default": {
+              "kind": "EnumRef",
+              "span": {
+                "line": 4,
+                "col": 32,
+                "end_line": 4,
+                "end_col": 43
+              },
+              "type": "code_t",
+              "member": "CODE_NATIVE",
+              "from_package": "package_enum_explicit_cast_pkg"
+            },
+            "package": "package_enum_explicit_cast_pkg",
+            "resolved_bits": "10100110",
+            "resolved_signed": false
+          }
+        ],
+        "types": [
+          {
+            "kind": "EnumType",
+            "span": {
+              "line": 2,
+              "col": 11,
+              "end_line": 3,
+              "end_col": 50
+            },
+            "name": "code_t",
+            "from_package": "package_enum_explicit_cast_pkg",
+            "base_width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "members": [
+              {
+                "name": "CODE_ZERO",
+                "value": 0
+              },
+              {
+                "name": "CODE_NATIVE",
+                "value": 166
+              },
+              {
+                "name": "CODE_OTHER",
+                "value": 60
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 24,
+              "end_line": 8,
+              "end_col": 25
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 19,
+                      "end_line": 8,
+                      "end_col": 20
+                    },
+                    "value": 7,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 21,
+                      "end_line": 8,
+                      "end_col": 22
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 8,
+              "col": 47,
+              "end_line": 8,
+              "end_col": 48
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 41,
+                      "end_line": 8,
+                      "end_col": 43
+                    },
+                    "value": 15,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 44,
+                      "end_line": 8,
+                      "end_col": 45
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 16
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 11,
+              "col": 10,
+              "end_line": 11,
+              "end_col": 33
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 11,
+                "col": 10,
+                "end_line": 11,
+                "end_col": 11
+              },
+              "width": 16,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Binary",
+              "span": {
+                "line": 11,
+                "col": 14,
+                "end_line": 11,
+                "end_col": 33
+              },
+              "width": 16,
+              "op": "^",
+              "left": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 11,
+                  "col": 14,
+                  "end_line": 11,
+                  "end_col": 24
+                },
+                "name": "P_SELECTED"
+              },
+              "right": {
+                "kind": "Resize",
+                "span": {
+                  "line": 11,
+                  "col": 27,
+                  "end_line": 11,
+                  "end_col": 33
+                },
+                "width": 16,
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 31,
+                    "end_line": 11,
+                    "end_col": 32
+                  },
+                  "width": 8,
+                  "name": "a"
+                },
+                "explicit": true
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
