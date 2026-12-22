@@ -853,7 +853,7 @@ def mkPack (progs : List Name) : MetaM SimpPack := do
     -- the default 100000-step budget is a walker-internal limit, not a
     -- user-visible one, and a run that needs more is not a run that is
     -- looping (measured on `rsa_inverse`, the longest one in the gallery)
-    exec := ← Simp.mkContext { maxSteps := 1000000 } #[execThms] congr
+    exec := ← Simp.mkContext { maxSteps := 4000000 } #[execThms] congr
     norm := ← Simp.mkContext {} #[normThms] congr
     present := ← Simp.mkContext {} #[presentThms] congr
     procs := #[procs] }
