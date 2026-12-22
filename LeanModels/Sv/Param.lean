@@ -853,6 +853,8 @@ structure PDesign where
   processes : List PProcess
   generates : List GenItem
   others : List (String × String) := []
+  /-- Named owner-approved semantic deviations retained in the envelope. -/
+  deviations : List String := []
   netMetadata : List PNetMetadata := []
   /-- Concurrent assertions retained from the source envelope. -/
   properties : List PProperty := []

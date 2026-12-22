@@ -33328,6 +33328,78 @@ def _slang_analysis_nodes(errors):
     return nodes
 
 
+_UNPACKED_MULTI_WRITER_DEVIATION = (
+    "always_ff-multi-writer-unpacked-indexed-composite"
+)
+
+
+def _assignment_targets(node):
+    """Yield source-shaped assignment targets below a converted process."""
+    if isinstance(node, dict):
+        if node.get("kind") in ("BlockingAssign", "NonblockingAssign"):
+            target = node.get("target")
+            if isinstance(target, dict):
+                yield target
+        for value in node.values():
+            yield from _assignment_targets(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _assignment_targets(value)
+
+
+def _unpacked_multi_writer_deviation(module, analysis):
+    """Return the named w24 deviation when the source has exactly that shape.
+
+    Slang's diagnostic is emitted for both scalar and composite variables.  The
+    owner ruling admits only an unpacked, indexed composite written by multiple
+    ``always_ff`` processes.  Keep this check source-shaped and conservative so
+    an unrelated writer diagnostic cannot be hidden by the deviation.
+    """
+    if (len(analysis) != 1
+            or analysis[0][0] != "MultipleAlwaysAssigns"):
+        return None
+    message = analysis[0][1]
+    match = re.search(r"variable '([^']+)'", message)
+    if match is None:
+        return None
+    name = match.group(1)
+    decl = next((d for d in module.get("decls", [])
+                 if d.get("name") == name), None)
+    if decl is None or decl.get("kind") != "UnpackedDecl":
+        return None
+    writers = []
+    for process in module.get("processes", []):
+        targets = list(_assignment_targets(process))
+        hits = [t for t in targets if t.get("name") == name]
+        if not hits:
+            continue
+        if process.get("kind") != "AlwaysPosedge" or process.get("style") != "always_ff":
+            return None
+        if any(t.get("kind") != "ArraySel" or not t.get("unpacked")
+               for t in hits):
+            return None
+        writers.append(process)
+    if len(writers) < 2:
+        return None
+    return _UNPACKED_MULTI_WRITER_DEVIATION
+
+
+def _unpacked_multi_writer_deviation_in_modules(modules, analysis):
+    """Find the w24 deviation in one converted hierarchy definition.
+
+    Analysis runs with the selected top as its root, so a diagnostic from an
+    instantiated child cannot be checked against the selected top's
+    declarations.  The child definitions are converted immediately after the
+    top.  Keep the same single-diagnostic and source-shaped predicate, and
+    return the deviation only when one of those converted definitions matches.
+    """
+    for candidate in modules:
+        deviation = _unpacked_multi_writer_deviation(candidate, analysis)
+        if deviation is not None:
+            return deviation
+    return None
+
+
 def _slang_error_nodes(comp, sm):
     """One `Unsupported` per ERROR of the default-point compilation (parse, preprocessor and elaboration errors: what
     `Compilation.getAllDiagnostics()` holds, the count `nerr` already takes), kind `SlangError:<slang code>`, text
@@ -40446,6 +40518,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
     _SYM = SymCtx(comp, sm, source_map)
     _RETAIN_LOOPS = retain_loops
     _RETAIN_PROC_REWRITES = retain_proc_rewrites
+    hierarchy_analysis = None
     try:
         try:
             module = convert_module_sym(sm, inst)
@@ -40475,17 +40548,35 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
             # parameters has exactly one point, so the error is the design's.
             if not _SYM_PARAM_OVERRIDES:
                 analysis = _slang_analysis_errors(tree, top)
+                deviation = _unpacked_multi_writer_deviation(module, analysis)
                 for code, message, line, col in analysis:
                     print("warning: slang analysis error %s at line %s: %s"
                           % (code, line, message), file=sys.stderr)
-                if analysis and not allow_errors:
+                if deviation is not None:
+                    # The owner-approved w24 exception is source-shaped and
+                    # deliberately narrow.  It is metadata, never an
+                    # Unsupported process, so the loader can admit the
+                    # memory while retaining the named ruling.
+                    module["deviations"] = [deviation]
+                    print("warning: applying named deviation %s" % deviation,
+                          file=sys.stderr)
+                # A top-level analysis diagnostic can belong to a reachable
+                # child definition.  Defer the one narrow MultipleAlwaysAssigns
+                # case until those definitions have been converted below.  All
+                # other diagnostics keep the ordinary loud refusal path.
+                if (analysis and deviation is None
+                        and all(code == "MultipleAlwaysAssigns"
+                                for code, _message, _line, _col in analysis)):
+                    hierarchy_analysis = analysis
+                if analysis and not allow_errors and deviation is None and hierarchy_analysis is None:
                     source = os.path.basename(str(sources[0]))
                     detail = "\n".join(
                         "%s:%s:%s: error: %s" %
                         (source, line or 0, col or 0, message)
                         for _code, message, line, col in analysis)
                     raise ExtractError(detail)
-                if analysis and not _top_is_parametric(module):
+                if (analysis and deviation is None and hierarchy_analysis is None
+                        and not _top_is_parametric(module)):
                     module["others"].extend(_slang_analysis_nodes(analysis))
                 # The same split for slang's parse / elaboration errors (`probed`: `--probe-points` was given, so a top
                 # with parameters has its per-point verdict in the sidecar; nothing else can vouch for an envelope
@@ -40499,6 +40590,22 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
         # F3: the definitions the top instantiates (none: unchanged envelope).
         defs, def_others, def_packages = _sym_instance_definitions(
             tree, source_map, top, module)
+        if hierarchy_analysis is not None and not module.get("deviations"):
+            deviation = _unpacked_multi_writer_deviation_in_modules(
+                defs, hierarchy_analysis)
+            if deviation is not None:
+                module["deviations"] = [deviation]
+                print("warning: applying named deviation %s" % deviation,
+                      file=sys.stderr)
+            elif not allow_errors:
+                source = os.path.basename(str(sources[0]))
+                detail = "\n".join(
+                    "%s:%s:%s: error: %s" %
+                    (source, line or 0, col or 0, message)
+                    for _code, message, line, col in hierarchy_analysis)
+                raise ExtractError(detail)
+            elif not _top_is_parametric(module):
+                module["others"].extend(_slang_analysis_nodes(hierarchy_analysis))
         envelope = {
             "schema_version": SYM_SCHEMA_VERSION,
             "language": "systemverilog",

@@ -1188,6 +1188,11 @@ def parseModule2 (j : Json) : Except String PDesign :=
     let mut primitives : List PPrimitive := []
     let mut generates : List GenItem := []
     let mut others : List (String × String) := []
+    let deviations : List String ← match getOptField j "deviations" with
+      | none => pure []
+      | some dj =>
+          (← dj.getArr?).toList.mapM fun v =>
+            v.getStr?.mapError (fun _ => "field 'deviations' entries must be strings")
     let mut netMetadata : List PNetMetadata := []
     let mut properties : List PProperty := []
     let mut readmemh : List PReadmemh := []
@@ -1354,7 +1359,7 @@ def parseModule2 (j : Json) : Except String PDesign :=
           others := others ++ [← parseUnsupportedFields oj]
           match ← parseNetMetadata? oj with | some md => netMetadata := netMetadata ++ [md] | none => pure ()
       | other => throw s!"unknown module member kind {other.quote}"
-    return { name := name, params := params, localParams := localParams, packageParams := packageParams, enums := enums, decls := decls, functions := functions, primitives := primitives, processes := processes, generates := generates, others := others, netMetadata := netMetadata, properties := properties, readmemh := readmemh, cellRefs := cellRefs }
+    return { name := name, params := params, localParams := localParams, packageParams := packageParams, enums := enums, decls := decls, functions := functions, primitives := primitives, processes := processes, generates := generates, others := others, deviations := deviations, netMetadata := netMetadata, properties := properties, readmemh := readmemh, cellRefs := cellRefs }
 
 /-- An sv-0.2 envelope: parametric design + provenance metadata. -/
 structure Envelope2 where
@@ -1646,6 +1651,8 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
     | .error e => throwErrorAt path "load_design_sv2: '{pathStr}' is not a valid sv-0.2 envelope: {e}"
     | .ok envl => pure envl
   let pd := envl.design
+  for deviation in pd.deviations do
+    logInfo m!"load_design_sv2: deviation {deviation} — owner ruling admits indexed unpacked composite writes; same-element same-timestep writes remain a scheduling-race obligation"
   match pd.crossCheckFull with
   | ([], 0) =>
       -- VACUOUS: the differential test ran and compared NOTHING.  Before
@@ -1723,8 +1730,11 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
           for p in dD.aliasGuard.processes do
             match p with
             | .unsupported "PortConn:driver" msg =>
-                throwErrorAt path
-                  "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
+                if pd.deviations.contains "always_ff-multi-writer-unpacked-indexed-composite" then
+                  logInfo m!"load_design_sv2: deviation always_ff-multi-writer-unpacked-indexed-composite admits default PortConn:driver for indexed unpacked composite — same-element same-timestep writes remain a scheduling-race obligation"
+                else
+                  throwErrorAt path
+                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
             -- The always_comb self-read guard (WP4, `CombGuard2.lean`):
             -- refused here at the defaults, loud in `name.sem` elsewhere.
             | .unsupported "AlwaysComb:self-read" msg =>
@@ -1782,7 +1792,9 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       throwErrorAt name "load_design_sv2: '{n}' has already been declared"
   let paramNames := pd.params.map (·.name)
   liftCoreM do
-    addAndCompile <| .defnDecl {
+    let addAndCompileDeep decl :=
+      Lean.MonadWithOptions.withOptions (fun o => o.set `maxRecDepth 1000000) (addAndCompile decl)
+    addAndCompileDeep <| .defnDecl {
       name := pdName
       levelParams := []
       type := Lean.mkConst ``LeanModels.Sv.PDesign
@@ -1807,7 +1819,7 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
     let type := paramNames.foldr
       (fun p acc => Lean.mkForall (Name.mkSimple p) .default natTy acc)
       (Lean.mkConst ``LeanModels.Sv.Design)
-    addAndCompile <| .defnDecl {
+    addAndCompileDeep <| .defnDecl {
       name := funName
       levelParams := []
       type
@@ -1819,7 +1831,7 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       s!"Design family `{envl.top}` (via `load_design_sv2` from `{pathStr}`): one `Nat` binder per SV parameter, declaration order — {paramNames}. Body: `PDesign.instantiateD {pdName}`; errors are the loud `errorDesign` (every run `.unsupported`), never silent."
     -- A hierarchical envelope's module library (F3): `name.plib`.
     unless lib.isEmpty do
-      addAndCompile <| .defnDecl {
+      addAndCompileDeep <| .defnDecl {
         name := libName
         levelParams := []
         type := Lean.mkApp (Lean.mkConst ``List [.zero]) (Lean.mkConst ``LeanModels.Sv.PDesign)
@@ -1866,7 +1878,7 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       else Lean.mkConst ``LeanModels.Sv.Design2
     let semType := paramNames.foldr
       (fun p acc => Lean.mkForall (Name.mkSimple p) .default natTy acc) semResultTy
-    addAndCompile <| .defnDecl {
+    addAndCompileDeep <| .defnDecl {
       name := semName
       levelParams := []
       type := semType
@@ -1898,7 +1910,7 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       (Lean.mkConst ``LeanModels.Sv.Kernel.CoreMemDesign)
     let eType := paramNames.foldr
       (fun p acc => Lean.mkForall (Name.mkSimple p) .default natTy acc) eResultTy
-    addAndCompile <| .defnDecl {
+    addAndCompileDeep <| .defnDecl {
       name := eName
       levelParams := []
       type := eType
