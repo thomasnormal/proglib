@@ -190,8 +190,7 @@ def strip_tags(node):
     """The envelope without spans and without the lowering tags (to compare a lowering with the hand-written form)."""
     if isinstance(node, dict):
         return {k: strip_tags(v) for k, v in node.items()
-                # resolved_decl is additive parser identity metadata; compare lowering shape here.
-                if k not in ("span", "resolved_decl", "symbolic_compound_lowered", "symbolic_for_unrolled",
+                if k not in ("span", "symbolic_compound_lowered", "symbolic_for_unrolled",
                              "symbolic_for_iterations")}
     if isinstance(node, list):
         return [strip_tags(v) for v in node]

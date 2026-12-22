@@ -401,10 +401,7 @@
                 "end_col": 13
               },
               "width": 12,
-              "name": "q",
-              "resolved_decl": {
-                "id": 685229312038855216615717433547987319278587877489454855033037944576419250407
-              }
+              "name": "q"
             },
             "value": {
               "kind": "Binary",
@@ -510,10 +507,7 @@
                         "end_col": 41
                       },
                       "width": 8,
-                      "name": "e",
-                      "resolved_decl": {
-                        "id": 32048292493407294905138162060481178978448051566120980754651153051711374647178
-                      }
+                      "name": "e"
                     }
                   ]
                 }
@@ -538,29 +532,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 685229312038855216615717433547987319278587877489454855033037944576419250407,
-      "scope": "",
-      "name": "q",
-      "kind": "Net",
-      "hierarchical_path": "signed_localparam_cast.q",
-      "source": {
-        "file": "source[0]",
-        "offset": 341
-      }
-    },
-    {
-      "id": 32048292493407294905138162060481178978448051566120980754651153051711374647178,
-      "scope": "",
-      "name": "e",
-      "kind": "Net",
-      "hierarchical_path": "signed_localparam_cast.e",
-      "source": {
-        "file": "source[0]",
-        "offset": 315
-      }
-    }
-  ]
+  "lean_blocks": []
 }

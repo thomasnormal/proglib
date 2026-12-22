@@ -198,10 +198,7 @@
               "resolved": 32
             },
             "init": null,
-            "signed": true,
-            "resolved_decl": {
-              "id": 40994079590943035686652243518708319403067078600516459275393094805528243292057
-            }
+            "signed": true
           }
         ],
         "processes": [
@@ -239,10 +236,7 @@
                       "end_col": 6
                     },
                     "width": 8,
-                    "name": "y",
-                    "resolved_decl": {
-                      "id": 2480572526138027460649270785304384526590412611470325763067121241995521424230
-                    }
+                    "name": "y"
                   },
                   "value": {
                     "kind": "Literal",
@@ -364,10 +358,7 @@
                           "end_col": 8
                         },
                         "width": 8,
-                        "name": "y",
-                        "resolved_decl": {
-                          "id": 2480572526138027460649270785304384526590412611470325763067121241995521424230
-                        }
+                        "name": "y"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -398,10 +389,7 @@
                           "end_col": 15
                         },
                         "width": 8,
-                        "name": "a",
-                        "resolved_decl": {
-                          "id": 2070631125558571773976787001477994248325382534814451767988497130836906008416
-                        }
+                        "name": "a"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -428,40 +416,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 2070631125558571773976787001477994248325382534814451767988497130836906008416,
-      "scope": "",
-      "name": "a",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_external.a",
-      "source": {
-        "file": "source[0]",
-        "offset": 277
-      }
-    },
-    {
-      "id": 2480572526138027460649270785304384526590412611470325763067121241995521424230,
-      "scope": "",
-      "name": "y",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_external.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 301
-      }
-    },
-    {
-      "id": 40994079590943035686652243518708319403067078600516459275393094805528243292057,
-      "scope": "",
-      "name": "i",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_external.i",
-      "source": {
-        "file": "source[0]",
-        "offset": 316
-      }
-    }
-  ]
+  "lean_blocks": []
 }

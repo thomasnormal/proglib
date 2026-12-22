@@ -304,10 +304,7 @@
                 "end_col": 13
               },
               "width": 8,
-              "name": "y",
-              "resolved_decl": {
-                "id": 2335894686081767753721550126224220843382614551422462244319929479553130094661
-              }
+              "name": "y"
             },
             "value": {
               "kind": "Binary",
@@ -328,10 +325,7 @@
                   "end_col": 17
                 },
                 "width": 8,
-                "name": "x",
-                "resolved_decl": {
-                  "id": 10118312954569444175656176725220643087749389674217912808419040149694472418823
-                }
+                "name": "x"
               },
               "right": {
                 "kind": "ParamRef",
@@ -353,29 +347,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 2335894686081767753721550126224220843382614551422462244319929479553130094661,
-      "scope": "",
-      "name": "y",
-      "kind": "Net",
-      "hierarchical_path": "unsized_param_literal.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 377
-      }
-    },
-    {
-      "id": 10118312954569444175656176725220643087749389674217912808419040149694472418823,
-      "scope": "",
-      "name": "x",
-      "kind": "Net",
-      "hierarchical_path": "unsized_param_literal.x",
-      "source": {
-        "file": "source[0]",
-        "offset": 350
-      }
-    }
-  ]
+  "lean_blocks": []
 }

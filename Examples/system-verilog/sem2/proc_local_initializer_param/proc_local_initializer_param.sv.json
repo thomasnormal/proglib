@@ -217,9 +217,6 @@
               },
               "name": "B"
             },
-            "resolved_decl": {
-              "id": 34861644692043385032109897005265996830078004423377279839992947390339402394281
-            },
             "hoisted_local": true
           }
         ],
@@ -268,10 +265,7 @@
                       "end_col": 6
                     },
                     "width": 8,
-                    "name": "y",
-                    "resolved_decl": {
-                      "id": 31904617914240987167754022343728664253525065826518757759393590183293282086036
-                    }
+                    "name": "y"
                   },
                   "value": {
                     "kind": "Binary",
@@ -292,10 +286,7 @@
                         "end_col": 10
                       },
                       "width": 8,
-                      "name": "a",
-                      "resolved_decl": {
-                        "id": 2848325238285884159739290227260596397751220093179823325171561931095106605201
-                      }
+                      "name": "a"
                     },
                     "right": {
                       "kind": "Ident",
@@ -306,10 +297,7 @@
                         "end_col": 17
                       },
                       "width": 8,
-                      "name": "blk1__bias",
-                      "resolved_decl": {
-                        "id": 34861644692043385032109897005265996830078004423377279839992947390339402394281
-                      }
+                      "name": "blk1__bias"
                     }
                   }
                 }
@@ -323,40 +311,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 2848325238285884159739290227260596397751220093179823325171561931095106605201,
-      "scope": "",
-      "name": "a",
-      "kind": "Variable",
-      "hierarchical_path": "proc_local_initializer_param.a",
-      "source": {
-        "file": "source[0]",
-        "offset": 213
-      }
-    },
-    {
-      "id": 31904617914240987167754022343728664253525065826518757759393590183293282086036,
-      "scope": "",
-      "name": "y",
-      "kind": "Variable",
-      "hierarchical_path": "proc_local_initializer_param.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 237
-      }
-    },
-    {
-      "id": 34861644692043385032109897005265996830078004423377279839992947390339402394281,
-      "scope": "",
-      "name": "bias",
-      "kind": "Variable",
-      "hierarchical_path": "proc_local_initializer_param.bias",
-      "source": {
-        "file": "source[0]",
-        "offset": 278
-      }
-    }
-  ]
+  "lean_blocks": []
 }

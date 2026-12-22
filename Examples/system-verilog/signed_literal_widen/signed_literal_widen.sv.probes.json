@@ -204,10 +204,7 @@
        "kind": "Ident",
        "width": 8,
        "name": "y",
-       "signed": true,
-       "resolved_decl": {
-        "id": 54918592131678798750842620878932515030807412051162097880655678092794218569031
-       }
+       "signed": true
       },
       "value": {
        "kind": "Binary",
@@ -217,10 +214,7 @@
         "kind": "Ident",
         "width": 8,
         "name": "x",
-        "signed": true,
-        "resolved_decl": {
-         "id": 57181561807732397174926736522114506052030859509729094027564511363387099995516
-        }
+        "signed": true
        },
        "right": {
         "kind": "SignedResize",
@@ -239,10 +233,7 @@
       "target": {
        "kind": "Ident",
        "width": 8,
-       "name": "mixed",
-       "resolved_decl": {
-        "id": 5119514965094242866324866159016305535705342360109994489564803813607452095510
-       }
+       "name": "mixed"
       },
       "value": {
        "kind": "Binary",
@@ -251,10 +242,7 @@
        "left": {
         "kind": "Ident",
         "width": 8,
-        "name": "u",
-        "resolved_decl": {
-         "id": 14460604985610853968100141939697510382459085977014697072607092018065630433522
-        }
+        "name": "u"
        },
        "right": {
         "kind": "Resize",
@@ -273,10 +261,7 @@
       "target": {
        "kind": "Ident",
        "width": 1,
-       "name": "ge",
-       "resolved_decl": {
-        "id": 1765856184021765317207268778315212855696863525135968005055594554761471952456
-       }
+       "name": "ge"
       },
       "value": {
        "kind": "Binary",
@@ -286,10 +271,7 @@
         "kind": "Ident",
         "width": 8,
         "name": "x",
-        "signed": true,
-        "resolved_decl": {
-         "id": 57181561807732397174926736522114506052030859509729094027564511363387099995516
-        }
+        "signed": true
        },
        "right": {
         "kind": "SignedResize",
@@ -503,10 +485,7 @@
        "kind": "Ident",
        "width": 16,
        "name": "y",
-       "signed": true,
-       "resolved_decl": {
-        "id": 54918592131678798750842620878932515030807412051162097880655678092794218569031
-       }
+       "signed": true
       },
       "value": {
        "kind": "Binary",
@@ -516,10 +495,7 @@
         "kind": "Ident",
         "width": 16,
         "name": "x",
-        "signed": true,
-        "resolved_decl": {
-         "id": 57181561807732397174926736522114506052030859509729094027564511363387099995516
-        }
+        "signed": true
        },
        "right": {
         "kind": "SignedResize",
@@ -538,10 +514,7 @@
       "target": {
        "kind": "Ident",
        "width": 16,
-       "name": "mixed",
-       "resolved_decl": {
-        "id": 5119514965094242866324866159016305535705342360109994489564803813607452095510
-       }
+       "name": "mixed"
       },
       "value": {
        "kind": "Binary",
@@ -550,10 +523,7 @@
        "left": {
         "kind": "Ident",
         "width": 16,
-        "name": "u",
-        "resolved_decl": {
-         "id": 14460604985610853968100141939697510382459085977014697072607092018065630433522
-        }
+        "name": "u"
        },
        "right": {
         "kind": "Resize",
@@ -572,10 +542,7 @@
       "target": {
        "kind": "Ident",
        "width": 1,
-       "name": "ge",
-       "resolved_decl": {
-        "id": 1765856184021765317207268778315212855696863525135968005055594554761471952456
-       }
+       "name": "ge"
       },
       "value": {
        "kind": "Binary",
@@ -585,10 +552,7 @@
         "kind": "Ident",
         "width": 16,
         "name": "x",
-        "signed": true,
-        "resolved_decl": {
-         "id": 57181561807732397174926736522114506052030859509729094027564511363387099995516
-        }
+        "signed": true
        },
        "right": {
         "kind": "SignedResize",

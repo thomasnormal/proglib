@@ -203,10 +203,7 @@
                       "end_col": 6
                     },
                     "width": 8,
-                    "name": "y",
-                    "resolved_decl": {
-                      "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                    }
+                    "name": "y"
                   },
                   "value": {
                     "kind": "Literal",
@@ -350,10 +347,7 @@
                           "end_col": 8
                         },
                         "width": 8,
-                        "name": "y",
-                        "resolved_decl": {
-                          "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                        }
+                        "name": "y"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -384,10 +378,7 @@
                           "end_col": 15
                         },
                         "width": 8,
-                        "name": "a",
-                        "resolved_decl": {
-                          "id": 53525959779649737539667959355354002599739806704087214367932214191920479762
-                        }
+                        "name": "a"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -534,10 +525,7 @@
                           "end_col": 8
                         },
                         "width": 8,
-                        "name": "y",
-                        "resolved_decl": {
-                          "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                        }
+                        "name": "y"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -578,10 +566,7 @@
                             "end_col": 15
                           },
                           "width": 8,
-                          "name": "y",
-                          "resolved_decl": {
-                            "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                          }
+                          "name": "y"
                         },
                         "index": {
                           "kind": "GenvarRef",
@@ -612,10 +597,7 @@
                             "end_col": 22
                           },
                           "width": 8,
-                          "name": "a",
-                          "resolved_decl": {
-                            "id": 53525959779649737539667959355354002599739806704087214367932214191920479762
-                          }
+                          "name": "a"
                         },
                         "index": {
                           "kind": "GenvarRef",
@@ -741,10 +723,7 @@
                           "end_col": 8
                         },
                         "width": 8,
-                        "name": "y",
-                        "resolved_decl": {
-                          "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                        }
+                        "name": "y"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -785,10 +764,7 @@
                             "end_col": 15
                           },
                           "width": 8,
-                          "name": "y",
-                          "resolved_decl": {
-                            "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345
-                          }
+                          "name": "y"
                         },
                         "index": {
                           "kind": "GenvarRef",
@@ -819,10 +795,7 @@
                             "end_col": 22
                           },
                           "width": 8,
-                          "name": "a",
-                          "resolved_decl": {
-                            "id": 53525959779649737539667959355354002599739806704087214367932214191920479762
-                          }
+                          "name": "a"
                         },
                         "index": {
                           "kind": "GenvarRef",
@@ -850,29 +823,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 53525959779649737539667959355354002599739806704087214367932214191920479762,
-      "scope": "",
-      "name": "a",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_header_shapes.a",
-      "source": {
-        "file": "source[0]",
-        "offset": 209
-      }
-    },
-    {
-      "id": 10197271379174199482849438271452825110742998185319259771641956525611063214345,
-      "scope": "",
-      "name": "y",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_header_shapes.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 233
-      }
-    }
-  ]
+  "lean_blocks": []
 }

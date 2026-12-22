@@ -290,10 +290,7 @@
                 "end_col": 11
               },
               "width": 4,
-              "name": "y",
-              "resolved_decl": {
-                "id": 39162171807272858182904462649524906922691735785916239583387985923054790963913
-              }
+              "name": "y"
             },
             "value": {
               "kind": "Unary",
@@ -324,10 +321,7 @@
                     "end_col": 15
                   },
                   "width": 4,
-                  "name": "a",
-                  "resolved_decl": {
-                    "id": 1164993815813345366578897779545361670488252503045862148176642315610997506
-                  }
+                  "name": "a"
                 },
                 "right": {
                   "kind": "Ident",
@@ -338,10 +332,7 @@
                     "end_col": 20
                   },
                   "width": 4,
-                  "name": "b",
-                  "resolved_decl": {
-                    "id": 42317987455687753062523491729953625913747996730548990675548573294233308602540
-                  }
+                  "name": "b"
                 }
               }
             }
@@ -353,40 +344,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 1164993815813345366578897779545361670488252503045862148176642315610997506,
-      "scope": "",
-      "name": "a",
-      "kind": "Variable",
-      "hierarchical_path": "xnor_n.a",
-      "source": {
-        "file": "source[0]",
-        "offset": 438
-      }
-    },
-    {
-      "id": 39162171807272858182904462649524906922691735785916239583387985923054790963913,
-      "scope": "",
-      "name": "y",
-      "kind": "Variable",
-      "hierarchical_path": "xnor_n.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 467
-      }
-    },
-    {
-      "id": 42317987455687753062523491729953625913747996730548990675548573294233308602540,
-      "scope": "",
-      "name": "b",
-      "kind": "Variable",
-      "hierarchical_path": "xnor_n.b",
-      "source": {
-        "file": "source[0]",
-        "offset": 441
-      }
-    }
-  ]
+  "lean_blocks": []
 }

@@ -1,7 +1,7 @@
 {
  "schema_version": "sv-0.2-probes",
  "top": "symbolic_nested_parameter_for_shadow",
- "envelope": "symbolic_nested_parameter_for_shadow.sv.json",
+ "envelope": "symbolic_nested_parameter_for_shadow.json",
  "source_files": [
   {
    "path": "Examples/system-verilog/sem2/symbolic_nested_parameter_for_shadow/symbolic_nested_parameter_for_shadow.sv",
@@ -114,10 +114,7 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y",
-          "resolved_decl": {
-           "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-          }
+          "name": "y"
          },
          "value": {
           "kind": "Literal",
@@ -168,10 +165,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -189,10 +183,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -206,10 +197,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",
@@ -227,10 +215,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -248,10 +233,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -265,10 +247,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",
@@ -399,10 +378,7 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y",
-          "resolved_decl": {
-           "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-          }
+          "name": "y"
          },
          "value": {
           "kind": "Literal",
@@ -453,10 +429,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -474,10 +447,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -491,10 +461,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",
@@ -512,10 +479,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -533,10 +497,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -550,10 +511,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",
@@ -684,10 +642,7 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y",
-          "resolved_decl": {
-           "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-          }
+          "name": "y"
          },
          "value": {
           "kind": "Literal",
@@ -738,10 +693,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -759,10 +711,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -776,10 +725,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",
@@ -797,10 +743,7 @@
                "value": {
                 "kind": "Ident",
                 "width": 16,
-                "name": "y",
-                "resolved_decl": {
-                 "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                }
+                "name": "y"
                },
                "index": {
                 "kind": "Int",
@@ -818,10 +761,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "y",
-                 "resolved_decl": {
-                  "id": 2789735509291211449673787309850427729519200866622988764354677077118177865111
-                 }
+                 "name": "y"
                 },
                 "index": {
                  "kind": "Int",
@@ -835,10 +775,7 @@
                 "value": {
                  "kind": "Ident",
                  "width": 16,
-                 "name": "a",
-                 "resolved_decl": {
-                  "id": 1424832616999458351988954648942895375362653195639904936136528267493442040533
-                 }
+                 "name": "a"
                 },
                 "index": {
                  "kind": "Int",

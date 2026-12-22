@@ -203,10 +203,7 @@
                       "end_col": 6
                     },
                     "width": 200,
-                    "name": "y",
-                    "resolved_decl": {
-                      "id": 3138485465277578605841111308626657897600677148030926769159438567937717474500
-                    }
+                    "name": "y"
                   },
                   "value": {
                     "kind": "Fill",
@@ -317,10 +314,7 @@
                           "end_col": 8
                         },
                         "width": 200,
-                        "name": "y",
-                        "resolved_decl": {
-                          "id": 3138485465277578605841111308626657897600677148030926769159438567937717474500
-                        }
+                        "name": "y"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -351,10 +345,7 @@
                           "end_col": 15
                         },
                         "width": 200,
-                        "name": "a",
-                        "resolved_decl": {
-                          "id": 3653202124760681538324085721260168325934245584443038063536480846515679777545
-                        }
+                        "name": "a"
                       },
                       "index": {
                         "kind": "GenvarRef",
@@ -381,29 +372,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "resolved_declarations": [
-    {
-      "id": 3138485465277578605841111308626657897600677148030926769159438567937717474500,
-      "scope": "",
-      "name": "y",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_large.y",
-      "source": {
-        "file": "source[0]",
-        "offset": 230
-      }
-    },
-    {
-      "id": 3653202124760681538324085721260168325934245584443038063536480846515679777545,
-      "scope": "",
-      "name": "a",
-      "kind": "Variable",
-      "hierarchical_path": "symbolic_parameter_for_large.a",
-      "source": {
-        "file": "source[0]",
-        "offset": 204
-      }
-    }
-  ]
+  "lean_blocks": []
 }
