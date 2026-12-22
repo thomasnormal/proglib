@@ -134,15 +134,27 @@
               "width": 32,
               "op": "+",
               "left": {
-                "kind": "Unsupported",
+                "kind": "Resize",
                 "span": {
                   "line": 16,
                   "col": 32,
                   "end_line": 16,
                   "end_col": 60
                 },
-                "sv_kind": "ConversionExpression:Explicit",
-                "text": "int'(enum_cast_pkg::ST_DONE)"
+                "width": 32,
+                "operand": {
+                  "kind": "EnumRef",
+                  "span": {
+                    "line": 16,
+                    "col": 37,
+                    "end_line": 16,
+                    "end_col": 59
+                  },
+                  "type": "state_e",
+                  "member": "ST_DONE",
+                  "from_package": "enum_cast_pkg"
+                },
+                "explicit": true
               },
               "right": {
                 "kind": "Int",
@@ -161,7 +173,53 @@
             "signed": false
           }
         ],
-        "types": [],
+        "types": [
+          {
+            "kind": "EnumType",
+            "span": {
+              "line": 3,
+              "col": 11,
+              "end_line": 7,
+              "end_col": 4
+            },
+            "name": "state_e",
+            "from_package": "enum_cast_pkg",
+            "base_width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 2,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": null,
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 3
+            },
+            "members": [
+              {
+                "name": "ST_IDLE",
+                "value": 0
+              },
+              {
+                "name": "ST_RUN",
+                "value": 1
+              },
+              {
+                "name": "ST_DONE",
+                "value": 4
+              }
+            ]
+          }
+        ],
         "ports": [
           {
             "kind": "Port",

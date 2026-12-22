@@ -8505,6 +8505,103 @@ def _package_aggregate_element(sm, expression):
             "name": symbol.name, "index": index}
 
 
+def _contains_unsupported_package_enum_cast(expression):
+    """Whether a conversion shell contains an unsupported package-enum cast.
+
+    A fixed packed declaration target can add an outer implicit conversion to
+    an explicit ``int'(pkg::member)`` cast.  Folding that outer conversion
+    would erase the inner cast's loud boundary.  Keep the source-shaped
+    refusal through every conversion shell instead of trusting the frontend's
+    folded constant.  The same applies to signed package enums and casts to
+    an enum target, whose source-shaped representation is not available in
+    this tier.
+    """
+    node = expression
+    while type(node).__name__ == "ConversionExpression":
+        if getattr(node, "conversionKind", None) == ConversionKind.Explicit:
+            operand = getattr(node, "operand", None)
+            source_type = getattr(getattr(operand, "type", None),
+                                  "canonicalType", None)
+            package_enum = False
+            if source_type is not None and type(source_type).__name__ == "EnumType":
+                # Enum-ness is parser metadata.  Once it is known, an
+                # unreadable package lookup is a conservative refusal, never
+                # permission to fall through to generic resize logic.
+                try:
+                    package_enum = _enum_name_of(operand.type)[1] is not None
+                except Exception:
+                    return True
+            if package_enum:
+                # Only a parser-native package-enum member constant has the
+                # value metadata needed by the admitted constant route.  A
+                # variable, port, function result, or compound expression of
+                # that enum type has no such member value.  Keep it refused
+                # instead of allowing the generic resize path to erase the
+                # source-shaped four-state enum semantics.
+                member_value = getattr(
+                    getattr(getattr(operand, "symbol", None), "value", None),
+                    "value", None)
+                if member_value is None:
+                    return True
+                try:
+                    target_type = node.type.canonicalType
+                    target_enum = type(target_type).__name__ == "EnumType"
+                    if (bool(member_value.hasUnknown)
+                            or bool(source_type.isSigned)
+                            or target_enum):
+                        return True
+                except Exception:
+                    # Once the source is known to be a package enum, an
+                    # unreadable member/target shape is a conservative refusal.
+                    return True
+            # An explicit cast whose operand is a compound expression
+            # containing a package enum member was refused by the symbolic
+            # cast path. Preserve that refusal through Slang's outer implicit
+            # conversion shell instead of allowing const_literal to fold it.
+            if (_contains_package_enum_member(operand)
+                    and not _is_direct_package_enum_member(operand)):
+                return True
+        node = getattr(node, "operand", None)
+        if node is None:
+            break
+    return False
+
+
+
+def _is_direct_package_enum_member(operand):
+    """Recognize the sole package-enum source admitted by the cast route."""
+    source_type = getattr(getattr(operand, "type", None), "canonicalType", None)
+    if source_type is None or type(source_type).__name__ != "EnumType":
+        return False
+    try:
+        if _enum_name_of(operand.type)[1] is None:
+            return False
+        return (type(operand).__name__ == "NamedValueExpression"
+                and type(getattr(operand, "symbol", None)).__name__
+                == "EnumValueSymbol"
+                and getattr(getattr(getattr(operand, "symbol", None),
+                                    "value", None), "value", None) is not None)
+    except Exception:
+        return False
+
+
+def _contains_package_enum_member(expression):
+    """Find package-enum members nested in a compound semantic expression."""
+    found = False
+
+    def inspect(node):
+        nonlocal found
+        if _is_direct_package_enum_member(node):
+            found = True
+            return VisitAction.Skip
+        return VisitAction.Advance
+
+    try:
+        expression.visit(inspect)
+    except Exception:
+        return False
+    return found
+
 def _convert_unpacked_aggregate_member(sm, expression):
     """Retain Slang's source-shaped unpacked aggregate path.
 
@@ -8860,6 +8957,45 @@ def _convert_expr(sm, e):
     return unsupported(sm, e)
 
 
+def _assignment_context_parent(syntax):
+    """Return an assignment parent only through context-preserving syntax.
+
+    IEEE 1800-2023 §§11.6.1 and 11.8 leave operands of concatenations,
+    replications, selects, shifts, calls and comparisons self-determined.
+    A cast in any other intervening syntax node must not inherit the width of
+    an outer assignment.  Parentheses preserve the surrounding context.
+    """
+    # These expression nodes propagate an assignment context to their
+    # operands.  The listed self-determined nodes below terminate the walk.
+    context_nodes = {
+        "ParenthesizedExpression", "AddExpression", "SubtractExpression",
+        "MultiplyExpression", "DivideExpression", "ModExpression",
+        "PowerExpression", "BitwiseAndExpression", "BitwiseOrExpression",
+        "BitwiseXorExpression", "UnaryExpression", "ConditionalExpression",
+    }
+    self_determined = {
+        "ConcatenationExpression", "ReplicationExpression",
+        "MultipleConcatenationExpression", "ElementSelect",
+        "RangeSelect", "BitSelect", "IndexExpression",
+        "LogicalShiftLeftExpression", "LogicalShiftRightExpression",
+        "ArithmeticShiftLeftExpression", "ArithmeticShiftRightExpression",
+        "EqualityExpression", "InequalityExpression",
+        "CaseEqualityExpression", "CaseInequalityExpression",
+        "RelationalExpression", "InvocationExpression", "ArgumentList",
+        "OrderedArgument", "NamedArgument", "SimpleSequenceExpr",
+        "SimplePropertyExpr",
+    }
+    parent = getattr(syntax, "parent", None)
+    while parent is not None:
+        kind = str(getattr(parent, "kind", "")).split(".")[-1]
+        if kind == "AssignmentExpression":
+            return parent
+        if kind in self_determined or kind not in context_nodes:
+            return None
+        parent = getattr(parent, "parent", None)
+    return None
+
+
 def _convert_conversion_expr(sm, e):
     """Lower elaborated resizing after context signedness has propagated."""
     # The self-check executor has no elapsed-time state, so a real-valued
@@ -8883,6 +9019,8 @@ def _convert_conversion_expr(sm, e):
     kind = e.conversionKind
     if kind == ConversionKind.StreamingConcat:
         return _convert_streaming_pack(sm, e)
+    if _SYM is not None and _contains_unsupported_package_enum_cast(e):
+        return unsupported(sm, e, "ConversionExpression:Explicit")
     if kind == ConversionKind.Explicit:
         real_cast = _convert_real_integral_cast(sm, e)
         if real_cast is not None:
@@ -8930,10 +9068,8 @@ def _convert_conversion_expr(sm, e):
             if children and _sym_syntax_point_dependent(children[0], _SYM.scope):
                 target_point_dependent = False
                 try:
-                    parent = getattr(syntax, "parent", None)
-                    if (parent is not None
-                            and str(getattr(parent, "kind", "")).split(".")[-1]
-                            == "AssignmentExpression"):
+                    parent = _assignment_context_parent(syntax)
+                    if parent is not None:
                         target = getattr(parent, "left", None)
                         target_name = str(target).strip() if target is not None else ""
                         target_symbol = _SYM.scope.lookupName(target_name)
@@ -9313,22 +9449,74 @@ def _convert_integral_cast_node(sm, expr):
     if (_SYM is not None and _sym_enum_width_point_dependent(expr.type)):
         return unsupported(sm, expr, "ConversionExpression:parameter-dependent-width")
 
-    # Package enums are elaborated outside the module family, but their
-    # explicit conversion still crosses the four-state enum-to-integral
-    # boundary.  The generic scalar cast paths below can retain a Resize or
-    # Squash2 node and thereby lose the enum's X/Z extension behaviour
-    # (§§6.19, 6.24.1).  Refuse the parser-native explicit conversion until
-    # that boundary is represented exactly for every package-enum width.
+    # Package enums are elaborated outside the module family.  A cast of a
+    # known member has a fixed source width and value, so the source-shaped
+    # Resize/SignedResize below represents §§6.19 and 6.24.1 exactly.  An
+    # enum member whose resolved value contains X/Z cannot take that path:
+    # the current envelope has no enum-value unknown extension node, so keep
+    # the parser-native conversion loud instead of selecting a simulator's
+    # x-optimistic result.  This also preserves two-state package enums,
+    # whose values can never contain X/Z.  Signed package enums remain loud
+    # until the trusted evaluator carries their sign extension correctly.
     if _SYM is not None:
-        try:
-            source_type = expr.operand.type.canonicalType
-            package_enum = (
-                type(source_type).__name__ == "EnumType"
-                and _enum_name_of(expr.operand.type)[1] is not None)
-        except Exception:
-            package_enum = False
-        if package_enum:
+        source_decl_type = getattr(getattr(expr.operand, "type", None),
+                                   "canonicalType", None)
+        package_enum = False
+        if (source_decl_type is not None
+                and type(source_decl_type).__name__ == "EnumType"):
+            # Keep enum detection separate from package lookup.  If an enum's
+            # package identity cannot be read, refuse before generic resize
+            # logic can erase the source-shaped four-state semantics.
+            try:
+                package_enum = _enum_name_of(expr.operand.type)[1] is not None
+            except Exception:
+                return unsupported(sm, expr, "ConversionExpression:Explicit")
+        if _contains_package_enum_member(expr.operand) and not _is_direct_package_enum_member(expr.operand):
             return unsupported(sm, expr, "ConversionExpression:Explicit")
+        if package_enum:
+            # Only a parser-native package-enum member constant has the
+            # metadata needed by the admitted constant route.  Variables,
+            # ports, function results, and compound expressions of that enum
+            # type have no readable member value.  Refuse those shapes before
+            # the generic resize paths can erase their four-state semantics.
+            member_value = getattr(
+                getattr(getattr(expr.operand, "symbol", None), "value", None),
+                "value", None)
+            if member_value is None:
+                return unsupported(sm, expr, "ConversionExpression:Explicit")
+            try:
+                known_member = not bool(member_value.hasUnknown)
+                source_signed = bool(expr.operand.type.isSigned)
+            except Exception:
+                return unsupported(sm, expr, "ConversionExpression:Explicit")
+            try:
+                target_type = getattr(getattr(expr, "type", None),
+                                      "canonicalType", None)
+                if target_type is None:
+                    target_enum = True
+                else:
+                    target_enum = type(target_type).__name__ == "EnumType"
+            except Exception:
+                target_enum = True
+            if not known_member or source_signed or target_enum:
+                return unsupported(sm, expr, "ConversionExpression:Explicit")
+        if (package_enum and known_member and not source_signed
+                and source_reason is None and target_reason is None
+                and source_width is not None and target_width is not None
+                and source_width > 0 and target_width > 0
+                and expr.type.isIntegral and _cast_size_is_fixed(expr)):
+            operand = _convert_expr(sm, expr.operand)
+            if (operand is not None and operand.get("kind") != "Unsupported"
+                    and (width_of(operand) == source_width
+                         or operand.get("kind") == "EnumRef")
+                    and _case_expression_ok(operand)):
+                return {
+                    "kind": "Resize",
+                    "span": node_span(sm, expr),
+                    "width": target_width,
+                    "operand": operand,
+                    "explicit": True,
+                }
 
     # An explicit size cast whose width is a module parameter is elaborated
     # separately for every parameter binding (§6.24.1, §11.8.2).  Keep the
@@ -34162,7 +34350,11 @@ def _enum_base_node(sm, ct):
                     package_enum = any(_pkg_of(ev) is not None
                                        for ev in _enum_members(ct))
                 except Exception:
-                    package_enum = False
+                    # The canonical type is known to be an enum.  An
+                    # unreadable member/package relation is not evidence that
+                    # it is a local scalar alias.  Stop this recovery branch
+                    # and let the caller retain the loud unsupported shape.
+                    return None
                 # Canonical scalar and fixed packed aliases carry their own
                 # point-independent width even inside a parameterized module.
                 # Only a dimension whose syntax depends on a family parameter
