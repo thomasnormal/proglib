@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Receipt for the scoped-member `$bits` admission wall."""
+"""Receipt for the scoped-member `$bits` admission."""
 from pathlib import Path
 import os
 import re
@@ -107,10 +107,9 @@ def main():
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     census = run(["python3", "harness/sv/refusal_census.py", "ordinary",
                   str(ENVELOPE)])
-    refusal = "aggregate default shape is unsupported"
-    if refusal not in census:
-        raise RuntimeError(f"missing canonical refusal: {census}")
-    print("canonical E: REFUSED — package aggregate default shape is unsupported")
+    if '"refusals": 0' not in census:
+        raise RuntimeError(f"canonical E did not load the scoped member: {census}")
+    print("canonical E: LOADED — package packed-struct default and scoped-member $bits")
 
     with tempfile.TemporaryDirectory(prefix="sv-scoped-member-iverilog-") as work:
         work = Path(work)

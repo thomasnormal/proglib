@@ -1,4 +1,4 @@
-# Scoped-member `$bits` admission refusal
+# Scoped-member `$bits` admission
 
 This neutral source uses a package-scoped packed struct and asks for
 `$bits(header_zero.sequence_f)` in a package `localparam`. IEEE 1800-2023
@@ -8,16 +8,9 @@ package-aggregate admission wall. It refuses during defaults elaboration
 instead of evaluating a second expression language or dropping the member
 selection.
 
-The exact refusal is
-
-```
-decl 'a': package-scoped parameter 'p_consts::W'
-package parameter 'p_consts::header_zero' is not bound: aggregate default shape is unsupported
-package parameter 'p_consts::W' is not bound: it reads 'p_consts::header_zero', which is not bound
-```
-
-The approved Slang envelope resolves `header_zero` to 12 bits and its
-`sequence_f` member and `$bits` result to 8 bits. Icarus Verilog 13.0
+The canonical E route now binds the fixed-width packed struct through the
+ordinary package-constant value store. The retained `PartSel` for
+`header_zero.sequence_f` and `$bits` result to 8 bits. Icarus Verilog 13.0
 elaborates the module ports as 12 bits and matches four 12-bit known/X/Z rows.
 Xcelium 24.03-s004 runs the source but warns that the module ports are 8 bits,
 then returns `z00`, `zb0`, `zxx`, and `zzz` for the same 12-bit testbench

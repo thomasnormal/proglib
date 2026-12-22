@@ -3709,9 +3709,23 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
           | some (q, m) => some (refuse s!"it reads '{q}::{m}', which is not bound")
           | none =>
               if p.aggregate?.isSome then
-                match bindPackageAggregate st.env pkg p with
-                | .ok env' => some { st with env := env', done := key :: st.done }
-                | .error msg => some (refuse msg)
+                -- Slang retains a packed struct typedef as aggregate metadata,
+                -- but its packed value and member selects are already represented
+                -- by the ordinary TypeRef/PartSel nodes.  Bind that fixed-width
+                -- four-state value through the one scalar constant route.  An
+                -- unpacked aggregate or assignment-pattern shape stays on the
+                -- source-shaped aggregate route and keeps its loud refusal.
+                match p.type? with
+                | some (.typeRef _ _ (some _)) =>
+                    match packageConstValue st.env p with
+                    | .ok (v, w, s) =>
+                        some { st with env := st.env.bindPackageConst pkg p.name v w s,
+                                       done := key :: st.done }
+                    | .error msg => some (refuse msg)
+                | _ =>
+                    match bindPackageAggregate st.env pkg p with
+                    | .ok env' => some { st with env := env', done := key :: st.done }
+                    | .error msg => some (refuse msg)
               else
                 match packageConstValue st.env p with
                 | .ok (v, w, s) =>
