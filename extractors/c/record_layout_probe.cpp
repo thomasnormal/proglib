@@ -377,6 +377,13 @@ public:
     const auto &sources = context->getSourceManager();
     const auto loc = sources.getExpansionLoc(beginLoc);
     if (!sources.isWrittenInMainFile(loc) || type->isIncompleteType()) return;
+    if (type->isDependentType()) {
+      auto id = context->getDiagnostics().getCustomDiagID(
+          clang::DiagnosticsEngine::Error,
+          "record layout probe refuses dependent type");
+      context->getDiagnostics().Report(beginLoc, id);
+      return;
+    }
     const auto end = clang::Lexer::getLocForEndOfToken(
         sources.getExpansionLoc(endLoc), 0, sources, clang::LangOptions());
     const auto beginOffset = sources.getFileOffset(loc);
