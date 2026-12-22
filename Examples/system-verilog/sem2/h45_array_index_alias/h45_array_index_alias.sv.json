@@ -184,7 +184,7 @@
                 "end_line": 4,
                 "end_col": 22
               },
-              "sv_kind": "AssignmentExpression:unpacked-array-element",
+              "sv_kind": "AssignmentExpression:target",
               "text": "m[i] = a;"
             },
             "always_star_lowered": "implicit"
@@ -205,7 +205,7 @@
                 "end_line": 5,
                 "end_col": 22
               },
-              "sv_kind": "AssignmentExpression:unpacked-array-element",
+              "sv_kind": "AssignmentExpression:target",
               "text": "m[j] = b;"
             },
             "always_star_lowered": "implicit"

@@ -284,7 +284,7 @@
                     "end_line": 10,
                     "end_col": 25
                   },
-                  "sv_kind": "AssignmentExpression:unpacked-array-element",
+                  "sv_kind": "AssignmentExpression:target",
                   "text": "out[index] = source;"
                 }
               ]

@@ -580,7 +580,7 @@
                     "end_line": 22,
                     "end_col": 30
                   },
-                  "sv_kind": "AssignmentExpression:packed-vector-part-select",
+                  "sv_kind": "AssignmentExpression:target",
                   "text": "y[$bits(s) - 1 -: 2] = b;"
                 }
               ]
