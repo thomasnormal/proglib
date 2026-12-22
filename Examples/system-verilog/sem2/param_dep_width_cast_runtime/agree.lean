@@ -17,6 +17,6 @@ def outputs : Res (List String) := do
      [("i_idx", LVec.lit "x01"), ("i_off", LVec.lit "1z")]]
   pure (rows.map fun st => SvState.showSignal (CoreMemState.view d st) "o_addr")
 
-#guard outputs == .unsupported "unsupported expression 'ConversionExpression:parameter-dependent-width'"
+#guard outputs == .ok ["00000", "00110", "01101", "xxxxx"]
 
 end Examples.«system-verilog».sem2.param_dep_width_cast_runtime
