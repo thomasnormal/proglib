@@ -17,9 +17,9 @@ package parameter 'p_consts::W' is not bound: it reads 'p_consts::header_zero', 
 ```
 
 The approved Slang envelope resolves `header_zero` to 12 bits and its
-`sequence_f` member and `$bits` result to 8 bits. Icarus Verilog 13.0 instead
+`sequence_f` member and `$bits` result to 8 bits. Icarus Verilog 13.0
 elaborates the module ports as 12 bits and matches four 12-bit known/X/Z rows.
-This simulator disagreement is recorded without choosing an oracle result.
-Xcelium 24.03-s004 was attempted through the pinned executable, but this
-machine had no checkoutable Xcelium license, so no Xcelium oracle result is
-claimed.
+Xcelium 24.03-s004 runs the source but warns that the module ports are 8 bits,
+then returns `z00`, `zb0`, `zxx`, and `zzz` for the same 12-bit testbench
+drives. This simulator disagreement is recorded without choosing an oracle
+result.
