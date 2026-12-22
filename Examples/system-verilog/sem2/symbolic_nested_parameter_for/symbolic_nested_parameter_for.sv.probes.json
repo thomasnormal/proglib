@@ -1,7 +1,7 @@
 {
  "schema_version": "sv-0.2-probes",
  "top": "symbolic_nested_parameter_for",
- "envelope": "symbolic_nested_parameter_for.json",
+ "envelope": "symbolic_nested_parameter_for.sv.json",
  "source_files": [
   {
    "path": "Examples/system-verilog/sem2/symbolic_nested_parameter_for/symbolic_nested_parameter_for.sv",
@@ -114,7 +114,10 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y"
+          "name": "y",
+          "resolved_decl": {
+           "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+          }
          },
          "value": {
           "kind": "Literal",
@@ -188,7 +191,10 @@
             "value": {
              "kind": "Ident",
              "width": 16,
-             "name": "y"
+             "name": "y",
+             "resolved_decl": {
+              "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+             }
             },
             "index": {
              "kind": "GenvarRef",
@@ -205,7 +211,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "y"
+              "name": "y",
+              "resolved_decl": {
+               "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+              }
              },
              "index": {
               "kind": "GenvarRef",
@@ -218,7 +227,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "a"
+              "name": "a",
+              "resolved_decl": {
+               "id": 16749056645881717190162360213160651866564341473624181712997752043501312847772
+              }
              },
              "index": {
               "kind": "GenvarRef",
@@ -344,7 +356,10 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y"
+          "name": "y",
+          "resolved_decl": {
+           "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+          }
          },
          "value": {
           "kind": "Literal",
@@ -418,7 +433,10 @@
             "value": {
              "kind": "Ident",
              "width": 16,
-             "name": "y"
+             "name": "y",
+             "resolved_decl": {
+              "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+             }
             },
             "index": {
              "kind": "GenvarRef",
@@ -435,7 +453,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "y"
+              "name": "y",
+              "resolved_decl": {
+               "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+              }
              },
              "index": {
               "kind": "GenvarRef",
@@ -448,7 +469,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "a"
+              "name": "a",
+              "resolved_decl": {
+               "id": 16749056645881717190162360213160651866564341473624181712997752043501312847772
+              }
              },
              "index": {
               "kind": "GenvarRef",
@@ -574,7 +598,10 @@
          "target": {
           "kind": "Ident",
           "width": 16,
-          "name": "y"
+          "name": "y",
+          "resolved_decl": {
+           "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+          }
          },
          "value": {
           "kind": "Literal",
@@ -648,7 +675,10 @@
             "value": {
              "kind": "Ident",
              "width": 16,
-             "name": "y"
+             "name": "y",
+             "resolved_decl": {
+              "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+             }
             },
             "index": {
              "kind": "GenvarRef",
@@ -665,7 +695,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "y"
+              "name": "y",
+              "resolved_decl": {
+               "id": 1620113060367908586527954270850900846339030076384418583991926016538978449125
+              }
              },
              "index": {
               "kind": "GenvarRef",
@@ -678,7 +711,10 @@
              "value": {
               "kind": "Ident",
               "width": 16,
-              "name": "a"
+              "name": "a",
+              "resolved_decl": {
+               "id": 16749056645881717190162360213160651866564341473624181712997752043501312847772
+              }
              },
              "index": {
               "kind": "GenvarRef",

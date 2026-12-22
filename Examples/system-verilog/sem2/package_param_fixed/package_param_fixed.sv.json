@@ -290,7 +290,10 @@
                   "end_col": 16
                 },
                 "width": 4,
-                "name": "y"
+                "name": "y",
+                "resolved_decl": {
+                  "id": 10736715048718081844996555044382710253720653868631858627959745523429424438467
+                }
               },
               "value": {
                 "kind": "ArraySel",
@@ -360,5 +363,18 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "resolved_declarations": [
+    {
+      "id": 10736715048718081844996555044382710253720653868631858627959745523429424438467,
+      "scope": "",
+      "name": "y",
+      "kind": "Variable",
+      "hierarchical_path": "package_param_fixed.y",
+      "source": {
+        "file": "source[0]",
+        "offset": 364
+      }
+    }
+  ]
 }

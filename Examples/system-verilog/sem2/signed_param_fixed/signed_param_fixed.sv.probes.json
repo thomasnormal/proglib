@@ -161,13 +161,19 @@
           "kind": "Ident",
           "width": 1,
           "name": "y",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 11516093523221867168016375722419254244183166308371514123280853991503022577539
+          }
          },
          "value": {
           "kind": "Ident",
           "width": 1,
           "name": "a",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+          }
          }
         },
         {
@@ -175,7 +181,10 @@
          "target": {
           "kind": "Ident",
           "width": 1,
-          "name": "lt"
+          "name": "lt",
+          "resolved_decl": {
+           "id": 2110808199179842906494709116937618679149668551032310266590993709664508807345
+          }
          },
          "value": {
           "kind": "Binary",
@@ -185,13 +194,19 @@
            "kind": "Ident",
            "width": 1,
            "name": "a",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+           }
           },
           "right": {
            "kind": "Ident",
            "width": 1,
            "name": "b",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 1944152986030760178361610993961487867964621274604489856703240633929764069572
+           }
           }
          }
         }
@@ -355,13 +370,19 @@
           "kind": "Ident",
           "width": 4,
           "name": "y",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 11516093523221867168016375722419254244183166308371514123280853991503022577539
+          }
          },
          "value": {
           "kind": "Ident",
           "width": 4,
           "name": "a",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+          }
          }
         },
         {
@@ -369,7 +390,10 @@
          "target": {
           "kind": "Ident",
           "width": 1,
-          "name": "lt"
+          "name": "lt",
+          "resolved_decl": {
+           "id": 2110808199179842906494709116937618679149668551032310266590993709664508807345
+          }
          },
          "value": {
           "kind": "Binary",
@@ -379,13 +403,19 @@
            "kind": "Ident",
            "width": 4,
            "name": "a",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+           }
           },
           "right": {
            "kind": "Ident",
            "width": 4,
            "name": "b",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 1944152986030760178361610993961487867964621274604489856703240633929764069572
+           }
           }
          }
         }
@@ -549,13 +579,19 @@
           "kind": "Ident",
           "width": 8,
           "name": "y",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 11516093523221867168016375722419254244183166308371514123280853991503022577539
+          }
          },
          "value": {
           "kind": "Ident",
           "width": 8,
           "name": "a",
-          "signed": true
+          "signed": true,
+          "resolved_decl": {
+           "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+          }
          }
         },
         {
@@ -563,7 +599,10 @@
          "target": {
           "kind": "Ident",
           "width": 1,
-          "name": "lt"
+          "name": "lt",
+          "resolved_decl": {
+           "id": 2110808199179842906494709116937618679149668551032310266590993709664508807345
+          }
          },
          "value": {
           "kind": "Binary",
@@ -573,13 +612,19 @@
            "kind": "Ident",
            "width": 8,
            "name": "a",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 47543388654978159740074896016336372010095367513650884670568030914426329467639
+           }
           },
           "right": {
            "kind": "Ident",
            "width": 8,
            "name": "b",
-           "signed": true
+           "signed": true,
+           "resolved_decl": {
+            "id": 1944152986030760178361610993961487867964621274604489856703240633929764069572
+           }
           }
          }
         }

@@ -940,7 +940,10 @@
                 "end_col": 13
               },
               "width": 4,
-              "name": "top"
+              "name": "top",
+              "resolved_decl": {
+                "id": 38067740308203514951850079233570550435095501740925559315710025213188867471571
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1038,7 +1041,10 @@
                 "end_col": 15
               },
               "width": 4,
-              "name": "ov_hi"
+              "name": "ov_hi",
+              "resolved_decl": {
+                "id": 8691824020942145624098545040272693236768843017438792360315241089356563300220
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1137,7 +1143,10 @@
                 "end_col": 15
               },
               "width": 4,
-              "name": "ov_lo"
+              "name": "ov_lo",
+              "resolved_decl": {
+                "id": 9226493815757038714682123439619590413883962718622181426309762972410536369577
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1215,7 +1224,10 @@
                 "end_col": 16
               },
               "width": 4,
-              "name": "ov_rng"
+              "name": "ov_rng",
+              "resolved_decl": {
+                "id": 45164733978244967180667729833775372197586307452420594979700164547879013435963
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1356,7 +1368,10 @@
                 "end_col": 16
               },
               "width": 4,
-              "name": "dyn_up"
+              "name": "dyn_up",
+              "resolved_decl": {
+                "id": 44033927102085050317234370099820217930187941119443921126321134950835348618022
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1380,7 +1395,10 @@
                     "end_col": 26
                   },
                   "width": 3,
-                  "name": "sel"
+                  "name": "sel",
+                  "resolved_decl": {
+                    "id": 51263390399514203749400088872339941314104617162437293019252916854265239494
+                  }
                 },
                 "right": {
                   "kind": "Int",
@@ -1413,7 +1431,10 @@
                 "end_col": 16
               },
               "width": 4,
-              "name": "dyn_dn"
+              "name": "dyn_dn",
+              "resolved_decl": {
+                "id": 2011728549287253524967093028922215478513328369877947760287001912956260501508
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1437,7 +1458,10 @@
                     "end_col": 26
                   },
                   "width": 3,
-                  "name": "sel"
+                  "name": "sel",
+                  "resolved_decl": {
+                    "id": 51263390399514203749400088872339941314104617162437293019252916854265239494
+                  }
                 },
                 "right": {
                   "kind": "Int",
@@ -1470,7 +1494,10 @@
                 "end_col": 18
               },
               "width": 3,
-              "name": "dyn_lane"
+              "name": "dyn_lane",
+              "resolved_decl": {
+                "id": 10260963098968353311464718123216822835963858900237173321949878543060733363888
+              }
             },
             "value": {
               "kind": "ArraySel",
@@ -1513,7 +1540,10 @@
                         "end_col": 26
                       },
                       "width": 3,
-                      "name": "sel"
+                      "name": "sel",
+                      "resolved_decl": {
+                        "id": 51263390399514203749400088872339941314104617162437293019252916854265239494
+                      }
                     }
                   },
                   "right": {
@@ -1584,7 +1614,10 @@
                       "end_col": 9
                     },
                     "width": 8,
-                    "name": "w_hi"
+                    "name": "w_hi",
+                    "resolved_decl": {
+                      "id": 20605164670281626762072596451266113596580045323583966687185259497202925385275
+                    }
                   },
                   "value": {
                     "kind": "Fill",
@@ -1673,7 +1706,10 @@
                       "end_col": 23
                     },
                     "width": 4,
-                    "name": "b"
+                    "name": "b",
+                    "resolved_decl": {
+                      "id": 155663344331825863881797561285653934123887715280029891122139717546447012715
+                    }
                   }
                 }
               ]
@@ -1713,7 +1749,10 @@
                       "end_col": 9
                     },
                     "width": 8,
-                    "name": "w_lo"
+                    "name": "w_lo",
+                    "resolved_decl": {
+                      "id": 39055967707753177423096768388694242687088839685478836548810239371655506113893
+                    }
                   },
                   "value": {
                     "kind": "Fill",
@@ -1802,7 +1841,10 @@
                       "end_col": 23
                     },
                     "width": 4,
-                    "name": "b"
+                    "name": "b",
+                    "resolved_decl": {
+                      "id": 155663344331825863881797561285653934123887715280029891122139717546447012715
+                    }
                   }
                 }
               ]
@@ -2265,5 +2307,128 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "resolved_declarations": [
+    {
+      "id": 51263390399514203749400088872339941314104617162437293019252916854265239494,
+      "scope": "",
+      "name": "sel",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.sel",
+      "source": {
+        "file": "source[0]",
+        "offset": 491
+      }
+    },
+    {
+      "id": 155663344331825863881797561285653934123887715280029891122139717546447012715,
+      "scope": "",
+      "name": "b",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.b",
+      "source": {
+        "file": "source[0]",
+        "offset": 521
+      }
+    },
+    {
+      "id": 2011728549287253524967093028922215478513328369877947760287001912956260501508,
+      "scope": "",
+      "name": "dyn_dn",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.dyn_dn",
+      "source": {
+        "file": "source[0]",
+        "offset": 970
+      }
+    },
+    {
+      "id": 8691824020942145624098545040272693236768843017438792360315241089356563300220,
+      "scope": "",
+      "name": "ov_hi",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.ov_hi",
+      "source": {
+        "file": "source[0]",
+        "offset": 729
+      }
+    },
+    {
+      "id": 9226493815757038714682123439619590413883962718622181426309762972410536369577,
+      "scope": "",
+      "name": "ov_lo",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.ov_lo",
+      "source": {
+        "file": "source[0]",
+        "offset": 790
+      }
+    },
+    {
+      "id": 10260963098968353311464718123216822835963858900237173321949878543060733363888,
+      "scope": "",
+      "name": "dyn_lane",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.dyn_lane",
+      "source": {
+        "file": "source[0]",
+        "offset": 1020
+      }
+    },
+    {
+      "id": 20605164670281626762072596451266113596580045323583966687185259497202925385275,
+      "scope": "",
+      "name": "w_hi",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.w_hi",
+      "source": {
+        "file": "source[0]",
+        "offset": 1095
+      }
+    },
+    {
+      "id": 38067740308203514951850079233570550435095501740925559315710025213188867471571,
+      "scope": "",
+      "name": "top",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.top",
+      "source": {
+        "file": "source[0]",
+        "offset": 677
+      }
+    },
+    {
+      "id": 39055967707753177423096768388694242687088839685478836548810239371655506113893,
+      "scope": "",
+      "name": "w_lo",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.w_lo",
+      "source": {
+        "file": "source[0]",
+        "offset": 1170
+      }
+    },
+    {
+      "id": 44033927102085050317234370099820217930187941119443921126321134950835348618022,
+      "scope": "",
+      "name": "dyn_up",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.dyn_up",
+      "source": {
+        "file": "source[0]",
+        "offset": 920
+      }
+    },
+    {
+      "id": 45164733978244967180667729833775372197586307452420594979700164547879013435963,
+      "scope": "",
+      "name": "ov_rng",
+      "kind": "Variable",
+      "hierarchical_path": "partsel.ov_rng",
+      "source": {
+        "file": "source[0]",
+        "offset": 853
+      }
+    }
+  ]
 }

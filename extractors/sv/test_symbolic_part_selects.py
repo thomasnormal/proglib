@@ -19,7 +19,8 @@ import extract
 def strip(node):
     if isinstance(node, dict):
         return {key: strip(value) for key, value in node.items()
-                if key not in ("span", "resolved_width", "width")}
+                # resolved_decl is additive parser identity metadata; compare the source shape here.
+                if key not in ("span", "resolved_width", "width", "resolved_decl")}
     if isinstance(node, list):
         return [strip(value) for value in node]
     return node

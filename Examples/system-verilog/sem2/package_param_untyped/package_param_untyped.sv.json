@@ -257,7 +257,10 @@
                   "end_col": 16
                 },
                 "width": 4,
-                "name": "y"
+                "name": "y",
+                "resolved_decl": {
+                  "id": 19995117273336787825953977433922114304504884379988141698317327729671883520898
+                }
               },
               "value": {
                 "kind": "Resize",
@@ -316,7 +319,10 @@
                             "end_col": 20
                           },
                           "width": 4,
-                          "name": "a"
+                          "name": "a",
+                          "resolved_decl": {
+                            "id": 18335758570827006172364022439984861710957625094634568561395158892195133802745
+                          }
                         }
                       },
                       "right": {
@@ -394,5 +400,29 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "resolved_declarations": [
+    {
+      "id": 18335758570827006172364022439984861710957625094634568561395158892195133802745,
+      "scope": "",
+      "name": "a",
+      "kind": "Variable",
+      "hierarchical_path": "package_param_untyped.a",
+      "source": {
+        "file": "source[0]",
+        "offset": 231
+      }
+    },
+    {
+      "id": 19995117273336787825953977433922114304504884379988141698317327729671883520898,
+      "scope": "",
+      "name": "y",
+      "kind": "Variable",
+      "hierarchical_path": "package_param_untyped.y",
+      "source": {
+        "file": "source[0]",
+        "offset": 255
+      }
+    }
+  ]
 }

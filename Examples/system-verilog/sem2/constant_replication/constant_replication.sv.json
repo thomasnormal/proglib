@@ -336,7 +336,10 @@
                 "end_col": 13
               },
               "width": 8,
-              "name": "y"
+              "name": "y",
+              "resolved_decl": {
+                "id": 13515535123332951061116021857911012536887514921818766119816212705780936016920
+              }
             },
             "value": {
               "kind": "Resize",
@@ -375,7 +378,10 @@
                       "end_col": 17
                     },
                     "width": 8,
-                    "name": "x"
+                    "name": "x",
+                    "resolved_decl": {
+                      "id": 6883687746760208915390726047521287319053763940873005780194296059780721310394
+                    }
                   }
                 },
                 "right": {
@@ -409,5 +415,29 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "resolved_declarations": [
+    {
+      "id": 6883687746760208915390726047521287319053763940873005780194296059780721310394,
+      "scope": "",
+      "name": "x",
+      "kind": "Net",
+      "hierarchical_path": "constant_replication.x",
+      "source": {
+        "file": "source[0]",
+        "offset": 286
+      }
+    },
+    {
+      "id": 13515535123332951061116021857911012536887514921818766119816212705780936016920,
+      "scope": "",
+      "name": "y",
+      "kind": "Net",
+      "hierarchical_path": "constant_replication.y",
+      "source": {
+        "file": "source[0]",
+        "offset": 313
+      }
+    }
+  ]
 }

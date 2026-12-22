@@ -8663,8 +8663,9 @@ def _convert_expr(sm, e):
                 prefix = top + "."
                 if full.startswith(prefix):
                     name = full[len(prefix):]
-            return {"kind": "Ident", "span": node_span(sm, e),
-                    "width": int(e.type.bitWidth), "name": name}
+            return _annotate_resolved(
+                {"kind": "Ident", "span": node_span(sm, e),
+                 "width": int(e.type.bitWidth), "name": name}, e.symbol)
         except Exception:
             return unsupported(sm, e, "HierarchicalValueExpression")
     if (_SYM is None and cname == "HierarchicalValueExpression"
@@ -9734,12 +9735,12 @@ def _convert_named_value_expr(sm, e):
         union_shape = _unpacked_union_shape(e.type)
         if union_shape is not None:
             width, _two_state = union_shape
-            return signed_metadata({
+            return _annotate_resolved(signed_metadata({
                 "kind": "Ident",
                 "span": node_span(sm, e),
                 "width": width,
                 "name": _storage_name(sym),
-            }, e.type)
+            }, e.type), sym)
     width, _two, reason = type_width_2s(e.type)
     if width is None and _SYM is not None:
         enum_width = _sym_enum_width(e.type)
@@ -9753,12 +9754,12 @@ def _convert_named_value_expr(sm, e):
         if reason == "type" and not getattr(e.type, "isFourState", True):
             reason = "2state"
         return unsupported(sm, e, "NamedValueExpression:" + reason)
-    return signed_metadata({
+    return _annotate_resolved(signed_metadata({
         "kind": "Ident",
         "span": node_span(sm, e),
         "width": width,
         "name": _foreach_storage_name(sym) if iterator else _storage_name(sym),
-    }, e.type)
+    }, e.type), sym)
 
 
 def _convert_enum_member_expr(sm, expr, kind="EnumValue"):
@@ -33730,6 +33731,88 @@ class SymCtx:
         # other x/z markers are deliberately not recorded here.
         self.unsized_xz_conversions = set()
         self.decl_init = False
+        # Parser-resolved declaration identity.  The integer is local to one
+        # envelope and is never reconstructed from source spelling.
+        self.resolved_declarations = []
+        self.resolved_by_key = {}
+        # Source locations are keyed by the caller's input-list position.  The
+        # parser may report an absolute path under a temporary directory, so
+        # that spelling is never copied into the envelope.
+        self.source_order = {}
+        for index, path in enumerate(source_map):
+            norm = os.path.normpath(path)
+            self.source_order[norm] = index
+            self.source_order[os.path.abspath(norm)] = index
+            self.source_order[rel_posix(norm)] = index
+
+
+def _resolved_id(file_index, offset, descriptor):
+    """Stable Nat derived from source position and declaration identity."""
+    # A digest keeps the identity compact while remaining independent of
+    # traversal/allocation order.  The location pair distinguishes declarations
+    # in different input files and source positions.
+    digest = int.from_bytes(hashlib.sha256(descriptor.encode("utf-8")).digest()[:16], "big")
+    a = max(file_index, 0)
+    b = max(offset, -1) + 1
+    location = (a + b) * (a + b + 1) // 2 + b
+    return (location + digest) * (location + digest + 1) // 2 + digest
+
+
+def _resolved_decl(symbol):
+    """Return the deterministic identity for a Slang declaration symbol."""
+    if _SYM is None or symbol is None:
+        return None
+    location = getattr(symbol, "location", None)
+    try:
+        parser_file = os.path.normpath(_SYM.sm.getFileName(location)) if location is not None else ""
+    except Exception:
+        parser_file = ""
+    file_index = _SYM.source_order.get(parser_file)
+    if file_index is None:
+        file_index = _SYM.source_order.get(os.path.abspath(parser_file), 0)
+    try:
+        offset = int(getattr(location, "offset", -1)) if location is not None else -1
+    except Exception:
+        offset = -1
+    scope = str(getattr(getattr(symbol, "parentScope", None), "name", ""))
+    name = str(getattr(symbol, "name", ""))
+    kind = str(getattr(symbol, "kind", "")).split(".")[-1]
+    path = str(getattr(symbol, "hierarchicalPath", ""))
+    key = (file_index, offset, scope, name, kind, path)
+    if key in _SYM.resolved_by_key:
+        return _SYM.resolved_by_key[key]
+    descriptor = "\x1f".join((scope, name, kind, path))
+    ident = _resolved_id(file_index, offset, descriptor)
+    _SYM.resolved_by_key[key] = ident
+    _SYM.resolved_declarations.append({
+        "id": ident,
+        "scope": scope,
+        "name": name,
+        "kind": kind,
+        "hierarchical_path": path,
+        "source": {"file": "source[%d]" % file_index, "offset": offset},
+    })
+    return ident
+
+
+def _annotate_resolved(node, symbol):
+    if isinstance(node, dict) and node.get("kind") == "Ident":
+        ident = _resolved_decl(symbol)
+        if ident is not None:
+            node = dict(node)
+            node["resolved_decl"] = {"id": ident}
+    return node
+
+
+def _annotate_decl_result(node, symbol):
+    if isinstance(node, list):
+        return [_annotate_decl_result(item, symbol) for item in node]
+    if isinstance(node, dict) and node.get("kind") in ("Var", "Net"):
+        ident = _resolved_decl(symbol)
+        if ident is not None:
+            node = dict(node)
+            node["resolved_decl"] = {"id": ident}
+    return node
 
 
 def _sym_uninstantiated_definition_names(inst):
@@ -36331,7 +36414,7 @@ def convert_var_sym(sm, m):
     }
     if m.type.isSigned:
         result["signed"] = True
-    return result
+    return _annotate_decl_result(result, m)
 
 
 def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
@@ -37037,7 +37120,7 @@ def convert_net_sym(sm, m):
     }
     if m.type.isSigned:
         result["signed"] = True
-    return result
+    return _annotate_decl_result(result, m)
 
 
 def _sym_param_named_type_point_dependent(m):
@@ -39261,7 +39344,7 @@ def _sym_convert_definition(tree, source_map, name, *, retain_loops,
     """Elaborate a definition alone at its defaults or the requested probe
     point, using the same AST conversion options as its enclosing envelope.
     Returns `(module node or None, packages, instantiated definition
-    names)`; `None` when slang cannot elaborate it as a top (a parameter
+    names, resolved declarations)`; `None` when slang cannot elaborate it as a top (a parameter
     without a default)."""
     global _SYM, _RETAIN_LOOPS, _RETAIN_PROC_REWRITES
     saved = _SYM
@@ -39281,7 +39364,7 @@ def _sym_convert_definition(tree, source_map, name, *, retain_loops,
                 inst = cand
                 break
         if inst is None:
-            return None, set(), []
+            return None, set(), [], []
         nerr = sum(1 for d in comp.getAllDiagnostics() if d.isError())
         _SYM = SymCtx(comp, sm, source_map)
         _RETAIN_LOOPS, _RETAIN_PROC_REWRITES = retain_loops, retain_proc_rewrites
@@ -39302,7 +39385,8 @@ def _sym_convert_definition(tree, source_map, name, *, retain_loops,
                         "frontend rejected source containing " + what))
         except Exception as exc:
             module = internal_error(exc)
-        return module, set(_SYM.packages), list(_SYM.instance_modules)
+        return (module, set(_SYM.packages), list(_SYM.instance_modules),
+                list(_SYM.resolved_declarations))
     finally:
         _SYM = saved
         _RETAIN_LOOPS, _RETAIN_PROC_REWRITES = saved_loops, saved_rewrites
@@ -39310,15 +39394,16 @@ def _sym_convert_definition(tree, source_map, name, *, retain_loops,
 
 def _sym_instance_definitions(tree, source_map, top, module):
     """Every definition the top module instantiates, transitively, in
-    first-use (breadth-first) order: `(modules, others, packages)` —
+    first-use (breadth-first) order: `(modules, others, packages,
+    resolved declarations)` —
     `modules` the converted definitions (each once, whatever its parameter
     overrides at the instance sites), `others` an `Unsupported` per
     definition slang cannot elaborate alone. A recursive instantiation
     emits its definition once; the Lean side refuses the unbounded
     hierarchy loudly."""
-    modules, others, packages = [], [], set()
+    modules, others, packages, resolved_declarations = [], [], set(), []
     if module.get("kind") != "Module":
-        return modules, others, packages
+        return modules, others, packages, resolved_declarations
     # Keep every parser-resolved module definition from this compilation unit
     # available to source-shaped generate expansion.  Slang's default top
     # elaboration omits definitions referenced only from an inactive
@@ -39352,7 +39437,7 @@ def _sym_instance_definitions(tree, source_map, top, module):
         if name in seen:
             continue
         seen.add(name)
-        node, pkgs, more = _sym_convert_definition(
+        node, pkgs, more, decls = _sym_convert_definition(
             tree, source_map, name, retain_loops=_RETAIN_LOOPS,
             retain_proc_rewrites=_RETAIN_PROC_REWRITES)
         if node is None:
@@ -39369,8 +39454,9 @@ def _sym_instance_definitions(tree, source_map, top, module):
             continue
         modules.append(node)
         packages |= pkgs
+        resolved_declarations.extend(decls)
         pending.extend(more)
-    return modules, others, packages
+    return modules, others, packages, resolved_declarations
 
 
 def _sym_function_node(sm, subroutine):
@@ -40305,7 +40391,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
         except Exception as exc:
             module = internal_error(exc)
         # F3: the definitions the top instantiates (none: unchanged envelope).
-        defs, def_others, def_packages = _sym_instance_definitions(
+        defs, def_others, def_packages, def_resolved = _sym_instance_definitions(
             tree, source_map, top, module)
         envelope = {
             "schema_version": SYM_SCHEMA_VERSION,
@@ -40320,6 +40406,12 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
                        "others": def_others},
             "lean_blocks": [],
         }
+        all_resolved = _SYM.resolved_declarations + def_resolved
+        if all_resolved:
+            # Table order is deterministic too, independent of AST traversal.
+            by_id = {row["id"]: row for row in all_resolved}
+            envelope["resolved_declarations"] = sorted(
+                by_id.values(), key=lambda row: row["id"])
         data_files = []
         for item in _SYM_READMEMH_PENDING:
             if item.get("sha256") is None:
@@ -40586,7 +40678,7 @@ def write_probe_sidecar(top, sources, incdirs, out_path, points,
             for dname, dovs in insts:
                 node = None
                 if dovs is not None:
-                    node, _, _ = _sym_convert_definition(
+                    node, _, _, _ = _sym_convert_definition(
                         tree, source_map, dname, retain_loops=retain_loops,
                         retain_proc_rewrites=retain_proc_rewrites,
                         overrides=_probe_overrides(dovs))
