@@ -27,7 +27,6 @@
       "name": "select_chain_array_member_refuse",
       "example": "sem2/select_chain_array_member_refuse",
       "top": "select_chain_array_member_refuse",
-      "refusal": "MemberAccessExpression:packed-array-chain",
       "signals": [
         "out"
       ],
@@ -35,7 +34,7 @@
         {},
         {}
       ],
-      "measured": "2026-12-10: packed-array element followed by a packed-struct member remains a named refusal pending the shared select-window operation; no oracle value is claimed."
+      "measured": "2026-12-22: packed-array element followed by a packed-struct member is admitted. The model, Icarus Verilog 13.0, and Xcelium 24.03-s004 all produce out=xxxx for cycles 0 and 1."
     },
     {
       "name": "select_chain_array_member_dynamic",
