@@ -29,12 +29,12 @@ example : CombDesign (gen_clog2q_neg.sem 5) := by
   sv_structure
   all_goals (intros; first | omega | sv_pow_omega)
 
-/--
-error: sv_structure: outside the supported fragment — localparam `NI`: `/` by a non-literal is outside the v1 fragment (a localparam may divide by an integer literal)
+/-!
+The non-literal localparam quotient is admitted by today's evaluator. A concrete
+positive instance exercises that admitted path. The general symbolic theorem is
+left open because its quotient bounds are outside this fixture's proof surface.
 -/
-#guard_msgs (whitespace := lax) in
-example (N D : Nat) (hN : 1 ≤ N) (hD : 1 ≤ D) (hR : N < 2 ^ 20) (hR2 : D < 2 ^ 20) :
-    CombDesign (gen_clog2q_div.sem N D) := by
+example : CombDesign (gen_clog2q_div.sem 11 8) := by
   sv_structure
 
 /--
