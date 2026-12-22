@@ -734,6 +734,22 @@ def findLabelDeep (name : String) (statements : List Stmt) :
         | _ => seek fuel rest (s :: seen)
   seek 10000 statements []
 
+def vlaDeclIdsList : List Stmt → List DeclarationId
+  | [] => []
+  | .decl decls _ :: rest =>
+      decls.filterMap (fun decl => match decl with | .var (some id) .. => some id | _ => none) ++
+        vlaDeclIdsList rest
+  | .label _ body _ :: rest =>
+      vlaDeclIdsList (body :: rest)
+  | _ :: rest => vlaDeclIdsList rest
+
+def Ctx.clearVlaDeclIds (ctx : Ctx) (ids : List DeclarationId) : Ctx :=
+  { ctx with
+    vlaBounds := ctx.vlaBounds.filter fun row => !(ids.any fun id => id == row.1),
+    vlaPointeeBounds := ctx.vlaPointeeBounds.filter fun row => !(ids.any fun id => id == row.1),
+    vlaPointeeNestedBounds := ctx.vlaPointeeNestedBounds.filter fun row => !(ids.any fun id => id == row.1),
+    vlaBoundValues := ctx.vlaBoundValues.filter fun row => !(ids.any fun id => id == row.1) }
+
 def stmtHasInitializer : Stmt → Bool
   | .decl decls _ => decls.any fun decl => match decl with
       | .var _ _ _ _ (some _) _ _ _ _ .. => true
@@ -1068,7 +1084,17 @@ def execBlock : Nat → Ctx → List Stmt → ExecM Flow
                   match ctx.functionBody with
                   | some functionStatements =>
                       match findLabel l functionStatements with
-                      | some tail => execBlock fuel ctx tail
+                      | some tail =>
+                          let targetOffset := match tail with
+                            | .label _ _ span :: _ => span.offset
+                            | _ => none
+                          let backward : Bool := match targetOffset, currentStmt.span.offset with
+                            | some target, some current => target < current
+                            | _, _ => false
+                          let ctx' := if backward then
+                            ctx.clearVlaDeclIds (vlaDeclIdsList tail)
+                          else ctx
+                          execBlock fuel ctx' tail
                       | none => match findLabelDeep l functionStatements with
                       | some (skipped, tail, targetOffset) =>
                           let backward : Bool := match targetOffset, currentStmt.span.offset with
