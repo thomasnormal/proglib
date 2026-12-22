@@ -81755,19 +81755,17 @@
       "name": "enum_width5_cast",
       "example": "sem2/enum_width5_cast",
       "top": "enum_width5_cast",
-      "refusal": "ConversionExpression:Explicit",
       "signals": ["i_a", "o_y"],
       "stimulus": [{"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzz0101"}],
-      "measured": "2026-12-18: canonical E refuses package-enum int' conversion as ConversionExpression:Explicit after the rejected width-5 x/z audit; Icarus Verilog 13.0 retains 3 reference rows, and Xcelium 24.03-s004 has no oracle result when bounded by the receipt checker."
+      "measured": "2026-12-22: package-enum int' conversion runs at width 5. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on all 3 rows, including x/z inputs."
     },
     {
       "name": "enum_widths_cast",
       "example": "sem2/enum_widths_cast",
       "top": "enum_widths_cast",
-      "refusal": "ConversionExpression:Explicit",
       "signals": ["i_a", "o2", "o3", "o4", "o5", "o6", "o7", "o8"],
       "stimulus": [{"i_a": "00000000"}, {"i_a": "00000101"}, {"i_a": "xxxx0101"}, {"i_a": "zzzzzzzz"}],
-      "measured": "2026-12-18: canonical E refuses package-enum int' conversions at widths 2 through 8 as ConversionExpression:Explicit after the rejected width-family x/z audit; Icarus Verilog 13.0 retains 4 reference rows, and Xcelium 24.03-s004 has no oracle result when bounded by the receipt checker."
+      "measured": "2026-12-22: package-enum int' conversions at widths 2 through 8 run. Canonical E, Icarus Verilog 13.0, and Xcelium 24.03-s004 agree on all 4 rows, including x/z inputs."
     },
     {
       "name": "package_cast_cascade",
