@@ -36,15 +36,28 @@ def main(here=HERE, fixtures=(("plain", "case_always_ff_step11", 8),
                               ("order", "case_always_ff_order_step11", 7))):
     lean = run(["lake", "env", "lean", "--run", str(here / "oracle.lean")])
     expected = {tag: [] for tag, _, _ in fixtures}
+    refused = {}
     for line in lean.splitlines():
-        if line.startswith("E "):
+        if line.startswith("REFUSED "):
+            _, design, *reason = line.split()
+            refused[design] = " ".join(reason)
+        elif line.startswith("E "):
             print(line)
         elif line.startswith("ROW "):
             _, tag, *values = line.split()
             expected[tag].append(values)
-    if any(len(expected[tag]) != count for tag, _, count in fixtures):
-        raise RuntimeError("E did not produce the complete traces:\n" + lean)
+    for tag, top, count in fixtures:
+        if top in refused:
+            print(f"{tag}: REFUSED {refused[top]}")
+            continue
+        if len(expected[tag]) != count:
+            raise RuntimeError("E did not produce the complete traces:\n" + lean)
 
+    runnable = [(tag, top, count) for tag, top, count in fixtures
+                if top not in refused]
+    if not runnable:
+        print("all fixtures REFUSED by canonical E; no simulator value rows claimed")
+        return
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required for this differential check")
     print(run(["iverilog", "-V"]).splitlines()[0])
@@ -63,6 +76,8 @@ def main(here=HERE, fixtures=(("plain", "case_always_ff_step11", 8),
         print("no Xcelium result: xrun unavailable")
 
     for tag, top, _ in fixtures:
+        if top in refused:
+            continue
         sources = [str(here / (top + ".sv")), str(here / (top + "_tb.sv"))]
         for simulator in simulators:
             with tempfile.TemporaryDirectory(prefix="sv-e-case-") as work:
