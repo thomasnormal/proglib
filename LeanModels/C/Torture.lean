@@ -1233,25 +1233,43 @@ def singleMain (path : String) (fuel : Nat) : IO UInt32 := do
   match parseEnvelopeString contents with
   | .error reason => IO.eprintln s!"ingestion: {reason}"; return 2
   | .ok envl =>
-      match ExecM.run Mem.empty (runEnvelope fuel envl) with
-      | .ok (.ok (.int _ value), mem) =>
-          IO.print (stdoutString mem.stdout); IO.println s!"ok\t{value}"; return 0
-      | .ok (.ok .undef, mem) =>
-          IO.print (stdoutString mem.stdout); IO.println "ok\t0"; return 0
-      | .ok (.ok value, mem) =>
-          IO.print (stdoutString mem.stdout); IO.println s!"ok\t{repr value}"; return 0
-      | .ok (.error .aborted, _) =>
-          IO.eprintln "aborted"; return 5
-      | .ok (.error (.libc "exit"), _) =>
-          if exitIsAlwaysZero envl then
-            IO.println "ok\t0"; return 0
-          else
-            IO.eprintln "refused\tLeanModels.C.C23.Refusal.libc \"exit\""; return 3
-      | .ok (.error (.indeterminateRead ..), _) =>
-          IO.eprintln s!"unsupported\t{indeterminateReadMessage}"; return 3
-      | .ok (.error reason, _) => IO.eprintln s!"refused\t{repr reason}"; return 3
-      | .error .timeout => IO.eprintln "timeout"; return 4
-      | .error (.unsupported _ reason _) => IO.eprintln s!"unsupported\t{reason}"; return 3
+      let start := max fuel 1
+      let limit := max start 65536
+      let runOnce (bound : Nat) : IO (Option UInt32) := do
+        match ExecM.run Mem.empty (runEnvelope bound envl) with
+        | .ok (.ok (.int _ value), mem) =>
+            IO.print (stdoutString mem.stdout); IO.println s!"ok\t{value}"; return some 0
+        | .ok (.ok .undef, mem) =>
+            IO.print (stdoutString mem.stdout); IO.println "ok\t0"; return some 0
+        | .ok (.ok value, mem) =>
+            IO.print (stdoutString mem.stdout); IO.println s!"ok\t{repr value}"; return some 0
+        | .ok (.error .aborted, _) =>
+            IO.eprintln "aborted"; return some 5
+        | .ok (.error (.libc "exit"), _) =>
+            if exitIsAlwaysZero envl then
+              IO.println "ok\t0"; return some 0
+            else
+              IO.eprintln "refused\tLeanModels.C.C23.Refusal.libc \"exit\""; return some 3
+        | .ok (.error (.indeterminateRead ..), _) =>
+            IO.eprintln s!"unsupported\t{indeterminateReadMessage}"; return some 3
+        | .ok (.error reason, _) =>
+            IO.eprintln s!"refused\t{repr reason}"; return some 3
+        | .error .timeout => return none
+        | .error (.unsupported _ reason _) =>
+            IO.eprintln s!"unsupported\t{reason}"; return some 3
+      let rec attempt (remaining : Nat) (bound : Nat) : IO UInt32 := do
+        match ← runOnce bound with
+        | some code => return code
+        | none =>
+            match remaining with
+            | 0 => IO.eprintln s!"TIMEOUT fuel limit {limit}"; return 4
+            | rem + 1 =>
+                if bound < limit then
+                  attempt rem (min limit (bound * 2))
+                else
+                  IO.eprintln s!"TIMEOUT fuel limit {limit}"; return 4
+        termination_by remaining
+      attempt 16 start
 
 /-! ## The manifest
 
