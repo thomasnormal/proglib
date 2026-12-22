@@ -28,3 +28,4 @@ import LeanModels.Cpp.MemberGetters
 import LeanModels.Cpp.MemberCalls
 import LeanModels.Cpp.NestedMemberCalls
 import LeanModels.Cpp.ClassBaseViews
+import LeanModels.Cpp.ObjectBackedMemberBody

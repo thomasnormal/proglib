@@ -141,6 +141,31 @@ rows for the named edge cases.  Each row passes at `-O0`, `-O2`, and with
 UBSan/ASan.  The rows are compiler differential evidence for the semantic
 boundary and do not infer object identity from native output.
 
+## Object-backed member method bodies
+
+`LeanModels.Cpp.ObjectBackedMemberBody` admits one parser-shaped body tier.  A
+retained `CXXMethodDecl` must have a single compound body containing either a
+direct `return this->field` or an assignment `this->field = parameter`.  The
+field, method, parameter and type handles come from clang's AST nodes.  The
+implementation does not recover an offset or select storage from a spelling.
+
+Invocation follows N4950 `[class.mfct.non.static]`, `[class.this]`, `[expr.call]`
+and `[class.mem.general]`.  It first joins the receiver declaration and
+constness to an `IntegralRecordStore`, then reads or updates the exact member
+cell.  `[basic.life]` is enforced by the store.  An ended, released,
+uninitialized, wrong-owner or read-only receiver is a named refusal.  A read
+with an argument, a write with a missing or mismatched argument, and a field or
+parameter type mismatch also refuse before producing a value.
+
+The tier deliberately refuses calls in the body, control flow, allocation,
+deletion, virtual dispatch, constructors, destructors, variadic methods and
+unsupported conversions.  These constructs require their own parser-node
+semantics and differential rows.  `ObjectBackedMemberBodyTests.lean` covers
+read, write, const-receiver rejection, ended lifetime, wrong owner, dynamic
+storage release and malformed-body refusal.  The pinned member-call wall keeps
+ten source-derived rows at loud refusal, while the separate receiver/lifetime
+wall records four native rows at Clang 21.1.8 O0, O2 and UBSan/ASan.
+
 The argument census gives the next narrow candidate a concrete price. Twelve
 refused calls pass a direct `IntegerLiteral` (`int`) as their only argument;
 two more use the distinct tree `ImplicitCastExpr:IntegralCast(IntegerLiteral)`.
@@ -440,3 +465,33 @@ The controls use the existing projection's exact object state; no native
 differential claim is made by this source bridge. Native getter and
 class-subobject batteries remain the separate oracle for the underlying
 already-admitted body and object projection.
+
+### Direct integral member-call arguments
+
+N4950 `[expr.call]` initializes each selected parameter from its argument in
+source order, while `[over.match.funcs]` and `[over.match.best]` make overload
+selection part of the selected declaration rather than a name lookup.  The
+new `IntegralMemberCallSyntax.admitWithIntegerArgument` case therefore accepts
+only a `CXXMemberCallExpr` with exactly one `MemberExpr` child followed by one
+immediate `IntegerLiteral` child.  It retains the call occurrence, receiver and
+method evidence, literal occurrence, source `int` spelling, signed value and
+ordinal.  `bindToParameter` joins that record to one retained `ParmVarDecl`
+handle at the same ordinal and requires exact builtin `int` evidence.  The
+identity transport is the only conversion admitted here under N4950
+`[conv.integral]`.
+
+The case is parser-node evidence and does not execute a method body.  A cast
+wrapper, non-`int` source or destination, missing or reordered parameter
+record, extra or variadic argument, overload inference, user-defined
+conversion, unsupported body, or receiver/lifetime failure remains a named
+refusal.  The existing zero-argument admission still refuses argument-bearing
+calls, so this case cannot silently widen the old getter semantics.
+
+`harness/cpp_member_integer_argument_test.py` differentially compiles the
+source-derived rows with pinned Clang 21.1.8 at `-O0`, `-O2`, and UBSan/ASan.
+The direct zero, nonzero, cast-wrapper, parameter-mismatch, variadic-tail,
+const-receiver, pointer-receiver and negative-literal rows agree across the
+native builds, and the non-const call on a const receiver is rejected by the
+compiler.  The current Lean tier intentionally refuses all eight compilable
+rows because body execution is still outside this evidence case.  No model
+value is claimed for those rows.
