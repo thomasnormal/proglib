@@ -910,7 +910,7 @@ class Extractor:
             if kind == "FieldDecl":
                 extras = [c.get("kind") for c in kids(child)
                           if c.get("kind") not in {"ConstantExpr", "IntegerLiteral",
-                                                    "CXXDefaultInitExpr"}]
+                                                    "CXXDefaultInitExpr", "ImplicitCastExpr"}]
                 if extras:
                     raise SystemExit(
                         "extract.py: unsupported C++ field child '%s'" % extras[0])
@@ -1159,6 +1159,8 @@ class Extractor:
                 return out
             if offset not in self.floating_bits:
                 die("floating bits probe did not observe FloatingLiteral at offset %r" % offset)
+            if not self.floating_bits[offset]:
+                die("floating bits probe did not provide FloatingLiteral at offset %r" % offset)
             record = self.floating_bits[offset].pop(0)
             out["float_bits_hex"] = record["bits_hex"]
             out["float_bit_width"] = record["bit_width"]
