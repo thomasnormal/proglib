@@ -1005,7 +1005,6 @@ def hasScalarStorageOrderCompilerShape (envl : Envelope) : Bool :=
 
 def hasCppDoorUnsupportedTop (items : List TopLevel) : Bool :=
   items.any fun item => match item with
-    | .namespace _ _ => true
     | .decl (.unsupported kind text ..) => kind == "LinkageSpecDecl" && !text.startsWith "__builtin_"
     | _ => false
 
