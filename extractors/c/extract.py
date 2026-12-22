@@ -1575,7 +1575,11 @@ def extract(path, source_name=None, standard="c23", language="c"):
             die("cyclic FunctionDecl previousDecl chain")
         node = function_nodes.get(node_id)
         if node is None:
-            die("FunctionDecl previousDecl target is absent from parser AST")
+            # A source declaration may point to an included-header predecessor
+            # that Clang omitted from the source AST. Preserve this parser
+            # identity as the local canonical declaration.
+            function_aliases[node_id] = node_id
+            return node_id
         if any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             result = node_id
         else:
@@ -1597,7 +1601,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
             function_aliases[previous] = function_id
             predecessor = function_nodes.get(previous)
             if predecessor is None:
-                die("FunctionDecl previousDecl target is absent from parser AST")
+                # The omitted predecessor is external to this source AST.
+                break
             previous = predecessor.get("previousDecl")
 
     called_function_ids = set()
