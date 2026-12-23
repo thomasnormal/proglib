@@ -209,6 +209,17 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(len(p["aggregate_default"]), 2)
         self.assertEqual(module["processes"][0]["value"]["kind"], "PackageAggElem")
 
+    def test_signed_packed_struct_array_parameter_stays_loud(self):
+        module = self.extract(
+            "package pk; typedef struct packed signed { logic [7:0] v; } elem_t; "
+            "localparam elem_t P[2] = '{'{v: 8'hFD}, '{v: 8'h05}}; endpackage "
+            "module top(input logic [7:0] i, output logic [31:0] o); "
+            "assign o = 32'(pk::P[0]) + i; endmodule")
+        params = {p["name"]: p for p in module["package_params"]}
+        self.assertEqual(
+            params["P"]["unsupported"],
+            "PackageParameter:signed-packed-aggregate-element: IEEE 1800-2023 §§6.24.1 and 7.2.1 require sign extension, but the parser envelope does not retain an unambiguous signed aggregate value")
+
     def test_signed_flat_variable_is_retained(self):
         module = self.extract(
             "module top (input logic signed [3:0] a, input logic signed [3:0] b,"

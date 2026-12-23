@@ -39896,8 +39896,28 @@ def _sym_package_param_entry(sm, package, member):
             if shape.get("kind") == "array":
                 return aggregate_has_signed_leaf(shape.get("elem", {}))
             return False
+        def aggregate_has_signed_packed_type(typ):
+            """Detect signed packed aggregates hidden behind unpacked arrays.
+
+            Slang reports the scalar struct field's signedness in the
+            projected shape, while the signedness of a `struct packed
+            signed` typedef lives on the canonical PackedStructType itself.
+            Follow the array element chain so this metadata cannot silently
+            turn a required sign extension into zero extension.
+            """
+            try:
+                current = typ.canonicalType
+                while type(current).__name__ in (
+                        "FixedSizeUnpackedArrayType", "PackedArrayType"):
+                    current = current.elementType.canonicalType
+                return (type(current).__name__ in
+                        ("PackedStructType", "PackedUnionType")
+                        and bool(getattr(current, "isSigned", False)))
+            except Exception:
+                return False
         if (aggregate_shape.get("kind") == "array"
-                and aggregate_has_signed_leaf(aggregate_shape.get("elem", {}))):
+                and (aggregate_has_signed_leaf(aggregate_shape.get("elem", {}))
+                     or aggregate_has_signed_packed_type(t))):
             return _sym_package_param_loud(
                 node, package,
                 "PackageParameter:signed-packed-aggregate-element: IEEE 1800-2023 §§6.24.1 and 7.2.1 require sign extension, but the parser envelope does not retain an unambiguous signed aggregate value")
