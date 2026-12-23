@@ -80564,6 +80564,7 @@
     },
     {
       "name": "derived_clock_w8_containment",
+      "canonical_e_refusal": true,
       "example": "sem2/derived_clock_w8",
       "top": "derived_clock_w8",
       "signals": [

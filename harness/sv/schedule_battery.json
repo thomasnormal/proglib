@@ -139,8 +139,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): initial writes a comb input; the comb's x->1 on g is after the always started: q=1 either way. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): initial writes a comb input; the comb's x->1 on g is after the always started: q=1 either way. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a07_tz_comb_to_z",
@@ -160,8 +159,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): x->z is no edge (9.4.2 Table 9-2) but a value change: q=x, y=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): x->z is no edge (9.4.2 Table 9-2) but a value change: q=x, y=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a08_tz_comb_vec_lsb",
@@ -181,8 +179,8 @@
         }
       ],
       "clock": "clk",
-      "refusal": "AlwaysEvent: missing field",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): edge of a vector = edge of its LSB (9.4.2): x->0 is a negedge: q=x r=1. Canonical E refuses it loudly: ERROR: envelope: module: AlwaysEvent: missing field 'signal'"
+      "refusal": "Event:expression",
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): edge of a vector = edge of its LSB (9.4.2): x->0 is a negedge: q=x r=1. Canonical E refuses it loudly: ERROR: envelope: module: AlwaysEvent: Event:expression — expression event is outside the scalar event tier"
     },
     {
       "name": "i13b_a09_tz_comb_edge_kw",
@@ -201,8 +199,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): `edge` sees the T0 comb x->1 (a posedge): c=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): `edge` sees the T0 comb x->1 (a posedge): c=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a10_tz_comb_assign_negedge",
@@ -221,8 +218,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): comb x->0 then the assign it causes: a negedge after the always started: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): comb x->0 then the assign it causes: a negedge after the always started: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a11_tz_comb_star_posedge",
@@ -241,8 +237,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): comb -> @* -> posedge at T0: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): comb -> @* -> posedge at T0: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a12_tz_initial_latch_edge",
@@ -261,8 +256,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): initial opens a latch; the latch's x->1 is seen: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): initial opens a latch; the latch's x->1 is seen: q=1. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility. Updated 2026-12-22: admitted by the rule-based time-zero race detector; the edge process reads no cross-process startup value."
     },
     {
       "name": "i13b_a13_tz_assign_z_latch",

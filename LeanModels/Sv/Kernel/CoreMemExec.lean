@@ -2060,25 +2060,113 @@ def coreMemPrimitiveInitialInputViol
   d.primitives.any fun primitive =>
     (primitive.inputs.flatMap coreMemSignalNames).any (initialWrites.contains)
 
+/-! The time-zero edge rule is stated in terms of the race, rather than the
+    syntax of its writers.  At time zero an edge process P waits on a source
+    changed by startup process A, reads a value v, and a distinct startup
+    process C writes v.  IEEE 1800-2023 §§4.4–4.7 leave the order of those
+    Active-region activations open, while §§9.2.2.2.2 and 9.2.2.3 make the
+    `always_comb` and `always_latch` activations occur at time zero.  A and C
+    may be `initial`, a continuous assignment, `always_comb`, `always_latch`,
+    or `always @*`.  Follow both writers through the scalar combinational
+    drivers.  A process that reads no such v, or one process that writes both
+    values in fixed statement order, is not this race. -/
+def coreMemStartupProcess : PProcess → Bool
+  | .initial _ | .alwaysComb _ | .alwaysLatch _ | .alwaysImplicit _
+  | .assign _ _ | .assignL _ _ => true
+  | _ => false
+
+def coreMemStartupWrites : PProcess → List String
+  | .initial body | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body =>
+      coreMemStmtBlockingWrites body
+  | .assign target _ => [target]
+  | .assignL target _ => [coreMemLhsRoot target]
+  | _ => []
+
+def coreMemStartupRaceValuePair
+    (processes : List PProcess) (primitives : List PPrimitive)
+    (readSources : List String) : List PProcess → Bool
+  | [] => false
+  | c :: rest =>
+      let valueTargets := coreMemBlockingClockTargets processes primitives 32
+        (coreMemStartupWrites c)
+      (coreMemStartupProcess c && readSources.any (valueTargets.contains)) ||
+        coreMemStartupRaceValuePair processes primitives readSources rest
+
+def coreMemStartupRaceForEdgeFrom
+    (processes : List PProcess) (primitives : List PPrimitive)
+    (edgeSources readSources : List String) : List PProcess → List PProcess → Bool
+  | _ , [] => false
+  | before, a :: rest =>
+      let sourceTargets := coreMemBlockingClockTargets processes primitives 32
+        (coreMemStartupWrites a)
+      let otherWriters := before ++ rest
+      ((coreMemStartupProcess a && edgeSources.any (sourceTargets.contains)) &&
+          coreMemStartupRaceValuePair processes primitives readSources otherWriters) ||
+        coreMemStartupRaceForEdgeFrom processes primitives edgeSources readSources
+          (before ++ [a]) rest
+
+def coreMemStartupRaceForEdge
+    (processes : List PProcess) (primitives : List PPrimitive)
+    (edge : PProcess) : Bool :=
+  coreMemStartupRaceForEdgeFrom processes primitives
+    (coreMemPProcessEdgeSources edge)
+    (coreMemReadNamesThroughDrivers processes 32 (coreMemPProcessReadNames edge))
+    [] processes
+
+/-! A startup edge chain is another unresolved time-zero case.  A startup
+    process changes the source of edge process P, P changes a second source,
+    and edge process Q waits on that second source.  The Active/NBA boundary
+    leaves whether Q sees the change in this slot open.  The test deliberately
+    requires distinct edge processes and a startup-written first source, so a
+    normal clocked derived edge remains in the region-order path. -/
+def coreMemStartupEdgeChainRaceAt
+    (processes : List PProcess) (primitives : List PPrimitive)
+    (p : PProcess) : List PProcess → Bool
+  | [] => false
+  | q :: rest =>
+      let startupWrites := processes.foldl (fun names process =>
+        if coreMemStartupProcess process then
+          coreMemStartupWrites process ++ names
+        else names) []
+      let startupTargets := coreMemBlockingClockTargets processes primitives 32 startupWrites
+      let pSources := coreMemPProcessEdgeSources p
+      let pWrites := coreMemProcWrites p
+      (pSources.any (startupTargets.contains) &&
+        pWrites.any (coreMemPProcessEdgeSources q).contains) ||
+        coreMemStartupEdgeChainRaceAt processes primitives p rest
+
+def coreMemStartupEdgeChainRaceFrom
+    (processes : List PProcess) (primitives : List PPrimitive) : List PProcess → Bool
+  | [] => false
+  | p :: rest =>
+      coreMemStartupEdgeChainRaceAt processes primitives p rest ||
+        coreMemStartupEdgeChainRaceFrom processes primitives rest
+
+def coreMemStartupEdgeChainRace
+    (processes : List PProcess) (primitives : List PPrimitive) : Bool :=
+  coreMemStartupEdgeChainRaceFrom processes primitives processes
+
 def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
     Option (String × String) :=
   let allProcesses := d.processes ++ generated
   let hasRegionOrder := coreMemBlockingDerivedClockViol d generated
-  /- IEEE 1800-2023 §§4.7 and 9.2.2.2.2 leave the relative activation of
-     independent `always_comb` processes open at time zero.  When two such
-     processes feed an explicit edge source through a comb dependency, the
-     edge process can observe either intermediate value; refuse this exact
-     parser-shaped family rather than selecting one reactive order. -/
-  let combCount := d.processes.foldl (fun n p =>
-    match p with
-    | .alwaysComb _ => n + 1
-    | _ => n) 0
-  let hasImplicit := d.processes.any (fun p =>
-    match p with
-    | .alwaysImplicit _ => true
-    | _ => false)
-  let topCombGlitch := generated.isEmpty && !hasImplicit &&
-    combCount ≥ 2 && d.processes.any (fun p =>
+  let timeZeroRace :=
+    allProcesses.any fun edge =>
+      let edgeSources := coreMemPProcessEdgeSources edge
+      let directAssignSource := allProcesses.any fun p =>
+        match p with
+        | .assign target _ => edgeSources.contains target
+        | .assignL target _ => edgeSources.contains (coreMemLhsRoot target)
+        | _ => false
+      !(edgeSources.isEmpty) && !directAssignSource &&
+        coreMemStartupRaceForEdge allProcesses d.primitives edge
+  let startupEdgeChainRace :=
+    coreMemStartupEdgeChainRace allProcesses d.primitives
+  let topCombGlitch := generated.isEmpty &&
+    d.processes.countP (fun p =>
+      match p with
+      | .alwaysComb _ => true
+      | _ => false) ≥ 2 && d.processes.any (fun p =>
     match p with
     | .alwaysComb body =>
         let writes := coreMemStmtWrites body
@@ -2093,7 +2181,11 @@ def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
           | _ => false) ≥ 2
         eventWrite && upstreamComb
     | _ => false)
-  if topCombGlitch || (!hasRegionOrder &&
+  /- IEEE 1800-2023 §§4.4–4.7, 9.2.2.2.2 and 9.2.2.3 leave the relative
+     activation of distinct startup writers open at time zero.  Refuse when
+     one writer changes an edge source, the edge process reads a value reached
+     by a second writer, and no fixed statement order can connect those writes. -/
+  if timeZeroRace || startupEdgeChainRace || topCombGlitch || (!hasRegionOrder &&
       (coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
         coreMemDerivedClockBlockingRace allProcesses)) then
     some ("Event:edge-blocking-race",
