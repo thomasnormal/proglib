@@ -175,10 +175,32 @@ def xcheckLines (envText probesText casesText caseName : String) : List String :
 end SvHarness2
 
 open SvHarness2 in
-def main (argv : List String) : IO UInt32 := do
+def runOne (argv : List String) (serverOutput : Option IO.FS.Stream := none) : IO UInt32 := do
+  let stdout ← match serverOutput with
+    | some stream => pure stream
+    | none => IO.getStdout
+  let batch ← IO.mkRef ([] : List String)
+  let emit (line : String) : IO Unit := do
+    match serverOutput with
+    | some _ =>
+      let old ← batch.get
+      batch.set (old ++ [line])
+    | none => stdout.putStrLn line
+  let finish (rc : UInt32) : IO UInt32 := do
+    match serverOutput with
+    | some _ =>
+      let old ← batch.get
+      let payload := String.intercalate (String.singleton (Char.ofNat 31)) old
+      let err ← IO.getStderr
+      err.write (s!"SVBATCH-RECORD {rc}\t{payload}\n").toUTF8
+      err.flush
+    | none => pure ()
+    return rc
   let err (msg : String) : IO UInt32 := do
-    (← IO.getStderr).putStrLn s!"ERROR: {msg}"
-    return 1
+    match serverOutput with
+    | some _ => emit s!"ERROR: {msg}"
+    | none => IO.eprintln s!"ERROR: {msg}"
+    finish 1
   let (argv, probes?) := match argv with
     | [e, c, n, s, p] => ([e, c, n, s], some p)
     | _ => (argv, none)
@@ -190,10 +212,8 @@ def main (argv : List String) : IO UInt32 := do
     -- the rest of the run does, so a refusal row still reports it.
     if let some pp := probes? then
       let prText ← IO.FS.readFile ⟨pp⟩
-      let o ← IO.getStdout
       for ln in xcheckLines envText prText casesText caseName do
-        o.putStrLn ln
-      o.flush
+        emit ln
     let r : Except String (Design2 × List SvState × List String × Nat × Bool) := do
       let (pd, lib) ← loadHierString envText
       match pd.crossCheck with
@@ -295,11 +315,10 @@ def main (argv : List String) : IO UInt32 := do
       let σ ← match sigmaOf sigmaName with
         | .ok σ => pure σ
         | .error e => return (← err e)
-      let out ← IO.getStdout >>= pure
       for dc in d.decls do
         let sign := if dc.isSigned then "signed" else "unsigned"
-        if dc.isInput then out.putStrLn s!"PORT {dc.name} in {dc.width} {sign}"
-        else if dc.isOutput then out.putStrLn s!"PORT {dc.name} out {dc.width} {sign}"
+        if dc.isInput then emit s!"PORT {dc.name} in {dc.width} {sign}"
+        else if dc.isOutput then emit s!"PORT {dc.name} out {dc.width} {sign}"
       let result := if executionChecks
         then run2ExecChecks d σ fuel stim
         else run2 d σ fuel stim
@@ -316,7 +335,47 @@ def main (argv : List String) : IO UInt32 := do
           let mut k := 0
           for st in trace do
             let cells := signals.map fun s => s!"{s}={SvState.showSignal st s}"
-            out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
+            emit (s!"CYCLE {k} " ++ " ".intercalate cells)
             k := k + 1
-          return 0
+          finish 0
   | _ => err "usage: runner2.lean <envelope.sv.json> <cases2.json> <case> <src|rev> [<probes.json>]"
+
+/-! The server protocol keeps the Lean process alive across rows.  Each input
+line is one tab-separated invocation of `runOne`, and the status marker ends
+that invocation.  Paths are repository-local and contain no tabs.  The
+toolchain's `Stream.getLine` waits for EOF on a pipe, so framing uses one-byte
+reads and stops at the newline instead. -/
+def readServerLine (input : IO.FS.Stream) : IO (Option String) := do
+  let mut acc := ByteArray.empty
+  let mut result : Option String := none
+  let mut done := false
+  while !done do
+    let chunk ← input.read 1
+    if chunk.size == 0 then
+      result := if acc.size == 0 then none else String.fromUTF8? acc
+      done := true
+    else
+      let b := chunk.toList.head!
+      if b == 10 then
+        result := String.fromUTF8? acc
+        done := true
+      else
+        acc := acc.push b
+  pure result
+
+def runServer : IO UInt32 := do
+  let input ← IO.getStdin
+  let mut done := false
+  while !done do
+    let line? ← readServerLine input
+    match line? with
+    | none => done := true
+    | some line =>
+      let output ← IO.getStderr
+      let _ ← runOne (line.splitOn "\t") (some output)
+  pure 0
+
+def main (argv : List String) : IO UInt32 :=
+  match argv with
+  | ["--server"] => runServer
+  | xs => runOne xs

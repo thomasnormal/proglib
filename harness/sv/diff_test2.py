@@ -101,13 +101,16 @@ resolved or has changed (the same alarms an Icarus declaration has).
 """
 
 import argparse
+import atexit
 import glob
 import json
 import os
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HARNESS_DIR))
@@ -146,6 +149,98 @@ def run_cmd(cmd, cwd, timeout):
     return subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, universal_newlines=True,
                           timeout=timeout)
+
+
+# Keep one Lean interpreter alive for the ordinary run2 rows.  Starting
+# `lake env lean --run` for every row repeated the same import/elaboration
+# startup and made the full phase scale with the number of cases.  The runner
+# server accepts one tab-separated invocation at a time and emits a status
+# marker after that invocation, so the existing per-row comparison code keeps
+# its ordering and error handling.
+_LEAN_SERVERS = {}
+
+
+class _RunnerServerError(HarnessError):
+    """A server row failed, while preserving its emitted diagnostic lines."""
+
+    def __init__(self, status, lines):
+        self.output = "\n".join(lines)
+        super().__init__("runner2 failed (%d):\n%s" %
+                         (status, "\n".join(lines[-200:])))
+
+
+def _stop_lean_servers():
+    for proc in _LEAN_SERVERS.values():
+        if proc.poll() is not None:
+            continue
+        try:
+            proc.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    _LEAN_SERVERS.clear()
+
+
+atexit.register(_stop_lean_servers)
+
+
+def _run_lean_server(envelope, case_name, sigma, probes, runner):
+    proc = _LEAN_SERVERS.get(runner)
+    if proc is None or proc.poll() is not None:
+        proc = subprocess.Popen(
+            ["lake", "env", "lean", "--run", runner, "--server"],
+            cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, bufsize=1)
+        _LEAN_SERVERS[runner] = proc
+    fields = [os.path.abspath(envelope), CASES_JSON, case_name, sigma]
+    if probes is not None:
+        fields.append(os.path.abspath(probes))
+    try:
+        proc.stdin.write("\t".join(fields) + "\n")
+        proc.stdin.flush()
+    except (BrokenPipeError, OSError) as exc:
+        _LEAN_SERVERS.pop(runner, None)
+        raise HarnessError("runner server stopped before request: %s" % exc)
+    lines = []
+    deadline = time.monotonic() + 900
+    status = None
+    while status is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            proc.terminate()
+            _LEAN_SERVERS.pop(runner, None)
+            raise HarnessError("runner server timed out")
+        ready, _, _ = select.select([proc.stdout], [], [], remaining)
+        if not ready:
+            proc.terminate()
+            _LEAN_SERVERS.pop(runner, None)
+            raise HarnessError("runner server timed out")
+        line = proc.stdout.readline()
+        if line == "":
+            _LEAN_SERVERS.pop(runner, None)
+            raise HarnessError("runner server exited before status marker")
+        line = line.rstrip("\n")
+        if line.startswith("SVBATCH-RECORD "):
+            try:
+                marker, rest = line.split(" ", 1)
+                rc_text, payload = rest.split("\t", 1)
+                status = int(rc_text)
+            except ValueError:
+                raise HarnessError("runner server emitted malformed record: %s" % line)
+            lines.extend(payload.split("\x1f") if payload else [])
+        else:
+            lines.append(line)
+    if status != 0:
+        raise _RunnerServerError(status, lines)
+    return lines
 
 
 def ensure_oleans(verbose, backend="run2"):
@@ -214,6 +309,17 @@ def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER,
     list) even when the run itself fails.  `obligations`: a list that
     receives the canonical-E runner's `OBLIGATION <kind> <signal>` lines
     (open schedule obligations, issue 13)."""
+    if runner == RUNNER:
+        try:
+            output = "\n".join(_run_lean_server(envelope, case_name, sigma,
+                                                 probes, runner))
+        except _RunnerServerError as exc:
+            # Preserve the old per-process contract: probe lines are retained
+            # even when the row itself is a loud refusal.
+            if xout is not None:
+                xout.extend(xcheck_lines(exc.output))
+            raise
+        return _parse_lean_output(output, xout, obligations, edges)
     cmd = ["lake", "env", "lean", "--run", runner, envelope,
            CASES_JSON, case_name, sigma]
     if probes is not None:
@@ -228,8 +334,18 @@ def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER,
     if p.returncode != 0:
         raise HarnessError("runner2 failed (%d):\n%s\n%s"
                            % (p.returncode, p.stdout[-2000:], p.stderr[-2000:]))
+    return _parse_lean_output(p.stdout, None, None, None)
+
+
+def _parse_lean_output(output, xout=None, obligations=None, edges=None):
+    if xout is not None:
+        xout.extend(xcheck_lines(output))
+    if obligations is not None:
+        obligations.extend(obligation_lines(output))
+    if edges is not None:
+        edges.extend(edge_lines(output))
     ports = []
-    for ln in p.stdout.splitlines():
+    for ln in output.splitlines():
         if ln.startswith("PORT "):
             fields = ln.split()
             if len(fields) == 4:
@@ -238,7 +354,7 @@ def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER,
             else:
                 _, name, d, w, signed = fields
                 ports.append((name, d, int(w), signed == "signed"))
-    return ports, cycle_lines(p.stdout)
+    return ports, cycle_lines(output)
 
 
 def extractor_python():
