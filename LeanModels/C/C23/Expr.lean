@@ -1830,6 +1830,8 @@ def evalArith (ctx : Ctx) (op : String) (lv rv : CVal) (ty : String)
   | .ptrInt _, .ptrInt _
   | .ptrInt _, .int _ _
   | .int _ _, .ptrInt _ =>
+      -- The default profile has no provenance map for an exposed integer.
+      -- Keep arithmetic as a loud refusal until a profile supplies one.
       refuseUnsupported "pointer-integer value requires an unchanged cast back"
   | .int t a, .int _ b =>
       -- Shifts take the LEFT operand's type (§6.5.8p3); every other
@@ -2712,9 +2714,16 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
         -- the token remains a separate refusal, so this does not invent an
         -- address or recover provenance from an arbitrary integer.
         do
+          if !pointerIntegerTypeOfNode structuredType then
+            refuseUnsupported "pointer-to-integer destination cannot represent the profile pointer"
           let v ← evalExpr ctx sub
+          let _t ← intTyOfNode structuredType
           match v with
-          | .ptr p => pure (.ptrInt p)
+          | .ptr p =>
+              -- Keep the existing provenance token for an unchanged
+              -- round-trip.  Arithmetic on the token remains refused
+              -- unless a future profile supplies an explicit witness.
+              pure (.ptrInt p)
           | .funPtr _ => refuseUnsupported "nonValueRepresentation"
           | _ => refuseUnsupported "nonValueRepresentation"
       else if ck == "IntegralToPointer" then
