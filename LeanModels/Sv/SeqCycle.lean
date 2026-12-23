@@ -1848,6 +1848,20 @@ theorem CoreMemDesign.scalarStore_cacheOf (E : CoreMemDesign) (s : Store) :
   intro j hj
   simp [CoreMemDesign.scalarStore, CoreMemDesign.scalarCacheOf, hj]
 
+/-! The canonical memory route keeps its scalar declarations in `E.scalar`.
+`Design2` is therefore a derived scalar view: its startup state is the view of
+the canonical route's startup store, provided the declaration names are unique
+and initializers have their declared widths. -/
+theorem CoreMemDesign.initial_view_refines_design2
+    (E : CoreMemDesign)
+    (hnd : (E.scalar.decls.toList.map Decl.name).Nodup)
+    (hinit : InitTyped E.scalar.toDesign2) :
+    E.scalar.view E.initial.scalar = initState2 E.scalar.toDesign2 := by
+  have hstore : E.initial.scalar = E.scalarStore (E.scalarCacheOf E.scalar.initStore) := rfl
+  rw [hstore]
+  rw [Elab.view_congr_decls (fun j hj => E.scalarStore_cacheOf E.scalar.initStore j hj)]
+  exact view_initStore hnd hinit
+
 /-- `normalizeScalar` keeps the view of the store it is given, and is coherent when that store is typed. -/
 theorem CoreMemDesign.normalizeScalar_view (E : CoreMemDesign) (st : CoreMemState) (s : Store) :
     E.scalar.view (E.normalizeScalar st s).scalar = E.scalar.view s :=
