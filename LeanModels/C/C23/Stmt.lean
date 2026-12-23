@@ -750,6 +750,13 @@ def Ctx.clearVlaDeclIds (ctx : Ctx) (ids : List DeclarationId) : Ctx :=
     vlaPointeeNestedBounds := ctx.vlaPointeeNestedBounds.filter fun row => !(ids.any fun id => id == row.1),
     vlaBoundValues := ctx.vlaBoundValues.filter fun row => !(ids.any fun id => id == row.1) }
 
+def Ctx.clearAllVlaCaches (ctx : Ctx) : Ctx :=
+  { ctx with
+    vlaBounds := []
+    vlaPointeeBounds := []
+    vlaPointeeNestedBounds := []
+    vlaBoundValues := [] }
+
 def stmtHasInitializer : Stmt → Bool
   | .decl decls _ => decls.any fun decl => match decl with
       | .var _ _ _ _ (some _) _ _ _ _ .. => true
@@ -1092,7 +1099,7 @@ def execBlock : Nat → Ctx → List Stmt → ExecM Flow
                             | some target, some current => target < current
                             | _, _ => false
                           let ctx' := if backward then
-                            ctx.clearVlaDeclIds (vlaDeclIdsList tail)
+                            ctx.clearAllVlaCaches
                           else ctx
                           execBlock fuel ctx' tail
                       | none => match findLabelDeep l functionStatements with
@@ -1101,7 +1108,7 @@ def execBlock : Nat → Ctx → List Stmt → ExecM Flow
                             | some target, some current => target < current
                             | _, _ => false
                           if backward then
-                            execBlock fuel ctx tail
+                            execBlock fuel ctx.clearAllVlaCaches tail
                           else do
                             let rec install : Nat → Ctx → List Stmt → ExecM Ctx
                               | 0, _, _ => exhausted
@@ -1294,6 +1301,18 @@ def evalVlaBoundList (ctx : Ctx) : List VlaBound → ExecM (Ctx × List Nat)
       let (ctx, tail) ← evalVlaBoundList ctx rest
       pure (ctx, n.toNat :: tail)
 
+def evalVlaBoundListCached (ctx : Ctx) (declaration : Option DeclarationId) :
+    List VlaBound → ExecM (Ctx × List Nat)
+  | [] => pure (ctx, [])
+  | bound :: rest => do
+      let (ctx, value) ← evalVlaBoundCached ctx declaration (some bound)
+      let some value := value
+        | refuseUnsupported "VLA bound expression did not produce a value"
+      let (_, n) ← asInt value
+      if n ≤ 0 then refuseValue (.nonPositiveVLABound n)
+      let (ctx, tail) ← evalVlaBoundListCached ctx declaration rest
+      pure (ctx, n.toNat :: tail)
+
 def vlaNestedExtents (elementSize : Nat) : List Nat → List Nat
   | [] => []
   | extent :: rest =>
@@ -1369,12 +1388,29 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
             structuredType.any fun type =>
               match type.unqualified with
               | .array _ none => true
+              | .pointer pointee => match pointee.unqualified with
+                | .array _ none => true
+                | _ => false
               | _ => false
+            || (id.bind ctx.layout.typeofExpr).isSome
           let boundFromDecl := ctx.layout.vlaBoundExprAt id
           let reuseTypeBound :=
             boundFromDecl.isNone && (ctx.layout.vlaBoundExprType ty).isSome
+          let inheritedTypeofCount :=
+            (id.bind ctx.layout.typeofExpr).bind vlaBoundDeclId |>.bind fun sourceId =>
+              if boundExpression == ctx.layout.vlaBoundExprAt (some sourceId) then
+                let bytes := (ctx.vlaBounds.find? (fun row => row.1 == sourceId)).map (·.2) |>.orElse
+                  (fun _ => (ctx.vlaPointeeBounds.find? (fun row => row.1 == sourceId)).map (·.2))
+                let elementSize := cachedTypeofElementSizeAt ctx id
+                do
+                  let bytes ← bytes
+                  let elementSize ← elementSize
+                  if elementSize == 0 then none else some (bytes / elementSize)
+              else none
           let (ctx, boundValue) ←
-            if typedefBound.isSome then
+            if inheritedTypeofCount.isSome then
+              pure (ctx, inheritedTypeofCount.map (fun count => .int IntTy.int_ count))
+            else if typedefBound.isSome then
               match ty, ctx.vlaTypeValues.find? (fun row => row.1 == ty) with
               | _, some (_, value) => pure (ctx, some (.int IntTy.int_ value))
               | _, none => match boundExpression with
@@ -1395,14 +1431,38 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                 | .array _ none => true
                 | _ => false
             | _ => false
+          -- A VM type produced by typeof keeps the extent fixed by the
+          -- operand's declaration.  The initializer is parser-owned evidence
+          -- of that operand, so carry its already evaluated row forward
+          -- instead of reading a controlling scalar again after it changed
+          -- (C23 6.7.2.5 and 6.7.6.2p5).
+          let inheritedPointeeBound :=
+            if pointerToVla then
+              (id.bind ctx.layout.typeofExpr).bind vlaBoundDeclId |>.bind fun sourceId =>
+                (ctx.vlaPointeeBounds.find? (fun row => row.1 == sourceId)).map (·.2) |>.orElse
+                  (fun _ => (ctx.vlaBounds.find? (fun row => row.1 == sourceId)).map (·.2)) |>.orElse
+                  (fun _ => init.bind vlaPointeeDeclId |>.bind fun sourceId =>
+                (ctx.vlaPointeeBounds.find? (fun row => row.1 == sourceId)).map (·.2) |>.orElse
+                  (fun _ => (ctx.vlaBounds.find? (fun row => row.1 == sourceId)).map (·.2)))
+            else none
+          let inheritedArrayBound :=
+            (id.bind ctx.layout.typeofExpr).bind vlaBoundDeclId |>.bind fun sourceId =>
+              (ctx.vlaBounds.find? (fun row => row.1 == sourceId)).map (·.2) |>.orElse
+                (fun _ => (ctx.vlaPointeeBounds.find? (fun row => row.1 == sourceId)).map (·.2))
           -- The first bound in a direct VLA declaration has already been
           -- evaluated above.  Do not walk `bound_exprs` again unless these
           -- values describe a pointer-to-VLA pointee whose nested extents
           -- are needed for its object bound.
           let (ctx, nestedValues) ← match id.bind ctx.layout.vlaBoundExprs,
               pointeeElementSize, pointerToVla with
-            | some expressions, some _, true => evalVlaBoundList ctx expressions
+            | some expressions, some _, true => evalVlaBoundListCached ctx id expressions
             | _, _, _ => pure (ctx, [])
+          let (ctx, allBoundValues) ←
+            if variableLength && inheritedArrayBound.isNone then
+              match id.bind ctx.layout.vlaBoundExprs with
+              | some expressions => evalVlaBoundListCached ctx id expressions
+              | none => pure (ctx, [])
+            else pure (ctx, [])
           let nestedExtents := pointeeElementSize.map (fun elementSize =>
             vlaNestedExtents elementSize nestedValues)
           let ctx := match id, boundValue, pointeeElementSize with
@@ -1410,6 +1470,11 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                 { ctx with vlaPointeeBounds :=
                     (declaration, count.toNat * elementSize) :: ctx.vlaPointeeBounds }
             | _, _, _ => ctx
+          let ctx := match id, inheritedPointeeBound with
+            | some declaration, some bytes =>
+                { ctx with vlaPointeeBounds :=
+                    (declaration, bytes) :: ctx.vlaPointeeBounds }
+            | _, _ => ctx
           let ctx := match id, nestedExtents with
             | some declaration, some extents =>
                 if extents.isEmpty then ctx else
@@ -1420,12 +1485,36 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
             match boundValue with
             | some value => do
                 let (_, count) ← asInt value
-                let some elementSize := id.bind ctx.layout.elementSizeDecl |>.orElse (fun _ =>
-                  id.bind (fun declaration =>
-                    ctx.layout.arrayElementSizeDeclAt (some declaration) ty ty))
+                let elementSize0? := cachedTypeofElementSizeAt ctx id |>.orElse (fun _ =>
+                  (id.bind ctx.layout.elementSizeDecl).bind (fun n =>
+                    if n == 0 then none else some n) |>.orElse (fun _ =>
+                  (id.bind (fun declaration =>
+                    ctx.layout.arrayElementSizeDeclAt (some declaration) ty ty)).orElse (fun _ =>
+                      structuredType.bind fun type =>
+                        let rec terminalSize : Nat → LeanModels.Clang.QualType → Option Nat
+                          | 0, _ => none
+                          | fuel + 1, t =>
+                              match t.unqualified with
+                              | .array element _ => terminalSize fuel element
+                              | _ => objectSizeOfStructured t
+                                  (fun handle => ctx.layout.recordSizeDecl { value := handle.value })
+                        terminalSize 32 type)))
+                let elementSizeRaw? := elementSize0?.orElse (fun _ =>
+                  (id.bind ctx.layout.vlaBoundExprs).bind fun bounds =>
+                    (bounds.reverse.find? (fun bound => (vlaBoundDeclId bound).isSome)).bind
+                      (fun bound => (vlaBoundDeclId bound).bind ctx.layout.vlaElementSizeDecl))
+                let elementSize? := elementSizeRaw?.filter (fun n => n > 0)
+                let some elementSize := elementSize?
                   | refuseUnsupported s!"variable-length array '{ty}' lacks element layout"
-                if count ≤ 0 then refuseValue (.nonPositiveVLABound count)
-                else pure (some (count.toNat * elementSize))
+                let typeofBounds := id.bind ctx.layout.vlaBoundExprs |>.map List.length |>.getD 0
+                let extent := match inheritedArrayBound with
+                  | some bytes =>
+                      let sourceCount := bytes / elementSize
+                      if typeofBounds > 1 then count.toNat * sourceCount else sourceCount
+                  | none => if allBoundValues.isEmpty then count.toNat
+                      else allBoundValues.foldl (· * ·) 1
+                if count ≤ 0 || extent == 0 then refuseValue (.nonPositiveVLABound count)
+                else pure (some (extent * elementSize))
             | none =>
             match ctx.layout.vlaBoundExprKindAt id, ctx.layout.vlaBoundDeclAt id,
                 (id.bind ctx.layout.elementSizeDecl |>.orElse (fun _ =>

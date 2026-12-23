@@ -660,6 +660,8 @@ def layoutFor (envl : Envelope) : Layout :=
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.pointeeSizeBytes)
   let observedDeclElementSize := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.elementSizeBytes)
+  let observedVlaElementSize := fun id : DeclarationId =>
+    envl.typeLayouts.find? (fun row => row.boundDeclaration == some id) |>.bind (·.elementSizeBytes)
   let observedVlaBoundDecl := fun id : DeclarationId =>
     envl.typeLayouts.find? (fun row => row.declaration == some id) |>.bind (·.boundDeclaration)
   let observedVlaBoundExprKind := fun id : DeclarationId =>
@@ -723,6 +725,7 @@ def layoutFor (envl : Envelope) : Layout :=
     structuredExprTypeAt := observedExprTypeAt
     pointeeSizeDecl := observedDeclPointeeSize
     elementSizeDecl := observedDeclElementSize
+    vlaElementSizeDecl := observedVlaElementSize
     vlaBoundDecl := observedVlaBoundDecl
     vlaBoundExprKind := observedVlaBoundExprKind
     vlaBoundExpr := observedVlaBoundExpr
@@ -731,6 +734,9 @@ def layoutFor (envl : Envelope) : Layout :=
     typeExpr := fun did : DeclarationId =>
       envl.typeLayouts.find? (fun row => row.declaration == some did)
         |>.bind (·.typeExpression)
+    typeofExpr := fun did : DeclarationId =>
+      envl.typeLayouts.find? (fun row => row.declaration == some did)
+        |>.bind (·.typeofExpression)
     fieldSizeDecl := observedFieldSizeDeclFor
     fieldStructuredDecl := observedFieldStructuredDeclFor
     fieldDecl := observedFieldDeclFor

@@ -658,6 +658,9 @@ def parseTypeLayout (j : Json) : Except String TypeLayout := withCtx "type_layou
            typeExpression := match getOptNode j "type_expr" with
              | none => none
              | some value => (parseVlaBound value).toOption
+           typeofExpression := match getOptNode j "typeof_expr" with
+             | none => none
+             | some value => (parseVlaBound value).toOption
            unsupportedReason := ← getOptStr j "unsupported_reason" }
 
 def parseStructuredExprType (j : Json) : Except String StructuredExprType := withCtx "structured_expr_type" do

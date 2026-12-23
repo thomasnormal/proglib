@@ -202,6 +202,9 @@ structure TypeLayout where
   boundExpressions : List VlaBound := []
   /-- Parser-native side effect of a variably modified typeof operand. -/
   typeExpression : Option VlaBound := none
+  /-- Parser-native operand of a typeof expression, used to retain the
+      declaration whose already-fixed VLA extent the type denotes. -/
+  typeofExpression : Option VlaBound := none
   /-- Parser-native refusal attached to a layout observation.  The frontend
       has recognized the construct, but the semantic tier deliberately does
       not admit it. -/

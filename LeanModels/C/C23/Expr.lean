@@ -475,12 +475,14 @@ structure Layout where
     fun offset _ _ _ => structuredExprType offset
   pointeeSizeDecl : DeclarationId → Option Nat := fun _ => none
   elementSizeDecl : DeclarationId → Option Nat := fun _ => none
+  vlaElementSizeDecl : DeclarationId → Option Nat := fun _ => none
   vlaBoundDecl : DeclarationId → Option DeclarationId := fun _ => none
   vlaBoundExprKind : DeclarationId → Option String := fun _ => none
   vlaBoundExpr : DeclarationId → Option VlaBound := fun _ => none
   vlaBoundExprs : DeclarationId → Option (List VlaBound) := fun _ => none
   vlaBoundExprType : String → Option VlaBound := fun _ => none
   typeExpr : DeclarationId → Option VlaBound := fun _ => none
+  typeofExpr : DeclarationId → Option VlaBound := fun _ => none
   fieldOffTypeDecl : DeclarationId → String → Option Nat := fun _ _ => none
   fieldOffStructuredDecl : DeclarationId → LeanModels.Clang.QualType → Option Nat :=
     fun _ _ => none
@@ -525,6 +527,14 @@ def vlaPointeeDeclId : Expr → Option DeclarationId
   | .exprWithCleanups sub .. => vlaPointeeDeclId sub
   | .materializeTemporary sub .. => vlaPointeeDeclId sub
   | expression => directDeclId expression
+
+def vlaBoundDeclId : VlaBound → Option DeclarationId
+  | .declRef id .. => id
+  | .unary _ _ sub .. | .paren sub .. | .cast _ sub ..
+  | .castTo _ sub .. | .member sub .. => vlaBoundDeclId sub
+  | .binary _ lhs _ .. => vlaBoundDeclId lhs
+  | .cond condition _ _ .. => vlaBoundDeclId condition
+  | .literal .. | .call .. => none
 
 /-- Resolve bit-field facts through parser-native declaration identity. -/
 def Layout.fieldBitsAt (layout : Layout) (base : Expr) (field : String) :
@@ -925,6 +935,20 @@ def cachedVlaSize (ctx : Ctx) (operand : Option Expr) : Option Nat :=
 def cachedVlaElementSize (ctx : Ctx) (operand : Option Expr) : Option Nat :=
   operand.bind directDeclId |>.bind fun id =>
     (ctx.layout.elementSizeDecl id)
+
+/-- A `typeof (a)` array element keeps the parser-owned operand expression in
+the layout observation.  Resolve that declaration before falling back to the
+recursive QualType projection, whose variably modified extent is intentionally
+absent. -/
+def cachedTypeofElementSizeAt (ctx : Ctx) (id : Option DeclarationId) : Option Nat :=
+  id.bind fun id => do
+    let source ← ctx.layout.typeofExpr id
+    let sourceId ← vlaBoundDeclId source
+    ctx.layout.elementSizeDecl sourceId
+
+def cachedTypeofElementSize (ctx : Ctx) (operand : Option Expr) : Option Nat :=
+  operand.bind directDeclId |>.bind fun id =>
+    cachedTypeofElementSizeAt ctx (some id)
 
 def isStdoutRef : Expr → Bool
   | .declRef _ "stdout" _ _ _ .. => true
@@ -2013,16 +2037,7 @@ def hasIndirectWrite (e : Expr) : Bool :=
 is only used to discharge a conflict when both sides name different objects.
 An absent identity keeps the conservative refusal required by C23 §6.5p2. -/
 def indirectObjectKey : Expr → Option String
-  | .index base .. =>
-      let peeled := match base with
-        | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => sub
-        | expression => expression
-      match peeled with
-      | .declRef (some id) _ "VarDecl" _ _ (some type) =>
-          match type.unqualified with
-          | .array _ (some _) => some ("array:" ++ id.value)
-          | _ => none
-      | _ => none
+  | .index base .. => (lvalueKey base).map ("index:" ++ ·)
   | .unop op _sub .. =>
       -- A dereferenced pointer's stored value is not a distinct object
       -- identity.  Pointer variables may alias even when their names differ.
@@ -2032,15 +2047,6 @@ def indirectObjectKey : Expr → Option String
       none
   | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => indirectObjectKey sub
   | expression => lvalueKey expression
-
-def readKeys (e : Expr) : List String :=
-  (e.subexprs false).flatMap fun n => match n with
-    | .declRef (some id) _ kind .. =>
-          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["id:" ++ id.value]
-    | .declRef none name _ kind .. =>
-          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
-    | .typeTrait _ _ _ (some bound) .. => vlaBoundReadKeys bound
-    | _ => []
 
 def indirectWriteKeys (e : Expr) : List (Option String) :=
   (e.subexprs false).flatMap fun n => match n with
@@ -2055,21 +2061,21 @@ def indirectWriteKeys (e : Expr) : List (Option String) :=
     | _ => []
 
 def indirectWriteMayAlias (lhs rhs : Expr) : Bool :=
-  -- A scalar read in the assignment's left address computation is an
-  -- unsequenced access against a right-hand indirect write unless the
-  -- parser proves that the write names a different object.  Keep unknown
-  -- pointer/member targets as `none`, which conservatively aliases every
-  -- scalar read.  A fixed-array subscript carries its declaration identity
-  -- as `array:<id>`, so `d = t[d]++` is separated from `d` while
-  -- `t[0] = t[0]++` still aliases the same array object.
-  let left := if hasIndirectDesignator lhs || hasArrowDesignator lhs then
-      [indirectObjectKey lhs]
-    else (readKeys lhs).map some
+  let left := if hasIndirectDesignator lhs || hasArrowDesignator lhs then [indirectObjectKey lhs] else []
   let right := indirectWriteKeys rhs
   if left.isEmpty || right.isEmpty then true
   else if left.all Option.isSome && right.all Option.isSome then
     left.any fun a => right.any fun b => a == b
   else true
+
+def readKeys (e : Expr) : List String :=
+  (e.subexprs false).flatMap fun n => match n with
+    | .declRef (some id) _ kind .. =>
+          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["id:" ++ id.value]
+    | .declRef none name _ kind .. =>
+          if kind == "FunctionDecl" || kind == "CXXMethodDecl" || kind == "EnumConstantDecl" then [] else ["name:" ++ name]
+    | .typeTrait _ _ _ (some bound) .. => vlaBoundReadKeys bound
+    | _ => []
 
 /-! C23 §6.5.17 sequences the left operand of the comma operator before the
 right operand and the value of the whole expression.  An outer assignment's
@@ -3203,7 +3209,8 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
                             pure (count.getD 0 * inner)
                         | other => objectSizeOfStructured other
                             (fun handle => ctx.layout.recordSizeDecl { value := handle.value })
-                  let some elementSize := terminalSize 32 element
+                  let some elementSize :=
+                      (cachedTypeofElementSize ctx sub).orElse (fun _ => terminalSize 32 element)
                     | refuseUnsupported "sizeof: VLA element lacks parser-native layout"
                   -- §6.5.3.4p2 evaluates an expression operand whose type
                   -- is VLA.  The declarator's cached row extent still wins

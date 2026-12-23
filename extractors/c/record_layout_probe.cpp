@@ -191,6 +191,24 @@ public:
     return false;
   }
 
+  bool boundIsNonPositive(const clang::Expr *expression) const {
+    if (!expression) return false;
+    expression = expression->IgnoreParenImpCasts();
+    clang::Expr::EvalResult result;
+    if (expression->EvaluateAsRValue(result, *context) && result.Val.isInt() &&
+        result.Val.getInt() <= 0)
+      return true;
+    if (const auto *ref = llvm::dyn_cast<clang::DeclRefExpr>(expression)) {
+      if (const auto *var = llvm::dyn_cast<clang::VarDecl>(ref->getDecl())) {
+        clang::Expr::EvalResult initResult;
+        if (var->getInit() && var->getInit()->EvaluateAsRValue(initResult, *context) &&
+            initResult.Val.isInt() && initResult.Val.getInt() <= 0)
+          return true;
+      }
+    }
+    return false;
+  }
+
   bool nestedBoundHasWrite(clang::QualType type, bool nested = false) const {
     if (const auto *variable = llvm::dyn_cast_or_null<clang::VariableArrayType>(type.getTypePtrOrNull())) {
       if (nested && boundHasWrite(variable->getSizeExpr())) return true;
@@ -371,19 +389,29 @@ public:
       collectVariableArrays(paren->getInnerType(), result);
   }
 
+  const clang::TypeOfExprType *findTypeofExpr(clang::QualType type) const {
+    if (type.isNull()) return nullptr;
+    if (const auto *typeofExpr = llvm::dyn_cast_or_null<clang::TypeOfExprType>(
+            type.getTypePtrOrNull()))
+      return typeofExpr;
+    if (const auto *pointer = llvm::dyn_cast_or_null<clang::PointerType>(
+            type.getTypePtrOrNull()))
+      return findTypeofExpr(pointer->getPointeeType());
+    if (const auto *array = llvm::dyn_cast_or_null<clang::ArrayType>(
+            type.getTypePtrOrNull()))
+      return findTypeofExpr(array->getElementType());
+    if (const auto *paren = llvm::dyn_cast_or_null<clang::ParenType>(
+            type.getTypePtrOrNull()))
+      return findTypeofExpr(paren->getInnerType());
+    return nullptr;
+  }
+
   void emitTypeLayout(clang::QualType type, clang::SourceLocation beginLoc,
                       clang::SourceLocation endLoc,
                       const clang::VarDecl *owner = nullptr) {
     const auto &sources = context->getSourceManager();
     const auto loc = sources.getExpansionLoc(beginLoc);
     if (!sources.isWrittenInMainFile(loc) || type->isIncompleteType()) return;
-    if (type->isDependentType()) {
-      auto id = context->getDiagnostics().getCustomDiagID(
-          clang::DiagnosticsEngine::Error,
-          "record layout probe refuses dependent type");
-      context->getDiagnostics().Report(beginLoc, id);
-      return;
-    }
     const auto end = clang::Lexer::getLocForEndOfToken(
         sources.getExpansionLoc(endLoc), 0, sources, clang::LangOptions());
     const auto beginOffset = sources.getFileOffset(loc);
@@ -397,10 +425,12 @@ public:
         {"type", type.getAsString()},
         {"size_bytes", static_cast<int64_t>(size.getQuantity())},
         {"alignment_bytes", static_cast<int64_t>(align.getQuantity())}};
-    const clang::TypeOfExprType *typeofExpr = type->getAs<clang::TypeOfExprType>();
+    const clang::TypeOfExprType *typeofExpr = findTypeofExpr(type);
     if (!typeofExpr && owner)
-      typeofExpr = owner->getType()->getAs<clang::TypeOfExprType>();
+      typeofExpr = findTypeofExpr(owner->getType());
     if (typeofExpr) {
+      if (auto payload = boundExprJson(typeofExpr->getUnderlyingExpr(), sources))
+        item["typeof_expr"] = std::move(*payload);
       if (const auto *effect = firstWriteExpr(typeofExpr->getUnderlyingExpr()))
         if (auto payload = boundExprJson(effect, sources))
           item["type_expr"] = std::move(*payload);
@@ -606,6 +636,15 @@ public:
         {"size_bytes", static_cast<int64_t>(objectSize.getQuantity())},
         {"alignment_bytes", static_cast<int64_t>(objectAlign.getQuantity())},
         {"block_vla", true}};
+    if (owner) {
+      const auto *typeofExpr = findTypeofExpr(owner->getType());
+      if (!typeofExpr && owner->getTypeSourceInfo())
+        typeofExpr = findTypeofExpr(owner->getTypeSourceInfo()->getType());
+      if (typeofExpr) {
+        if (auto payload = boundExprJson(typeofExpr->getUnderlyingExpr(), sources))
+          item["typeof_expr"] = std::move(*payload);
+      }
+    }
     // A direct typeof(type-name) whose underlying parser type is a
     // pointer-to-VLA remains an explicit containment wall.  The array form
     // is admitted because its declaration-time bound can be cached.  Query
@@ -627,6 +666,37 @@ public:
       item["element_type"] = element.getAsString();
       item["element_size_bytes"] =
           static_cast<int64_t>(elementSize.getQuantity());
+      if (elementSize.getQuantity() == 0) {
+        if (const auto *typeofElement = llvm::dyn_cast_or_null<clang::TypeOfExprType>(
+                element.getTypePtrOrNull())) {
+          const auto underlying = typeofElement->getUnderlyingExpr()->getType();
+          if (const auto *underlyingArray = underlying->getAsArrayTypeUnsafe()) {
+            const auto inner = underlyingArray->getElementType();
+            if (!inner->isIncompleteType())
+              item["element_size_bytes"] = static_cast<int64_t>(
+                  context->getTypeSizeInChars(inner).getQuantity());
+          }
+        }
+        const auto canonicalElement = element.getCanonicalType();
+        if (const auto *typeofElement = llvm::dyn_cast_or_null<clang::TypeOfType>(
+                canonicalElement.getTypePtrOrNull())) {
+          const auto underlying = typeofElement->getUnmodifiedType();
+          if (const auto *underlyingArray = underlying->getAsArrayTypeUnsafe()) {
+            const auto inner = underlyingArray->getElementType();
+            if (!inner->isIncompleteType())
+              item["element_size_bytes"] = static_cast<int64_t>(
+                  context->getTypeSizeInChars(inner).getQuantity());
+          }
+        }
+      }
+    } else {
+      if (const auto *typeofElement = llvm::dyn_cast_or_null<clang::TypeOfExprType>(
+              element.getTypePtrOrNull())) {
+        const auto underlying = typeofElement->getUnderlyingExpr()->getType();
+        if (const auto *underlyingArray = underlying->getAsArrayTypeUnsafe())
+          item["element_size_bytes"] = static_cast<int64_t>(context->getTypeSizeInChars(
+              underlyingArray->getElementType()).getQuantity());
+      }
     }
     const auto *bound = array->getSizeExpr()->IgnoreParenImpCasts();
     if (castContainment) item["unsupported_vla_cast"] = true;
@@ -647,6 +717,12 @@ public:
     }
     std::vector<const clang::VariableArrayType *> bounds;
     collectVariableArrays(type, bounds);
+    if (pureCast)
+      for (const auto *nested : bounds)
+        if (boundIsNonPositive(nested->getSizeExpr())) {
+          item["unsupported_nonpositive_cast"] = true;
+          break;
+        }
     llvm::json::Array boundPayloads;
     for (const auto *nested : bounds)
       if (auto payload = boundExprJson(

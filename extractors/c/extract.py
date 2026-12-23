@@ -910,7 +910,7 @@ class Extractor:
             if kind == "FieldDecl":
                 extras = [c.get("kind") for c in kids(child)
                           if c.get("kind") not in {"ConstantExpr", "IntegerLiteral",
-                                                    "CXXDefaultInitExpr", "ImplicitCastExpr"}]
+                                                    "CXXDefaultInitExpr"}]
                 if extras:
                     raise SystemExit(
                         "extract.py: unsupported C++ field child '%s'" % extras[0])
@@ -1107,16 +1107,14 @@ class Extractor:
         if self.string_bytes is not None:
             begin = (n.get("range") or {}).get("begin") or {}
             # Clang's JSON AST may retain a header literal with an offset from
-            # the header buffer while the byte probe intentionally emits only
-            # main-file observations. Without a complete parser source
-            # identity, retaining the node with absent decoded bytes would
-            # silently hand the semantic tier an unobserved literal. Refuse
-            # this external node until the probe and envelope carry that
-            # identity.
-            if (begin.get("includedFrom") or
-                    (begin.get("spellingLoc") or {}).get("includedFrom") or
-                    (begin.get("expansionLoc") or {}).get("includedFrom")):
-                die("string byte probe lacks parser source identity for StringLiteral")
+            # the header buffer while only exposing the main file in
+            # `includedFrom`. The standalone byte probe intentionally emits
+            # main-file observations only, so an offset-only join would pair
+            # the header node with an unrelated source literal. Keep the
+            # parser spelling and leave decoded bytes absent for this external
+            # node until a file-identity observation is available.
+            if begin.get("includedFrom"):
+                return out
             offset = begin.get("offset")
             # Macro arguments have no direct file offset in the JSON AST.  The
             # expansion location is the parser's source identity for the
@@ -1159,8 +1157,6 @@ class Extractor:
                 return out
             if offset not in self.floating_bits:
                 die("floating bits probe did not observe FloatingLiteral at offset %r" % offset)
-            if not self.floating_bits[offset]:
-                die("floating bits probe did not provide FloatingLiteral at offset %r" % offset)
             record = self.floating_bits[offset].pop(0)
             out["float_bits_hex"] = record["bits_hex"]
             out["float_bit_width"] = record["bit_width"]
@@ -1579,11 +1575,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
             die("cyclic FunctionDecl previousDecl chain")
         node = function_nodes.get(node_id)
         if node is None:
-            # A source declaration may point to an included-header predecessor
-            # that Clang omitted from the source AST. Preserve this parser
-            # identity as the local canonical declaration.
-            function_aliases[node_id] = node_id
-            return node_id
+            die("FunctionDecl previousDecl target is absent from parser AST")
         if any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             result = node_id
         else:
@@ -1605,8 +1597,7 @@ def extract(path, source_name=None, standard="c23", language="c"):
             function_aliases[previous] = function_id
             predecessor = function_nodes.get(previous)
             if predecessor is None:
-                # The omitted predecessor is external to this source AST.
-                break
+                die("FunctionDecl previousDecl target is absent from parser AST")
             previous = predecessor.get("previousDecl")
 
     called_function_ids = set()
@@ -1870,9 +1861,12 @@ def extract(path, source_name=None, standard="c23", language="c"):
     var_decl_ids_by_offset = {}
     var_decl_candidates_by_offset = {}
     var_decl_ranges_by_offset = {}
+    parm_decl_ids = set()
     def collect_decl_offsets(node):
         if isinstance(node, dict):
             if node.get("id") and node.get("kind", "").endswith("Decl"):
+                if node.get("kind") == "ParmVarDecl":
+                    parm_decl_ids.add(node["id"])
                 if isinstance(node.get("name"), str):
                     decl_names_by_id[node["id"]] = node["name"]
                 if node.get("kind") == "EnumConstantDecl" and isinstance(node.get("name"), str):
@@ -2031,7 +2025,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                     return True
                 if value.get("kind") == "UnaryOperator" and value.get("op") in ("++", "--"):
                     return True
-                if value.get("kind") == "BinaryOperator" and value.get("op") == "=":
+                if value.get("kind") == "BinaryOperator" and value.get("op") in (
+                        "=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="):
                     return True
                 if value.get("kind") == "CompoundAssignOperator":
                     return True
@@ -2039,9 +2034,30 @@ def extract(path, source_name=None, standard="c23", language="c"):
             if isinstance(value, list):
                 return any(bound_payload_has_write(item) for item in value)
             return False
+        def bound_payload_in_cast(value):
+            """Use parser-owned expression spans when a layout has no offset.
+
+            Clang's probe omits the enclosing cast offset for some pointer-to-
+            VLA layouts.  The bound expression still carries its AST span, so
+            containment can be decided without spelling or source reparsing.
+            """
+            if isinstance(value, dict):
+                span = value.get("span") or {}
+                begin = span.get("offset")
+                end = span.get("end_offset")
+                if (isinstance(begin, int) and isinstance(end, int) and
+                        any(cbegin <= begin < cend or cbegin < end <= cend
+                            for cbegin, cend in cast_type_spans)):
+                    return True
+                return any(bound_payload_in_cast(item) for item in value.values())
+            if isinstance(value, list):
+                return any(bound_payload_in_cast(item) for item in value)
+            return False
         in_cast = (isinstance(record.get("offset"), int) and
                    any(begin <= record["offset"] < end
                        for begin, end in cast_type_spans))
+        in_cast = in_cast or bound_payload_in_cast(record.get("bound_expr"))
+        in_cast = in_cast or bound_payload_in_cast(record.get("bound_exprs"))
         if (in_cast and isinstance(record.get("type"), str) and
                 "][" in record["type"] and
                 bound_payload_has_write(record.get("bound_expr"))):
@@ -2072,6 +2088,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                                       for bound in record["bound_exprs"]]
         if record.get("type_expr") is not None:
             record["type_expr"] = join_bound_expr(record["type_expr"])
+        if record.get("typeof_expr") is not None:
+            record["typeof_expr"] = join_bound_expr(record["typeof_expr"])
 
     # Join structured QualType observations by the parser node IDs from the
     # same Clang invocation.  Offsets remain provenance for diagnostics only.
@@ -2152,7 +2170,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 return True
             if value.get("kind") == "UnaryOperator" and value.get("op") in ("++", "--"):
                 return True
-            if value.get("kind") == "BinaryOperator" and value.get("op") == "=":
+            if value.get("kind") == "BinaryOperator" and value.get("op") in (
+                    "=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="):
                 return True
             if value.get("kind") == "CompoundAssignOperator":
                 return True
@@ -2173,7 +2192,11 @@ def extract(path, source_name=None, standard="c23", language="c"):
            record.get("unsupported_static_param") and
            isinstance(record.get("decl_id"), str)
     }
-    has_static_parameter = bool(static_parameter_decl_ids)
+    has_static_parameter = bool(static_parameter_decl_ids) or any(
+        record.get("unsupported_static_parameter_minimum") or
+        record.get("unsupported_reason") == "C23 §6.7.6.3p7 static parameter minimum is not modeled"
+        or (isinstance(record.get("type"), str) and "[static " in record["type"])
+        for record in ex.type_layouts)
     has_written_parameter_bound = any(
         payload_has_write(record.get("bound_expr")) for record in ex.type_layouts)
     if has_static_parameter and has_written_parameter_bound:
@@ -2188,6 +2211,16 @@ def extract(path, source_name=None, standard="c23", language="c"):
     for record in ex.type_layouts:
         if record.get("decl_id") in unsequenced_parameter_decls:
             record["unsupported_reason"] = "C23 §6.8p4 bound evaluation order is unspecified or unsequenced"
+
+    # Multiple side-effecting parameter bounds in one function have no
+    # specified evaluation order.  The parser identities make this test
+    # independent of displayed type spellings and keep the refusal narrow.
+    written_parameter_bounds = [
+        record for record in ex.type_layouts
+        if record.get("decl_id") in parm_decl_ids and
+        payload_has_write(record.get("bound_expr"))]
+    if len(written_parameter_bounds) > 1:
+        die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
 
     # Attach a parser-native sizeof(VLA) bound to the variable layout that owns
     # the VLA type. Clang exposes the bound on StructuredExprArgType while the
@@ -2360,6 +2393,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                              if r.get("bound_exprs") is not None else {}),
                           **({"type_expr": r["type_expr"]}
                              if r.get("type_expr") is not None else {}),
+                          **({"typeof_expr": r["typeof_expr"]}
+                             if r.get("typeof_expr") is not None else {}),
                           **({"unsupported_reason": r["unsupported_reason"]}
                              if r.get("unsupported_reason") is not None else {})}
                          for r in ex.type_layouts],
