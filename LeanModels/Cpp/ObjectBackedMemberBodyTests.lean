@@ -26,6 +26,9 @@ private def readRule : IntegralObjectMethodBody := {
   profile := {profile false with resultType := intType, parameters := []},
   body, field, fieldType := intType, operation := .read}
 
+private def requiredArgumentReadRule : IntegralObjectMethodBody := {
+  profile := profile false, body, field, fieldType := intType, operation := .read}
+
 private def writeRule : IntegralObjectMethodBody := {
   profile := profile false, body, field, fieldType := intType,
   operation := .write (h "amount") intType}
@@ -46,7 +49,8 @@ private def malformedProbe : DeclarationProbe := {
         ("inner", .array [])]])],
   metadata := .object [], declarations := []}
 
-private def invocationRows : Except IntegralRecordError (Bool × Bool × Bool × Bool × Bool) := do
+private def invocationRows : Except IntegralRecordError
+    (Bool × Bool × Bool × Bool × Bool × Bool) := do
   let (store, receiver) ← setup
   let readValue ← match readRule.invoke store receiver with
     | .ok (_, some got) => pure (got == value 9)
@@ -60,10 +64,12 @@ private def invocationRows : Except IntegralRecordError (Bool × Bool × Bool ×
   let constant ← store.borrow receiver.object true
   let constDenied := writeRule.invoke store constant (some intType) (some (value 18))
   let ownerDenied := readRule.invoke store {receiver with declaration := h "Other"}
+  let requiredArgumentDenied := requiredArgumentReadRule.invoke store receiver
   pure (readValue, written == value 17,
     dead matches .error (.receiverLifetime .lifetimeEnded),
     constDenied matches .error .constReceiver,
-    ownerDenied matches .error .receiverOwnerMismatch)
+    ownerDenied matches .error .receiverOwnerMismatch,
+    requiredArgumentDenied matches .error .parameterMismatch)
 
 private def transitionRows : Except IntegralRecordError Bool := do
   let empty ← IntegralRecordStore.empty .lp64
@@ -73,12 +79,12 @@ private def transitionRows : Except IntegralRecordError Bool := do
   let released ← ended.releaseStorage receiver
   pure (released.memory.read access matches .error (.lifetime .storageReleased))
 
-#guard invocationRows.toOption == some (true, true, true, true, true)
+#guard invocationRows.toOption == some (true, true, true, true, true, true)
 #guard transitionRows.toOption == some true
 #guard IntegralObjectMethodBody.admit malformedProbe (h "readOrWrite") matches .error _
 
 private theorem kernelRows :
-    (invocationRows.toOption == some (true, true, true, true, true) &&
+    (invocationRows.toOption == some (true, true, true, true, true, true) &&
       transitionRows.toOption == some true) = true := by
   decide
 

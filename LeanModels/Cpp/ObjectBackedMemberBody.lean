@@ -183,8 +183,12 @@ def admit (probe : DeclarationProbe) (method : FrontendHandle) :
   let selectedType ← fieldTypeEvidence probe field.field
   let operation ← bodyOperation methodRaw bodyRaw profile field
   match operation with
-  | .read => unless profile.resultType == selectedType do throw .fieldMismatch
-  | .write _ parameterType => unless parameterType == selectedType do throw .parameterMismatch
+  | .read =>
+      unless profile.parameters.isEmpty do throw .parameterMismatch
+      unless profile.resultType == selectedType do throw .fieldMismatch
+  | .write _ parameterType =>
+      unless profile.parameters.length == 1 do throw .parameterMismatch
+      unless parameterType == selectedType do throw .parameterMismatch
   pure {profile, body, field, fieldType := selectedType, operation}
 
 private def mapRecordError : IntegralRecordError → IntegralObjectMethodBodyError
@@ -206,10 +210,12 @@ def invoke (rule : IntegralObjectMethodBody) (store : IntegralRecordStore)
   let access ← member rule receiver store
   match rule.operation with
   | .read =>
+      unless rule.profile.parameters.isEmpty do throw .parameterMismatch
       unless argumentType.isNone && argument.isNone do throw .unsupportedBodyEvent
       let value ← store.memory.read access |>.mapError (fun reason => mapRecordError (.integral reason))
       pure (store, some value)
   | .write _ parameterType =>
+      unless rule.profile.parameters.length == 1 do throw .parameterMismatch
       let some sourceType := argumentType | throw .parameterMismatch
       let some value := argument | throw .parameterMismatch
       unless sourceType == parameterType do throw .parameterMismatch
