@@ -13,6 +13,19 @@ spec.loader.exec_module(extract)
 
 
 class StructuredTypeRecordTests(unittest.TestCase):
+    def test_probe_records_accepts_parser_envelope_and_array(self):
+        rows = [{"kind": "StringLiteral", "offset": 0, "bytes": [97]}]
+        self.assertEqual(extract.probe_records(rows, "string byte probe"), rows)
+        document = {"probe_source_sha256": "a" * 64, "records": rows}
+        self.assertEqual(extract.probe_records(document, "string byte probe"), rows)
+
+    def test_probe_records_refuses_malformed_envelope(self):
+        with self.assertRaises(SystemExit):
+            extract.probe_records({"records": []}, "string byte probe")
+        with self.assertRaises(SystemExit):
+            extract.probe_records({"probe_source_sha256": "a" * 64,
+                                   "records": {}}, "string byte probe")
+
     def test_layout_rows_are_validated_and_excluded_from_semantic_rows(self):
         rows = [
             {"kind": "TypeLayout", "decl_id": "0x1", "offset": 0,

@@ -27,9 +27,19 @@ def run(clang, plugin, source):
         document = json.loads(result.stdout.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise RuntimeError(f"probe output is not one JSON document: {error}")
-    if not isinstance(document, list):
-        raise RuntimeError("probe output is not a record array")
-    for record in document:
+    if isinstance(document, list):
+        records = document
+    elif isinstance(document, dict):
+        source_sha256 = document.get("probe_source_sha256")
+        if (not isinstance(source_sha256, str) or len(source_sha256) != 64 or
+                any(char not in "0123456789abcdef" for char in source_sha256)):
+            raise RuntimeError("probe output has an invalid source identity")
+        records = document.get("records")
+        if not isinstance(records, list):
+            raise RuntimeError("probe output records field is not an array")
+    else:
+        raise RuntimeError("probe output is neither an array nor an envelope")
+    for record in records:
         if (not isinstance(record, dict) or record.get("kind") != "StringLiteral" or
                 not isinstance(record.get("offset"), int) or
                 not isinstance(record.get("bytes"), list) or
@@ -54,7 +64,8 @@ def main():
     if first_bytes != second_bytes or first != second:
         print("c_string_bytes_determinism: two probe runs differ", file=sys.stderr)
         return 1
-    print(f"c_string_bytes_determinism: ok ({len(first)} StringLiteral records)")
+    records = first.get("records", first) if isinstance(first, dict) else first
+    print(f"c_string_bytes_determinism: ok ({len(records)} StringLiteral records)")
     return 0
 
 

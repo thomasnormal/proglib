@@ -202,7 +202,7 @@ def clang_json(path):
     if len(records) != 1:
         die("structured type plugin did not return exactly one node-id record")
     try:
-        structured = json.loads(records[0])
+        structured = probe_records(json.loads(records[0]), "structured type probe")
     except json.JSONDecodeError as error:
         die("structured type plugin returned invalid JSON: %s" % error)
     marker = "LEAN_C_ZERO_NULL_POINTER="
@@ -210,6 +210,22 @@ def clang_json(path):
     if null_pointer not in (["true"], ["false"]):
         die("structured type plugin did not report the target null-pointer representation")
     return tree, structured, null_pointer == ["true"]
+
+
+def probe_records(document, label):
+    """Validate a parser-probe document and return its observation array."""
+    if isinstance(document, list):
+        return document
+    if isinstance(document, dict):
+        source_sha256 = document.get("probe_source_sha256")
+        if (not isinstance(source_sha256, str) or len(source_sha256) != 64 or
+                any(char not in "0123456789abcdef" for char in source_sha256)):
+            die("%s returned an invalid source identity" % label)
+        records = document.get("records")
+        if not isinstance(records, list):
+            die("%s returned a non-array records field" % label)
+        return records
+    die("%s returned neither an array nor an envelope" % label)
 
 
 def string_byte_records(path):
@@ -233,11 +249,10 @@ def string_byte_records(path):
         die("string byte probe rejected %s: %s" %
             (path, out.stderr.decode(errors="replace")[:2000]))
     try:
-        records = json.loads(out.stdout.decode("utf-8"))
+        document = json.loads(out.stdout.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         die("string byte probe returned invalid JSON: %s" % error)
-    if not isinstance(records, list):
-        die("string byte probe returned a non-array")
+    records = probe_records(document, "string byte probe")
     by_offset = {}
     for record in records:
         if not isinstance(record, dict) or record.get("kind") != "StringLiteral":
@@ -276,8 +291,7 @@ def floating_bit_records(path):
         records = json.loads(out.stdout.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         die("floating bits probe returned invalid JSON: %s" % error)
-    if not isinstance(records, list):
-        die("floating bits probe returned a non-array")
+    records = probe_records(records, "floating bits probe")
     by_offset = {}
     for record in records:
         if not isinstance(record, dict) or record.get("kind") != "FloatingLiteral":
@@ -319,8 +333,7 @@ def record_layout_records(path, structured_records=None):
         records = json.loads(out.stdout.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         die("record layout probe returned invalid JSON: %s" % error)
-    if not isinstance(records, list):
-        die("record layout probe returned a non-array")
+    records = probe_records(records, "record layout probe")
     structured_layouts = [record for record in (structured_records or [])
                           if isinstance(record, dict) and record.get("kind") == "RecordLayout"]
     by_offset = {}
