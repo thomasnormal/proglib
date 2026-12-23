@@ -1096,8 +1096,8 @@ evaluator already evaluates that parser node through `evalLValue`, `indexAddr`
 and `storeAtCtx`.  The C++ door admits only the parser evidence needed for
 that route here.  In particular, the base must be an actual array object
 followed by clang's `ArrayToPointerDecay`, and both the index and right hand
-side must carry integral parser types.  Pointer bases, computed indices and
-non-integral values remain explicit refusals until their C++ rules are added.
+side must carry integral parser types.  Pointer bases and non-integral values
+remain explicit refusals until their C++ rules are added.
 -/
 private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType :=
   match base with
@@ -1114,16 +1114,39 @@ private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType
         | .array element (some _) => some element
         | _ => none
 
+/- A computed subscript is admitted only when its parser expression is free of
+   calls and side effects.  This is a structural parser walk, so the door does
+   not infer purity from source text or from the evaluator. -/
+private def cppConstDeclRef : Expr → Bool
+  | .declRef _ _ kind _ _ (some type) =>
+      (kind == "VarDecl" || kind == "ParmVarDecl") &&
+        match type with
+        | .qualified true _ _ => true
+        | .restrictQualified base =>
+            match base with
+            | .qualified true _ _ => true
+            | _ => false
+        | _ => false
+  | _ => false
+
+private def cppPureIndex : Expr → Bool
+  | .intLit .. | .charLit .. | .boolLit .. | .nullPtrLit .. => true
+  | expression@(.declRef ..) => cppConstDeclRef expression
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => cppPureIndex sub
+  | .binop op lhs rhs .. =>
+      op != "=" && op != "+=" && op != "-=" && op != "*=" &&
+        op != "/=" && op != "%=" && op != "&=" && op != "|=" &&
+        op != "^=" && op != "<<=" && op != ">>=" &&
+        cppPureIndex lhs && cppPureIndex rhs
+  | _ => false
+
 private def cppArrayElementAssignment (lhs rhs : Expr) : Bool :=
   match lhs with
   | .index base idx .. =>
       match cppArrayElementType base, idx.structuredType?, rhs.structuredType? with
       | some element, some indexType, some rhsType =>
           cppIntegralType element && cppIntegralType indexType &&
-            cppIntegralType rhsType &&
-            match idx with
-            | .intLit .. => true
-            | _ => false
+            cppIntegralType rhsType && cppPureIndex idx
       | _, _, _ => false
   | _ => false
 
