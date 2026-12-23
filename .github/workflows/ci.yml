@@ -180,10 +180,15 @@ jobs:
           LEAN_NUM_THREADS: 1
         run: |
           set +e
+          set -o pipefail
           started=$SECONDS
           mkdir -p .ci/group
-          lake -q --log-level=error build ${{ join(matrix.targets, ' ') }} > .ci/group/${{ matrix.id }}.log 2>&1
-          rc=$?
+          python3 tools/ci_build_group.py \
+            --targets-json '${{ toJSON(matrix.targets) }}' \
+            --log-dir .ci/group/${{ matrix.id }}.targets \
+            --results .ci/group/${{ matrix.id }}.targets.json \
+            2>&1 | tee .ci/group/${{ matrix.id }}.log
+          rc=${PIPESTATUS[0]}
           echo "seconds=$((SECONDS - started))" >> "$GITHUB_OUTPUT"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           exit "$rc"
@@ -195,6 +200,7 @@ jobs:
             --log ".ci/group/${{ matrix.id }}.log" \
             --rc "${{ steps.build.outputs.rc || 1 }}" \
             --seconds "${{ steps.build.outputs.seconds || 0 }}" \
+            --target-results ".ci/group/${{ matrix.id }}.targets.json" \
             --output ".ci/group/${{ matrix.id }}.json" || true
       - name: Upload target group result
         if: always()

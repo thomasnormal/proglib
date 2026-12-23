@@ -21,14 +21,22 @@ def main(argv=None):
     parser.add_argument("--rc", required=True, type=int)
     parser.add_argument("--seconds", required=True, type=int)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--target-results")
     args = parser.parse_args(argv)
+    items = []
+    if args.target_results and os.path.exists(args.target_results):
+        with open(args.target_results, encoding="utf-8") as source:
+            target_results = json.load(source)
+        items = [row["target"] for row in target_results if row.get("rc", 1) != 0]
+    if not items and args.rc != 0:
+        items = [first_target(args.log)]
     result = {
         "phase": "lake-build/" + args.group,
         "group": args.group,
         "status": "pass" if args.rc == 0 else "fail",
         "rc": args.rc,
         "seconds": args.seconds,
-        "items": [] if args.rc == 0 else [first_target(args.log)],
+        "items": items,
         "complete": True,
     }
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)

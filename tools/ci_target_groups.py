@@ -8,11 +8,54 @@ builds from drifting apart.
 
 import argparse
 import json
-import os
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SV_HEAVY_BYTES = 30_000
+SV_SHARD_COUNT = 8
+
+
+def _target_weight(path):
+    """Use source size as a stable first estimate of elaboration cost.
+
+    The build helper records actual per-target RSS and elapsed time.  Source
+    size is only used to keep the known large targets out of the shared
+    shards before those measurements exist on a fresh runner.
+    """
+    return path.stat().st_size
+
+
+def _target_id(path):
+    relative = path.relative_to(ROOT).with_suffix("")
+    return "-".join(relative.parts).replace("_", "-")
+
+
+def _system_verilog_groups(group_dir):
+    targets = sorted(group_dir.rglob("*.lean"))
+    heavy = [path for path in targets if _target_weight(path) >= SV_HEAVY_BYTES]
+    ordinary = [path for path in targets if path not in set(heavy)]
+
+    groups = [{"id": "sv-system-verilog-heavy-" + _target_id(path),
+               "lane": "sv", "targets": [str(path.relative_to(ROOT))]}
+              for path in heavy]
+
+    # Greedy weighted bins keep the ordinary targets balanced while retaining
+    # a deterministic order.  A fixed number of bins keeps the matrix well
+    # below GitHub's 256-job limit even as the fixture suite grows.
+    bins = [[] for _ in range(SV_SHARD_COUNT)]
+    weights = [0] * SV_SHARD_COUNT
+    for path in sorted(ordinary, key=lambda item: (-_target_weight(item), str(item))):
+        index = min(range(SV_SHARD_COUNT), key=lambda item: (weights[item], item))
+        bins[index].append(path)
+        weights[index] += _target_weight(path)
+    for index, paths in enumerate(bins):
+        if paths:
+            groups.append({"id": "sv-system-verilog-shard-%02d" % index,
+                           "lane": "sv",
+                           "targets": [str(path.relative_to(ROOT))
+                                       for path in sorted(paths)]})
+    return groups
 
 
 def groups():
@@ -33,6 +76,9 @@ def groups():
                 if targets:
                     result.append({"id": "python-" + example.name,
                                    "lane": "python", "targets": targets})
+            continue
+        if name == "system-verilog":
+            result.extend(_system_verilog_groups(group_dir))
             continue
         targets = sorted(str(p.relative_to(ROOT)) for p in group_dir.rglob("*.lean"))
         if targets:
