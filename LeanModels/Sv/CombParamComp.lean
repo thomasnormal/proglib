@@ -132,6 +132,22 @@ theorem EA.mul (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA
   unfold_param_private
   rw [canonInt32_id h]
 
+/-- `**` of two `int`s.  The exponent is self-determined and must be
+non-negative.  `evalAt` additionally applies its constant-tier 4096 cap
+(IEEE 1800-2023 §11.4.3). -/
+theorem EA.pow (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA env r b)
+    (hb : 0 ≤ b) (hcap : b ≤ 4096) (h : InR32 (a ^ b.toNat)) :
+    EA env (.binary .pow l r) (a ^ b.toNat) := by
+  obtain ⟨hcl, hel, hil, hnl⟩ := hl
+  obtain ⟨hcr, her, hir, hnr⟩ := hr
+  refine ⟨by simp only [ctype, SymBinOp.constClass, hcl, hcr, Gen2.except_ok_bind], ?_,
+    by simp [PExpr.isIntExact, hil, hir], by simp [PExpr.isInt, hnl, hnr]⟩
+  simp only [evalAt, hcl, hel, hcr, her, Gen2.except_ok_bind]
+  unfold_param_private
+  have hb' : ¬ b < 0 := by omega
+  have hc' : ¬ 4096 < b := by omega
+  simp [SymBinOp.constClass, hb', hc', canonInt32_id h]
+
 /-- `/` of two `int`s (IEEE 1800-2023 §11.4.2), with a nonzero divisor and
 the result represented in the signed 32-bit range. -/
 theorem EA.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA env r b)
@@ -145,6 +161,24 @@ theorem EA.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EA env l a) (hr : EA
   unfold_param_private
   have hb' : (b == 0) = false := beq_false_of_ne hb
   simp [hb', canonInt32_id h]
+
+/-- `$clog2` of a non-negative 32-bit `int` expression.  The argument is read at its
+32-bit self-determined type, so the evaluator's `Int.emod` is the same value when
+the bounds keep it in `[0,2^32)` (IEEE 1800-2023 §20.8.1). -/
+theorem EA.clog2 (env : IEnv) (e : PExpr) (a : Int) (he : EA env e a)
+    (h0 : 0 ≤ a) (h1 : a < 4294967296) (h : InR32 (LeanModels.Sv.clog2 a.toNat)) :
+    EA env (.sysCall .clog2 e) (LeanModels.Sv.clog2 a.toNat) := by
+  obtain ⟨hct, hea, hi, hn⟩ := he
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [ctype]
+  · simp only [evalAt, hct, hea, Gen2.except_ok_bind]
+    unfold_param_private
+    rw [show (2 : Int) ^ (32:Nat) = 4294967296 by decide]
+    have hem : a.emod 4294967296 = a := Int.emod_eq_of_lt h0 h1
+    rw [hem]
+    simp [LeanModels.Sv.CombView.convertConst32 h]
+  · simp [PExpr.isIntExact]
+  · simp [PExpr.isInt]
 
 /-- `c ? t : e` of two `int` arms (IEEE 1800-2023 §11.4.11): the condition at its own type, then only the arm it selects,
 at the 32-bit type (`evalAt`). The value is the summary's `CE.eval` of a `cond`. -/
@@ -264,6 +298,17 @@ theorem EI.mul (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI
   simp only [evalIntExactRec, hil, hir, hel, her, SymBinOp.intArith, Bool.and_self, ↓reduceIte, Gen2.except_ok_bind,
     canonInt32_id h]
 
+/-- The exact `int` evaluator for `**`, with its negative-exponent refusal. -/
+theorem EI.pow (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI env r b)
+    (hb : 0 ≤ b) (h : InR32 (a ^ b.toNat)) :
+    EI env (.binary .pow l r) (a ^ b.toNat) := by
+  obtain ⟨hil, hnl, hel⟩ := hl
+  obtain ⟨hir, hnr, her⟩ := hr
+  refine ⟨by simp [PExpr.isIntExact, hil, hir], by simp [PExpr.isInt, hnl, hnr], ?_⟩
+  simp only [evalIntExactRec, hil, hir, hel, her, SymBinOp.intArith, Bool.and_self, ↓reduceIte,
+    Gen2.except_ok_bind]
+  simp [hb, canonInt32_id h]
+
 theorem EI.div (env : IEnv) (l r : PExpr) (a b : Int) (hl : EI env l a) (hr : EI env r b)
     (hb : b ≠ 0) (h : InR32 (a.tdiv b)) :
     EI env (.binary .div l r) (a.tdiv b) := by
@@ -304,6 +349,21 @@ theorem EI.tern (env : IEnv) (c t e : PExpr) (v : Int) (h : EA env (.ternary c t
   refine ⟨hi, hn, ?_⟩
   unfold evalIntExactRec
   simp only [evalSized, hc, he, Gen2.except_ok_bind] <;> rfl
+
+/-- The exact `int` evaluator for `$clog2`, reusing the propagated-type result
+and the same 32-bit fit. -/
+theorem EI.clog2 (env : IEnv) (e : PExpr) (a : Int) (he : EA env e a)
+    (h0 : 0 ≤ a) (h1 : a < 4294967296) (h : InR32 (LeanModels.Sv.clog2 a.toNat)) :
+    EI env (.sysCall .clog2 e) (LeanModels.Sv.clog2 a.toNat) := by
+  obtain ⟨hct, hea, hi, hn⟩ := he
+  have hce : ctype env (.sysCall .clog2 e) = .ok (32, true) := by simp [ctype]
+  have hev : evalAt env (32, true) (.sysCall .clog2 e) = .ok (LeanModels.Sv.clog2 a.toNat) := by
+    exact (EA.clog2 env e a ⟨hct, hea, hi, hn⟩ h0 h1 h).2.1
+  refine ⟨by simp [PExpr.isIntExact], by simp [PExpr.isInt], ?_⟩
+  simp only [evalIntExactRec, evalSized, hce, PExpr.pushedTarget]
+  change (do let v ← evalAt env (32, true) (.sysCall .clog2 e); Except.ok v) = _
+  rw [hev]
+  rfl
 
 /-! ## A localparam, the localparams, the stage -/
 
@@ -351,6 +411,27 @@ theorem cf_bindLocalTyped (env : IEnv) (lp : PLocalParam) (ds : List PDim) (rs :
   rw [h]
   simp [hint]
   rfl
+
+/-! `withPDims` records the declared range in a separate field.  The
+`nvals` table is unchanged, even when the range bounds cannot be reduced at
+the current symbolic point.  Keeping this projection fact explicit lets the
+proof tactic expose a newly bound typed localparam without unfolding the
+range evaluator. -/
+theorem IEnv.nvals_withPDims (env : IEnv) (n : String) (ty : Option PType) :
+    (env.withPDims n ty).nvals = env.nvals := by
+  cases ty with
+  | none => rfl
+  | some ty =>
+    cases ty with
+    | packed ds rs =>
+      by_cases h : ds.all (fun d => d.msb.isLitBound && d.lsb.isLitBound)
+      · simp [IEnv.withPDims, h]
+      · simp only [IEnv.withPDims, h]
+        cases hm : ds.mapM (fun d => do pure ((← evalInt env d.msb), (← evalInt env d.lsb))) with
+        | error e => simp
+        | ok es => simp
+    | typeRef x pkg w => rfl
+    | unrecoverable w => rfl
 
 theorem evalAssign_lit (env : IEnv) (w : Nat) (v : LVec) (n : Nat)
     (h : v.toNat? = some n) :
@@ -469,6 +550,63 @@ theorem bnd_widen (lo1 hi1 lo hi x : Int) (h : Bnd lo1 hi1 x) (hlo : lo ≤ lo1)
   exact ⟨Int.le_trans hlo ha, Int.le_trans hb hhi⟩
 
 theorem bnd_of (lo hi x : Int) (h1 : lo ≤ x) (h2 : x ≤ hi) : Bnd lo hi x := ⟨h1, h2⟩
+
+/-- Bounds for a positive literal base raised to a non-negative symbolic exponent.
+The exponent is the self-determined `int` value used by `**` (IEEE 1800-2023
+§11.4.3), so its interval can be transported through `Int.toNat`. -/
+theorem bnd_pow (k lo hi e : Int) (hk : 1 ≤ k) (hb : Bnd lo hi e) (hlo : 0 ≤ lo) :
+    Bnd (k ^ lo.toNat) (k ^ hi.toNat) (k ^ e.toNat) := by
+  have hkp : 0 < k := by omega
+  have he0 : 0 ≤ e := Int.le_trans hlo hb.1
+  have hlo' : lo.toNat ≤ e.toNat := Int.toNat_le_toNat hb.1
+  have hhi' : e.toNat ≤ hi.toNat := Int.toNat_le_toNat hb.2
+  have hloPow : lo.toNat ≤ e.toNat := hlo'
+  have hhiPow : e.toNat ≤ hi.toNat := hhi'
+  have h1 : (k.toNat : Int) ^ lo.toNat ≤ (k.toNat : Int) ^ e.toNat := by
+    rw [← Int.natCast_pow, ← Int.natCast_pow]
+    exact Int.ofNat_le.mpr (Nat.pow_le_pow_right (by omega) hloPow)
+  have h2 : (k.toNat : Int) ^ e.toNat ≤ (k.toNat : Int) ^ hi.toNat := by
+    rw [← Int.natCast_pow, ← Int.natCast_pow]
+    exact Int.ofNat_le.mpr (Nat.pow_le_pow_right (by omega) hhiPow)
+  have hkcast : (k.toNat : Int) = k := Int.toNat_of_nonneg (by omega)
+  change (k ^ lo.toNat ≤ k ^ e.toNat) ∧ (k ^ e.toNat ≤ k ^ hi.toNat)
+  simpa [hkcast] using And.intro h1 h2
+
+theorem bnd_clog2 (x lo hi : Int) (hb : Bnd lo hi x) (hlo : 0 ≤ lo)
+    (hhi : hi < 4294967296) : Bnd 0 hi (LeanModels.Sv.clog2 x.toNat) := by
+  have hx0 : 0 ≤ x := Int.le_trans hlo hb.1
+  have hx1 : x < 4294967296 := Int.lt_of_le_of_lt hb.2 hhi
+  have hn : (x.toNat : Int) ≤ hi := by
+    rw [Int.toNat_of_nonneg hx0]
+    exact hb.2
+  have hc := LeanModels.Sv.CombView.clog2_le x.toNat
+  have hc' : (LeanModels.Sv.clog2 x.toNat : Int) ≤ (x.toNat : Int) := by exact_mod_cast hc
+  constructor <;> omega
+
+/-! A tighter upper bound for `$clog2` follows from the defining power
+bound.  This keeps a symbolic `$clog2` result small when its argument has a
+finite interval, while retaining the exact argument value in the node. -/
+theorem bnd_clog2_of_hi (x lo hi : Int) (hb : Bnd lo hi x) (hlo : 0 ≤ lo) :
+    Bnd 0 (LeanModels.Sv.clog2 hi.toNat) (LeanModels.Sv.clog2 x.toNat) := by
+  have hx0 : 0 ≤ x := Int.le_trans hlo hb.1
+  have hxnat : x.toNat ≤ hi.toNat := Int.toNat_le_toNat hb.2
+  have hpow : hi.toNat ≤ 2 ^ LeanModels.Sv.clog2 hi.toNat :=
+    LeanModels.Sv.CombView.le_two_pow_clog2 hi.toNat
+  have hxp : x.toNat ≤ 2 ^ LeanModels.Sv.clog2 hi.toNat := Nat.le_trans hxnat hpow
+  have hc : LeanModels.Sv.clog2 x.toNat ≤ LeanModels.Sv.clog2 hi.toNat := by
+    unfold LeanModels.Sv.clog2
+    by_cases h1 : x.toNat ≤ 1
+    · simp only [h1, ↓reduceIte]
+      omega
+    · simp only [h1, ↓reduceIte]
+      have h2 : x.toNat - 1 ≠ 0 := by omega
+      have hlog : (x.toNat - 1).log2 < LeanModels.Sv.clog2 hi.toNat := by
+        apply (Nat.log2_lt h2).2
+        omega
+      exact Nat.succ_le_of_lt hlog
+  constructor
+  · exact_mod_cast Nat.zero_le (LeanModels.Sv.clog2 x.toNat)
+  · exact_mod_cast hc
 
 theorem inR_of_bnd (lo hi x : Int) (h : Bnd lo hi x) (hlo : -2147483648 ≤ lo) (hhi : hi < 2147483648) : InR32 x := by
   obtain ⟨ha, hb⟩ := h

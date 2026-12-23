@@ -267,6 +267,18 @@ theorem widthObl_of_plain (s : Summary) (σ : String → Int)
   simp only [List.isEmpty_iff.mp (hp _ hls), Loops.all]
   exact h ls hls
 
+/-- Width obligation for a summary with no generate families, avoiding the intermediate `lsites` spine. -/
+theorem widthObl_of_statics (s : Summary) (σ : String → Int) (hf : s.fams = [])
+    (h : ∀ st ∈ s.statics,
+      (skRhs (rhsOf st.proc) st.rds).WidthOkC σ (s.dw σ)
+        ((st.tgt.win σ (s.dw σ)).2.2)) :
+    s.WidthObl σ := by
+  intro ls hls
+  simp only [Summary.lsites, hf, List.flatMap_nil, List.append_nil] at hls
+  obtain ⟨st, hst, rfl⟩ := List.mem_map.mp hls
+  simp only [Loops.all]
+  exact h st hst
+
 /-- `BitReadObl` for a flat netlist (every site plain): the closed form. -/
 theorem bitReadObl_of_plain (s : Summary) (σ : String → Int)
     (hp : ∀ a ∈ s.lsites, a.hdrs.isEmpty = true)
