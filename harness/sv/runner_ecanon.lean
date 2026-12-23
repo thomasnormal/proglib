@@ -90,10 +90,35 @@ def applySteps (d : CoreMemDesign) : CoreMemState → List SvState → Res CoreM
 end SvCanonicalEHarness
 
 open SvCanonicalEHarness in
-def main (argv : List String) : IO UInt32 := do
+def runOne (argv : List String) (serverOutput : Option IO.FS.Stream := none) : IO UInt32 := do
+  let out ← match serverOutput with
+    | some stream => pure stream
+    | none => IO.getStdout
+  let batch ← IO.mkRef ([] : List String)
+  let emit (line : String) : IO Unit := do
+    match serverOutput with
+    | some _ =>
+      let old ← batch.get
+      batch.set (old ++ [line])
+    | none => out.putStrLn line
+  let finish (rc : UInt32) : IO UInt32 := do
+    match serverOutput with
+    | some _ =>
+      let old ← batch.get
+      let payload := String.intercalate (String.singleton (Char.ofNat 31)) old
+      let err ← IO.getStderr
+      err.write (s!"SVBATCH-RECORD {rc}\t{payload}\n").toUTF8
+      err.flush
+    | none => pure ()
+    return rc
   let err (msg : String) : IO UInt32 := do
-    (← IO.getStderr).putStrLn s!"ERROR: {msg}"
-    return 1
+    emit s!"ERROR: {msg}"
+    finish 1
+  -- Loop failures return to the outer run, which emits the single batch
+  -- record.  Calling `finish` here would duplicate that record.
+  let fail (msg : String) : IO UInt32 := do
+    emit s!"ERROR: {msg}"
+    pure 1
   let argv := match argv with | [e, c, n, s, _p] => [e, c, n, s] | xs => xs
   match argv with
   | [envPath, casesPath, caseName, _sigma] => do
@@ -133,30 +158,29 @@ def main (argv : List String) : IO UInt32 := do
       match r with
       | .error e => err e
       | .ok (d, stim, signals, fuel, clock, edge, declared) =>
-          let out ← IO.getStdout
           -- The schedule status is printed for every loaded design (issue 13):
           -- it is never "established" and it is bounded (counts by kind, the
           -- first signals of each).  Machine-readable `OBLIGATION <kind> <signal>`
           -- lines: the first eight of each kind, then `OBLIGATIONS-MORE <kind> <n>`;
           -- every entry (with its message) when the environment sets
           -- ECANON_OBLIGATIONS=all.
-          out.putStrLn s!"STATUS {d.scheduleStatus}"
+          emit s!"STATUS {d.scheduleStatus}"
           let all := (← IO.getEnv "ECANON_OBLIGATIONS") == some "all"
           if all then
             for o in d.scheduleObligations do
-              out.putStrLn s!"OBLIGATION {o.kind} {o.signal} -- {o.message}"
+              emit s!"OBLIGATION {o.kind} {o.signal} -- {o.message}"
           else
             let kinds := (d.scheduleObligations.map (·.kind)).eraseDups
             for k in kinds do
               let ks := d.scheduleObligations.filter (·.kind == k)
               for o in ks.take 8 do
-                out.putStrLn s!"OBLIGATION {o.kind} {o.signal}"
+                emit s!"OBLIGATION {o.kind} {o.signal}"
               if ks.length > 8 then
-                out.putStrLn s!"OBLIGATIONS-MORE {k} {ks.length - 8}"
+                emit s!"OBLIGATIONS-MORE {k} {ks.length - 8}"
           for dc in d.scalar.decls.toList do
             let sign := if dc.isSigned then "signed" else "unsigned"
-            if dc.isInput then out.putStrLn s!"PORT {dc.name} in {dc.width} {sign}"
-            else if dc.isOutput then out.putStrLn s!"PORT {dc.name} out {dc.width} {sign}"
+            if dc.isInput then emit s!"PORT {dc.name} in {dc.width} {sign}"
+            else if dc.isOutput then emit s!"PORT {dc.name} out {dc.width} {sign}"
           -- The run starts at `CoreMemDesign.startState`: time zero, then every
           -- edge input (and the row clock) driven to its inactive level, one
           -- action each, before the first row.
@@ -171,7 +195,7 @@ def main (argv : List String) : IO UInt32 := do
           match d.edgeInputLevels extra declared with
           | .ok levels =>
               for (name, v) in levels do
-                out.putStrLn s!"EDGE {name} {SvState.showSignal (SvState.set [] name v) name}"
+                emit s!"EDGE {name} {SvState.showSignal (SvState.set [] name v) name}"
           | _ => pure ()
           match d.startStateRoute extra declared with
           | .timeout => err "canonical E start: timeout"
@@ -191,19 +215,55 @@ def main (argv : List String) : IO UInt32 := do
                     let active := if edge == "negedge" then LVec.ofNat 1 0 else LVec.ofNat 1 1
                     let beforeR := applySteps d st (dataRow :: otherRows)
                     match beforeR with
-                    | .timeout => err "canonical E step: timeout"
-                    | .unsupported m => err s!"canonical E step: unsupported: {m}"
+                    | .timeout => fail "canonical E step: timeout"
+                    | .unsupported m => fail s!"canonical E step: unsupported: {m}"
                     | .ok before => match d.stepRoute before (driveClock d hasClock clock active []) with
-                    | .timeout => err "canonical E step: timeout"
-                    | .unsupported m => err s!"canonical E step: unsupported: {m}"
+                    | .timeout => fail "canonical E step: timeout"
+                    | .unsupported m => fail s!"canonical E step: unsupported: {m}"
                     | .ok sampled =>
                         let inactive := if edge == "negedge" then LVec.ofNat 1 1 else LVec.ofNat 1 0
                         match d.stepRoute sampled (driveClock d hasClock clock inactive []) with
-                        | .timeout => err "canonical E return edge: timeout"
-                        | .unsupported m => err s!"canonical E return edge: unsupported: {m}"
+                        | .timeout => fail "canonical E return edge: timeout"
+                        | .unsupported m => fail s!"canonical E return edge: unsupported: {m}"
                         | .ok returned => do
                         let cells := signals.map fun s => s!"{s}={SvState.showSignal (d.scalar.view sampled.scalar) s}"
-                        out.putStrLn (s!"CYCLE {k} " ++ " ".intercalate cells)
+                        emit (s!"CYCLE {k} " ++ " ".intercalate cells)
                         loop (k + 1) returned rest
-              loop 0 initial' stim
+              let rc ← loop 0 initial' stim
+              finish rc
   | _ => err "usage: runner_ecanon.lean <envelope.sv.json> <cases2.json> <case> <src|rev> [<probes.json>]"
+
+def readServerLine (input : IO.FS.Stream) : IO (Option String) := do
+  let mut acc := ByteArray.empty
+  let mut result : Option String := none
+  let mut done := false
+  while !done do
+    let chunk ← input.read 1
+    if chunk.size == 0 then
+      result := if acc.size == 0 then none else String.fromUTF8? acc
+      done := true
+    else
+      let b := chunk.toList.head!
+      if b == 10 then
+        result := String.fromUTF8? acc
+        done := true
+      else
+        acc := acc.push b
+  pure result
+
+def runServer : IO UInt32 := do
+  let input ← IO.getStdin
+  let mut done := false
+  while !done do
+    let line? ← readServerLine input
+    match line? with
+    | none => done := true
+    | some line =>
+      let output ← IO.getStderr
+      let _ ← runOne (line.splitOn "\t") (some output)
+  pure 0
+
+def main (argv : List String) : IO UInt32 :=
+  match argv with
+  | ["--server"] => runServer
+  | xs => runOne xs

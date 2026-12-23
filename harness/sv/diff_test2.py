@@ -309,7 +309,7 @@ def run_lean(envelope, case_name, sigma, probes=None, xout=None, runner=RUNNER,
     list) even when the run itself fails.  `obligations`: a list that
     receives the canonical-E runner's `OBLIGATION <kind> <signal>` lines
     (open schedule obligations, issue 13)."""
-    if runner == RUNNER:
+    if runner in (RUNNER, RUNNER_ECANON):
         try:
             output = "\n".join(_run_lean_server(envelope, case_name, sigma,
                                                  probes, runner))
@@ -435,6 +435,8 @@ def prepare_probes(cases, base, verbose):
     `error`."""
     groups = {}
     for case in cases:
+        if not case.get("xcheck", True):
+            continue
         # The source-shaped memory runner is deliberately outside the
         # ordinary Design2/Probe2 comparison: an unpacked PDecl is a loud
         # `UnpackedDecl:memory` in that route.  Memory rows still get their
@@ -848,7 +850,8 @@ def main():
         # The multi-point cross-check of this row (round 3 CX).
         xprobe = None
         xstatus = None
-        if args.xcheck and not case.get("memory") and case_point(case) is not None:
+        if (args.xcheck and case.get("xcheck", True)
+                and not case.get("memory") and case_point(case) is not None):
             st, info = probes.get(envelope, ("error", "no probe extraction"))
             if st == "ok":
                 xprobe = info
