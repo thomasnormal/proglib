@@ -3258,8 +3258,9 @@ def expandE (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
   decreasing_by all_goals (simp_wf; omega)
 end
 
-def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
-    (iterFuel : Nat := 4096) : Res EDesign2 :=
+def PDesign.instantiateE2Scalar (d : PDesign) (args : List Int) (iterFuel : Nat := 4096) :
+    Res EDesign2 :=
+  let envI : IEnv := { int32 := true, exactLoops := true }
   if envI.exactLoops && !(d.crossCheckFull.1.isEmpty) then
     .unsupported s!"crossCheck: {String.intercalate " | " d.crossCheckFull.1}"
   else if args.length != d.params.length then
@@ -3287,10 +3288,6 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
           decls := decls.toArray
           processes := ((d.processes.map (instEProcess2 envP elems)) ++ gens
             ++ d.others.map fun (k, t) => EProcess2.ordinary (.unsupported k t)).toArray }
-
-def PDesign.instantiateE2Scalar (d : PDesign) (args : List Int) (iterFuel : Nat := 4096) :
-    Res EDesign2 :=
-  d.instantiateE2From { int32 := true, exactLoops := true } args iterFuel
 
 def PDesign.instantiateDE2 (d : PDesign) (args : List Int) : EDesign2 :=
   match d.instantiateE2Scalar args (PDesign.surfaceFuel args) with
