@@ -14344,10 +14344,13 @@ vector with symbolic base and width, `arrayPartGeom_up_desc0`/`_down_desc0`
 compute the geometry, `arrayPartTarget_up_desc0`/`_down_desc0` and
 `arrayPartRead_up_desc0`/`_down_desc0` give the in-range `slice`, and
 `fitExpr2_arrayPart_up_desc0`/`_down_desc0` read it in a same-width context
-with no resize. `instExpr2_arrayPart` now carries the hypothesis
+with no resize. `instExpr2_arrayPart` carries the hypothesis
 `dynPartPlan … = none` (discharged by `dynPartPlan_of_evalInt` or
-`dynPartPlan_of_geom`; `mul2d/gen.lean` changed one `rw`), and
-`instExpr2_arrayPart_dyn` is the run-time case. `sv2_inst_simp` unfolds
+`dynPartPlan_of_geom`; `mul2d/gen.lean` changed one `rw`).
+`instExpr2_arrayPart_dyn` is the descending-range run-time case and carries
+a one-dimensional descending-geometry witness. Canonical ascending
+`[0:c-1]` reads use the corresponding `dynBaseReadAsc` branch directly.
+`sv2_inst_simp` unfolds
 `dynPartPlan`. `Examples/system-verilog/partsel/gen.lean` proves, for every
 `N` and every `W ≥ 1`, that the lane-reversal generate block of
 `partsel.sv` (one `+:` and one `-:` template, targets and reads)

@@ -16666,8 +16666,12 @@ def _sym_dynamic_part_select(sm, e, cname, symbol, part, part_node, indices, dim
             or not _sym_tree_static(part_node["right"])):
         return None
     source_type = e.value.type.canonicalType
+    # Ascending vectors are admitted only for the canonical [0:c-1] shape.
+    # Their run-time base is mapped by the value tier to the flat descending
+    # storage positions.  Other ascending labels remain a loud family row.
     if int(source_type.range.left) < int(source_type.range.right):
-        return None
+        if int(source_type.range.left) != 0:
+            return None
     if part[1].type.isSigned and _SYM_CONST_CTX == 0:
         return unsupported(sm, e, cname + ":dynamic-signed-base")
     if int(part[1].type.bitWidth) > 32:

@@ -98,12 +98,31 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(lane["part"]["left"]["op"], "*")
         self.assertEqual(lane["part"]["right"], {"kind": "ParamRef", "name": "W"})
 
-    def test_runtime_base_on_nonzero_range(self):
+    def test_runtime_base_on_descending_nonzero_range(self):
         module = self.extract(
             "module top (input logic [7:4] q, input logic [2:0] sel,"
             " output logic [1:0] y); assign y = q[sel +: 2]; endmodule")
         self.assertNotIn("Unsupported", kinds(module))
         self.assertEqual(module["processes"][0]["value"]["kind"], "ArraySel")
+
+    def test_runtime_base_on_canonical_ascending_range(self):
+        module = self.extract(
+            "module top (input logic [0:7] q, input logic [2:0] sel,"
+            " output logic [1:0] up, output logic [1:0] down);"
+            " assign up = q[sel +: 2]; assign down = q[sel -: 2]; endmodule")
+        self.assertNotIn("Unsupported", kinds(module))
+        up, down = (strip(p["value"]) for p in module["processes"])
+        self.assertEqual(up["kind"], "ArraySel")
+        self.assertEqual(up["part"]["mode"], "up")
+        self.assertEqual(down["kind"], "ArraySel")
+        self.assertEqual(down["part"]["mode"], "down")
+
+    def test_runtime_base_on_nonzero_ascending_range_stays_refused(self):
+        module = self.extract(
+            "module top (input logic [2:9] q, input logic [3:0] sel,"
+            " output logic [1:0] y); assign y = q[sel +: 2]; endmodule")
+        self.assertEqual(sv_kinds(module),
+                         ["RangeSelectExpression:dynamic-indexed"])
 
     def test_signed_runtime_base_is_loud(self):
         module = self.extract(
@@ -122,14 +141,13 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(sv_kinds(module), ["RangeSelectExpression:dynamic-wide-base"])
         self.assertEqual(module["processes"][0]["value"]["kind"], "ArraySel")
 
-    def test_runtime_base_outside_the_tier_keeps_legacy_refusal(self):
+    def test_runtime_base_outside_the_tier_keeps_multidimensional_refusal(self):
         module = self.extract(
             "module top (input logic [0:7] u, input logic [1:0][3:0] m,"
             " input logic [2:0] sel, output logic [1:0] y0, output logic [1:0] y1);"
             " assign y0 = u[sel +: 2]; assign y1 = m[1][sel +: 2]; endmodule")
         self.assertEqual(sv_kinds(module),
-                         ["RangeSelectExpression:dynamic-indexed",
-                          "RangeSelectExpression:dynamic-indexed"])
+                         ["RangeSelectExpression:dynamic-indexed"])
 
     def test_runtime_base_target_is_refused(self):
         module = self.extract(

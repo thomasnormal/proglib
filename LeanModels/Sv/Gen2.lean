@@ -1381,10 +1381,12 @@ theorem instExpr2_arrayPart (ctx : Option Nat) {n : String} {is : List PExpr}
 theorem instExpr2_arrayPart_dyn (ctx : Option Nat) {n : String} {is : List PExpr}
     {m : PartMode} {a b : PExpr} {w q c bw : Nat}
     (h : dynPartPlan env n is m a b = some (.ok (w, q, c)))
-    (hbw : selfWidth2 env elems a = some bw) :
+    (hbw : selfWidth2 env elems a = some bw)
+    (hdesc : ∃ l r, arrayDims env n = .ok [(l, r)] ∧ ¬ l < r) :
     instExpr2 env elems ctx (.arrayPart n is m a b) =
       dynBaseRead n w q c bw (instExpr2 env elems (some bw) a) := by
-  simp [instExpr2, h, hbw]
+  obtain ⟨l, r, hd, hn⟩ := hdesc
+  simp [instExpr2, h, hbw, hd, hn]
 
 /-- A run-time base narrower than 32 bits is read unsigned (`dynPartRead`). -/
 theorem dynBaseRead_lt32 {n : String} {w q c bw : Nat} {e : Expr2} (h : bw < 32) :

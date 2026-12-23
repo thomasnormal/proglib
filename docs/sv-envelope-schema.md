@@ -1410,13 +1410,14 @@ node is a legal assignment target (continuous and procedural).
 **Run-time part-select bases (2026-10-27).** IEEE 1800-2023 §11.5.1 lets the
 BASE of an indexed part select read signals (only its width must be
 constant): `v[sel +: 4]`, `a[sel*W +: W]`. On a 1-D vector with a
-descending declared range whose lsb label is not negative (a negative lsb
-is refused at instantiation, 2026-10-28), in a READ position, the extractor emits
+descending declared range whose lsb label is not negative, or the canonical
+ascending range `[0:c-1]`, in a READ position, the extractor emits
 `ArraySel` with `indices: []` and `part.left` an ordinary VALUE expression
 (converted outside the symbolic constant position, so its operators keep
 their value-tier meaning and self-determined width); `part.right` stays a
 symbolic constant. Lean (`dynPartPlan`, `dynBaseRead`) reads the base by
-its self-determined width: below 32 bits UNSIGNED (`dynPartRead`); at
+its self-determined width: below 32 bits UNSIGNED (`dynPartRead`, or
+`dynPartReadAsc` for the canonical ascending range); at
 EXACTLY 32 bits as a two's-complement `int` (`dynPartRead32`, 2026-10-28 —
 Icarus 12.0 and Yosys 0.53 both read a 32-bit index that way, so
 `v[s - 2 +: 4]`, whose unsized `2` makes the base 32-bit unsigned, at
@@ -1435,8 +1436,13 @@ base whose TYPE is signed is `Unsupported`
 never a target: a run-time base on a procedural target is
 `AssignmentExpression:target` (a continuous one is illegal SV). Every other
 run-time base — after an element select, over a multi-dimensional array,
-over an ascending range, or over a non-variable root — keeps the legacy
-refusal `RangeSelectExpression:dynamic-indexed`.
+over an ascending range whose lower label is not `0`, or over a non-variable
+root — keeps the legacy refusal `RangeSelectExpression:dynamic-indexed`.
+A canonical ascending `[0:c-1]` vector is admitted in a READ position. Its
+selected labels are mapped to the flat vector independently, so each
+out-of-range bit reads x and an x/z base reads all x. Icarus 12.0 keeps those
+per-bit overhang values, while Xcelium 24.03-s004 reads a partially
+overhanging result as all x.
 
 These out-of-range rules are the LRM's (IEEE 1800-2023 §7.4.6, §11.5.1) and
 slang's constant evaluator's. Icarus 12.0 and Yosys 0.53 instead linearize
