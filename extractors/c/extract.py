@@ -1704,8 +1704,6 @@ def extract(path, source_name=None, standard="c23", language="c"):
         loc.absorb(d.get("loc"))
         loc.absorb((d.get("range") or {}).get("begin"))
         if loc.mine():
-            if LANGUAGE == "cpp" and d.get("kind") == "NamespaceDecl":
-                die("C++ namespace declarations are not converted")
             if d.get("kind") == "FunctionDecl":
                 attr = unsupported_function_attribute(d)
                 if attr:

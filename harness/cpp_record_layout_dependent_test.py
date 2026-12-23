@@ -90,6 +90,32 @@ int main() {
         self.assertEqual(envelope["language"], "cpp")
         self.assertEqual(len(envelope["translation_unit"]["decls"]), 1)
 
+    def test_front_door_retains_a_namespace_and_its_function(self):
+        required = ("LEAN_C_STRING_BYTES_PLUGIN", "LEAN_C_FLOATING_BITS_PLUGIN",
+                    "LEAN_C_RECORD_LAYOUT_PLUGIN", "LEAN_C_STRUCTURED_TYPE_PLUGIN")
+        if any(not os.environ.get(name) for name in required):
+            self.skipTest("all parser plugins are required for front-door extraction")
+        with tempfile.TemporaryDirectory(prefix="cpp-namespace-front-door-") as temp:
+            source = Path(temp) / "namespace.cpp"
+            source.write_text("namespace sample { int value() { return 7; } }\n")
+            output = Path(temp) / "namespace.json"
+            env = os.environ.copy()
+            env["LEAN_C_CLANG"] = env.get("LEAN_C_CLANGXX", env.get("LEAN_C_CLANG", "clang++"))
+            result = subprocess.run(
+                [sys.executable, "extractors/c/extract.py", "--lang", "c++",
+                 "--std", "c++23", str(source), "-o", str(output)],
+                cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            envelope = json.loads(output.read_text())
+        declarations = envelope["translation_unit"]["decls"]
+        self.assertEqual(len(declarations), 1)
+        namespace = declarations[0]
+        self.assertEqual(namespace["kind"], "NamespaceDecl")
+        self.assertEqual(namespace["name"], "sample")
+        self.assertEqual([(decl["kind"], decl["name"])
+                          for decl in namespace["decls"]],
+                         [("FunctionDecl", "value")])
+
 
 if __name__ == "__main__":
     unittest.main()
