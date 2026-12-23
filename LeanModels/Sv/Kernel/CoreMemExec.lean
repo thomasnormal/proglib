@@ -4296,12 +4296,25 @@ def LeanModels.Sv.PExpr.hasSizeCastList : List PExpr → Bool
   | x :: xs => PExpr.hasSizeCast x || PExpr.hasSizeCastList xs
 end
 mutual
+def coreMemHasDeclaredPackedBitBase (E : CoreMemDesign) : PExpr → Bool
+  | .ident n => E.elems.any (fun p => p.1 == n && p.2 == 1) &&
+      !E.cellRefs.any (fun r => r.base == n)
+  | _ => false
+
+def coreMemHasRuntimeBitIndex : PExpr → Bool
+  | .lit _ | .int _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. => true
+  | .binary _ a b => coreMemHasRuntimeBitIndex a && coreMemHasRuntimeBitIndex b
+  | _ => false
+
 def coreMemHasFlatCellRead (E : CoreMemDesign) : PExpr → Bool
   | .ident n => E.cellRefs.any (fun r => r.name == n)
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => coreMemHasFlatCellRead E a
-  | .binary _ a b | .bitSel a b | .repl a b =>
+  | .binary _ a b | .repl a b =>
       coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b
+  | .bitSel a b =>
+      coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b ||
+      (coreMemHasDeclaredPackedBitBase E a && coreMemHasRuntimeBitIndex b)
   | .partSel a b c | .ternary a b c =>
       coreMemHasFlatCellRead E a || coreMemHasFlatCellRead E b || coreMemHasFlatCellRead E c
   | .concat xs | .functionCall _ xs => coreMemHasFlatCellReadList E xs
