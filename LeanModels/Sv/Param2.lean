@@ -1,6 +1,7 @@
 import LeanModels.Sv.Param
 import LeanModels.Sv.CombGuard2
 import LeanModels.Sv.CombAliasCore
+import LeanModels.Sv.Pure2
 
 /-!
 # SV parametric lowering to the semantic tier (`PDesign.instantiate2`)
@@ -4047,35 +4048,35 @@ private def dynPlanLoud (r : Option (Except String (Nat × Nat × Nat))) : Bool 
   == dynPartReadAsc "u" 2 8 3 .up (.ident "sel")
 #guard instExpr2 arrEnv [] none (.arrayPart "u" [] .down (.ident "sel") (.int 2))
   == dynPartReadAsc "u" 2 8 3 .down (.ident "sel")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "1011")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "0110")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "110")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "110")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "10xx")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
     (dynPartReadAsc "u" 4 8 3 .down (.ident "sel")) == .ok (LVec.lit "xxx1")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .down (.ident "sel")) == .ok (LVec.lit "xx10")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "110")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "110")]
     (dynPartReadAsc "u" 4 8 3 .down (.ident "sel")) == .ok (LVec.lit "1001")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "x01")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "x01")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "xxxx")
-#guard evalExpr2 128 [("u", LVec.lit "10x10010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "10x10010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "0x10")
-#guard evalExpr2 128 [("u", LVec.lit "1z110010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "1z110010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .up (.ident "sel")) == .ok (LVec.lit "z110")
-#guard evalExpr2 128 [("u", LVec.lit "10x10010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "10x10010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .down (.ident "sel")) == .ok (LVec.lit "xx10")
-#guard evalExpr2 128 [("u", LVec.lit "1z110010"), ("sel", LVec.lit "001")]
+#guard evalPure2 [("u", LVec.lit "1z110010"), ("sel", LVec.lit "001")]
     (dynPartReadAsc "u" 4 8 3 .down (.ident "sel")) == .ok (LVec.lit "xx1z")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "11111")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "11111")]
     (dynPartReadAsc "u" 4 8 5 .up (.ident "sel")) == .ok (LVec.lit "xxxx")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "11111")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "11111")]
     (dynPartReadAsc "u" 4 8 5 .down (.ident "sel")) == .ok (LVec.lit "xxxx")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "000")]
     (dynPartReadAsc "u" 12 8 3 .up (.ident "sel")) == .ok (LVec.lit "10110010xxxx")
-#guard evalExpr2 128 [("u", LVec.lit "10110010"), ("sel", LVec.lit "111")]
+#guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "111")]
     (dynPartReadAsc "u" 12 8 3 .down (.ident "sel")) == .ok (LVec.lit "xxxx10110010")
 #guard (arrayPartTarget arrEnv "v" [] .up (.ident "sel") (.int 4)).toOption.isNone
 #guard selfWidth2 arrEnv [] (.arrayPart "v" [] .down (.ident "sel") (.int 4)) == some 4
