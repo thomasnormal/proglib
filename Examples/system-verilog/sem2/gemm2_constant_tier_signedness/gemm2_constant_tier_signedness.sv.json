@@ -1,0 +1,351 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "m",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/gemm2_constant_tier_signedness/gemm2_constant_tier_signedness.sv",
+      "sha256": "d2901b26f45f797168695e8c0dbb7856ec8939eb1cc72cdea5c6d80379924d10"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "m",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 26,
+              "end_line": 1,
+              "end_col": 31
+            },
+            "name": "p",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 26,
+                      "end_line": 1,
+                      "end_col": 31
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 26,
+                      "end_line": 1,
+                      "end_col": 31
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 30,
+                "end_line": 1,
+                "end_col": 31
+              },
+              "value": 2,
+              "resolved_width": 32
+            },
+            "resolved": 2,
+            "string": false
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 47,
+              "end_line": 1,
+              "end_col": 52
+            },
+            "name": "q",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 47,
+                      "end_line": 1,
+                      "end_col": 52
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 47,
+                      "end_line": 1,
+                      "end_col": 52
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 51,
+                "end_line": 1,
+                "end_col": 52
+              },
+              "value": 1,
+              "resolved_width": 32
+            },
+            "resolved": 1,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 57,
+              "end_line": 2,
+              "end_col": 58
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 2,
+                      "col": 16,
+                      "end_line": 2,
+                      "end_col": 53
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "Ternary",
+                      "span": {
+                        "line": 2,
+                        "col": 17,
+                        "end_line": 2,
+                        "end_col": 50
+                      },
+                      "width": null,
+                      "cond": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 2,
+                          "col": 18,
+                          "end_line": 2,
+                          "end_col": 32
+                        },
+                        "width": null,
+                        "op": "s>",
+                        "left": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2,
+                            "col": 18,
+                            "end_line": 2,
+                            "end_col": 27
+                          },
+                          "width": null,
+                          "op": "+",
+                          "left": {
+                            "kind": "Binary",
+                            "span": {
+                              "line": 2,
+                              "col": 18,
+                              "end_line": 2,
+                              "end_col": 23
+                            },
+                            "width": null,
+                            "op": "+",
+                            "left": {
+                              "kind": "ParamRef",
+                              "span": {
+                                "line": 2,
+                                "col": 18,
+                                "end_line": 2,
+                                "end_col": 19
+                              },
+                              "name": "p"
+                            },
+                            "right": {
+                              "kind": "ParamRef",
+                              "span": {
+                                "line": 2,
+                                "col": 22,
+                                "end_line": 2,
+                                "end_col": 23
+                              },
+                              "name": "q"
+                            }
+                          },
+                          "right": {
+                            "kind": "Int",
+                            "span": {
+                              "line": 2,
+                              "col": 26,
+                              "end_line": 2,
+                              "end_col": 27
+                            },
+                            "value": 5,
+                            "resolved_width": null
+                          }
+                        },
+                        "right": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 2,
+                            "col": 30,
+                            "end_line": 2,
+                            "end_col": 32
+                          },
+                          "value": 10,
+                          "resolved_width": null
+                        }
+                      },
+                      "then": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 2,
+                          "col": 36,
+                          "end_line": 2,
+                          "end_col": 45
+                        },
+                        "width": null,
+                        "op": "+",
+                        "left": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 2,
+                            "col": 36,
+                            "end_line": 2,
+                            "end_col": 41
+                          },
+                          "width": null,
+                          "op": "+",
+                          "left": {
+                            "kind": "ParamRef",
+                            "span": {
+                              "line": 2,
+                              "col": 36,
+                              "end_line": 2,
+                              "end_col": 37
+                            },
+                            "name": "p"
+                          },
+                          "right": {
+                            "kind": "ParamRef",
+                            "span": {
+                              "line": 2,
+                              "col": 40,
+                              "end_line": 2,
+                              "end_col": 41
+                            },
+                            "name": "q"
+                          }
+                        },
+                        "right": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 2,
+                            "col": 44,
+                            "end_line": 2,
+                            "end_col": 45
+                          },
+                          "value": 5,
+                          "resolved_width": null
+                        }
+                      },
+                      "else": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 2,
+                          "col": 48,
+                          "end_line": 2,
+                          "end_col": 50
+                        },
+                        "value": 10,
+                        "resolved_width": null
+                      }
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 2,
+                        "col": 52,
+                        "end_line": 2,
+                        "end_col": 53
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 54,
+                      "end_line": 2,
+                      "end_col": 55
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 10
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

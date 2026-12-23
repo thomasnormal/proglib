@@ -35087,11 +35087,19 @@ def _syntax_expr_inner(sm, sn, scope=None):
         kids = _syntax_children(sn)
         if len(kids) != 2:
             return _syntax_unsupported(sm, sn)
+        op = SYM_SYNTAX_BINOPS[k]
+        # Relational expressions in declared packed dimensions have no bound
+        # semantic expression node in Slang. Preserve the constant-tier
+        # signed comparison when both operands are provably signed.
+        if op in ("<", "<=", ">", ">="):
+            if (_syntax_expr_signed(kids[0], scope or _SYM.scope)
+                    and _syntax_expr_signed(kids[1], scope or _SYM.scope)):
+                op = "s" + op
         return {
             "kind": "Binary",
             "span": _syntax_span(sm, sn),
             "width": None,
-            "op": SYM_SYNTAX_BINOPS[k],
+            "op": op,
             "left": _syntax_expr(sm, kids[0], scope),
             "right": _syntax_expr(sm, kids[1], scope),
         }
@@ -35165,6 +35173,51 @@ def _syntax_expr_inner(sm, sn, scope=None):
                 }
         return _syntax_unsupported(sm, sn)
     return _syntax_unsupported(sm, sn)
+
+
+def _syntax_expr_signed(sn, scope):
+    """Return whether a declared-dimension expression is provably signed."""
+    try:
+        k = sn.kind
+        if k == SyntaxKind.ParenthesizedExpression:
+            kids = _syntax_children(sn)
+            return _syntax_expr_signed(kids[0], scope) if len(kids) == 1 else None
+        if k == SyntaxKind.IntegerLiteralExpression:
+            return True
+        if k == SyntaxKind.IdentifierName:
+            sym = scope.lookupName(str(sn).strip())
+            ty = getattr(sym, "type", None)
+            return bool(ty.isSigned) if ty is not None else None
+        if k in SYM_SYNTAX_UNOPS:
+            kids = _syntax_children(sn)
+            if len(kids) != 1:
+                return None
+            op = SYM_SYNTAX_UNOPS[k]
+            if op in ("!", "&", "~&", "|", "~|", "^", "~^", "^~"):
+                return False
+            return _syntax_expr_signed(kids[0], scope)
+        if k in SYM_SYNTAX_BINOPS:
+            kids = _syntax_children(sn)
+            if len(kids) != 2:
+                return None
+            op = SYM_SYNTAX_BINOPS[k]
+            left = _syntax_expr_signed(kids[0], scope)
+            right = _syntax_expr_signed(kids[1], scope)
+            if op in ("<", "<=", ">", ">=", "==", "!=", "===", "!==",
+                      "&&", "||", "==?", "!=?"):
+                return False
+            if op in ("<<", ">>", "<<<", ">>>"):
+                return left
+            return left and right if left is not None and right is not None else None
+        if k == SyntaxKind.ConditionalExpression:
+            kids = _syntax_children(sn)
+            if len(kids) == 3:
+                a = _syntax_expr_signed(kids[1], scope)
+                b = _syntax_expr_signed(kids[2], scope)
+                return a if a is not None and a == b else None
+    except Exception:
+        return None
+    return None
 
 
 def _syntax_name(sm, sn, scope, name, from_package):
