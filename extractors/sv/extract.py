@@ -9369,9 +9369,17 @@ def _cast_size_is_fixed(expr):
 def _cast_is_signing_only(expr):
     """Whether an explicit cast changes only signedness at a fixed width."""
     try:
+        syntax = expr.syntax
+        # Slang may retain the cast operand's parentheses as the syntax node
+        # for a source-shaped signing cast. Parentheses do not change the
+        # cast kind or its width, so peel them before recognizing the standard
+        # spelling.
+        while str(getattr(syntax, "kind", "")).split(".")[-1] == "ParenthesizedExpression":
+            syntax = syntax.expression
+        spelling = str(syntax).strip()
         return (int(expr.operand.type.bitWidth) == int(expr.type.bitWidth)
                 and bool(expr.operand.type.isSigned) != bool(expr.type.isSigned)
-                and str(expr.syntax).strip().startswith(("signed'", "unsigned'")))
+                and spelling.startswith(("signed'", "unsigned'")))
     except Exception:
         return False
 
