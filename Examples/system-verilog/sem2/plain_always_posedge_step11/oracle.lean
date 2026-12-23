@@ -1,3 +1,4 @@
+import Examples.«system-verilog».sem2.case_always_ff_step11.agree
 import Examples.«system-verilog».sem2.plain_always_posedge_step11.agree
 
 open LeanModels.Sv

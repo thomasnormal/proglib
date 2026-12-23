@@ -3,6 +3,7 @@ Step 11: source-shaped dynamic packed NBA targets execute in E.
 The source nodes are retained; queue offsets and RHS values are sampled at
 issue time, with kernel-checked traces and universal process-atomic schedules.
 -/
+import Examples.«system-verilog».sem2.case_always_ff_step11.agree
 import Examples.«system-verilog».sem2.plain_always_posedge_step11.agree
 
 namespace Examples.«system-verilog».sem2.dynamic_nba_target_step11.agree
