@@ -256,6 +256,34 @@ class ElaboratedGenerate(unittest.TestCase):
         self.assertEqual([node['target']['index']['bits'][-2:]
                           for node in assignments], ['00', '01', '10', '11'])
 
+    def test_typedef_packed_vector_generate_target_keeps_symbolic_window(self):
+        design = symbolic(
+            'module divider #(parameter int N=2, parameter int W=4); '
+            'typedef logic [N*W-1:0] bus_t; bus_t bus; '
+            'for (genvar r=0; r<N; r++) begin:g '
+            'assign bus[r*W+:W] = r; end endmodule')
+        self.assertFalse(walls(design))
+        targets = [node["target"] for node in nodes(design)
+                   if node.get("kind") == "Assign"]
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(targets[0]["kind"], "ArraySel")
+        self.assertEqual(targets[0]["name"], "bus")
+        self.assertEqual(targets[0]["part"]["mode"], "up")
+        self.assertEqual(targets[0]["part"]["left"]["kind"], "Binary")
+        self.assertEqual(targets[0]["part"]["left"]["left"]["kind"], "GenvarRef")
+        self.assertEqual(targets[0]["part"]["left"]["right"]["kind"], "ParamRef")
+        self.assertEqual(targets[0]["part"]["right"]["kind"], "ParamRef")
+
+    def test_typedef_packed_vector_runtime_base_remains_loud(self):
+        design = symbolic(
+            'module divider #(parameter int N=2, parameter int W=4); '
+            'typedef logic [N*W-1:0] bus_t; bus_t bus; integer index; '
+            'assign bus[index*W+:W] = 0; endmodule')
+        self.assertTrue(walls(design))
+        self.assertFalse(any(node.get("target", {}).get("kind") == "ArraySel"
+                             for node in nodes(design)
+                             if node.get("kind") == "Assign"))
+
 
 if __name__ == '__main__':
     unittest.main()

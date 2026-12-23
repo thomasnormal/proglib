@@ -16273,6 +16273,23 @@ def _sym_array_select_depth1(sm, e, symbol, part, selectors):
     selects, and literal labels over literal declared bounds, stay legacy."""
     dims = _syntax_packed_dims(sm, _decl_type_syntax(symbol))
     if not dims:
+        # A packed vector declared through a typedef has no packed-dimension
+        # syntax on the signal symbol, although its canonical type still
+        # carries the complete range.  A generate-loop indexed target whose
+        # base is made only of genvars/parameters is source-shaped and can be
+        # retained as ArraySel for per-instance binding.  Runtime signal
+        # bases remain on the existing refusal path.
+        if part is not None and part[0] in ("up", "down"):
+            source_type = e.value.type.canonicalType
+            if (type(source_type).__name__ == "PackedArrayType"
+                    and type(source_type.elementType.canonicalType).__name__
+                    == "ScalarType"
+                    and int(source_type.range.left) >= 0
+                    and int(source_type.range.right) == 0
+                    and not _sym_label_static(part[1])
+                    and not _sym_reads_signal(part[1])
+                    and _sym_label_static(part[2])):
+                return True
         # The implicit function-result variable has no declaration syntax in
         # Slang, although its packed range is fully present on the symbol
         # type.  In a constant function (§13.4.3), retain its indexed
