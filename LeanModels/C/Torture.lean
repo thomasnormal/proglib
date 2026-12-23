@@ -1166,6 +1166,13 @@ private def cppNonBoolIntegralType (type : LeanModels.Clang.QualType) : Bool :=
   | .cBuiltinKind .bool => false
   | _ => cppIntegralType type
 
+private def cppEnumToIntegralCast (sub : Expr) (target : Option LeanModels.Clang.QualType) : Bool :=
+  let sourceEnum := (sub.structuredType?).any fun type =>
+    match type.unqualified with
+    | .enumeration _ | .enumerationWithUnderlying _ _ => true
+    | _ => false
+  sourceEnum && target.any (fun type => cppIntegralType type.unqualified)
+
 private def cppCastSourceType : Expr → Option LeanModels.Clang.QualType
   | .implicitCast _ sub .. => cppCastSourceType sub |>.orElse (fun _ => sub.structuredType?)
   | expr => expr.structuredType?
@@ -1194,7 +1201,7 @@ def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Opt
   | .construct .. => some "C++ construction semantics are not converted"
   | .defaultInit .. => some "C++ default member initialization is not converted"
   | .cppCast _ sub _ _ structured _ =>
-      if cppIntegralToIntegralCast sub structured then none
+      if cppIntegralToIntegralCast sub structured || cppEnumToIntegralCast sub structured then none
       else some "C++ static or functional cast is not converted"
   | .typeTrait .. => some "C++ type-trait semantics are not converted"
   | .cast _ _ _ _ (some type) .. =>

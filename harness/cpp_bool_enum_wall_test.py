@@ -8,7 +8,7 @@ EXTRACT=ROOT/'extractors/c/extract.py'; RUNNER=ROOT/'.lake/build/bin/c-torture-r
 CASES=[
  ('bool-literal','int main(){ bool b=true; return b?0:1; }',0,None),
  ('bool-parameter','int f(bool b){return b?1:0;} int main(){return f(true)==1?0:1;}',0,None),
- ('scoped-enum','enum class E { a=3 }; int main(){return static_cast<int>(E::a)==3?0:1;}',None,'C++ static or functional cast is not converted'),
+ ('scoped-enum','enum class E { a=3 }; int main(){return static_cast<int>(E::a)==3?0:1;}',0,None),
  ('unscoped-enum','enum E { a=3 }; int main(){return a==3?0:1;}',0,None),
 ]
 def run(c,t=180): return subprocess.run(c,cwd=str(ROOT),capture_output=True,text=True,timeout=t)
