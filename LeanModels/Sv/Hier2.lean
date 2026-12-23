@@ -975,14 +975,6 @@ def PDesign.instantiateGD2 (d : PDesign) (args : List Int) : Design2 :=
   | .timeout => .errorDesign d.name "generate expansion fuel exhausted"
   | .unsupported msg => .errorDesign d.name msg
 
-/-- Total source-shaped function family with the same one-driver guard as the
-ordinary semantic family. -/
-def PDesign.instantiateFunctionsGD2 (d : PDesign) (args : List Int) : Design2 :=
-  match d.instantiateFunctionsG2 args (PDesign.surfaceFuel args) with
-  | .ok m => m
-  | .timeout => .errorDesign d.name "generate expansion fuel exhausted"
-  | .unsupported msg => .errorDesign d.name msg
-
 /-- The semantic family with the source-preserving `always_comb` alias guard
     applied at this concrete parameter point.  The unguarded twin remains
     available for the structural comb proofs; the executable `name.sem`
@@ -992,7 +984,10 @@ def PDesign.instantiateGDAlias2 (d : PDesign) (args : List Int) : Design2 :=
 
 /-- Alias-guarded total family for the source-shaped automatic-function route. -/
 def PDesign.instantiateFunctionsGDAlias2 (d : PDesign) (args : List Int) : Design2 :=
-  (d.instantiateFunctionsGD2 args).aliasGuard
+  (match d.instantiateFunctionsG2 args (PDesign.surfaceFuel args) with
+  | .ok m => m
+  | .timeout => .errorDesign d.name "generate expansion fuel exhausted"
+  | .unsupported msg => .errorDesign d.name msg).aliasGuard
 
 /-! ## `instantiateH` -/
 
