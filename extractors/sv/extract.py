@@ -440,33 +440,57 @@ def internal_error(exc):
     }
 
 
-def type_width(t):
-    """(width, None) for an M0-supported 4-state integral type.
+def classify_integral_type(t):
+    """Classify one parser-resolved integral type for all extraction tiers.
 
-    Signedness is retained as envelope metadata; it does not change the
-    admitted scalar or descending packed-vector shape.
+    The classifier is the only place that inspects canonical type shape for
+    width, state count and signedness.  Policy wrappers below select the M0
+    four-state subset or the broader self-check subset without re-deciding the
+    parser type.
     """
     try:
-        if not t.isFourState:
-            return None, "2state"
         ct = t.canonicalType
         cname = type(ct).__name__
+        four_state = bool(t.isFourState)
+        signed = bool(getattr(t, "isSigned", False))
         if cname == "ScalarType":
-            return 1, None
+            return 1, four_state, signed, "scalar", None
+        if cname == "PredefinedIntegerType":
+            return ct.bitWidth, four_state, signed, "predefined-integer", None
+        if cname == "EnumType":
+            # M0 resolves an enum through its declared base type.  Keep that
+            # width/state result while retaining the enum shape for policy
+            # wrappers.  Symbolic mode has the enum width directly.
+            if _SYM is None and getattr(ct, "baseType", None) is not None:
+                base_width, _base_four, _base_signed, _base_shape, base_reason = \
+                    classify_integral_type(ct.baseType)
+                if base_reason is None:
+                    return base_width, four_state, signed, "enum", None
+            return ct.bitWidth, four_state, signed, "enum", None
         if cname == "PackedArrayType":
-            w = ct.bitWidth
-            rng = ct.range
+            width = ct.bitWidth
             elem = ct.elementType.canonicalType
-            if (
-                rng.left == w - 1
-                and rng.right == 0
+            flat = (
+                ct.range.left == width - 1
+                and ct.range.right == 0
                 and type(elem).__name__ == "ScalarType"
-            ):
-                return w, None
-            return None, "range"
-        return None, "type"
+            )
+            while type(elem).__name__ == "PackedArrayType":
+                elem = elem.elementType.canonicalType
+            integral_leaf = type(elem).__name__ in (
+                "ScalarType", "EnumType", "PackedStructType", "PackedUnionType"
+            )
+            return width, four_state, signed, (
+                "packed-flat" if flat else ("packed-array" if integral_leaf else "packed-other")
+            ), (None if integral_leaf else "range")
+        if cname in ("PackedStructType", "PackedUnionType"):
+            if getattr(ct, "isTagged", False):
+                return None, four_state, signed, "packed-aggregate", "type"
+            shape = "packed-struct" if cname == "PackedStructType" else "packed-union"
+            return ct.bitWidth, four_state, signed, shape, None
+        return None, four_state, signed, cname, "type"
     except Exception:
-        return None, "type"
+        return None, None, None, None, "type"
 
 
 def svint_bits(sv):
@@ -490,43 +514,37 @@ def _svint_to_int(sv):
         return None
 
 
-def type_width_2s(t):
-    """Self-check-tier type check: `(width, two_state, None)` when `t` is an
-    integral scalar, predefined integer, or `[W-1:0]` packed vector of a
-    scalar type, signed or unsigned, 4-state or 2-state. Other type shapes
-    return `(None, None, reason)`."""
-    try:
-        ct = t.canonicalType
-        cname = type(ct).__name__
-        if cname == "ScalarType":
-            return 1, (not t.isFourState), None
-        if cname == "PredefinedIntegerType":
-            return ct.bitWidth, (not t.isFourState), None
-        if cname == "EnumType":
-            if _SYM is None:
-                return type_width_2s(ct.baseType)
-            return ct.bitWidth, (not t.isFourState), None
-        if cname == "PackedArrayType":
-            w = ct.bitWidth
-            elem = ct.elementType.canonicalType
-            # Packed dimensions form one contiguous integral vector.  Walk
-            # through every packed layer before checking the integral leaf;
-            # the LVec state preserves the complete bit ordering, including
-            # nested packed arrays and packed enum/struct leaves.
-            while type(elem).__name__ == "PackedArrayType":
-                elem = elem.elementType.canonicalType
-            if type(elem).__name__ in ("ScalarType", "EnumType",
-                                       "PackedStructType", "PackedUnionType"):
-                return w, (not t.isFourState), None
-            return None, None, "range"
-        if cname in ("PackedStructType", "PackedUnionType"):
-            if getattr(ct, "isTagged", False):
-                return None, None, "type"
-            return ct.bitWidth, (not t.isFourState), None
-        return None, None, "type"
-    except Exception:
-        return None, None, "type"
+def type_width(t):
+    """M0 policy over :func:`classify_integral_type`.
 
+    M0 admits only four-state scalars and descending flat packed scalar
+    vectors.  The classifier owns the parser shape decision and this wrapper
+    preserves the established refusal reasons.
+    """
+    width, four_state, _signed, shape, reason = classify_integral_type(t)
+    if four_state is False:
+        return None, "2state"
+    if four_state is not True:
+        return None, reason or "type"
+    if shape == "scalar":
+        return width, None
+    if shape == "packed-flat":
+        return width, None
+    if shape in ("packed-array", "packed-other"):
+        return None, "range"
+    return None, "type"
+
+
+def type_width_2s(t):
+    """Self-check policy over :func:`classify_integral_type`.
+
+    Returns `(width, two_state, reason)` for the existing self-check tier.
+    """
+    width, four_state, _signed, shape, reason = classify_integral_type(t)
+    if shape in ("scalar", "predefined-integer", "enum", "packed-flat", "packed-array",
+                 "packed-struct", "packed-union") and reason is None:
+        return width, (not four_state), None
+    return None, None, reason or "type"
 
 def is_integral_type_alias(symbol):
     """Admitted bound typedefs have no runtime effect on the legacy path."""
