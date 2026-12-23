@@ -73508,7 +73508,6 @@
       "name": "explicit_cast_const_id0",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
-      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 0},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73517,13 +73516,12 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
+      "measured": "2026-12-23: canonical E and Icarus 13.0 agree on all four rows (00000->00000, 00101->00101, 10101->10101, x0101->x0101). This row is admitted by the package-enum constant-cast path introduced in cd7fc1ebd7; no current Xcelium run is claimed."
     },
     {
       "name": "explicit_cast_const_id3",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
-      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 3},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73532,13 +73530,12 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
+      "measured": "2026-12-23: canonical E and Icarus 13.0 agree on all four rows (00000->00011, 00101->00110, 10101->10110, x0101->x0110). This row is admitted by the package-enum constant-cast path introduced in cd7fc1ebd7; no current Xcelium run is claimed."
     },
     {
       "name": "explicit_cast_const_id7",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
-      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 7},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73547,7 +73544,7 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
+      "measured": "2026-12-23: canonical E and Icarus 13.0 agree on all four rows (00000->00111, 00101->00010, 10101->10010, x0101->x0010). This row is admitted by the package-enum constant-cast path introduced in cd7fc1ebd7; no current Xcelium run is claimed."
     },
     {
       "name": "explicit_cast_const_id31",
@@ -75617,8 +75614,7 @@
           "d": "11110000"
         }
       ],
-      "refusal": "Clock:edge",
-      "measured": "2026-11-12: Icarus Verilog 13.0 and Xcelium 24.03-s004 execute the four-cycle fixed-array shift; E names the first wall as Clock:edge before the looped memory update, with no clocked semantics claimed."
+      "measured": "2026-12-23: canonical E and Icarus 13.0 agree on the four-cycle fixed-array shift (q=xxxxxxxx, xxxxxxxx, xxxxxxxx, 00000000). This row is admitted by the Active-before-NBA edge path introduced in 39827cbaf; no current Xcelium run is claimed."
     },
     {
       "name": "for_loop_e_boundary",
