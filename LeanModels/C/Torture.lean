@@ -1160,6 +1160,31 @@ private def cppDirectFunctionAllowed (functions : List FunctionDefn) (name : Str
   let candidates := functions.filter (·.name == name)
   candidates.length == 1 && candidates.all cppScalarFunction
 
+private def cppNonBoolIntegralType (type : LeanModels.Clang.QualType) : Bool :=
+  match type.unqualified with
+  | .builtin LeanModels.Cpp.CppIntType.boolean
+  | .cBuiltinKind .bool => false
+  | _ => cppIntegralType type
+
+private def cppCastSourceType : Expr → Option LeanModels.Clang.QualType
+  | .implicitCast _ sub .. => cppCastSourceType sub |>.orElse (fun _ => sub.structuredType?)
+  | expr => expr.structuredType?
+
+private def cppCastHasBooleanSource (sub : Expr) : Bool :=
+  (sub.subexprs true).any fun expr =>
+    (expr.structuredType?).any fun type =>
+      match type.unqualified with
+      | .builtin LeanModels.Cpp.CppIntType.boolean | .cBuiltinKind .bool => true
+      | _ => false
+
+private def cppIntegralToIntegralCast (sub : Expr)
+    (target : Option LeanModels.Clang.QualType) : Bool :=
+  match cppCastSourceType sub, target with
+  | some source, some destination =>
+      !cppCastHasBooleanSource sub &&
+        cppNonBoolIntegralType source && cppNonBoolIntegralType destination
+  | _, _ => false
+
 def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
   | .call callee _ .. =>
       if cppDirectCallSupported callee &&
@@ -1168,7 +1193,9 @@ def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Opt
   | .memberCall .. => some "C++ member call has no sequencing rule"
   | .construct .. => some "C++ construction semantics are not converted"
   | .defaultInit .. => some "C++ default member initialization is not converted"
-  | .cppCast .. => some "C++ static or functional cast is not converted"
+  | .cppCast _ sub _ _ structured _ =>
+      if cppIntegralToIntegralCast sub structured then none
+      else some "C++ static or functional cast is not converted"
   | .typeTrait .. => some "C++ type-trait semantics are not converted"
   | .cast _ _ _ _ (some type) .. =>
       match type.unqualified with
