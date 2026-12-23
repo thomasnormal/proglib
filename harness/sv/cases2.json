@@ -25702,7 +25702,6 @@
       "name": "ux_expr_p",
       "example": "sem2/ux_expr_p",
       "top": "ux_expr_p",
-      "refusal": "ConversionExpression:unsized-xz",
       "clock": "clk",
       "signals": [
         "a",
@@ -25731,7 +25730,6 @@
       "params": {
         "N": 8
       },
-      "refusal": "ConversionExpression:unsized-xz",
       "clock": "clk",
       "signals": [
         "a",
@@ -28755,7 +28753,6 @@
       "name": "ux_pdep",
       "example": "sem2/ux_pdep",
       "top": "ux_pdep",
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28783,7 +28780,6 @@
       "params": {
         "N": 33
       },
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28811,7 +28807,6 @@
       "params": {
         "N": 40
       },
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28839,7 +28834,6 @@
       "params": {
         "N": 64
       },
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28864,7 +28858,6 @@
       "name": "ux_pdep_child",
       "example": "sem2/ux_pdep_child",
       "top": "ux_pdep_child",
-      "refusal": "IntegerLiteral:unsized-xz-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28888,7 +28881,6 @@
       "name": "ux_pdep_narrow",
       "example": "sem2/ux_pdep_narrow",
       "top": "ux_pdep_narrow",
-      "refusal": "ConversionExpression:xz-literal-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28916,7 +28908,6 @@
       "params": {
         "N": 33
       },
-      "refusal": "ConversionExpression:xz-literal-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28944,7 +28935,6 @@
       "params": {
         "N": 40
       },
-      "refusal": "ConversionExpression:xz-literal-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -28972,7 +28962,6 @@
       "params": {
         "N": 64
       },
-      "refusal": "ConversionExpression:xz-literal-parametric",
       "clock": "clk",
       "signals": [
         "a",
@@ -29627,7 +29616,6 @@
           "a": "1001"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 8: X1 = -1, X6 = 44, the fold is exact at the default point \u2014 a recorded over-refusal. Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
@@ -29654,7 +29642,6 @@
           "a": "1101"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 1: X1 = -1, X6 = 0 (o3 = 0 where the model gave 44). Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
@@ -29681,7 +29668,6 @@
           "a": "0000"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 4: X1 = -1, X6 = -4 (o3 = 2^64 - 4 where the model gave 44). Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
@@ -29708,7 +29694,6 @@
           "a": "0101"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 16: X1 = 255, X6 = 300 where the model gave -1 and 44. Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
@@ -29735,7 +29720,6 @@
           "a": "1110"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 40: X1 = 255, X6 = 300 where the model gave -1 and 44. Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
@@ -29762,7 +29746,6 @@
           "a": "0011"
         }
       ],
-      "refusal": "ConversionExpression:default-point-fold",
       "measured": "round 7 folds 2026-10-29 (round 6 FOLDS verifier blocker 1, repro vw_szc2): `localparam int X1 = M'(255)`, `X5 = M'(-1)`, `X6 = M'(300)` (default M = 8) \u2014 a size cast whose size is a parameter. slang binds the size away, so the operand has no bound name and the extractor emitted slang's DEFAULT-point fold (X1 = -1, X6 = 44) at every M; the model read o1 = -1, o3 = 44 at every M (verifier run4n.log). Icarus 12.0, the Yosys 0.53 netlist and slang's elaboration agree at every row point (slang3b.py: 3-WAY-AGREE): M = 64: X1 = 255, X6 = 300 where the model gave -1 and 44. Refused at every point (extractor _sym_conversion, _sym_bound_syntax_point_dependent: ConversionExpression:default-point-fold)"
     },
     {
