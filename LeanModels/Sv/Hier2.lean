@@ -947,14 +947,6 @@ def PDesign.instantiateG2 (d : PDesign) (args : List Int) (iterFuel : Nat := 409
   let m ← d.instantiate2 args iterFuel
   .ok (d.driverGuard m)
 
-/-! Executable assignment-context twin of `instantiateG2`.  The ordinary
-route remains the proof-facing definition; E0 uses this route so assignment
-RHS conversion retains declaration signedness at overrides. -/
-def PDesign.instantiateSignedG2 (d : PDesign) (args : List Int)
-    (iterFuel : Nat := 4096) : Res Design2 := do
-  let m ← d.instantiateSigned2 args iterFuel
-  .ok (d.driverGuard m)
-
 /-- Flat-top driver-guarded route for the source-shaped automatic-function
 profile.  The ordinary `instantiateG2` stays unchanged for all designs that
 carry no admitted function declarations. -/

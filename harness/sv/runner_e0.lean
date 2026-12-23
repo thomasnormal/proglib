@@ -185,7 +185,9 @@ def main (argv : List String) : IO UInt32 := do
       else
         let flatTop := lib.isEmpty || GenItem.listInstFree pd.generates
         let inst := if flatTop then
-          if pd.functions.isEmpty then pd.instantiateSignedG2 args (PDesign.surfaceFuel args)
+          if pd.functions.isEmpty then do
+            let m ← pd.instantiateSigned2 args (PDesign.surfaceFuel args)
+            .ok (pd.driverGuard m)
           else pd.instantiateFunctionsG2 args (PDesign.surfaceFuel args)
         else pd.instantiateH lib args (PDesign.surfaceFuel args)
         let d ← match inst with
