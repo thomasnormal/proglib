@@ -3864,7 +3864,7 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
     let envP ← bindPackageEnums envI d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     let pws ← typedParamWidthsE env2
       (d.params.map (fun p => (p.name, p.type?))

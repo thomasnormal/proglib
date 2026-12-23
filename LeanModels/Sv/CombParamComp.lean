@@ -360,7 +360,7 @@ theorem evalAssign_lit (env : IEnv) (w : Nat) (v : LVec) (n : Nat)
 
 theorem bindLocals_cons_ok {env env' : IEnv} {lp : PLocalParam} {rest : List PLocalParam}
     (h : bindLocal env lp = .ok env') : bindLocals env (lp :: rest) = bindLocals env' rest := by
-  simp only [bindLocals, h]
+  simp [bindLocals, bindLocalsLegacy, h]
 
 theorem bindLocals_nil (env : IEnv) : bindLocals env [] = .ok env := rfl
 
@@ -379,10 +379,11 @@ theorem paramEnv2_of_locals {d : PDesign} {args : List Int} {envP envE env0 env1
     (hE : bindPackageEnums { int32 := true, functions := d.functions } d.enums = .ok envE)
     (hP : bindPackageParams envE d.packageParams = .ok envP)
     (hB : bindParamsRes envP d.params args = .ok env0)
-    (hL : bindLocals env0 d.localParams = .ok env1) :
+    (hL : bindLocals env0 d.localParams d.decls = .ok env1) :
     d.paramEnv2 args = paramTail d env1 := by
   unfold PDesign.paramEnv2 paramTail
-  simp only [hE, hP, hB, hL, Res.ok_bind]
+  have hL' : bindLocals env0 d.localParams d.decls = .ok env1 := hL
+  simp only [hE, hP, hB, hL', Res.ok_bind]
 
 /-! ## Bounds: interval arithmetic on the values -/
 

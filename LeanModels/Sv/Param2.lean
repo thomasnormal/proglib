@@ -3268,7 +3268,7 @@ def PDesign.instantiateE2From (envI : IEnv) (d : PDesign) (args : List Int)
     let envP ← bindPackageEnums { envI with functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     let pws ← typedParamWidthsE env2
       (d.params.map (fun p => (p.name, p.type?))
@@ -3414,7 +3414,7 @@ def PDesign.twoStateSignedWidthRefusalAt (d : PDesign) (args : List Int) : Res (
   let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
   let envP ← bindPackageParams envP d.packageParams
   let env0 ← bindParamsRes envP d.params args
-  let env1 ← bindLocals env0 d.localParams
+  let env1 ← bindLocals env0 d.localParams d.decls
   let env2 ← bindEnums env1 d.enums
   let pws ← typedParamWidthsE env2
     (d.params.map (fun p => (p.name, p.type?))
@@ -3509,7 +3509,7 @@ def PDesign.instantiate2From (envI : IEnv) (d : PDesign) (args : List Int)
     let envP ← bindPackageEnums envI d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     -- Declared widths of typed parameters/localparams (self-determined
     -- widths of ParamRefs in value positions; untyped = 32-bit int).
@@ -3543,7 +3543,7 @@ def PDesign.instantiateSigned2From (envI : IEnv) (d : PDesign) (args : List Int)
     let envP ← bindPackageEnums envI d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     let pws ← typedParamWidthsE env2
       (d.params.map (fun p => (p.name, p.type?))
@@ -3576,7 +3576,7 @@ def PDesign.instantiateFunctions2 (d : PDesign) (args : List Int)
     let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     let pws ← typedParamWidthsE env2
       (d.params.map (fun p => (p.name, p.type?))
@@ -4510,7 +4510,7 @@ def PDesign.int32ConstChecks (d : PDesign) (args : List Int) : List String :=
     let envP ← bindPackageEnums { int32 := true, functions := d.functions } d.enums
     let envP ← bindPackageParams envP d.packageParams
     let env0 ← bindParamsRes envP d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     bindEnums env1 d.enums
   match envR with
   | .ok env =>

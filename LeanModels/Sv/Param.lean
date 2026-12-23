@@ -427,6 +427,9 @@ structure PackageAggValue where
   /-- Signedness of a scalar array element.  Struct and nested aggregate
   elements are unsigned packed values at this tier. -/
   signed : Bool := false
+  /-- Widths of direct packed-struct fields, retained for source-shaped
+  member queries such as ``$bits(package_value.field)``. -/
+  fieldWidths : List (String × Nat) := []
 deriving Repr, BEq, Inhabited
 
 /-- A `localparam` (evaluated from the bound parameters at
@@ -438,6 +441,64 @@ structure PLocalParam where
   type? : Option PType := none
   signed? : Option Bool := none
 deriving Repr, BEq, Inhabited
+
+/-! A declaration width is needed in the constant environment only when a
+    localparam actually asks for one.  Keeping this test structural preserves
+    the old environment term for designs with no `$bits`/`$size`/`$high`
+    query, while the query-bearing design gets the declaration metadata
+    required by IEEE 1800-2023 §20.6. -/
+mutual
+  def PExpr.containsWidthQuery : PExpr → Bool
+    | .sysCall f a =>
+        (match f with | .bits | .size | .high => true | _ => false) || a.containsWidthQuery
+    | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+    | .reduce _ a | .cast _ a => a.containsWidthQuery
+    | .binary _ a b | .bitSel a b | .repl a b =>
+        a.containsWidthQuery || b.containsWidthQuery
+    | .ternary c a b => c.containsWidthQuery || a.containsWidthQuery || b.containsWidthQuery
+    | .concat xs | .functionCall _ xs => PExpr.containsWidthQueryList xs
+    | .partSel a b c => a.containsWidthQuery || b.containsWidthQuery || c.containsWidthQuery
+    | .arrayElem _ xs => PExpr.containsWidthQueryList xs
+    | .arrayPart _ xs _ a b =>
+        PExpr.containsWidthQueryList xs || a.containsWidthQuery || b.containsWidthQuery
+    | .aggregateMember .. => false
+    | .packageAggElem _ _ e => e.containsWidthQuery
+    | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
+    | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => false
+
+  def PExpr.containsWidthQueryList : List PExpr → Bool
+    | [] => false
+    | e :: es => e.containsWidthQuery || PExpr.containsWidthQueryList es
+end
+
+def PLocalParam.containsWidthQuery (p : PLocalParam) : Bool := p.expr.containsWidthQuery
+
+/-! Names inspected by a declaration-width system call.  This is deliberately
+    a small source-shaped walker.  The evaluator still handles the complete
+    expression tree, while this list tells `bindLocalWithDecls` which
+    declaration metadata to make available for this one initializer. -/
+def PExpr.widthQueryNames : PExpr → List String
+  | .sysCall fn (.ident n) =>
+      match fn with
+      | .bits | .size | .high => [n]
+      | _ => []
+  | .sysCall fn (.cast _ (.ident n)) =>
+      match fn with
+      | .bits | .size | .high => [n]
+      | _ => []
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .reduce _ a | .cast _ a => a.widthQueryNames
+  | .sysCall _ a => a.widthQueryNames
+  | .binary _ a b | .bitSel a b | .repl a b => a.widthQueryNames ++ b.widthQueryNames
+  | .ternary c a b => c.widthQueryNames ++ a.widthQueryNames ++ b.widthQueryNames
+  | .concat xs | .functionCall _ xs => xs.flatMap PExpr.widthQueryNames
+  | .partSel a b c => a.widthQueryNames ++ b.widthQueryNames ++ c.widthQueryNames
+  | .arrayElem _ xs => xs.flatMap PExpr.widthQueryNames
+  | .arrayPart _ xs _ a b => xs.flatMap PExpr.widthQueryNames ++ a.widthQueryNames ++ b.widthQueryNames
+  | .packageAggElem _ _ e => e.widthQueryNames
+  | .aggregateMember _ _ => []
+  | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
+  | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => []
 
 /-- An enum member value: an integer, or an x/z bits string (metadata
 fidelity — x/z members cannot be used as constants). -/
@@ -1033,6 +1094,14 @@ def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Ex
         match agg.elements.head? with
         | some value => .ok value.width
         | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
+
+def IEnv.packageAggMemberWidth (env : IEnv) (base field : String) : Except String Nat :=
+  match env.packageAggByName? base with
+  | none => .error s!"package aggregate '{base}' is not uniquely bound"
+  | some (pkg, agg) =>
+      match agg.fieldWidths.lookup field with
+      | some w => .ok w
+      | none => .error s!"package aggregate '{pkg}::{base}' has no field '{field}'"
 
 /-- A module parameter whose default is a parser-retained package aggregate.
 The integer parameter binder cannot carry this value.  Keep the source-shaped
@@ -1746,6 +1815,10 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
           match env.widths.lookup n with
           | some w => .ok (convertConst 32 ty.1 ty.2 (w : Int))
           | none => .error s!"$bits/$size of undeclared signal '{n}'"
+      | .bits, .cast _ (.ident n) =>
+          match env.widths.lookup n with
+          | some w => .ok (convertConst 32 ty.1 ty.2 (w : Int))
+          | none => .error s!"$bits/$size of undeclared signal '{n}'"
       | .bits, .paramRef n none =>
           match env.vals.lookup n with
           | some _ => .ok (convertConst 32 ty.1 ty.2 32)
@@ -1767,6 +1840,9 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
           let i ← evalAt env (← ctype env index) index
           let w ← env.packageAggElementWidth pkg name i
           .ok (convertConst 32 ty.1 ty.2 w)
+      | .bits, .aggregateMember base [(some field, none)] => do
+          let w ← env.packageAggMemberWidth base field
+          .ok (convertConst 32 ty.1 ty.2 (w : Int))
       | .bits, .partSel base msb lsb => do
           let _ ← ctype env base
           let m ← evalAt env (← ctype env msb) msb
@@ -3226,6 +3302,10 @@ def evalInt (env : IEnv) : PExpr → Except String Int
           match env.widths.lookup n with
           | some w => .ok (w : Int)
           | none => .error s!"$bits/$size of undeclared signal '{n}'"
+      | .bits, .cast _ (.ident n) =>
+          match env.widths.lookup n with
+          | some w => .ok (w : Int)
+          | none => .error s!"$bits/$size of undeclared signal '{n}'"
       | .bits, .paramRef n none =>
           match env.vals.lookup n with
           | some _ => .ok 32
@@ -3246,6 +3326,9 @@ def evalInt (env : IEnv) : PExpr → Except String Int
       | .bits, .packageAggElem pkg name index => do
           let i ← evalInt env index
           let w ← env.packageAggElementWidth pkg name i
+          .ok (w : Int)
+      | .bits, .aggregateMember base [(some field, none)] => do
+          let w ← env.packageAggMemberWidth base field
           .ok (w : Int)
       | .bits, .partSel base msb lsb => do
           let _ ← ctype env base
@@ -3653,6 +3736,31 @@ private def packageAggElement (env : IEnv) (row : List (String × PExpr)) : Exce
   else
     .ok (LVec.concatMany values.toArray)
 
+mutual
+  private def packageAggTypeWidth (env : IEnv) : PAggType → Except String Nat
+    | .scalar ty _ _ => ty.width env
+    | .struct fields => packageAggFieldsWidth env fields
+    | .array msb lsb elem => do
+        let m ← evalInt env msb
+        let l ← evalInt env lsb
+        let ew ← packageAggTypeWidth env elem
+        .ok (((m - l).natAbs + 1) * ew)
+
+  private def packageAggFieldsWidth (env : IEnv) : List (String × PAggType) → Except String Nat
+    | [] => .ok 0
+    | (_, ty) :: rest => do
+        let w ← packageAggTypeWidth env ty
+        let rw ← packageAggFieldsWidth env rest
+        .ok (w + rw)
+end
+
+private def packageAggFieldWidths (env : IEnv) : PAggType → Except String (List (String × Nat))
+  | .struct fields =>
+      fields.mapM fun (name, ty) => do
+        let w ← packageAggTypeWidth env ty
+        .ok (name, w)
+  | _ => .ok []
+
 private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Except String IEnv :=
   match p.aggregate?, p.aggregateDefault? with
   | some (.array msb lsb elem), some rows => do
@@ -3664,6 +3772,16 @@ private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Exce
       else do
         let values ← rows.mapM (packageAggElement env)
         .ok (env.bindPackageAgg pkg p.name { msb := m, lsb := l, elements := values })
+  | some shape, none =>
+      match p.default? with
+      | some (.fill bit) => do
+          let w ← packageAggTypeWidth env shape
+          let fieldWidths ← packageAggFieldWidths env shape
+          let value := LVec.replicate w bit
+          let env' := env.bindPackageFVal pkg p.name value w false
+          .ok (env'.bindPackageAgg pkg p.name
+            { msb := 0, lsb := 0, elements := [value], fieldWidths := fieldWidths })
+      | _ => .error "aggregate default shape is unsupported"
   | some _, _ => .error "aggregate default shape is unsupported"
   | none, _ => .error "aggregate metadata is missing"
 
@@ -4811,17 +4929,79 @@ def bindLocalC (env : IEnv) (lp : PLocalParam) : Except String IEnv :=
   | .ok env' => .ok env'
   | .error e => bindLocalCalls env lp e
 
-/-- Bind localparams in declaration order (each sees the parameters and
-all earlier localparams). -/
-def bindLocals (env : IEnv) : List PLocalParam → Res IEnv
+/-- Widths of packed declarations in source order, for constant expressions
+that occur before the declaration builder runs.  IEEE 1800-2023 §20.6
+permits `$bits` to inspect a declared signal from a localparam initializer.
+The table is metadata only and keeps the original declaration node intact. -/
+def declaredInfoAt (env : IEnv) (decls : List PDecl) (name : String) : Except String (Nat × List (Int × Int)) :=
+  let rec go (e : IEnv) : List PDecl → Except String (Nat × List (Int × Int))
+    | [] => .error s!"$bits/$size of undeclared signal '{name}'"
+    | pd :: rest => do
+        let w ← pd.type.width e
+        let ds ← match pd.type with
+          | .packed dims _ => dims.mapM fun d => do
+              let m ← evalInt e d.msb
+              let l ← evalInt e d.lsb
+              pure (m, l)
+          | _ => pure []
+        if pd.name == name then pure (w, ds)
+        else
+          go { e with
+            widths := (pd.name, w) :: e.widths
+            dims := if ds.isEmpty then e.dims else (pd.name, ds) :: e.dims } rest
+  go env decls
+
+def queryEnvForDecls (env : IEnv) (decls : List PDecl) (names : List String) : Except String IEnv :=
+  names.foldlM (fun e n => do
+    let (w, ds) ← declaredInfoAt e decls n
+    pure { e with
+      widths := (n, w) :: e.widths
+      dims := if ds.isEmpty then e.dims else (n, ds) :: e.dims }) env
+
+/-- Evaluate one localparam with declaration widths available only for the
+current width-querying initializer.  The temporary width table is removed
+before the result is returned, so the ordinary environment remains source
+shaped and designs without a query reduce exactly as before. -/
+def bindLocalWithDecls (env : IEnv) (decls : List PDecl) (lp : PLocalParam) : Except String IEnv :=
+  let qenv := if decls.isEmpty || !lp.containsWidthQuery then .ok env
+    else queryEnvForDecls env decls lp.expr.widthQueryNames
+  match qenv with
+  | .error e => .error e
+  | .ok qenv =>
+    let restore (env' : IEnv) : IEnv := { env' with widths := env.widths, dims := env.dims }
+    match bindLocal qenv lp with
+    | .ok env' => .ok (restore env')
+    | .error e =>
+        match bindLocalCalls qenv lp e with
+        | .error e' => .error e'
+        | .ok env' => .ok (restore env')
+
+/-- Bind localparams in declaration order.  The optional declaration list is
+empty on the historical two-argument path, preserving its definitional term.
+The design entry points pass declarations so `$bits` queries can inspect
+source-order packed declarations. -/
+def bindLocalsLegacy (env : IEnv) : List PLocalParam → Res IEnv
   | [] => .ok env
   | lp :: rest =>
       match bindLocal env lp with
       | .error e =>
           match bindLocalCalls env lp e with
           | .error e' => .unsupported s!"localparam '{lp.name}': {e'}"
-          | .ok env' => bindLocals env' rest
-      | .ok env' => bindLocals env' rest
+          | .ok env' => bindLocalsLegacy env' rest
+      | .ok env' => bindLocalsLegacy env' rest
+
+def bindLocalsWithDecls (env : IEnv) (decls : List PDecl) : List PLocalParam → Res IEnv
+  | [] => .ok env
+  | lp :: rest =>
+      match bindLocalWithDecls env decls lp with
+      | .error e => .unsupported s!"localparam '{lp.name}': {e}"
+      | .ok env' => bindLocalsWithDecls env' decls rest
+
+def bindLocals (env : IEnv) (locals : List PLocalParam) (decls : List PDecl := []) : Res IEnv :=
+  if decls.isEmpty || !locals.any PLocalParam.containsWidthQuery then
+    bindLocalsLegacy env locals
+  else
+    bindLocalsWithDecls env decls locals
 
 private def enumMemberVals (ty : String) (pkg : Option String) (w : Nat) :
     List PEnumMember → Res (List ((String × String) × LVec))
@@ -4986,7 +5166,7 @@ def PDesign.instantiate (d : PDesign) (args : List Int) (iterFuel : Nat := 4096)
     let envPkgEnums ← bindPackageEnums { functions := d.functions } d.enums
     let envPkgParams ← bindPackageParams envPkgEnums d.packageParams
     let env0 ← bindParamsRes envPkgParams d.params args
-    let env1 ← bindLocals env0 d.localParams
+    let env1 ← bindLocals env0 d.localParams d.decls
     let env2 ← bindEnums env1 d.enums
     let decls ← buildDecls env2 d.decls
     let envP := { env2 with widths := decls.map fun dc => (dc.name, dc.width) }
@@ -5065,7 +5245,7 @@ where
                     let vs ← go env' rest
                     .ok (v' :: vs)
 
-private def checkLocals (env : IEnv) : List PLocalParam → List String × IEnv
+private def checkLocalsLegacy (env : IEnv) : List PLocalParam → List String × IEnv
   | [] => ([], env)
   | lp :: rest =>
       match bindLocalC env lp with
@@ -5075,12 +5255,34 @@ private def checkLocals (env : IEnv) : List PLocalParam → List String × IEnv
             | some x, _ => x
             | none, some (x, _, _) => x
             | none, none => 0
-          let tail := checkLocals env' rest
+          let tail := checkLocalsLegacy env' rest
           (match lp.resolved? with
             | some r =>
                 if r == v then tail.1
                 else s!"localparam '{lp.name}': ours {v} ≠ resolved {r}" :: tail.1
             | none => tail.1, tail.2)
+
+private def checkLocalsWithDecls (env : IEnv) (decls : List PDecl) : List PLocalParam → List String × IEnv
+  | [] => ([], env)
+  | lp :: rest =>
+      match bindLocalWithDecls env decls lp with
+      | .error e => ([s!"localparam '{lp.name}': {e}"], env)
+      | .ok env' =>
+          let v := match env'.vals.lookup lp.name, env'.nvals.lookup lp.name with
+            | some x, _ => x
+            | none, some (x, _, _) => x
+            | none, none => 0
+          let tail := checkLocalsWithDecls env' decls rest
+          (match lp.resolved? with
+            | some r => if r == v then tail.1
+                       else s!"localparam '{lp.name}': ours {v} ≠ resolved {r}" :: tail.1
+            | none => tail.1, tail.2)
+
+private def checkLocals (env : IEnv) (locals : List PLocalParam)
+    (decls : List PDecl := []) : List String × IEnv :=
+  if decls.isEmpty || !locals.any PLocalParam.containsWidthQuery then
+    checkLocalsLegacy env locals
+  else checkLocalsWithDecls env decls locals
 
 /-- Compare every bound package constant with the parser's own value.
 Where the envelope gives the value bit for bit (`resolvedBits?`), the bits
@@ -5258,7 +5460,7 @@ def PDesign.crossCheck (d₀ : PDesign) : List String :=
         | _ => {}
       let env0 : IEnv := (bindParams envP d.params args).toOption.getD envP
       let pkgMsgs := checkPackageParams envP d.packageParams ++ checkPackageAggs envP d.packageParams
-      let (localMsgs, env1) := checkLocals env0 d.localParams
+      let (localMsgs, env1) := checkLocals env0 d.localParams d.decls
       let restMsgs := match bindEnums env1 d.enums with
         | .ok env2 =>
             paramMsgs ++ localMsgs ++ checkDecls env2 d.decls
@@ -5287,7 +5489,7 @@ where
     -- parameter" diagnostic and would prevent the hierarchy sidecar's
     -- memory-only exception from recognising the intended default failure.
     let envD := bindDefaultParams envP d.params
-    let (localMsgs, env1) := checkLocals envD d.localParams
+    let (localMsgs, env1) := checkLocals envD d.localParams d.decls
     let env2 :=
       match bindEnums env1 d.enums with
       | .ok e => e
