@@ -2304,9 +2304,73 @@ def isCharacterType : QualType → Bool
   | .cBuiltinKind .char | .cBuiltinKind .signedChar | .cBuiltinKind .unsignedChar => true
   | _ => false
 
+private def cSignedUnsignedPair
+    (left right : LeanModels.Clang.CBuiltin) : Bool :=
+  (left == LeanModels.Clang.CBuiltin.unsignedChar &&
+      right == LeanModels.Clang.CBuiltin.signedChar) ||
+  (left == LeanModels.Clang.CBuiltin.signedChar &&
+      right == LeanModels.Clang.CBuiltin.unsignedChar) ||
+  (left == LeanModels.Clang.CBuiltin.unsignedShort &&
+      right == LeanModels.Clang.CBuiltin.short) ||
+  (left == LeanModels.Clang.CBuiltin.short &&
+      right == LeanModels.Clang.CBuiltin.unsignedShort) ||
+  (left == LeanModels.Clang.CBuiltin.unsignedInt &&
+      right == LeanModels.Clang.CBuiltin.int) ||
+  (left == LeanModels.Clang.CBuiltin.int &&
+      right == LeanModels.Clang.CBuiltin.unsignedInt) ||
+  (left == LeanModels.Clang.CBuiltin.unsignedLong &&
+      right == LeanModels.Clang.CBuiltin.long) ||
+  (left == LeanModels.Clang.CBuiltin.long &&
+      right == LeanModels.Clang.CBuiltin.unsignedLong) ||
+  (left == LeanModels.Clang.CBuiltin.unsignedLongLong &&
+      right == LeanModels.Clang.CBuiltin.longLong) ||
+  (left == LeanModels.Clang.CBuiltin.longLong &&
+      right == LeanModels.Clang.CBuiltin.unsignedLongLong) ||
+  (left == LeanModels.Clang.CBuiltin.uint128 &&
+      right == LeanModels.Clang.CBuiltin.int128) ||
+  (left == LeanModels.Clang.CBuiltin.int128 &&
+      right == LeanModels.Clang.CBuiltin.uint128)
+
+/-! Compatibility is kept separate from the effective-type allowances.  In
+particular, a signed/unsigned pair is an allowed lvalue access at the outer
+object, but it does not make pointers to those types compatible.  This is the
+structured form of C23 §6.5.1p7's first four bullets. -/
+private def cCompatibleType : QualType → QualType → Bool
+  | .qualified _ _ left, right => cCompatibleType left right
+  | .restrictQualified left, right => cCompatibleType left right
+  | left, .qualified _ _ right => cCompatibleType left right
+  | left, .restrictQualified right => cCompatibleType left right
+  | .pointer left, .pointer right => cCompatibleType left right
+  | .array left le, .array right re => le == re && cCompatibleType left right
+  | .cBuiltinKind left, .cBuiltinKind right => left == right
+  | .cBuiltin left, .cBuiltin right => left == right
+  | .builtin left, .builtin right => left == right
+  | .void, .void => true
+  | .record left, .record right => left == right
+  | .enumeration left, .enumeration right => left == right
+  | .enumerationWithUnderlying left lu, .enumerationWithUnderlying right ru =>
+      left == right && lu == ru
+  | .enumerationWithUnderlying _ underlying, .cBuiltinKind right =>
+      -- An enum lvalue is admitted for the exact underlying integer type.
+      -- The signed/unsigned corresponding-type allowance is directional:
+      -- it applies when the effective object is the enum (C23 N3096
+      -- §6.5.1p7), not when the effective object is a plain integer.
+      underlying == right
+  | .cBuiltinKind left, .enumerationWithUnderlying _ underlying =>
+      left == underlying || cSignedUnsignedPair left underlying
+  | .typedefRef left, .typedefRef right => left == right
+  | _, _ => false
+
 def cAliasCompatibleStructured : QualType → QualType → Bool
   | used, .array element _ => cAliasCompatibleStructured used element
-  | used, effective => isCharacterType used || used.unqualified == effective.unqualified
+  | used, effective =>
+      let used := used.unqualified
+      let effective := effective.unqualified
+      isCharacterType used || cCompatibleType used effective ||
+        match used, effective with
+        | .cBuiltinKind left, .cBuiltinKind right =>
+            left == right || cSignedUnsignedPair left right
+        | _, _ => false
 
 def cAliasModel : AliasModel where
   compatible := fun _ _ => false
@@ -2333,6 +2397,10 @@ def checkEffectiveAt (m : Mem) (alias : AliasModel) (o : ObjId) (c : CObj) (off 
     | some effective, some usedType =>
         if cAliasCompatibleStructured usedType effective then .ok ()
         else .error (.memUB (.effectiveType o off used (c.effTy.getD used)))
+    | some effective, none =>
+        -- Missing structured parser evidence stays a loud refusal.  The
+        -- effective-type rule never reparses frontend spellings.
+        .error (.memUB (.effectiveType o off used (c.effTy.getD used)))
     | none, none => .ok ()
     | _, _ => checkEffective alias o c off used usedStructured
 

@@ -55,14 +55,88 @@ private def structuredEnvelope : Envelope :=
   (.cBuiltinKind .int) (.qualified true false (.cBuiltinKind .int))
 #guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
   (.cBuiltinKind .char) (.pointer (.cBuiltinKind .int))
-#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
   (.cBuiltinKind .int) (.cBuiltinKind .unsignedInt)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.cBuiltinKind .unsignedInt) (.cBuiltinKind .int)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.enumerationWithUnderlying {value := "E"} .unsignedInt)
+  (.cBuiltinKind .unsignedInt)
+#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.enumerationWithUnderlying {value := "E"} .unsignedInt)
+  (.cBuiltinKind .int)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.cBuiltinKind .unsignedInt)
+  (.enumerationWithUnderlying {value := "E"} .unsignedInt)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.cBuiltinKind .int)
+  (.enumerationWithUnderlying {value := "E"} .unsignedInt)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.enumerationWithUnderlying {value := "E"} .int)
+  (.cBuiltinKind .int)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.cBuiltinKind .int)
+  (.enumerationWithUnderlying {value := "E"} .int)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.qualified true false (.cBuiltinKind .int)) (.cBuiltinKind .int)
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.cBuiltinKind .int)) (.pointer (.cBuiltinKind .int))
+#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.cBuiltinKind .unsignedInt)) (.pointer (.cBuiltinKind .int))
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.cBuiltinKind .int) (.array (.cBuiltinKind .int) (some 4))
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.record {value := "R"}) (.record {value := "R"})
+#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.record {value := "R"}) (.record {value := "S"})
 private def structuredAllocCheck : Bool :=
   let result := LeanModels.C.C23.Mem.empty.allocStructured
     LeanModels.C.C23.Duration.automatic 4 (some "int") (some (.cBuiltinKind .int))
   result.1.structuredType? result.2 == some (.cBuiltinKind .int)
 
 #guard structuredAllocCheck
+
+private def enumEffectiveAccessCheck : Bool :=
+  let m := LeanModels.C.C23.Mem.empty
+  let allocated := m.allocStructured LeanModels.C.C23.Duration.automatic 4
+    (some "int")
+    (some (.cBuiltinKind .int))
+  let p := LeanModels.C.C23.Ptr.toObjectBound allocated.2 4
+  match allocated.1.storeIntChecked LeanModels.C.C23.Mem.cAliasModel p
+      LeanModels.C.C23.IntTy.int_ "int"
+      7 (some (.enumerationWithUnderlying {value := "E"} .int)) with
+  | .error _ => false
+  | .ok _ => true
+
+#guard enumEffectiveAccessCheck
+
+private def enumUnsignedEffectiveAccessCheck : Bool :=
+  let m := LeanModels.C.C23.Mem.empty
+  let allocated := m.allocStructured LeanModels.C.C23.Duration.automatic 4
+    (some "enum E")
+    (some (.enumerationWithUnderlying {value := "E"} .unsignedInt))
+  let p := LeanModels.C.C23.Ptr.toObjectBound allocated.2 4
+  match allocated.1.storeIntChecked LeanModels.C.C23.Mem.cAliasModel p
+      LeanModels.C.C23.IntTy.int_ "int"
+      7 (some (.cBuiltinKind .int)) with
+  | .error _ => false
+  | .ok _ => true
+
+#guard enumUnsignedEffectiveAccessCheck
+
+private def enumUnsignedReverseAccessRefused : Bool :=
+  let m := LeanModels.C.C23.Mem.empty
+  let allocated := m.allocStructured LeanModels.C.C23.Duration.automatic 4
+    (some "int")
+    (some (.cBuiltinKind .int))
+  let p := LeanModels.C.C23.Ptr.toObjectBound allocated.2 4
+  match allocated.1.storeIntChecked LeanModels.C.C23.Mem.cAliasModel p
+      LeanModels.C.C23.IntTy.int_ "enum E"
+      7 (some (.enumerationWithUnderlying {value := "E"} .unsignedInt)) with
+  | .error _ => true
+  | .ok _ => false
+
+#guard enumUnsignedReverseAccessRefused
 
 private def structuredAtAllocCheck : Bool :=
   let m := LeanModels.C.C23.Mem.empty
