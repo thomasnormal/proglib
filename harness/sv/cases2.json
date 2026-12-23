@@ -1430,6 +1430,7 @@
       "name": "preemptive_profile_blocking_refuse",
       "example": "sem2/preempt_block_refuse",
       "top": "preempt_block_refuse",
+      "canonical_e": true,
       "refusal": "Schedule:preemptive",
       "signals": [
         "q",
@@ -1446,7 +1447,7 @@
           "b": "0"
         }
       ],
-      "measured": "2026-11-09: a multi-write blocking always_comb can be suspended after its first write while another process reads that window; the default \u00a74.7 guard refuses the source-shaped design."
+      "measured": "IEEE 1800-2023 \u00a74.7: the ordinary E-core-0 route retains the Schedule:preemptive refusal, while canonical E admits the source-shaped design and leaves the scheduling choice open. Icarus Verilog 13.0 and Xcelium 24.03-s004 match the four source rows."
     },
     {
       "name": "port_net_width_refuse",
@@ -76181,7 +76182,8 @@
     {
       "name": "internal_clock_e",
       "example": "sem2/internal_clock_e",
-      "top": "internal_clock_e",
+      "top": "internal_clock_repro",
+      "canonical_e": true,
       "signals": [
         "result"
       ],
@@ -76204,7 +76206,7 @@
         }
       ],
       "refusal": "Event:time-zero",
-      "measured": "Audit W5: internal generated clock is driven by an always_comb time-zero activation and is refused by canonical E."
+      "measured": "IEEE 1800-2023 \u00a7\u00a74.4 and 9.4.2: always_comb time-zero activation drives generated_clock before the edge process, yielding result x,1,1,1,0 for enable 0,1,x,z,1. The ordinary loader retains its Clock:source refusal. Icarus Verilog 13.0 and Xcelium 24.03-s004 match."
     },
     {
       "name": "non_topological_assign_e",
@@ -76941,6 +76943,9 @@
       ],
       "clock_edge": "negedge",
       "canonical_e": true,
+      "start_levels": {
+        "clk": "1"
+      },
       "measured": "IEEE 1800-2023 \u00a79.4.2: the negedge NBA is visible to the following posedge sample only before that posedge's own NBA update. Icarus Verilog 13.0 is the executable oracle for this clean-room runner-order row."
     },
     {
@@ -77168,6 +77173,9 @@
       ],
       "clock_edge": "posedge",
       "canonical_e": true,
+      "start_levels": {
+        "clk": "0"
+      },
       "measured": "IEEE 1800-2023 \u00a79.4.2: the posedge row drives data before the active edge and samples after that edge. Icarus Verilog 13.0 is the executable oracle for this rising-edge runner-order row."
     },
     {
