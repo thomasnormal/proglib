@@ -742,6 +742,9 @@ class Extractor:
                 "constexpr": bool(n.get("constexpr")),
                 "variadic": bool(n.get("variadic")),
                 "attributes": attributes,
+                # Preserve Clang's parser-owned redeclaration edge even when
+                # its predecessor node is omitted from this source AST.
+                "previous_decl": n.get("previousDecl"),
                 "params": self.seq(params),
                 "body": self.node(body) if body else None}
 
@@ -1588,13 +1591,20 @@ def extract(path, source_name=None, standard="c23", language="c"):
             die("cyclic FunctionDecl previousDecl chain")
         node = function_nodes.get(node_id)
         if node is None:
-            die("FunctionDecl previousDecl target is absent from parser AST")
+            # Keep the parser-owned declaration identity when Clang omits an
+            # external predecessor from this source AST.  The unresolved
+            # previousDecl edge remains in the emitted declaration.
+            return node_id
         if any(c.get("kind") == "CompoundStmt" for c in kids(node)):
             result = node_id
         else:
             previous = node.get("previousDecl")
-            result = function_definition_id(previous, active + (node_id,)) \
-                if isinstance(previous, str) else node_id
+            # A dangling parser edge is retained as evidence, but it cannot
+            # supply a canonical definition identity. Keep this occurrence's
+            # own ID instead of aliasing it to an omitted target.
+            result = (function_definition_id(previous, active + (node_id,))
+                      if isinstance(previous, str) and previous in function_nodes
+                      else node_id)
         function_aliases[node_id] = result
         return result
     for function_id in list(function_nodes):
@@ -1610,7 +1620,9 @@ def extract(path, source_name=None, standard="c23", language="c"):
             function_aliases[previous] = function_id
             predecessor = function_nodes.get(previous)
             if predecessor is None:
-                die("FunctionDecl previousDecl target is absent from parser AST")
+                # Preserve the unresolved parser edge.  Do not alias this
+                # declaration to an ID with no emitted occurrence.
+                break
             previous = predecessor.get("previousDecl")
 
     called_function_ids = set()

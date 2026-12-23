@@ -590,6 +590,7 @@ def parseFunctionDefn (j : Json) : Except String FunctionDefn :=
       | none => parseOptStructuredQualType j "structured_type"
     return { id := id.map DeclarationId.mk, name := ← getStr j "name", ty := ← getStr j "type"
              structuredType := structuredType
+             previousDecl := (← getOptStr j "previous_decl").map DeclarationId.mk
              storage := ← getOptStr j "storage"
              params := ← (← getArr j "params").mapM parseDecl
              variadic := ← getBool j "variadic"

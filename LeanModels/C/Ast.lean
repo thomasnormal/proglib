@@ -490,6 +490,9 @@ structure FunctionDefn where
   ty : String
   /-- Parser-native function QualType joined by the declaration identity. -/
   structuredType : Option LeanModels.Clang.QualType := none
+  /-- Parser-owned redeclaration predecessor.  `none` is absence, while a
+      present ID may remain unresolved when the frontend omitted its node. -/
+  previousDecl : Option DeclarationId := none
   storage : Option String
   params : List Decl
   /-- Clang's parser-native `variadic` bit on the function declaration. -/
