@@ -142,6 +142,13 @@ public:
   clang::ASTContext *context = nullptr;
   unsigned recordIndex = 0;
 
+  // Clang's default visitor skips the bodies of implicit template
+  // instantiations.  Layout observations for a dependent local therefore
+  // never reach VisitVarDecl unless concrete instantiations are traversed.
+  // The template pattern still passes through the dependent-type guards
+  // below, while each instantiated body contributes its concrete QualType.
+  bool shouldVisitTemplateInstantiations() const { return true; }
+
   bool boundHasWrite(const clang::Expr *expression) const {
     if (!expression) return false;
     expression = expression->IgnoreParenImpCasts();
@@ -412,6 +419,11 @@ public:
     const auto &sources = context->getSourceManager();
     const auto loc = sources.getExpansionLoc(beginLoc);
     if (!sources.isWrittenInMainFile(loc) || type->isIncompleteType()) return;
+    // A dependent type has no layout until Clang instantiates its enclosing
+    // template. The visitor sees that concrete QualType in the instantiated
+    // body and emits its layout there. Asking ASTContext for a layout at the
+    // pattern point would abort an otherwise valid translation unit.
+    if (type->isDependentType()) return;
     const auto end = clang::Lexer::getLocForEndOfToken(
         sources.getExpansionLoc(endLoc), 0, sources, clang::LangOptions());
     const auto beginOffset = sources.getFileOffset(loc);

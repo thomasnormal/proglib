@@ -560,6 +560,11 @@ public:
   const clang::ASTContext *context = nullptr;
   std::vector<const clang::Expr *> parameterBounds;
 
+  // Keep the AST traversal in step with the record-layout probe.  A
+  // dependent template pattern has no record layout, but an implicitly
+  // instantiated body can expose a concrete one that the extractor needs.
+  bool shouldVisitTemplateInstantiations() const { return true; }
+
   // Array and aggregate initialization contains parser-owned
   // ImplicitValueInitExpr nodes.  They are part of Clang's AST and carry the
   // element QualType needed to preserve positional zero-initialization.
@@ -628,7 +633,8 @@ public:
       return filename.str();
     }();
     if (const auto *record = llvm::dyn_cast<clang::RecordDecl>(decl)) {
-      if (record->isCompleteDefinition() && sourceFile) {
+      if (record->isCompleteDefinition() && sourceFile &&
+          !hasDependentLayout(clang::QualType(record->getTypeForDecl(), 0))) {
         const auto endLoc = clang::Lexer::getLocForEndOfToken(
             context->getSourceManager().getExpansionLoc(record->getEndLoc()), 0,
             context->getSourceManager(), clang::LangOptions());
