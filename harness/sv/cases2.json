@@ -324,12 +324,12 @@
       "top": "display_fixture",
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "refusal": "SysCall:$display",
+      "refusal": "Initial:runtime",
       "signals": [],
       "stimulus": [
         {}
       ],
-      "measured": "2026-12-07: a clean-room display system task remains a named output-task refusal; no simulator result is claimed for this refusal-only row."
+      "measured": "2026-12-23: the fixture's runtime initial block is outside the cycle tier, so canonical E refuses it as Initial:runtime before reaching $display; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "loader_data_types_untyped_width",
@@ -931,6 +931,8 @@
       "example": "sem2/loader_tasks_functions_family",
       "file": "empty_task_fixture",
       "top": "empty_task_fixture",
+      "canonical_e": true,
+      "refusal": "Initial:runtime",
       "signals": [],
       "stimulus": [
         {}
@@ -1471,6 +1473,8 @@
       "name": "plain_always_profile",
       "example": "seq_plain",
       "top": "posedge_always_profile",
+      "canonical_e": true,
+      "refusal": "ProceduralBlockSymbol:Always",
       "clock": "clk",
       "signals": [
         "d",
@@ -1636,6 +1640,7 @@
       "name": "user_function_eval",
       "example": "seq_function",
       "top": "function_call_eval",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -1654,12 +1659,13 @@
           "a": "1111"
         }
       ],
-      "measured": "A side-effect-free automatic function with input formals is inlined into the combinational expression; other calls remain loud."
+      "measured": "2026-12-23: the source-shaped automatic function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "function_case_eval",
       "example": "seq_function_case",
       "top": "function_case_eval",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -1678,12 +1684,13 @@
           "a": "xxxx"
         }
       ],
-      "measured": "A straight-line automatic function with a local temporary and a plain case is inlined as source-shaped case-equality ternaries; effects, loops, recursion, static storage, and tasks remain loud."
+      "measured": "2026-12-23: the source-shaped automatic function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "function_unique_case_eval",
       "example": "seq_function_unique",
       "top": "function_unique_case_eval",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -1702,12 +1709,13 @@
           "a": "xxxx"
         }
       ],
-      "measured": "A straight-line automatic function with a statically safe unique case (distinct literal labels and a default) is inlined with ordinary first-match value semantics; overlapping, dynamic, or incomplete qualified cases remain loud."
+      "measured": "2026-12-23: the source-shaped automatic function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "function_generate_case",
       "example": "sem2/function_generate_case",
       "top": "function_generate_case",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -1723,7 +1731,7 @@
           "a": "00010010001101000101"
         }
       ],
-      "measured": "2026-11-09: an automatic local-temporary unique case without an explicit begin/end block is inlined inside a generated assignment; the generated family remains source-shaped and matches Icarus and Xcelium."
+      "measured": "2026-12-23: the generated assignment's source-shaped automatic function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "function_generated_large_case",
@@ -1750,6 +1758,7 @@
       "name": "function_case_return_name",
       "example": "seq_function_case_return_name",
       "top": "function_case_return_name",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y"
@@ -1762,7 +1771,7 @@
           "a": "0001"
         }
       ],
-      "measured": "A qualified function case may assign the function name in one arm while an explicit return publishes a local temporary; the unassigned temporary is preserved as x rather than replaced by the function-name value."
+      "measured": "2026-12-23: the qualified source-shaped function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "sva_scoped",
@@ -2302,6 +2311,7 @@
       "name": "function_inline_e",
       "example": "sem2/symbolic_inline_function",
       "top": "symbolic_inline_function",
+      "refusal": "CallExpression:user-function",
       "signals": [
         "a",
         "y",
@@ -2318,7 +2328,7 @@
           "a": "1111"
         }
       ],
-      "measured": "2026-11-12: source-shaped automatic input-only functions are retained as Function and FunctionCall nodes; E evaluates the return expression with the actual bound to the formal, matching Icarus and Xcelium."
+      "measured": "2026-12-23: the source-shaped automatic function call is lowered as user_function_inline in the envelope, so canonical E refuses CallExpression:user-function; no simulator value is claimed for this refusal-only row."
     },
     {
       "name": "function_generated_large_case_e",
@@ -2493,6 +2503,8 @@
       "name": "unpacked_memory_comb_read",
       "example": "sem2/unpacked_memory_comb",
       "top": "unpacked_memory_comb",
+      "canonical_e": true,
+      "refusal": "Schedule:preemptive",
       "memory": true,
       "params": {
         "N": 4
