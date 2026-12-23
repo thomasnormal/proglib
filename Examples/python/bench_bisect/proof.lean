@@ -31,7 +31,8 @@ load_program bench_bisect from "Examples/python/bench_bisect/bench_bisect.json"
 /-- The pinned world of the stage-1 geometry at the public call frame
 (`initWorld` unfolded, with call depth one — what `py_simp` presents at
 every state; docs/memory-model.md). -/
-def pw : World := ⟨#[], [], [], [], 1⟩
+def pw : World :=
+  { heap := #[], globals := [], stdout := [], clock := [], callDepth := 1 }
 
 /-! # Part 1 — `bisect_left` (cold prover 0, adapted) -/
 
