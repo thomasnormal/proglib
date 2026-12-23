@@ -1192,12 +1192,54 @@ private def cppIntegralToIntegralCast (sub : Expr)
         cppNonBoolIntegralType source && cppNonBoolIntegralType destination
   | _, _ => false
 
+/-! C++23 [expr.call] and [class.mfct.non.static] admit this narrow member-call
+ door only when Clang has retained the receiver, selected declaration identity,
+ and exact one-`int` parameter profile. -/
+private def cppExactIntType : LeanModels.Clang.QualType → Bool
+  | .qualified _ _ base | .restrictQualified base => cppExactIntType base
+  | .builtin LeanModels.Cpp.CppIntType.int => true
+  | .cBuiltinKind .int => true
+  | _ => false
+
+private def cppReceiverConst : Expr → Bool
+  | .paren sub .. => cppReceiverConst sub
+  | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppReceiverConst sub else false
+  | .cast cast sub _ _ _ => if cast == "NoOp" then cppReceiverConst sub else false
+  | expression => (expression.structuredType?).any fun type => match type with | .qualified isConst _ _ => isConst | _ => false
+
+private def cppObjectReceiver : Expr → Bool
+  | .paren sub .. => cppObjectReceiver sub
+  | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
+  | .cast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
+  | expression => (expression.structuredType?).any fun type => match type.unqualified with | .record _ => true | _ => false
+
+private def cppMemberFunctionProfile (function : FunctionDefn) : Bool :=
+  function.method && !function.variadic && function.params.length == 1 &&
+    (function.params.all fun parameter => match parameter with | .param _ _ _ _ _ structuredType => structuredType.any cppExactIntType | _ => false) &&
+    (match function.structuredType with | some (.function result [parameter] false) => cppExactIntType result && cppExactIntType parameter | _ => false)
+
+private def cppDirectIntegerMemberCall (functions : List FunctionDefn) (callee : Expr) (args : List Expr) : Bool :=
+  match callee with
+  | .member base _ arrow _ _ (some memberId) _ _ =>
+      if arrow || !cppObjectReceiver base then false
+      else match args with
+        | [argument] => match argument with
+            | .intLit .. => argument.structuredType?.any cppExactIntType &&
+                match functions.filter (fun function => function.id == some memberId && cppMemberFunctionProfile function) with
+                | [function] => !cppReceiverConst base
+                | _ => false
+            | _ => false
+        | _ => false
+  | _ => false
+
 def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
   | .call callee _ .. =>
       if cppDirectCallSupported callee &&
           (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
       else some "C++ direct call has no C++ call rule"
-  | .memberCall .. => some "C++ member call has no sequencing rule"
+  | .memberCall callee args .. =>
+      if cppDirectIntegerMemberCall directFunctions callee args then none
+      else some "C++ member call has no sequencing rule"
   | .construct .. => some "C++ construction semantics are not converted"
   | .defaultInit .. => some "C++ default member initialization is not converted"
   | .cppCast _ sub _ _ structured _ =>

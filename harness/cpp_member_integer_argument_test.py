@@ -7,8 +7,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ROWS = [
-    ("direct-int-zero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(0)-4;}", True),
-    ("direct-int-nonzero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True),
+    ("direct-int-zero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(0)-4;}", True, True),
+    ("direct-int-nonzero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True, True),
     ("integral-cast-wrapper", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(static_cast<int>(7))-11;}", True),
     ("parameter-mismatch", "struct C{int x; long add(long y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True),
     ("variadic-tail", "struct C{int add(int y, ...) const{return y;}}; int main(){C c{}; return c.add(7, 9)-7;}", True),
@@ -35,7 +35,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cpp-direct-int-member-", dir=ROOT / "tmp") as directory:
         work = Path(directory)
         cache = work / "cache"
-        for index, (name, source, should_compile) in enumerate(ROWS):
+        for index, (name, source, should_compile, should_model) in enumerate(ROWS):
             path = work / f"{index}.cpp"
             path.write_text(source)
             if not should_compile:
@@ -58,9 +58,14 @@ def main():
                     raise SystemExit(f"{name} {suffix}: native return {executed.returncode}")
             native_rows.append(name)
             model = run([str(leanc), "--lang", "c++", "--compare", "--fuel", "4096", "--cache", str(cache), "--json", str(path)])
-            if model.returncode != 3:
-                raise SystemExit(f"{name}: expected loud model refusal, rc={model.returncode}\n{model.stdout}{model.stderr}")
-            model_rows.append(name)
+            if should_model:
+                if model.returncode != 0:
+                    raise SystemExit(f"{name}: expected model match, rc={model.returncode}\n{model.stdout}{model.stderr}")
+                model_rows.append(name + ":MATCH")
+            else:
+                if model.returncode != 3:
+                    raise SystemExit(f"{name}: expected loud model refusal, rc={model.returncode}\n{model.stdout}{model.stderr}")
+                model_rows.append(name + ":REFUSE")
             (work / f"{name}.model.txt").write_text(model.stdout + model.stderr)
     print("direct-int member differential: Clang 21.1.8, native O0/O2/UBSan rows=" + ",".join(native_rows))
     print("compiler-refusal rows=" + ",".join(compile_refusals))
