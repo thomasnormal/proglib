@@ -12,9 +12,9 @@ load_design_sv2 xnorSgnWide
   from "Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv.json"
 
 #guard match xnorSgnWide.pdesign.processes with
-  | [.assign "w" (.unary (.m0 .bnot) (.binary (.m0 .xor)
+  | [.assign "w" (.binary (.m0 .xnor)
       (.signedResize _ (.cast true (.ident "ua")))
-      (.signedResize _ (.cast true (.ident "ub")))))] => true
+      (.signedResize _ (.cast true (.ident "ub"))))] => true
   | _ => false
 
 end Examples.«system-verilog».sem2.xnor_sgn_wide
