@@ -571,6 +571,42 @@ theorem convertCallableArguments_single (profile : TargetProfile) (parameter : C
   simp [convertCallableArguments, convertArguments, convertTo, integralConvertOfEvidence,
     hformat, hconvert, Except.bind, Bind.bind, Except.mapError, Pure.pure, Except.pure]
 
+/-- Two successful conversions are the argument list used by the value
+evaluator for a two-parameter call. -/
+theorem convertCallableArguments_two (profile : TargetProfile)
+    (parameter₁ parameter₂ : CallableParameter)
+    (argument₁ argument₂ converted₁ converted₂ : IntegralValue)
+    (fmt₁ fmt₂ : IntegralFormat)
+    (hformat₁ : integralFormatOfEvidence profile parameter₁.type = .ok fmt₁)
+    (hformat₂ : integralFormatOfEvidence profile parameter₂.type = .ok fmt₂)
+    (hconvert₁ : integralConvert fmt₁ argument₁ = .ok converted₁)
+    (hconvert₂ : integralConvert fmt₂ argument₂ = .ok converted₂) :
+    convertCallableArguments profile [parameter₁, parameter₂] [argument₁, argument₂] =
+      .ok (.ok [converted₁, converted₂]) := by
+  simp [convertCallableArguments, convertArguments, convertTo, integralConvertOfEvidence,
+    hformat₁, hformat₂, hconvert₁, hconvert₂,
+    Except.bind, Bind.bind, Except.mapError, Pure.pure, Except.pure]
+
+/-- Three successful conversions are the argument list used by the value
+evaluator for a three-parameter call.  This keeps the conversion proof at the
+same public boundary as the single-parameter helper above. -/
+theorem convertCallableArguments_three (profile : TargetProfile)
+    (parameter₁ parameter₂ parameter₃ : CallableParameter)
+    (argument₁ argument₂ argument₃ converted₁ converted₂ converted₃ : IntegralValue)
+    (fmt₁ fmt₂ fmt₃ : IntegralFormat)
+    (hformat₁ : integralFormatOfEvidence profile parameter₁.type = .ok fmt₁)
+    (hformat₂ : integralFormatOfEvidence profile parameter₂.type = .ok fmt₂)
+    (hformat₃ : integralFormatOfEvidence profile parameter₃.type = .ok fmt₃)
+    (hconvert₁ : integralConvert fmt₁ argument₁ = .ok converted₁)
+    (hconvert₂ : integralConvert fmt₂ argument₂ = .ok converted₂)
+    (hconvert₃ : integralConvert fmt₃ argument₃ = .ok converted₃) :
+    convertCallableArguments profile [parameter₁, parameter₂, parameter₃]
+      [argument₁, argument₂, argument₃] =
+      .ok (.ok [converted₁, converted₂, converted₃]) := by
+  simp [convertCallableArguments, convertArguments, convertTo, integralConvertOfEvidence,
+    hformat₁, hformat₂, hformat₃, hconvert₁, hconvert₂, hconvert₃,
+    Except.bind, Bind.bind, Except.mapError, Pure.pure, Except.pure]
+
 /-- The value evaluator's expression boundary, including the updated
 parameter values. This is the same evaluator used inside callable bodies. -/
 def evaluateCallableExpression (fuel : Nat) (profile : TargetProfile)
@@ -578,6 +614,76 @@ def evaluateCallableExpression (fuel : Nat) (profile : TargetProfile)
     (expression : TypedCallableExpression) :
     Except CallableEvaluationError (IntegralResult IntegralValue × List IntegralValue) :=
   evaluateTyped fuel profile parameters arguments expression
+
+/-- A binary expression whose operands and usual arithmetic conversion have
+already been evaluated. -/
+theorem evaluateCallableExpression_binary_of_values (fuel : Nat) (profile : TargetProfile)
+    (parameters : List CallableParameter) (arguments : List IntegralValue)
+    (left right : TypedCallableExpression) (operator : String)
+    (sourceType resultType : CppTypeEvidence) (operation : IntegralBinary)
+    (leftType rightType : CppIntType)
+    (leftValue rightValue resultValue : IntegralValue)
+    (hleft : evaluateCallableExpression fuel profile parameters arguments left =
+      .ok (.ok leftValue, arguments))
+    (hright : evaluateCallableExpression fuel profile parameters arguments right =
+      .ok (.ok rightValue, arguments))
+    (hoperator : integralBinaryOfString operator = some operation)
+    (hleftType : integralTypeOfEvidence left.sourceType = some leftType)
+    (hrightType : integralTypeOfEvidence right.sourceType = some rightType)
+    (husual : integralBinaryUsual profile operation leftType rightType leftValue rightValue =
+      .ok resultValue)
+    (hresult : integralFormatOfEvidence profile resultType = .ok resultValue.format)
+    (hleftEffects : left.expression.hasEffects = false)
+    (hrightEffects : right.expression.hasEffects = false) :
+    evaluateCallableExpression (fuel + 1) profile parameters arguments
+      {expression := .binary operator left right, sourceType := sourceType, type := resultType} =
+      .ok (.ok resultValue, arguments) := by
+  simp only [evaluateCallableExpression] at hleft hright
+  have hformatEq : (resultValue.format == resultValue.format) = true := by
+    cases resultValue.format <;> simp [BEq.beq, instBEqIntegralFormat.beq]
+  simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+    hrightType, husual, hresult, hleftEffects, hrightEffects, formatFor,
+    hformatEq, Except.mapError, Except.map, Except.bind, Bind.bind, Pure.pure, Except.pure]
+
+/-- A binary expression propagates a defined non-value result after both
+operands have produced values.  This is the counterpart of
+`evaluateCallableExpression_binary_of_values` for overflow, division errors,
+and other non-value results that the integral evaluator represents directly. -/
+theorem evaluateCallableExpression_binary_of_nonvalue (fuel : Nat) (profile : TargetProfile)
+    (parameters : List CallableParameter) (arguments : List IntegralValue)
+    (left right : TypedCallableExpression) (operator : String)
+    (sourceType resultType : CppTypeEvidence) (operation : IntegralBinary)
+    (leftType rightType : CppIntType)
+    (leftValue rightValue : IntegralValue) (result : IntegralResult IntegralValue)
+    (hleft : evaluateCallableExpression fuel profile parameters arguments left =
+      .ok (.ok leftValue, arguments))
+    (hright : evaluateCallableExpression fuel profile parameters arguments right =
+      .ok (.ok rightValue, arguments))
+    (hoperator : integralBinaryOfString operator = some operation)
+    (hleftType : integralTypeOfEvidence left.sourceType = some leftType)
+    (hrightType : integralTypeOfEvidence right.sourceType = some rightType)
+    (husual : integralBinaryUsual profile operation leftType rightType leftValue rightValue = result)
+    (hnonvalue : ∀ v, result ≠ .ok v)
+    (hleftEffects : left.expression.hasEffects = false)
+    (hrightEffects : right.expression.hasEffects = false) :
+    evaluateCallableExpression (fuel + 1) profile parameters arguments
+      {expression := .binary operator left right, sourceType := sourceType, type := resultType} =
+      .ok (result, arguments) := by
+  simp only [evaluateCallableExpression] at hleft hright
+  cases result with
+  | ok value => exact False.elim (hnonvalue value rfl)
+  | invalid reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, husual, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
+  | undefined reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, husual, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
+  | unsupported reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, husual, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
 
 /-- A successful condition selects one branch after retaining its effects. -/
 theorem evaluateCallableExpression_conditional (fuel : Nat) (profile : TargetProfile)
@@ -719,5 +825,25 @@ theorem evaluateCallable_blockReturn_noParameters (fuel : Nat) (profile : Target
   simp only [evaluateCallableExpression] at hexpr
   simp [evaluateCallableValue, hvalid, hresult, hparams, hbody, convertArguments,
     evaluateCallableStatement, hexpr, Except.map, Except.bind, Bind.bind]
+
+/-- A block containing a return expression delegates to the expression
+evaluator after the callable's argument conversion. -/
+theorem evaluateCallable_blockReturn_of_conversion (fuel : Nat) (profile : TargetProfile)
+    (function : CallableFunction) (arguments converted : List IntegralValue)
+    (expression : TypedCallableExpression) (result : IntegralResult IntegralValue)
+    (hvalid : profile.valid = true)
+    (hresult : (function.signature.result == .void) = false)
+    (hlength : arguments.length = function.parameters.length)
+    (hbody : function.body = .block (.return_ expression))
+    (hconvert : convertCallableArguments profile function.parameters arguments =
+      .ok (.ok converted))
+    (hexpr : evaluateCallableExpression fuel profile function.parameters converted expression =
+      .ok (result, converted)) :
+    evaluateCallableValue (fuel + 2) profile function arguments = .ok result := by
+  simp only [evaluateCallableExpression] at hexpr
+  change convertArguments profile function.parameters arguments = .ok (.ok converted) at hconvert
+  simp [evaluateCallableValue, hvalid, hresult, hlength, hbody,
+    hconvert, evaluateCallableStatement, hexpr,
+    Except.map, Except.bind, Bind.bind, Pure.pure, Except.pure]
 
 end LeanModels.Cpp
