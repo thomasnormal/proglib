@@ -5167,6 +5167,43 @@ def CoreMemDesign.evalSysCall (E : CoreMemDesign) (env : IEnv)
           "SysCall:$test$plusargs: argument must be a known string literal"
   | _ => E.evalScalarLocals env elems st none locals (.sysCall fn arg)
 
+/-! The source-shaped size-cast operand type is shared by the evaluator and
+the clocked read-set walker. Declared unpacked-memory element types take
+priority over the generic constant-signedness fallback. -/
+def CoreMemDesign.sizeCastOperandType? (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (operand : PExpr) : Option (Nat × Bool) :=
+  let declType? := match operand with
+    | .ident n =>
+        match E.scalar.resolve n with
+        | some x => (E.scalar.declOf x).map fun (d : Decl) => (Decl.width d, d.isSigned)
+        | none => none
+    | .paramRef n (some pkg) =>
+        match env.packageFVal pkg n with
+        | some t => some (t.2.1, t.2.2)
+        | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
+    | _ => none
+  let memoryType? := match operand with
+    | .arrayElem name _ =>
+        E.memDecl? name |>.map fun md => (md.shape.elemWidth, md.shape.signed)
+    | _ => none
+  match operand with
+  | .bitSel _ _ => some (1, false)
+  | _ =>
+      match memoryType? with
+      | some t => some t
+      | none =>
+          match operand.constSigned? env with
+          | some signed =>
+              match declType? with
+              | some (w, _) => some (w, signed)
+              | none => some (32, signed)
+          | none =>
+              match declType? with
+              | some t => some t
+              | none =>
+                  (selfWidth2 env elems operand).map fun width =>
+                    (width, operand.constSigned? env |>.getD false)
+
 mutual
 
 def CoreMemDesign.evalIndexLocals (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
@@ -5240,38 +5277,7 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
           | _ => evalConstInt env widthExpr
         match widthResult with
         | .ok width =>
-            let declType? := match operand with
-              | .ident n =>
-                  match E.scalar.resolve n with
-                  | some x => (E.scalar.declOf x).map fun (d : Decl) => (Decl.width d, d.isSigned)
-                  | none => none
-              | .paramRef n (some pkg) =>
-                  match env.packageFVal pkg n with
-                  | some t => some (t.2.1, t.2.2)
-                  | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
-              | _ => none
-            let memoryType? := match operand with
-              | .arrayElem name _ =>
-                  E.memDecl? name |>.map fun md => (md.shape.elemWidth, md.shape.signed)
-              | _ => none
-            let operandType? :=
-              match operand with
-              | .bitSel _ _ => some (1, false)
-              | _ =>
-                  match memoryType? with
-                  | some t => some t
-                  | none =>
-                      match operand.constSigned? env with
-                      | some signed =>
-                          match declType? with
-                          | some (w, _) => some (w, signed)
-                          | none => some (32, signed)
-                      | none =>
-                          match declType? with
-                          | some t => some t
-                          | none =>
-                              (selfWidth2 env elems operand).map fun width =>
-                                (width, operand.constSigned? env |>.getD false)
+            let operandType? := E.sizeCastOperandType? env elems operand
             match operandType? with
             | some (operandWidth, signed) => do
                 let value ← E.evalExprLocals env elems st (some operandWidth) locals operand

@@ -465,12 +465,8 @@ theorem CombPhaseTerminalPath.two_blocking_scalar_executor_endpoint
     (hne : E.elems ≠ [])
     (hvalueN : E.evalExprLocals E.env E.elems st (some widthN) [] eN = .ok vN)
     (hvalueM : E.evalExprLocals E.env E.elems st (some widthM) [] eM = .ok vM)
-    (hreadM : ∀ y ∈
-      (instExpr2 E.env (if E.elems.isEmpty then E.elems else E.elems)
-        (some widthM) eM).idents, y ≠ n)
-    (hreadN : ∀ y ∈
-      (instExpr2 E.env (if E.elems.isEmpty then E.elems else E.elems)
-        (some widthN) eN).idents, y ≠ m)
+    (hreadM : ∀ y ∈ E.readsV E.env E.elems (some widthM) eM, y ≠ n)
+    (hreadN : ∀ y ∈ E.readsV E.env E.elems (some widthN) eN, y ≠ m)
     (hcompactN : E.compactScalar (E.setScalarState st n vN)
         (SvState.set view n vN) = E.setScalarState st n vN)
     (hcompactFinal : E.compactScalar
@@ -502,18 +498,10 @@ theorem CombPhaseTerminalPath.two_blocking_scalar_executor_endpoint
       .ok (E.setScalarState st m vM, SvState.set view m vM,
         { work := [], locals := [] }) := by
     exact CombCursor.resume_blocking_scalar rfl htargetM htestM hvalueM
-  have hreadMV : ∀ y ∈ E.readsV E.env E.elems (some widthM) eM, y ≠ n := by
-    intro y hy
-    rw [CoreMemDesign.edge_readsV_eq_instantiated_idents_of_pure hmemM hne] at hy
-    exact hreadM y hy
-  have hreadNV : ∀ y ∈ E.readsV E.env E.elems (some widthN) eN, y ≠ m := by
-    intro y hy
-    rw [CoreMemDesign.edge_readsV_eq_instantiated_idents_of_pure hmemN hne] at hy
-    exact hreadN y hy
   have hcross := CombCursor.two_blocking_scalar_cross_resume
     (env := E.env) (locals := []) hc hxN hxM hdecl hn hm hneq hkeys
     rfl rfl htargetN htargetM htestN htestM hmemN hcallN hmemM hcallM hne
-    hvalueN hvalueM hreadMV hreadNV
+    hvalueN hvalueM hreadM hreadN
   rcases hcross with ⟨h₂₁, h₁₂, hstate, hview⟩
   have hpaths := CombPhaseTerminalPath.two_cursor_terminal
     (s := s) (c₁ := cN) (c₂ := cM) (ha := rfl)
@@ -522,7 +510,7 @@ theorem CombPhaseTerminalPath.two_blocking_scalar_executor_endpoint
   rcases hpaths with ⟨k, t, k₂, t₂, hp₁, hp₂, ht_endpoint, ht₂_endpoint⟩
   have hvalueM' : E.evalExprLocals E.env E.elems
       (E.setScalarState st n vN) (some widthM) [] eM = .ok vM := by
-    have hframe := CoreMemDesign.edge_evalExprLocals_frame_of_instantiated_reads
+    have hframe := CoreMemDesign.edge_evalExprLocals_frame_of_readsV
       (v := vN) (locals := []) hc hxN hmemM hcallM hne hreadM
     rw [← hframe]
     exact hvalueM

@@ -420,32 +420,42 @@ def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String 
   | e@(.arrayPart _ _ _ _ _) => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | .aggregateMember .. => []
   | e@(.bitSel base index) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems none base ++ E.readsIdxV env elems index
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems none base ++ E.readsIdxV env elems index
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
-  | e@(.functionCall _ args) =>
-      if LeanModels.Sv.PExpr.hasMemoryReadList args then E.readsListV env elems args
-      else (instExpr2 env (E.widthsOf elems) ctx e).idents
+  | e@(.functionCall name args) =>
+      let base :=
+        if LeanModels.Sv.PExpr.hasMemoryReadList args || coreMemHasFlatCellReadList E args then
+          E.readsListV env elems args
+        else (instExpr2 env (E.widthsOf elems) ctx e).idents
+      match name, args with
+      | n, [.int _, operand] =>
+          if n == sizeCastName then
+            match E.sizeCastOperandType? env elems operand with
+            | some (operandWidth, _) => base ++ E.readsV env elems (some operandWidth) operand
+            | none => base
+          else base
+      | _, _ => base
   | e@(.unary _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.binary _ a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a ++ E.readsV env elems ctx b
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a ++ E.readsV env elems ctx b
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.ternary c a b) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then
         E.readsV env elems none c ++ E.readsV env elems ctx a ++ E.readsV env elems ctx b
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.concat xs) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsListV env elems xs
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsListV env elems xs
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.resize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.signedResize _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.squash2 _ a) =>
-      if LeanModels.Sv.PExpr.hasMemoryRead e then E.readsV env elems ctx a
+      if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e => (instExpr2 env (E.widthsOf elems) ctx e).idents
 
@@ -469,12 +479,14 @@ theorem CoreMemDesign.evalScalarV_congr {E : CoreMemDesign} {env : IEnv} {elems 
 theorem CoreMemDesign.readsV_eq_instExpr2_idents_of_pure
     {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
     {ctx : Option Nat} {e : PExpr}
-    (hmem : LeanModels.Sv.PExpr.hasMemoryRead e = false) :
+    (hmem : LeanModels.Sv.PExpr.hasMemoryRead e = false)
+    (hcall : LeanModels.Sv.PExpr.hasFunctionCall e = false)
+    (hflat : coreMemHasFlatCellRead E e = false) :
     E.readsV env elems ctx e =
       (instExpr2 env (E.widthsOf elems) ctx e).idents := by
   cases e <;> simp_all [CoreMemDesign.readsV, CoreMemDesign.readsIdxV,
-    LeanModels.Sv.PExpr.hasMemoryRead, instExpr2, Expr2.idents,
-    PExpr.constSigned?]
+    LeanModels.Sv.PExpr.hasMemoryRead, LeanModels.Sv.PExpr.hasFunctionCall,
+    instExpr2, Expr2.idents, PExpr.constSigned?]
 
 /-! The same parser-native closure is available at the stateful scalar
  evaluator used by retained combinational statements. -/
@@ -482,6 +494,8 @@ theorem CoreMemDesign.evalScalarLocals_congr_readsV_of_pure
     {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
     {st st' : CoreMemState} {ctx : Option Nat} {locals : SvState} {e : PExpr}
     (hmem : LeanModels.Sv.PExpr.hasMemoryRead e = false)
+    (hcall : LeanModels.Sv.PExpr.hasFunctionCall e = false)
+    (hflat : coreMemHasFlatCellRead E e = false)
     (hne : elems ≠ [])
     (h : ∀ x ∈ E.readsV env elems ctx e,
       SvState.lookup (locals ++ E.scalar.view st.scalar) x =
@@ -495,30 +509,298 @@ theorem CoreMemDesign.evalScalarLocals_congr_readsV_of_pure
       (instExpr2 env (if elems.isEmpty then E.elems else elems) ctx e).idents := by
     simpa [CoreMemDesign.widthsOf, hne] using
       (CoreMemDesign.readsV_eq_instExpr2_idents_of_pure
-        (E := E) (env := env) (elems := elems) (ctx := ctx) (e := e) hmem)
+        (E := E) (env := env) (elems := elems) (ctx := ctx) (e := e) hmem hcall hflat)
   rw [← hr] at hx
   exact h x hx
 
-/-! The same parser-native frame applies to the full expression evaluator on
- pure, function-free expressions. -/
-theorem CoreMemDesign.evalExprLocals_congr_readsV_of_pure
+theorem CoreMemDesign.evalScalarLocals_congr_of_inst_idents
     {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
     {st st' : CoreMemState} {ctx : Option Nat} {locals : SvState} {e : PExpr}
-    (hmem : LeanModels.Sv.PExpr.hasMemoryRead e = false)
-    (hcall : LeanModels.Sv.PExpr.hasFunctionCall e = false)
-    (hne : elems ≠ [])
-    (h : ∀ x ∈ E.readsV env elems ctx e,
+    (h : ∀ x ∈ (instExpr2 env (E.widthsOf elems) ctx e).idents,
       SvState.lookup (locals ++ E.scalar.view st.scalar) x =
         SvState.lookup (locals ++ E.scalar.view st'.scalar) x) :
-    E.evalExprLocals env elems st ctx locals e =
-      E.evalExprLocals env elems st' ctx locals e := by
-  have hs := CoreMemDesign.evalScalarLocals_congr_readsV_of_pure
-    (E := E) (env := env) (elems := elems) (st := st) (st' := st')
-    (ctx := ctx) (locals := locals) (e := e) hmem hne h
-  cases e <;> simp_all [CoreMemDesign.evalExprLocals, CoreMemDesign.evalAggregateMember,
-    CoreMemDesign.evalAggPath, LeanModels.Sv.PExpr.hasMemoryRead,
-    LeanModels.Sv.PExpr.hasFunctionCall, CoreMemDesign.evalScalarLocals] <;>
-    exact hs
+    E.evalScalarLocals env elems st ctx locals e =
+      E.evalScalarLocals env elems st' ctx locals e := by
+  unfold CoreMemDesign.evalScalarLocals
+  exact evalPure2_congr h
+
+/-! The same parser-native frame applies to the full expression evaluator on
+ pure, function-free expressions.  Flat-cell branches recurse through this
+ theorem, while the scalar branch uses the identifier-only lemma above. -/
+mutual
+  theorem CoreMemDesign.evalExprLocals_congr_readsV_of_pure
+      {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
+      {st st' : CoreMemState} {ctx : Option Nat} {locals : SvState} :
+      ∀ (e : PExpr),
+      LeanModels.Sv.PExpr.hasMemoryRead e = false →
+      LeanModels.Sv.PExpr.hasFunctionCall e = false →
+      elems ≠ [] →
+      (∀ x ∈ E.readsV env elems ctx e,
+        SvState.lookup (locals ++ E.scalar.view st.scalar) x =
+          SvState.lookup (locals ++ E.scalar.view st'.scalar) x) →
+      E.evalExprLocals env elems st ctx locals e =
+        E.evalExprLocals env elems st' ctx locals e
+    | .bitSel base index, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hmem
+        simp only [PExpr.hasFunctionCall, Bool.or_eq_false_iff] at hcall
+        unfold CoreMemDesign.evalExprLocals
+        by_cases hf : coreMemHasFlatCellRead E (.bitSel base index)
+        · simp [hf, hmem]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure base hmem.1 hcall.1 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+          cases hi : evalInt env index with
+          | ok i => simp [CoreMemDesign.evalIndexLocals, hi]
+          | error msg =>
+              simp only [CoreMemDesign.evalIndexLocals, hi]
+              rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure index hmem.2 hcall.2 hne
+                (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, CoreMemDesign.readsIdxV, hi, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.bitSel base index) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.bitSel base index) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .bitSel base index)
+            (by simpa [PExpr.hasMemoryRead] using hmem)
+            (by simpa [PExpr.hasFunctionCall] using hcall) hf0 hne h
+    | .unary op a, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead] at hmem
+        simp only [PExpr.hasFunctionCall] at hcall
+        unfold CoreMemDesign.evalExprLocals
+        by_cases hf : coreMemHasFlatCellRead E (.unary op a)
+        · simp [hf, hmem]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem hcall hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.unary op a) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.unary op a) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .unary op a)
+            hmem hcall hf0 hne h
+    | .binary op a b, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hmem
+        simp only [PExpr.hasFunctionCall, Bool.or_eq_false_iff] at hcall
+        unfold CoreMemDesign.evalExprLocals
+        by_cases hf : coreMemHasFlatCellRead E (.binary op a b)
+        · simp [hf, hmem]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem.1 hcall.1 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx])),
+            CoreMemDesign.evalExprLocals_congr_readsV_of_pure b hmem.2 hcall.2 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.binary op a b) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.binary op a b) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .binary op a b)
+            (by simpa [PExpr.hasMemoryRead] using hmem)
+            (by simpa [PExpr.hasFunctionCall] using hcall) hf0 hne h
+    | .ternary c a b, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hmem
+        simp only [PExpr.hasFunctionCall, Bool.or_eq_false_iff] at hcall
+        unfold CoreMemDesign.evalExprLocals
+        by_cases hf : coreMemHasFlatCellRead E (.ternary c a b)
+        · simp [hf, hmem]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure c hmem.1.1 hcall.1.1 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx])),
+            CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem.1.2 hcall.1.2 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx])),
+            CoreMemDesign.evalExprLocals_congr_readsV_of_pure b hmem.2 hcall.2 hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.ternary c a b) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.ternary c a b) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .ternary c a b)
+            (by simpa [PExpr.hasMemoryRead] using hmem)
+            (by simpa [PExpr.hasFunctionCall] using hcall) hf0 hne h
+    | .concat xs, hmem, hcall, hne, h => by
+        have hm : PExpr.hasMemoryReadList xs = false := by simpa [PExpr.hasMemoryRead] using hmem
+        have hc : PExpr.hasFunctionCallList xs = false := by simpa [PExpr.hasFunctionCall] using hcall
+        have hallm : ∀ ys : List PExpr, PExpr.hasMemoryReadList ys = false → ∀ e ∈ ys, PExpr.hasMemoryRead e = false := by
+          intro ys; induction ys with
+          | nil => intro _ e he; simp at he
+          | cons y ys ih =>
+              intro hh e he; simp only [PExpr.hasMemoryReadList, Bool.or_eq_false_iff] at hh
+              simp only [List.mem_cons] at he; rcases he with rfl | he
+              · exact hh.1
+              · exact ih hh.2 e he
+        have hallc : ∀ ys : List PExpr, PExpr.hasFunctionCallList ys = false → ∀ e ∈ ys, PExpr.hasFunctionCall e = false := by
+          intro ys; induction ys with
+          | nil => intro _ e he; simp at he
+          | cons y ys ih =>
+              intro hh e he; simp only [PExpr.hasFunctionCallList, Bool.or_eq_false_iff] at hh
+              simp only [List.mem_cons] at he; rcases he with rfl | he
+              · exact hh.1
+              · exact ih hh.2 e he
+        have hallm' := hallm xs hm
+        have hallc' := hallc xs hc
+        unfold CoreMemDesign.evalExprLocals
+        by_cases hf : coreMemHasFlatCellRead E (.concat xs)
+        · simp [hf, hmem]
+          rw [CoreMemDesign.evalMemExprListLocals_congr_readsV_of_pure_list xs hallm' hallc' hne
+            (fun x hx => h x (by simp [CoreMemDesign.readsListV, CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.concat xs) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.concat xs) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .concat xs)
+            hmem hcall hf0 hne h
+    | .resize w a, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead] at hmem; simp only [PExpr.hasFunctionCall] at hcall
+        by_cases hf : coreMemHasFlatCellRead E (.resize w a)
+        · simp only [CoreMemDesign.evalExprLocals, hf, Bool.or_true, ↓reduceIte]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem hcall hne (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.resize w a) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.resize w a) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .resize w a) hmem hcall hf0 hne h
+    | .signedResize w a, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead] at hmem; simp only [PExpr.hasFunctionCall] at hcall
+        by_cases hf : coreMemHasFlatCellRead E (.signedResize w a)
+        · simp only [CoreMemDesign.evalExprLocals, hf, Bool.or_true, ↓reduceIte]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem hcall hne (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.signedResize w a) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.signedResize w a) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .signedResize w a) hmem hcall hf0 hne h
+    | .squash2 w a, hmem, hcall, hne, h => by
+        simp only [PExpr.hasMemoryRead] at hmem; simp only [PExpr.hasFunctionCall] at hcall
+        by_cases hf : coreMemHasFlatCellRead E (.squash2 w a)
+        · simp only [CoreMemDesign.evalExprLocals, hf, Bool.or_true, ↓reduceIte]
+          rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure a hmem hcall hne (fun x hx => h x (by simp [CoreMemDesign.readsV, hf, hx]))]
+        · have hf0 : coreMemHasFlatCellRead E (.squash2 w a) = false := by simp [hf]
+          have hmemE : PExpr.hasMemoryRead (.squash2 w a) = false := by
+            simpa [PExpr.hasMemoryRead] using hmem
+          simp only [CoreMemDesign.evalExprLocals, hf, hmemE, Bool.or_false,
+            Bool.false_eq_true, ↓reduceIte]
+          exact CoreMemDesign.evalScalarLocals_congr_readsV_of_pure (e := .squash2 w a) hmem hcall hf0 hne h
+    | .functionCall name args, hmem, hcall, hne, h => by simp_all [PExpr.hasFunctionCall]
+    | .sysCall fn a, hmem, hcall, hne, h => by simp_all [PExpr.hasFunctionCall]
+    | .aggregateMember base path, hmem, hcall, hne, h => by simp_all [PExpr.hasMemoryRead]
+    | .packageAggElem pkg name index, hmem, hcall, hne, h => by simp_all [PExpr.hasMemoryRead]
+    | .arrayElem name indices, hmem, hcall, hne, h => by simp_all [PExpr.hasMemoryRead]
+    | .arrayPart name indices mode a b, hmem, hcall, hne, h => by simp_all [PExpr.hasMemoryRead]
+    | .lit x, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .lit x) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .ident x, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .ident x) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .paramRef n pkg, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .paramRef n pkg) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .genvarRef n, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .genvarRef n) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .enumRef p n m, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .enumRef p n m) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .int n, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .int n) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .fill n, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .fill n) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .typeBits a b, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .typeBits a b) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .unsupported a b, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .unsupported a b) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .partSel a b c, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .partSel a b c) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .repl a b, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .repl a b) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .reduce op a, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .reduce op a) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+    | .cast s a, hmem, hcall, hne, h => by
+        have hs := CoreMemDesign.evalScalarLocals_congr_of_inst_idents
+          (E := E) (env := env) (elems := elems) (st := st) (st' := st')
+          (ctx := ctx) (locals := locals) (e := .cast s a) (by
+            intro x hx; apply h x
+            simpa [CoreMemDesign.readsV, CoreMemDesign.widthsOf, hne] using hx)
+        simpa [CoreMemDesign.evalExprLocals] using hs
+  theorem CoreMemDesign.evalMemExprListLocals_congr_readsV_of_pure_list
+      {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
+      {st st' : CoreMemState} {locals : SvState} :
+      ∀ (xs : List PExpr),
+      (∀ e ∈ xs, PExpr.hasMemoryRead e = false) →
+      (∀ e ∈ xs, PExpr.hasFunctionCall e = false) →
+      elems ≠ [] →
+      (∀ x ∈ E.readsListV env elems xs,
+        SvState.lookup (locals ++ E.scalar.view st.scalar) x =
+          SvState.lookup (locals ++ E.scalar.view st'.scalar) x) →
+      E.evalMemExprListLocals env elems st locals xs =
+        E.evalMemExprListLocals env elems st' locals xs
+    | [], _, _, _, _ => by simp [CoreMemDesign.evalMemExprListLocals]
+    | x :: xs, hm, hc, hne, h => by
+        simp only [CoreMemDesign.evalMemExprListLocals]
+        rw [CoreMemDesign.evalExprLocals_congr_readsV_of_pure x (hm x (by simp))
+          (hc x (by simp)) hne
+          (fun y hy => h y (by simp [CoreMemDesign.readsListV, hy])),
+          CoreMemDesign.evalMemExprListLocals_congr_readsV_of_pure_list xs
+            (fun e he => hm e (by simp [he])) (fun e he => hc e (by simp [he])) hne
+            (fun y hy => h y (by simp [CoreMemDesign.readsListV, hy]))]
+end
+
 
 /-! A coherent scalar write is therefore invisible to the full evaluator when
  the parser-native read closure excludes its target. -/
@@ -534,7 +816,7 @@ theorem CoreMemDesign.evalExprLocals_setScalarState_of_not_read_pure
     (hread : ∀ y ∈ E.readsV env elems ctx e, y ≠ n) :
     E.evalExprLocals env elems st ctx locals e =
       E.evalExprLocals env elems (E.setScalarState st n v) ctx locals e := by
-  apply CoreMemDesign.evalExprLocals_congr_readsV_of_pure hmem hcall hne
+  apply CoreMemDesign.evalExprLocals_congr_readsV_of_pure e hmem hcall hne
   intro y hy
   have hset := (CoreMemDesign.setScalarState_spec hc hx v).1
   rw [hset]
@@ -773,17 +1055,6 @@ theorem CoreMemDesign.setScalarState_commute_of_coherent_decl_ne
   · exact CoreMemDesign.setScalarState_scalar_of_decl_ne hc hxN hxM hdecl
   · exact CoreMemDesign.setScalarState_scalar_of_decl_ne hc hxM hxN (Ne.symm hdecl)
 
-theorem CoreMemDesign.evalScalarV_congr_readsV_of_pure
-    {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
-    {v v' : SvState} {ctx : Option Nat} {e : PExpr}
-    (hmem : LeanModels.Sv.PExpr.hasMemoryRead e = false)
-    (h : ∀ x ∈ E.readsV env elems ctx e,
-      SvState.lookup v x = SvState.lookup v' x) :
-    E.evalScalarV env elems v ctx e = E.evalScalarV env elems v' ctx e := by
-  apply CoreMemDesign.evalScalarV_congr
-  rw [← CoreMemDesign.readsV_eq_instExpr2_idents_of_pure hmem]
-  exact h
-
 mutual
 
 theorem CoreMemDesign.evalIdxV_congr {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
@@ -846,7 +1117,40 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
   | ctx, .cast _ _, h => by
       simp only [CoreMemDesign.readsV] at h; simp only [CoreMemDesign.evalV]
       exact CoreMemDesign.evalScalarV_congr h
-  | ctx, .functionCall _ _, _ => by simp only [CoreMemDesign.evalV]
+  | ctx, .functionCall name args, h => by
+      cases args with
+      | nil => simp [CoreMemDesign.evalV]
+      | cons width rest =>
+          cases rest with
+          | nil => simp [CoreMemDesign.evalV]
+          | cons operand rest =>
+              cases rest with
+              | nil =>
+                  by_cases hn : name = sizeCastName
+                  · subst name
+                    cases width with
+                    | int width =>
+                        unfold CoreMemDesign.evalV
+                        simp only [beq_self_eq_true, ↓reduceIte]
+                        split
+                        · rename_i declType operandWidth signed heq
+                          have hty : E.sizeCastOperandType? env elems operand =
+                              some (operandWidth, signed) := by
+                            exact heq
+                          have hoperand : ∀ x ∈ E.readsV env elems (some operandWidth) operand,
+                              SvState.lookup v x = SvState.lookup v' x := by
+                            intro x hx
+                            apply h x
+                            simp only [CoreMemDesign.readsV]
+                            simp [hty]
+                            exact Or.inr hx
+                          rw [CoreMemDesign.evalV_congr (some operandWidth) operand hoperand]
+                        · rfl
+                    | _ => simp [CoreMemDesign.evalV]
+                  · have hbeq : (name == sizeCastName) = false := beq_eq_false_iff_ne.mpr hn
+                    unfold CoreMemDesign.evalV
+                    simp [hbeq]
+              | cons x xs => simp [CoreMemDesign.evalV]
   | ctx, .aggregateMember _ _, _ => by
       simp [CoreMemDesign.evalV, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf, instExpr2]
   | ctx, .packageAggElem _ _ _, h => by
@@ -857,10 +1161,10 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
       cases indices with
       | nil =>
           simp only [CoreMemDesign.readsV] at h
-          simp only [CoreMemDesign.evalV]
-          split
-          · rfl
-          · exact CoreMemDesign.evalScalarV_congr h
+          by_cases hm : (E.memDecl? name).isSome
+          · simp [CoreMemDesign.evalV, hm]
+          · simp only [CoreMemDesign.evalV, hm, Bool.not_eq_true]
+            exact CoreMemDesign.evalScalarV_congr h
       | cons i is =>
           cases is with
           | nil =>
@@ -875,10 +1179,10 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
                   rw [CoreMemDesign.evalIdxV_congr i h]
           | cons j js =>
               simp only [CoreMemDesign.readsV] at h
-              simp only [CoreMemDesign.evalV]
-              split
-              · rfl
-              · exact CoreMemDesign.evalScalarV_congr h
+              by_cases hm : (E.memDecl? name).isSome
+              · simp [CoreMemDesign.evalV, hm]
+              · simp only [CoreMemDesign.evalV, hm, Bool.not_eq_true]
+                exact CoreMemDesign.evalScalarV_congr h
   | ctx, .arrayPart name indices mode a b, h => by
       simp only [CoreMemDesign.readsV] at h
       simp only [CoreMemDesign.evalV]
@@ -989,14 +1293,127 @@ end
 frame fact used when a source-shaped `always_comb` body is replayed on the
 state reconstructed from a scalar view. -/
 
+mutual
+
 theorem CoreMemDesign.evalV_mem_congr_of_pure {E : CoreMemDesign} {env : IEnv}
     {elems : List (String × Nat)} {v : SvState} {mv mw : MemV} :
     ∀ (ctx : Option Nat) (e : PExpr), PExpr.hasMemoryRead e = false →
       E.evalV env elems v mv ctx e = E.evalV env elems v mw ctx e
-  | ctx, e, h => by
-      cases e <;> simp_all [CoreMemDesign.evalV, CoreMemDesign.evalScalarV,
-        CoreMemDesign.evalIdxV, CoreMemDesign.evalListV, PExpr.hasMemoryRead,
-        PExpr.hasMemoryReadList]
+  | ctx, .lit _, h | ctx, .ident _, h | ctx, .paramRef _ _, h
+  | ctx, .genvarRef _, h | ctx, .enumRef _ _ _, h | ctx, .int _, h
+  | ctx, .fill _, h | ctx, .typeBits _ _, h | ctx, .unsupported _ _, h
+  | ctx, .partSel _ _ _, h | ctx, .repl _ _, h | ctx, .reduce _ _, h
+  | ctx, .cast _ _, h => by
+      simp [CoreMemDesign.evalV, CoreMemDesign.evalScalarV]
+  | ctx, .functionCall name args, h => by
+      cases args with
+      | nil => simp [CoreMemDesign.evalV]
+      | cons width rest =>
+          cases rest with
+          | nil => simp [CoreMemDesign.evalV]
+          | cons operand rest =>
+              cases rest with
+              | nil =>
+                  by_cases hn : name = sizeCastName
+                  · subst name
+                    cases width with
+                    | int width =>
+                        unfold CoreMemDesign.evalV
+                        simp only [beq_self_eq_true, ↓reduceIte]
+                        split
+                        · rename_i declType operandWidth signed heq
+                          have ho : PExpr.hasMemoryRead operand = false := by
+                            simpa [PExpr.hasMemoryRead, PExpr.hasMemoryReadList] using h
+                          rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw)
+                            (ctx := some operandWidth) operand ho]
+                        · rfl
+                    | _ => simp [CoreMemDesign.evalV]
+                  · have hbeq : (name == sizeCastName) = false := beq_eq_false_iff_ne.mpr hn
+                    unfold CoreMemDesign.evalV
+                    simp [hbeq]
+              | cons x xs => simp [CoreMemDesign.evalV]
+  | ctx, .bitSel base index, h => by
+      have hh := h
+      simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hh
+      have hb : PExpr.hasMemoryRead base = false := hh.1
+      have hi : PExpr.hasMemoryRead index = false := hh.2
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        cases he : evalInt env index with
+        | ok i =>
+            simp only [CoreMemDesign.evalIdxV, he]
+            rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) none base hb]
+        | error msg =>
+            simp only [he, CoreMemDesign.evalIdxV]
+            rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) none base hb,
+              CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) none index hi]
+      · rfl
+  | ctx, .unary op a, h => by
+      have ha : PExpr.hasMemoryRead a = false := by simpa [PExpr.hasMemoryRead] using h
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx a ha]
+      · rfl
+  | ctx, .binary op a b, h => by
+      have hh := h
+      simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hh
+      have ha := hh.1
+      have hb := hh.2
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx a ha,
+          CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx b hb]
+      · rfl
+  | ctx, .ternary c a b, h => by
+      have hh := h
+      simp only [PExpr.hasMemoryRead, Bool.or_eq_false_iff] at hh
+      have hc := hh.1.1
+      have ha := hh.1.2
+      have hb := hh.2
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) none c hc,
+          CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx a ha,
+          CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx b hb]
+      · rfl
+  | ctx, .concat xs, h => by
+      have hs : PExpr.hasMemoryReadList xs = false := by simpa [PExpr.hasMemoryRead] using h
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        have hall : ∀ e ∈ xs, PExpr.hasMemoryRead e = false := by
+          intro e he
+          have hallRec : ∀ ys : List PExpr, PExpr.hasMemoryReadList ys = false →
+              ∀ z ∈ ys, PExpr.hasMemoryRead z = false := by
+            intro ys; induction ys with
+            | nil => intro _ z hz; simp at hz
+            | cons y ys ih =>
+                intro hh z hz
+                simp only [PExpr.hasMemoryReadList, Bool.or_eq_false_iff] at hh
+                simp only [List.mem_cons] at hz
+                rcases hz with rfl | hz
+                · exact hh.1
+                · exact ih hh.2 z hz
+          exact hallRec xs hs e he
+        rw [CoreMemDesign.evalListV_mem_congr_of_pure xs hall]
+      · rfl
+  | ctx, .resize w a, h | ctx, .signedResize w a, h
+  | ctx, .squash2 w a, h => by
+      have ha : PExpr.hasMemoryRead a = false := by simpa [PExpr.hasMemoryRead] using h
+      unfold CoreMemDesign.evalV
+      split
+      · rename_i hm
+        rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) ctx a ha]
+      · rfl
+  | ctx, .sysCall _ _, h | ctx, .aggregateMember _ _, h
+  | ctx, .packageAggElem _ _ _, h => by
+      simp [CoreMemDesign.evalV, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf, instExpr2]
+  | ctx, .arrayElem _ _, h | ctx, .arrayPart _ _ _ _ _, h => by
+      simp [PExpr.hasMemoryRead] at h
 
 theorem CoreMemDesign.evalListV_mem_congr_of_pure {E : CoreMemDesign} {env : IEnv}
     {elems : List (String × Nat)} {v : SvState} {mv mw : MemV} :
@@ -1005,8 +1422,10 @@ theorem CoreMemDesign.evalListV_mem_congr_of_pure {E : CoreMemDesign} {env : IEn
   | [], _ => by simp [CoreMemDesign.evalListV]
   | e :: xs, h => by
       simp only [CoreMemDesign.evalListV]
-      rw [CoreMemDesign.evalV_mem_congr_of_pure none e (h e (by simp)),
+      rw [CoreMemDesign.evalV_mem_congr_of_pure (mv := mv) (mw := mw) none e (h e (by simp)),
         CoreMemDesign.evalListV_mem_congr_of_pure xs (fun x hx => h x (by simp [hx]))]
+
+end
 
 theorem CoreMemDesign.evalExprLocals_mem_congr_of_pure {E : CoreMemDesign} {env : IEnv}
     {st₁ st₂ : CoreMemState} {ctx : Option Nat} {e : PExpr}
@@ -1259,6 +1678,7 @@ theorem CoreMemDesign.readChangedAt_comb_congr_of_pure {E : CoreMemDesign}
         (coreMemCombExternalReadExprs body) := by
   exact E.readChangedAt_congr_of_pure hm₁ hm₂ hm₃ hm₄ hbefore hafter hbeforeView hafterView hpure
 
+/-! Branch congruence uses the parser-native read set, including flat-cell reads. -/
 theorem CoreMemDesign.combIfBranch_congr_of_pure {E : CoreMemDesign} {env : IEnv}
     {st₁ st₂ : CoreMemState} {locals : SvState} {cond : PExpr}
     {yes : PStmt} {no : Option PStmt}
@@ -1289,8 +1709,8 @@ theorem CoreMemDesign.execCombStmtAtView_blocking_coherent
     E.Coherent st' ∧ E.MemCoherent st'.memory := by
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hfc, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hfc, hmem⟩, htest⟩, hflat⟩ := hexpr
   have hwidth : (E.scalarWidth? n).isSome = true := htarget
   cases hw : E.scalarTarget n with
   | none => simp [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel, hw] at h
@@ -1321,8 +1741,8 @@ theorem CoreMemDesign.execCombStmtAtView_blocking_view
     (∃ x, view' = SvState.set view n x) ∧ E.Coherent st' ∧ E.MemCoherent st'.memory := by
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hfc, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hfc, hmem⟩, htest⟩, hflat⟩ := hexpr
   have hwidth : (E.scalarWidth? n).isSome = true := htarget
   cases hw : E.scalarTarget n with
   | none => simp [CoreMemDesign.execCombStmtAtView, CoreMemDesign.execCombStmtFuel, hw] at h
@@ -1513,8 +1933,8 @@ theorem CoreMemDesign.combStmtViewRefinesFuel_blocking
   intro st₁ st₂ view₁ view₂ st₂' view₂' locals₂' hc₁ hc₂ hm₁ hm₂ hview hviews h₂
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hcall, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hcall, hmem⟩, htest⟩, hflat⟩ := hexpr
   have hcall' : PExpr.hasFunctionCall value = false := by simpa using hcall
   have hmem' : PExpr.hasMemoryRead value = false := by simpa using hmem
   have htest' : PExpr.hasTestPlusargs value = false := by simpa using htest
@@ -1607,6 +2027,7 @@ theorem CoreMemDesign.combStmtViewRefinesFuel_block_single
         Res.bind_eq_ok]
       exact ⟨(st₁', view₁', locals₁'), hchild₁, rfl⟩
 
+/-! Conditional refinement uses the parser-native read set, including flat-cell reads. -/
 theorem CoreMemDesign.combStmtViewRefinesFuel_if
     {E : CoreMemDesign} {env : IEnv} {fuel : Nat} {cond : PExpr}
     {yes : PStmt} {no : Option PStmt}
@@ -1706,6 +2127,8 @@ theorem CoreMemDesign.combStmtViewRefines_block_single
   apply CoreMemDesign.combStmtViewRefines_of_fuel
   simpa using CoreMemDesign.combStmtViewRefinesFuel_block_single hstmt
 
+/-! Limitation recorded for the flat-cell read-set repair: this wrapper carries
+the same `combExprBE` restriction as `combStmtViewRefinesFuel_if`. -/
 theorem CoreMemDesign.combStmtViewRefines_if_pure
     {E : CoreMemDesign} {env : IEnv} {cond : PExpr}
     {yes : PStmt} {no : Option PStmt}
@@ -1744,8 +2167,8 @@ theorem CoreMemDesign.combStmtViewRefines_blocking
   intro st₁ st₂ view₁ view₂ st₂' view₂' hc₁ hc₂ hm₁ hm₂ hview hviews h₂
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hcall, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hcall, hmem⟩, htest⟩, hflat⟩ := hexpr
   have hcall' : PExpr.hasFunctionCall value = false := by simpa using hcall
   have hmem' : PExpr.hasMemoryRead value = false := by simpa using hmem
   have htest' : PExpr.hasTestPlusargs value = false := by simpa using htest
@@ -1848,6 +2271,7 @@ theorem CoreMemDesign.combIfBranch_result_early
         · simp [hcv] at h
           exact Or.inr h.symm
 
+/-! Branch congruence uses the parser-native read set, including flat-cell reads. -/
 theorem CoreMemDesign.combStmtViewCongr_if
     {E : CoreMemDesign} {env : IEnv} {cond : PExpr} {yes : PStmt} {no : Option PStmt}
     (hne : E.elems ≠ []) (hcond : CoreMemDesign.combExprB cond = true)
@@ -3002,7 +3426,7 @@ def CoreMemDesign.topoFrom (E : CoreMemDesign) (idx : Nat) : List CoreMemProc �
   | p :: rest =>
       (match p with
         | .assign (.ident n) value =>
-            if LeanModels.Sv.PExpr.hasMemoryRead value || LeanModels.Sv.PExpr.hasFunctionCall value then
+            if LeanModels.Sv.PExpr.hasMemoryRead value || coreMemHasFlatCellRead E value || LeanModels.Sv.PExpr.hasFunctionCall value then
               match E.scalarWidth? n with
               | some w => (E.readsV E.env E.elems (some w) value).all fun x => !(assignTargets (p :: rest)).contains x
               | none => true
@@ -3020,8 +3444,8 @@ theorem CoreMemDesign.combStmt_coherent_blocking
     E.CombStmtCoherent env (.blockingAssign n value) := by
   simp only [CoreMemDesign.combBodyB, Bool.and_eq_true] at hbody
   obtain ⟨htarget, hexpr⟩ := hbody
-  simp only [CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
-  obtain ⟨⟨hfc, hmem⟩, htest⟩ := hexpr
+  simp only [CoreMemDesign.combExprBE, CoreMemDesign.combExprB, Bool.and_eq_true] at hexpr
+  obtain ⟨⟨⟨hfc, hmem⟩, htest⟩, hflat⟩ := hexpr
   have htest' : LeanModels.Sv.PExpr.hasTestPlusargs value = false := by simpa using htest
   have hwidth : (E.scalarWidth? n).isSome = true := htarget
   have hcoh : E.CombStmtCoherent env (.blockingAssign n value) := by

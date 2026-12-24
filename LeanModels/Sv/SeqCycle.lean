@@ -415,29 +415,7 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
       if name == sizeCastName then
         match widthExpr with
         | .int width =>
-            let declType? := match operand with
-              | .ident n =>
-                  match E.scalar.resolve n with
-                  | some x => (E.scalar.declOf x).map fun (d : Decl) => (Decl.width d, d.isSigned)
-                  | none => none
-              | .paramRef n (some pkg) =>
-                  match env.packageFVal pkg n with
-                  | some t => some (t.2.1, t.2.2)
-                  | none => (env.packageNVal pkg n).map (fun t : Int × Nat × Bool => (t.2.1, t.2.2))
-              | _ => none
-            let operandType? :=
-              match operand with
-              | .bitSel _ _ => some (1, false)
-              | _ =>
-                  match operand.constSigned? env with
-                  | some signed =>
-                      match declType? with
-                      | some (w, _) => some (w, signed)
-                      | none => some (32, signed)
-                  | none =>
-                      match declType? with
-                      | some t => some t
-                      | none => (ctype env operand).toOption
+            let operandType? := E.sizeCastOperandType? env elems operand
             match operandType? with
             | some (operandWidth, signed) => do
                 let value ← E.evalV env elems v mv (some operandWidth) operand
