@@ -44,8 +44,10 @@ Fixed integral `$size`, `$high`, `$left`, `$right`, `$low`, `$increment`,
 declared types. Fixed packed/unpacked ranges retain their declared order,
 bounds and direction, including a pure constant dimension selector; scalars
 have zero dimensions. Fixed metadata-only type aliases are erased, but their
-runtime storage still requires the original type admission. Runtime selectors,
-dynamic storage, tagged unions and effectful operands remain loud.
+runtime storage still requires the original type admission. Runtime selectors
+ on one-rank fixed unpacked arrays are admitted for reads and writes, including
+ the x/z index rules of IEEE 1800-2023 §§7.4.6 and 11.5.1. Dynamic storage,
+ tagged unions and effectful operands remain loud.
 
 ## M0 language tier
 

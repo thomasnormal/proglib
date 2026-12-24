@@ -153,7 +153,8 @@ class SymbolicPartSelects(unittest.TestCase):
         module = self.extract(
             "module top (input logic [2:0] sel, output logic [7:0] t);"
             " always_comb begin t = 8'h00; t[sel +: 2] = 2'b11; end endmodule")
-        self.assertEqual(sv_kinds(module), ["AssignmentExpression:target"])
+        self.assertEqual(sv_kinds(module),
+                         ["AssignmentExpression:packed-vector-part-select"])
 
     def test_overhanging_procedural_targets_stay_symbolic(self):
         module = self.extract(

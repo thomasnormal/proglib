@@ -46,7 +46,7 @@ class DynamicNestedArrayTarget(unittest.TestCase):
         design = lower(
             "module top; logic [3:0] value[][0:1]; int outer; "
             "initial begin outer = 1; value[outer][0] = 4'ha; end endmodule")
-        self.assertIn("AssignmentExpression:target",
+        self.assertIn("AssignmentExpression:unpacked-array-element",
                       [node.get("sv_kind") for node in nodes(design)])
 
     def test_nested_dynamic_inner_dimension_stays_loud(self):

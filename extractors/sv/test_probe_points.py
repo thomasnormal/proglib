@@ -208,9 +208,10 @@ class ProbePoints(unittest.TestCase):
                          [{"name": "Q", "value": 3}, {"name": "S", "value": 2}])
 
     def test_disabled_fold_guard_is_visible_at_the_point(self):
-        # The round-2 cell-index guard, disabled: the envelope freezes
-        # `m[K]` to the default cell `m[0]`, the extraction at K = 2 says
-        # `m[2]` — exactly the difference `PDesign.pointVerdict` reports.
+        # The round-2 cell-index guard, disabled: the envelope retains the
+        # source-shaped array target, while the extraction at K = 2 keeps its
+        # point-specific target.  The difference is what
+        # `PDesign.pointVerdict` reports.
         source = ("module top #(parameter int K = 0) (input logic a, "
                   "output logic [3:0] y); logic m [4]; assign m[K] = a; "
                   "assign y = {m[3], m[2], m[1], m[0]}; endmodule\n")
@@ -225,8 +226,8 @@ class ProbePoints(unittest.TestCase):
         def target(module):
             return module["processes"][0]["target"]["name"]
 
-        self.assertEqual(target(envelope["design"]["modules"][0]), "m[0]")
-        self.assertEqual(target(side["points"][0]["module"]), "m[2]")
+        self.assertEqual(target(envelope["design"]["modules"][0]), "m")
+        self.assertEqual(target(side["points"][0]["module"]), "m")
 
     def test_committed_sidecars_regenerate(self):
         sidecars = sorted(glob.glob(str(REPO / "Examples" / "system-verilog" / "**"

@@ -390,7 +390,7 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
       match E.memDecl? name with
       | some md => do
           let idx ← E.evalIdxV env elems v mv index
-          .ok (md.readV mv index.signedCast idx)
+          .ok (md.readV mv (PExpr.indexSigned env index) idx)
       | none => E.evalScalarV env elems v ctx e
   | e@(.arrayElem name _) =>
       if (E.memDecl? name).isSome then
@@ -1106,7 +1106,7 @@ def CoreMemDesign.execV (E : CoreMemDesign) (env : IEnv) (v : SvState) (mv : Mem
               | [index] => do
                   let x ← E.evalV env E.elems v mv (some md.shape.elemWidth) e
                   let iv ← E.evalIdxV env E.elems v mv index
-                  .ok (v, [], md.issueV index.signedCast iv x)
+                  .ok (v, [], md.issueV (PExpr.indexSigned env index) iv x)
               | _ => .unsupported s!"11.5.1: memory target '{name}' is not one-rank"
       | target => do
           let lw ← E.scalarLhs2 env E.elems target
@@ -2851,7 +2851,7 @@ theorem CoreMemDesign.execStmtFuel_V {E : CoreMemDesign}
                       obtain ⟨x, hx, iv, hiv, rfl, rfl, rfl⟩ := hv
                       obtain ⟨hmem, -⟩ := CoreMemDesign.memDecl?_some hmd
                       obtain ⟨blk, hblk, -, hs, -⟩ := hmc.blocks md hmem
-                      obtain ⟨hrec, hmap⟩ := CoreMemDesign.issueV_spec hmd index.signedCast iv x
+                      obtain ⟨hrec, hmap⟩ := CoreMemDesign.issueV_spec hmd (PExpr.indexSigned env index) iv x
                       have hidx : E.evalIndex env E.elems st index = .ok iv := by
                         rw [CoreMemDesign.evalIndex_eq hmc env index hbt]; exact hiv
                       refine ⟨st, ?_, rfl, hc, rfl, hrec⟩
@@ -2861,7 +2861,7 @@ theorem CoreMemDesign.execStmtFuel_V {E : CoreMemDesign}
                         CoreMemDesign.evalExprLocals_eq_evalV hmc env E.elems
                           (some md.shape.elemWidth) e hb, hx, CoreMemExec.withLocals,
                         CoreMemDesign.issueTarget, hidx, MemState.issueNba, hblk, hs]
-                      cases hshape : md.shape.index? index.signedCast iv with
+                      cases hshape : md.shape.index? (PExpr.indexSigned env index) iv with
                       | none =>
                           have hmap' := hmap
                           rw [hshape] at hmap'

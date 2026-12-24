@@ -572,7 +572,7 @@ class LegacySelectGuard(unittest.TestCase):
             kinds = self.unsupported_kinds(self.design())
         # A refused select leaves no usable target: the assignment's own tag
         # reaches the envelope (as for `Select:wide-index` writes).
-        self.assertEqual(kinds, ["AssignmentExpression:target"])
+        self.assertEqual(kinds, ["AssignmentExpression:packed-vector-part-select"])
 
 
 if __name__ == "__main__":

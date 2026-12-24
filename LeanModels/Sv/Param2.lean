@@ -2103,6 +2103,12 @@ def PExpr.assignmentSigned? (env : IEnv) : PExpr → Option Bool
   | .enumRef .. | .aggregateMember .. | .packageAggElem ..
   | .functionCall .. | .unsupported .. => none
 
+/-! Runtime index expressions use the signedness of the expression's source
+type. `signedCast` alone only sees an explicit cast and therefore loses the
+signed declaration on an identifier. -/
+def PExpr.indexSigned (env : IEnv) (e : PExpr) : Bool :=
+  e.assignmentSigned? env |>.getD e.signedCast
+
 def fitAssignExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
     (e : PExpr) : Expr2 :=
   match ctx, selfWidth2 env elems e with

@@ -2285,42 +2285,44 @@ def coreMemReactiveReads : PProcess → List String
   | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body => coreMemStmtReadNames body
   | _ => []
 
-/-! A parser-native dynamic unpacked-array assignment target is retained as an
-`AssignmentExpression:target` statement when Slang cannot lower its target
-window. The canonical E process evaluator has no dynamic memory-target
-operation and previously treated this statement as an empty activation,
-returning x for every downstream read. Refuse the parser node at admission
-instead of allowing that silent approximation (IEEE 1800-2023 §§11.5.1 and
-10.3). -/
+/-! An unsupported statement in a process is retained when Slang cannot lower
+its source-shaped operation. The canonical E process evaluator has no
+operation for such a statement and previously treated it as an empty
+activation, returning x for every downstream read. Refuse every unsupported
+process statement at admission instead of allowing that silent approximation.
+The parser kind is retained only in the refusal message (IEEE 1800-2023
+§§10.3 and 11.5.1). -/
 mutual
-def coreMemDynamicArrayTargetStmt : PStmt → Bool
-  | .unsupported kind _ => kind == "AssignmentExpression:target"
-  | .ifStmt _ yes none => coreMemDynamicArrayTargetStmt yes
+def coreMemUnsupportedStmt : PStmt → Option String
+  | .unsupported kind _ => some kind
+  | .ifStmt _ yes none => coreMemUnsupportedStmt yes
   | .ifStmt _ yes (some no) =>
-      coreMemDynamicArrayTargetStmt yes || coreMemDynamicArrayTargetStmt no
-  | .block body => coreMemDynamicArrayTargetStmtList body
-  | .forLoop _ _ _ _ body => coreMemDynamicArrayTargetStmt body
-  | .caseStmt _ items none _ _ => coreMemDynamicArrayTargetCase items
+      (coreMemUnsupportedStmt yes).orElse (fun _ => coreMemUnsupportedStmt no)
+  | .block body => coreMemUnsupportedStmtList body
+  | .forLoop _ _ _ _ body => coreMemUnsupportedStmt body
+  | .caseStmt _ items none _ _ => coreMemUnsupportedCase items
   | .caseStmt _ items (some defaultBody) _ _ =>
-      coreMemDynamicArrayTargetCase items || coreMemDynamicArrayTargetStmt defaultBody
-  | _ => false
+      (coreMemUnsupportedCase items).orElse (fun _ => coreMemUnsupportedStmt defaultBody)
+  | _ => none
 
-def coreMemDynamicArrayTargetStmtList : List PStmt → Bool
-  | [] => false
-  | stmt :: rest => coreMemDynamicArrayTargetStmt stmt || coreMemDynamicArrayTargetStmtList rest
+def coreMemUnsupportedStmtList : List PStmt → Option String
+  | [] => none
+  | stmt :: rest => (coreMemUnsupportedStmt stmt).orElse (fun _ => coreMemUnsupportedStmtList rest)
 
-def coreMemDynamicArrayTargetCase : List (List PExpr × PStmt) → Bool
-  | [] => false
-  | item :: rest => coreMemDynamicArrayTargetStmt item.2 || coreMemDynamicArrayTargetCase rest
-end
+def coreMemUnsupportedCase : List (List PExpr × PStmt) → Option String
+  | [] => none
+  | item :: rest => (coreMemUnsupportedStmt item.2).orElse (fun _ => coreMemUnsupportedCase rest)
 
-def coreMemDynamicArrayTargetViol : List PProcess → Bool
-  | [] => false
+def coreMemUnsupportedProcViol : List PProcess → Option String
+  | [] => none
   | .alwaysComb body :: rest =>
-      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | .alwaysLatch body :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
   | .alwaysImplicit body :: rest =>
-      coreMemDynamicArrayTargetStmt body || coreMemDynamicArrayTargetViol rest
-  | _ :: rest => coreMemDynamicArrayTargetViol rest
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | _ :: rest => coreMemUnsupportedProcViol rest
+end
 
 /-! A self-read in an `always_comb` body is outside canonical E's atomic
 activation profile. IEEE 1800-2023 §9.2.2.2.1 removes variables written by
@@ -4009,9 +4011,10 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
           | some (kind, msg) => .unsupported s!"{kind}: {msg}"
           | none =>
             let allProcesses := d.processes ++ generated
-            if coreMemDynamicArrayTargetViol allProcesses then
-              .unsupported "AssignmentExpression:target: IEEE 1800-2023 §§11.5.1 and 10.3: dynamic unpacked-array assignment target is outside canonical E's memory-target evaluator"
-            else match coreMemCombSelfReadViol allProcesses with
+            match coreMemUnsupportedProcViol allProcesses with
+            | some kind =>
+                .unsupported s!"{kind}: unsupported process statement is outside canonical E's evaluator"
+            | none => match coreMemCombSelfReadViol allProcesses with
             | some name =>
                 .unsupported s!"AlwaysComb:self-read: 9.2.2.2.1: always_comb reads '{name}' before writing it; canonical E refuses the simulator-dependent startup value"
             | none =>
@@ -5203,7 +5206,7 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
       match E.memDecl? name with
       | some md =>
           let idx ← E.evalIndexLocals env elems st locals index
-          match st.memory.readIndexId md.shape.id index.signedCast idx with
+          match st.memory.readIndexId md.shape.id (PExpr.indexSigned env index) idx with
           | some v => .ok v
           | none => .unsupported s!"ArraySel: memory identity for '{name}' is not present"
       | none => E.evalScalarLocals env elems st ctx locals e
@@ -5643,7 +5646,7 @@ def CoreMemDesign.issueTarget (E : CoreMemDesign) (env : IEnv) (elems : List (St
               | .timeout => .timeout
               | .unsupported m => .unsupported m
               | .ok iv =>
-                  match st.memory.issueNba md.shape.id index.signedCast iv value with
+                  match st.memory.issueNba md.shape.id (PExpr.indexSigned env index) iv value with
                   | .missing => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
                   | .noOp => .ok ([], [])
                   | .queued u => .ok ([], [u])
@@ -5665,6 +5668,12 @@ def CoreMemDesign.writeMemoryAssign (E : CoreMemDesign) (env : IEnv)
             | .ok none => .unsupported "10.3: continuous target is not one-rank"
             | .ok (some memory) => .ok { st with memory }
       | none => .unsupported s!"10.3: memory identity for '{md.source.name}' is not present"
+  | .arrayElem name [index] =>
+      do
+        let idx ← E.evalIndex env elems st index
+        match st.memory.writeIndexId md.shape.id (PExpr.indexSigned env index) idx value with
+        | some memory => .ok { st with memory }
+        | none => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
   | _ =>
       match LeanModels.Sv.MemState.writeTarget env md.source target value st.memory with
       | .error msg => .unsupported msg
@@ -5783,7 +5792,7 @@ def CoreMemDesign.writeInitialCell (E : CoreMemDesign) (env : IEnv)
   | .arrayElem _ [index] =>
       do
         let idx ← E.evalIndex env elems st index
-        match st.memory.writeIndexId md.shape.id index.signedCast idx value with
+        match st.memory.writeIndexId md.shape.id (PExpr.indexSigned env index) idx value with
         | some memory => .ok { st with memory }
         | none => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
   | .arrayElem _ _ => .unsupported

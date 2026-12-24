@@ -129,86 +129,69 @@
         ],
         "decls": [
           {
-            "kind": "Var",
+            "kind": "UnpackedDecl",
             "span": {
               "line": 3,
               "col": 9,
               "end_line": 3,
               "end_col": 16
             },
-            "name": "m[0]",
+            "name": "m",
             "width": {
               "kind": "PackedType",
               "packed": [],
               "resolved": 1
             },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 0,
-            "init": null
-          },
-          {
-            "kind": "Var",
-            "span": {
-              "line": 3,
-              "col": 9,
-              "end_line": 3,
-              "end_col": 16
-            },
-            "name": "m[1]",
-            "width": {
-              "kind": "PackedType",
-              "packed": [],
-              "resolved": 1
-            },
-            "two_state": false,
-            "flat_base": "m",
-            "flat_index": 1,
-            "init": null
+            "unpacked": [
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 3,
+                    "col": 12,
+                    "end_line": 3,
+                    "end_col": 13
+                  },
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 3,
+                    "col": 14,
+                    "end_line": 3,
+                    "end_col": 15
+                  },
+                  "value": 1,
+                  "resolved_width": null
+                }
+              }
+            ]
           }
         ],
         "processes": [
           {
-            "kind": "AlwaysComb",
+            "kind": "Unsupported",
             "span": {
               "line": 4,
               "col": 3,
               "end_line": 4,
               "end_col": 22
             },
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 4,
-                "col": 13,
-                "end_line": 4,
-                "end_col": 22
-              },
-              "sv_kind": "AssignmentExpression:target",
-              "text": "m[i] = a;"
-            },
-            "always_star_lowered": "implicit"
+            "sv_kind": "TimedStatement:ImplicitEventControl",
+            "text": "always @*: R5: `m` is not assigned on every path (an `if` without `else`, a `case` without `default`, or a partly assigned window): `always @*` would infer a latch -- always @* m[i] = a;"
           },
           {
-            "kind": "AlwaysComb",
+            "kind": "Unsupported",
             "span": {
               "line": 5,
               "col": 3,
               "end_line": 5,
               "end_col": 22
             },
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 5,
-                "col": 13,
-                "end_line": 5,
-                "end_col": 22
-              },
-              "sv_kind": "AssignmentExpression:target",
-              "text": "m[j] = b;"
-            },
-            "always_star_lowered": "implicit"
+            "sv_kind": "TimedStatement:ImplicitEventControl",
+            "text": "always @*: R5: `m` is not assigned on every path (an `if` without `else`, a `case` without `default`, or a partly assigned window): `always @*` would infer a latch -- always @* m[j] = b;"
           },
           {
             "kind": "Assign",
@@ -230,7 +213,7 @@
               "name": "y0"
             },
             "value": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 6,
                 "col": 15,
@@ -238,7 +221,22 @@
                 "end_col": 19
               },
               "width": 1,
-              "name": "m[0]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 6,
+                    "col": 17,
+                    "end_line": 6,
+                    "end_col": 18
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             }
           },
           {
@@ -261,7 +259,7 @@
               "name": "y1"
             },
             "value": {
-              "kind": "Ident",
+              "kind": "ArraySel",
               "span": {
                 "line": 7,
                 "col": 15,
@@ -269,24 +267,27 @@
                 "end_col": 19
               },
               "width": 1,
-              "name": "m[1]"
+              "name": "m",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 7,
+                    "col": 17,
+                    "end_line": 7,
+                    "end_col": 18
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             }
           }
         ],
         "generates": [],
-        "others": [],
-        "cell_refs": [
-          {
-            "name": "m[0]",
-            "base": "m",
-            "index": 0
-          },
-          {
-            "name": "m[1]",
-            "base": "m",
-            "index": 1
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

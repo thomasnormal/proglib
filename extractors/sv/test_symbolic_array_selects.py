@@ -163,14 +163,17 @@ class SymbolicArraySelects(unittest.TestCase):
         self.assertEqual(value["kind"], "BitSel")
         self.assertEqual(value["value"]["kind"], "BitSel")
 
-    def test_dynamic_fixed_unpacked_target_stays_loud(self):
+    def test_dynamic_fixed_unpacked_target_keeps_source_shape(self):
         module = self.extract(
             "module top (input logic [3:0] source, input logic [1:0] index,"
             " output logic [3:0] out [0:1]);"
             " always_comb out[index] = source; endmodule")
         statement = module["processes"][0]["body"]
-        self.assertEqual(statement["kind"], "Unsupported")
-        self.assertEqual(statement["sv_kind"], "AssignmentExpression:target")
+        self.assertEqual(statement["kind"], "BlockingAssign")
+        self.assertEqual(statement["target"]["kind"], "ArraySel")
+        self.assertEqual(statement["target"]["name"], "out")
+        self.assertEqual(statement["target"]["indices"][0]["name"], "index")
+        self.assertTrue(statement["target"]["unpacked"])
 
     def test_dynamic_fixed_nba_is_source_shaped_without_retention_flag(self):
         module = self.extract(

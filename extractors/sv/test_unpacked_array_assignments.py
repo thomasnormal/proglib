@@ -694,7 +694,8 @@ class UnpackedArrayAssignments(unittest.TestCase):
             "module top; int value [0:1][0:2]; "
             "initial value[0] <= value[0]; endmodule")
         self.assertTrue(any(node.get("kind") == "Unsupported"
-                            and node.get("sv_kind") == "AssignmentExpression:target"
+                            and node.get("sv_kind") ==
+                            "AssignmentExpression:unpacked-array-element"
                             for node in nodes(design)))
 
     def test_disjoint_subarray_copy_snapshots_distinct_rows(self):

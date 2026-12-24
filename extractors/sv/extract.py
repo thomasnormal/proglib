@@ -3170,11 +3170,14 @@ def _sym_source_shaped_fixed_array(symbol):
             lhs = getattr(node, "left", None)
             if not getattr(node, "isNonBlocking", False):
                 base = lhs
+                has_runtime_index = False
                 while type(base).__name__ == "ElementSelectExpression":
+                    if _literal_integral_value(getattr(base, "selector", None)) is None:
+                        has_runtime_index = True
                     base = getattr(base, "value", None)
                 if (getattr(getattr(base, "symbol", None), "name", None)
                         == getattr(symbol, "name", None)
-                        and _sym_genvar_indexed_array(lhs)):
+                        and (_sym_genvar_indexed_array(lhs) or has_runtime_index)):
                     found = True
                 return
             # A packed bit/range select may wrap the unpacked element select;
@@ -23402,6 +23405,34 @@ def _sym_runtime_unpacked_lhs(lhs):
         return False
 
 
+def _assignment_target_unsupported_kind(lhs):
+    """Classify an unsupported assignment target from parser structure.
+
+    A ternary index contains a colon in retained source text, so text cannot
+    distinguish it from a packed indexed part-select.  Slang's expression
+    types retain that distinction.  Keep it in the envelope's ``sv_kind``
+    instead of asking the Lean admission guard to parse source text.
+    """
+    try:
+        if type(lhs).__name__ == "ElementSelectExpression":
+            canonical = lhs.value.type.canonicalType
+            if type(canonical).__name__ == "FixedSizeUnpackedArrayType":
+                return "AssignmentExpression:unpacked-array-element"
+    except Exception:
+        pass
+    if _sym_runtime_unpacked_lhs(lhs):
+        return "AssignmentExpression:unpacked-array-element"
+    if type(lhs).__name__ == "RangeSelectExpression":
+        try:
+            canonical = lhs.value.type.canonicalType
+            if type(canonical).__name__ in (
+                    "PackedArrayType", "PackedStructType", "PackedUnionType"):
+                return "AssignmentExpression:packed-vector-part-select"
+        except Exception:
+            pass
+    return "AssignmentExpression:target"
+
+
 def _sym_retained_unpacked_lhs(lhs):
     """Whether a dynamic one-rank target belongs to the parameterized
     source-shaped memory path rather than the finite-cell lowering."""
@@ -27115,7 +27146,7 @@ def _convert_assignment_expr(sm, expr, span_node=None):
         return unsupported(sm, span_node or expr, "ElementSelect:default-point-index")
     if (_SYM is not None and _sym_runtime_unpacked_lhs(expr.left)
             and not _RETAIN_PROC_REWRITES):
-        return unsupported(sm, span_node or expr, "AssignmentExpression:target")
+        return unsupported(sm, span_node or expr, _assignment_target_unsupported_kind(expr.left))
     endpoint = _associative_endpoint_assignment(sm, expr)
     if endpoint is not None:
         return endpoint
@@ -27128,7 +27159,7 @@ def _convert_assignment_expr(sm, expr, span_node=None):
                 is not None)
         if union_lhs:
             return unsupported(sm, span_node or expr,
-                               "AssignmentExpression:target")
+                               _assignment_target_unsupported_kind(expr.left))
     whole_union = _unpacked_union_whole_copy(sm, expr)
     if whole_union is not None:
         return whole_union
@@ -27509,12 +27540,12 @@ def _convert_assignment_expr(sm, expr, span_node=None):
     else:
         if _sym_runtime_unpacked_lhs(expr.left) and not _RETAIN_PROC_REWRITES:
             return unsupported(sm, span_node or expr,
-                               "AssignmentExpression:target")
+                               _assignment_target_unsupported_kind(expr.left))
         if type(expr.left).__name__ == "ConcatenationExpression":
             parts = _symbolic_concat_target(sm, expr.left)
             if parts is None:
                 return unsupported(sm, span_node or expr,
-                                   "AssignmentExpression:target")
+                                   _assignment_target_unsupported_kind(expr.left))
             target = {
                 "kind": "ConcatTarget",
                 "span": node_span(sm, expr.left),
@@ -27542,9 +27573,9 @@ def _convert_assignment_expr(sm, expr, span_node=None):
                         "value": value,
                     }
     if not ok:
-        return unsupported(sm, span_node or expr, "AssignmentExpression:target")
+        return unsupported(sm, span_node or expr, _assignment_target_unsupported_kind(expr.left))
     if _SYM is None and _concat_target_order_unsafe(target):
-        return unsupported(sm, span_node or expr, "AssignmentExpression:target")
+        return unsupported(sm, span_node or expr, _assignment_target_unsupported_kind(expr.left))
     if (target.get("kind") in ("SelectTarget", "ConcatTarget")
             and not _case_source_expression_ok(expr.right, packed_members=_SYM is None)):
         return unsupported(sm, span_node or expr, "AssignmentExpression:selected-effects")
