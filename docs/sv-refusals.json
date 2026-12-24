@@ -1175,7 +1175,7 @@
         "extractor"
       ],
       "trigger": "H: logic [7:0] m [0:3]; always_comb begin m[k]=a; ... end  /  always_comb {y,z}=a;  /  y[b[2:0] +: 2] = ...",
-      "why": "Procedural writes through a run-time index of a one-dimensional fixed unpacked integral array expand to mutually exclusive case-equality branches over flattened cells. Continuous targets, parameter or generate-dependent indices, nested arrays, aggregate targets and general concatenation targets remain outside the admitted shape.",
+      "why": "Procedural writes through a run-time index of a one-dimensional fixed unpacked integral array use the retained symbolic target path or mutually exclusive case-equality branches over flattened cells. Parameter and generate-dependent index expressions use that same path, while unknown or out-of-range indices select no cell. Continuous targets, nested arrays, aggregate targets and general concatenation targets remain outside the admitted shape.",
       "category": "later",
       "proposed": false,
       "prerequisite": "none recorded; proposed prerequisite: general run-time-indexed and concatenation targets in Sem2",
