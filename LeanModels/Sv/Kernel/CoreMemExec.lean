@@ -2238,7 +2238,12 @@ def coreMemStmtReadBeforeWritesFrom (written : List String) : PStmt → List Str
       let subjectReads := (coreMemSignalNames subject).filter (fun n => !written.contains n)
       let itemReads := coreMemCaseReadBeforeWritesFrom written items
       let (defaultReads, _) := coreMemStmtReadBeforeWritesFrom written defaultBody
-      (subjectReads ++ itemReads.1 ++ defaultReads, written)
+      let (_, defaultWrites) := coreMemStmtReadBeforeWritesFrom written defaultBody
+      let commonWrites :=
+        if items.isEmpty then defaultWrites
+        else coreMemCommonWrites [defaultWrites, itemReads.2]
+      (subjectReads ++ itemReads.1 ++ defaultReads,
+        commonWrites)
   | .unsupported _ _ => ([], written)
 
 def coreMemStmtReadBeforeWritesListFrom (written : List String) : List PStmt → List String × List String
@@ -2250,12 +2255,17 @@ def coreMemStmtReadBeforeWritesListFrom (written : List String) : List PStmt →
 
 def coreMemCaseReadBeforeWritesFrom (written : List String) :
     List (List PExpr × PStmt) → List String × List String
-  | [] => ([], written)
+  | [] => ([], [])
+  | [item] =>
+      let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
+      let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFrom written item.2
+      (patternReads ++ bodyReads, bodyWrites)
   | item :: rest =>
       let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
       let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFrom written item.2
       let (restReads, restWrites) := coreMemCaseReadBeforeWritesFrom written rest
-      (patternReads ++ bodyReads ++ restReads, bodyWrites ++ restWrites)
+      (patternReads ++ bodyReads ++ restReads,
+        coreMemCommonWrites [bodyWrites, restWrites])
 
 end
 
@@ -9345,6 +9355,36 @@ private def auditW5Complete : PStmt :=
     .blockingAssign "t" (.ident "e")]
 
 #guard coreMemReactiveDependencyViol [.alwaysComb auditW5Complete] == none
+
+private def auditW5CaseComplete : PStmt :=
+  .block [
+    .caseStmt (.ident "s")
+      [([.ident "a"], .blockingAssign "t" (.ident "a")),
+       ([.ident "b"], .blockingAssign "t" (.ident "b"))]
+      (some (.blockingAssign "t" (.ident "c"))) .normal .none,
+    .blockingAssign "y" (.ident "t"),
+    .blockingAssign "t" (.ident "e")]
+
+private def auditW5CaseNoDefault : PStmt :=
+  .block [
+    .caseStmt (.ident "s")
+      [([.ident "a"], .blockingAssign "t" (.ident "a"))]
+      none .normal .none,
+    .blockingAssign "y" (.ident "t"),
+    .blockingAssign "t" (.ident "e")]
+
+private def auditW5CasePartial : PStmt :=
+  .block [
+    .caseStmt (.ident "s")
+      [([.ident "a"], .blockingAssign "t" (.ident "a")),
+       ([.ident "b"], .blockingAssign "y" (.ident "b"))]
+      (some (.blockingAssign "t" (.ident "c"))) .normal .none,
+    .blockingAssign "y" (.ident "t"),
+    .blockingAssign "t" (.ident "e")]
+
+#guard coreMemCombSelfReadViol [.alwaysComb auditW5CaseComplete] == none
+#guard coreMemCombSelfReadViol [.alwaysComb auditW5CaseNoDefault] == some "t"
+#guard coreMemCombSelfReadViol [.alwaysComb auditW5CasePartial] == some "t"
 
 #guard coreMemCombSelfReadViol
     [.alwaysComb (.block [
