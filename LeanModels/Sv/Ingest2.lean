@@ -9,6 +9,7 @@ import LeanModels.Sv.CombAlias2
 import LeanModels.Sv.ClockGuard2
 import LeanModels.Sv.Kernel.CoreMemExec
 import LeanModels.Sv.Kernel.HierarchyCoreMem
+import LeanModels.Sv.UnsupportedKind
 
 /-!
 # SV symbolic-envelope ingestion — schema sv-0.2 (`LeanModels.Sv`)
@@ -189,7 +190,7 @@ private def parseUnsupportedFields (j : Json) : Except String (String × String)
 
 private def parseNetMetadata? (j : Json) : Except String (Option PNetMetadata) := do
   let svKind ← getStrField j "sv_kind"
-  if svKind != "NetSymbol:net-z" && svKind != "PortSymbol:net-z" then pure none else
+  if svKind != ukNetSymbolNetZ && svKind != ukPortSymbolNetZ then pure none else
     match getOptField j "metadata" with
     | none => pure none
     | some md =>
@@ -2175,6 +2176,8 @@ private def unsupMemberText : String := r#"{
 #guard (parseEnvelope2String "{\"schema_version\": \"sv-0.1\"}").isOk == false  -- M0 lane
 #guard (Json.parse "{\"kind\": \"Spooky\"}" >>= parsePExpr).isOk == false
 #guard (Json.parse r#"{"kind": "SysCall", "name": "$floor", "args": []}"# >>= parsePExpr).isOk == false
+#guard (Json.parse r#"{"kind":"Unsupported","sv_kind":"FutureFrontend:kind","text":"future node"}"# >>= parsePExpr).toOption
+        == some (.unsupported "FutureFrontend:kind" "future node")
 -- SysCall arity ≠ 1 is representable but loud (unsupported node, not a parse error).
 #guard (Json.parse r#"{"kind": "SysCall", "name": "$size", "args": []}"# >>= parsePExpr).toOption
         == some (.unsupported "SysCall:arity" "$size with 0 args")
