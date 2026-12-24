@@ -1715,137 +1715,141 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
     | .error e => throwErrorAt path "load_design_sv2: '{pathStr}' is not a valid sv-0.2 envelope: {e}"
     | .ok envl => pure envl
   let pd := envl.design
-  for deviation in pd.deviations do
-    logInfo m!"load_design_sv2: deviation {deviation} — owner ruling admits indexed unpacked composite writes; same-element same-timestep writes remain a scheduling-race obligation"
-  match pd.crossCheckFull with
-  | ([], 0) =>
-      -- VACUOUS: the differential test ran and compared NOTHING.  Before
-      -- this arm existed, `[]` meant both "everything agreed" and "there
-      -- was nothing to agree about", and an envelope carrying no
-      -- `resolved` metadata passed the gate without a single comparison.
-      throwErrorAt path
-        "load_design_sv2: '{pathStr}' REFUSED — VACUOUS cross-check: the envelope carries no `resolved` metadata on any parameter, localparam, declaration width or generate count, so the Lean-vs-slang differential compared NOTHING. An empty message list is not agreement when no comparison was made."
-  | ([], _) => pure ()
-  | (msgs, _) =>
-      throwErrorAt path
-        "load_design_sv2: '{pathStr}' REFUSED — our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):\n  {String.intercalate "\n  " msgs}"
-  -- Parse the optional probe sidecar before checking library defaults.  A
-  -- child may be invalid at its standalone defaults while every point the
-  -- parent actually reaches is valid.  The coverage check below is the
-  -- only route that may admit that case; a standalone child has no sidecar
-  -- and keeps the ordinary default differential refusal.
-  let sidePath := probeSidecarPath pathStr
-  let probes? ← if ← System.FilePath.pathExists ⟨sidePath⟩ then
-    let prText ←
-      match ← (IO.FS.readFile ⟨sidePath⟩).toBaseIO with
-      | .ok c => pure c
-      | .error e => throwErrorAt path "load_design_sv2: cannot read probe sidecar '{sidePath}': {toString e}"
-    match parseProbes2String prText with
-    | .error e =>
-        throwErrorAt path "load_design_sv2: '{pathStr}' REFUSED — its probe sidecar '{sidePath}' is not valid: {e}"
-    | .ok pr => pure (some pr)
-  else pure none
-  match probes? with
-  | some pr =>
-      if pr.top != envl.top then
-        throwErrorAt path
-          "load_design_sv2: '{pathStr}' REFUSED — probe sidecar top '{pr.top}' does not match envelope top '{envl.top}'"
-      match pr.reachableCoverage pd envl.lib with
-      | some (point, msg) =>
-          throwErrorAt path
-            "load_design_sv2: '{pathStr}' REFUSED — probe sidecar instance coverage at {point}: {msg}"
-      | none => pure ()
-  | none => pure ()
-  -- A hierarchical envelope (F3): each library module is checked by the
-  -- differential gate against ITS defaults (the extractor elaborated each
-  -- definition alone at its own defaults), and a mismatch refuses the load.
   let lib := envl.lib
-  for c in lib do
-    match c.crossCheck with
-    | [] => pure ()
-    | msgs =>
+  let oldMaxRecDepth ← MonadRecDepth.getMaxRecDepth
+  modify fun s => { s with maxRecDepth := 1000000 }
+  tryFinally (do
+    for deviation in pd.deviations do
+      logInfo m!"load_design_sv2: deviation {deviation} — owner ruling admits indexed unpacked composite writes; same-element same-timestep writes remain a scheduling-race obligation"
+    match pd.crossCheckFull with
+    | ([], 0) =>
+        -- VACUOUS: the differential test ran and compared NOTHING.  Before
+        -- this arm existed, `[]` meant both "everything agreed" and "there
+        -- was nothing to agree about", and an envelope carrying no
+        -- `resolved` metadata passed the gate without a single comparison.
         throwErrorAt path
-          "load_design_sv2: '{pathStr}' REFUSED — module '{c.name}' of the hierarchy: our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):\n  {String.intercalate "\n  " msgs}"
-  -- The defaults point with exact 32-bit `int` constants (`int32Agrees`).
-  match pd.atPoint [] with
-  | .ok (pdD, argsD) =>
-      unless (if lib.isEmpty then pdD.int32Agrees argsD else pdD.int32AgreesH lib argsD) do
+          "load_design_sv2: '{pathStr}' REFUSED — VACUOUS cross-check: the envelope carries no `resolved` metadata on any parameter, localparam, declaration width or generate count, so the Lean-vs-slang differential compared NOTHING. An empty message list is not agreement when no comparison was made."
+    | ([], _) => pure ()
+    | (msgs, _) =>
         throwErrorAt path
-          "load_design_sv2: '{pathStr}' REFUSED — at the defaults an INT-class constant expression leaves the 32-bit range: exact 32-bit `int` arithmetic and the unbounded constant tier build different designs (`PDesign.int32Agrees`)"
-      -- Every top, flat ones included (2026-10-28, WP2): an instance-free
-      -- top through `instantiateG2` (`name.sem`'s family), a hierarchical
-      -- one through `instantiateH` (whose `topGuard` checks it).
-      let flatTop := lib.isEmpty || GenItem.listInstFree pdD.generates
-      let instD := if flatTop then
-        if pdD.functions.isEmpty then pdD.instantiateG2 argsD (PDesign.surfaceFuel argsD)
-        else pdD.instantiateFunctionsG2 argsD (PDesign.surfaceFuel argsD)
-        else pdD.instantiateH lib argsD (PDesign.surfaceFuel argsD)
-      match instD with
-      | .ok dD =>
-          unless lib.isEmpty || dD.namesNodup do
+          "load_design_sv2: '{pathStr}' REFUSED — our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):\n  {String.intercalate "\n  " msgs}"
+    -- Parse the optional probe sidecar before checking library defaults.  A
+    -- child may be invalid at its standalone defaults while every point the
+    -- parent actually reaches is valid.  The coverage check below is the
+    -- only route that may admit that case; a standalone child has no sidecar
+    -- and keeps the ordinary default differential refusal.
+    let sidePath := probeSidecarPath pathStr
+    let probes? ← if ← System.FilePath.pathExists ⟨sidePath⟩ then
+      let prText ←
+        match ← (IO.FS.readFile ⟨sidePath⟩).toBaseIO with
+        | .ok c => pure c
+        | .error e => throwErrorAt path "load_design_sv2: cannot read probe sidecar '{sidePath}': {toString e}"
+      match parseProbes2String prText with
+      | .error e =>
+          throwErrorAt path "load_design_sv2: '{pathStr}' REFUSED — its probe sidecar '{sidePath}' is not valid: {e}"
+      | .ok pr => pure (some pr)
+    else pure none
+    match probes? with
+    | some pr =>
+        if pr.top != envl.top then
+          throwErrorAt path
+            "load_design_sv2: '{pathStr}' REFUSED — probe sidecar top '{pr.top}' does not match envelope top '{envl.top}'"
+        match pr.reachableCoverage pd envl.lib with
+        | some (point, msg) =>
             throwErrorAt path
-              "load_design_sv2: '{pathStr}' REFUSED — flattening the hierarchy at the defaults produced two declarations of one name (`Design2.namesNodup`)"
-          -- The one-driver rule (`Hier2.lean`, "Drivers"): a design that
-          -- violates it AT THE DEFAULTS is refused here, early; at any
-          -- other point `name.sem` carries the loud `PortConn:driver`.
-          -- (The alias guard of `CombAlias2.lean` is applied to the design
-          -- first: it only turns an `always_comb` process into a loud one,
-          -- so every other kind below is read off unchanged.)
-          for p in dD.aliasGuard.processes do
-            match p with
-            | .unsupported "PortConn:driver" msg =>
-                if pd.deviations.contains "always_ff-multi-writer-unpacked-indexed-composite" then
-                  logInfo m!"load_design_sv2: deviation always_ff-multi-writer-unpacked-indexed-composite admits default PortConn:driver for indexed unpacked composite — same-element same-timestep writes remain a scheduling-race obligation"
-                else
-                  throwErrorAt path
-                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
-            -- The always_comb self-read guard (WP4, `CombGuard2.lean`):
-            -- refused here at the defaults, loud in `name.sem` elsewhere.
-            | .unsupported "AlwaysComb:self-read" msg =>
-                throwErrorAt path
-                  "load_design_sv2: '{pathStr}' REFUSED — at the defaults, in the instantiated design of module '{dD.name}': {msg} (`AlwaysComb:self-read`, `Stmt2.combAdmits`)"
-            -- The always_comb alias guard (round 6, lane B,
-            -- `CombAlias2.lean`): a block that reads a continuous copy of
-            -- a variable it writes — a check BESIDE `name.sem`, run at the
-            -- defaults here and at every probed point below.
-            | .unsupported "AlwaysComb:alias-read" msg =>
-                throwErrorAt path
-                  "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`AlwaysComb:alias-read`, `Stmt2.aliasViol`)"
-            | _ => pure ()
-          -- Clock discipline is a run-route guard, not a load guard.  Keep
-          -- the computed report available to `run2` and the runner while
-          -- preserving the literal design family for canonical E and instant
-          -- consumers, including designs with several input clocks.
-      | _ => pure ()
-      -- The legacy-select range guard (round 3 folds, `RangeGuard2.lean`):
-      -- a check BESIDE `name.sem` (whose recorded lemmas pin it), run at
-      -- the defaults here and at every probed point below.
-      if let some (k, msg) := pdD.selectGuardReport lib argsD then
-        throwErrorAt path
-          "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`{k}`, `PDesign.selectGuardReport`)"
-  | .error _ => pure ()
-  -- The multi-point cross-check (round 3 CX, `Probe2.lean`): when the
-  -- envelope has a probe sidecar (`extract.py --probe-points`), every
-  -- point's re-extraction must instantiate to exactly the design the
-  -- envelope gives there — a default-point fold differs, and refuses here.
-  if let some pr := probes? then
-        match (envl.probeReport pr).find? (fun (_, v) => !v.ok) with
-        | some (l, v) =>
-            throwErrorAt path
-              "load_design_sv2: '{pathStr}' REFUSED — multi-point cross-check (probe sidecar '{sidePath}') at {l}: {v.render}\n({v.meaning} — `Probe2.lean`)"
+              "load_design_sv2: '{pathStr}' REFUSED — probe sidecar instance coverage at {point}: {msg}"
         | none => pure ()
-        -- The legacy-select range guard at every probed point (round 3
-        -- folds): the svGolf checker always probes the task's probe,
-        -- scoring and backstop points.
-        if let some (l, k, msg) := envl.selectGuardAtPoints pr then
+    | none => pure ()
+    -- A hierarchical envelope (F3): each library module is checked by the
+    -- differential gate against ITS defaults (the extractor elaborated each
+    -- definition alone at its own defaults), and a mismatch refuses the load.
+    for c in lib do
+      match c.crossCheck with
+      | [] => pure ()
+      | msgs =>
           throwErrorAt path
-            "load_design_sv2: '{pathStr}' REFUSED — at the probed point {l}: {msg} (`{k}`, `PDesign.selectGuardReport`)"
-        -- The always_comb alias guard at every probed point (round 6, lane B).
-        if let some (l, msg) := envl.aliasAtPoints pr then
+            "load_design_sv2: '{pathStr}' REFUSED — module '{c.name}' of the hierarchy: our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):\n  {String.intercalate "\n  " msgs}"
+    -- The defaults point with exact 32-bit `int` constants (`int32Agrees`).
+    match pd.atPoint [] with
+    | .ok (pdD, argsD) =>
+        unless (if lib.isEmpty then pdD.int32Agrees argsD else pdD.int32AgreesH lib argsD) do
           throwErrorAt path
-            "load_design_sv2: '{pathStr}' REFUSED — at the probed point {l}: {msg} (`AlwaysComb:alias-read`, `PDesign.aliasReport`)"
-        -- Clock discipline remains attached to the single-clock run route;
-        -- probe loading must not discard a multi-clock design term.
+            "load_design_sv2: '{pathStr}' REFUSED — at the defaults an INT-class constant expression leaves the 32-bit range: exact 32-bit `int` arithmetic and the unbounded constant tier build different designs (`PDesign.int32Agrees`)"
+        -- Every top, flat ones included (2026-10-28, WP2): an instance-free
+        -- top through `instantiateG2` (`name.sem`'s family), a hierarchical
+        -- one through `instantiateH` (whose `topGuard` checks it).
+        let flatTop := lib.isEmpty || GenItem.listInstFree pdD.generates
+        let instD := if flatTop then
+          if pdD.functions.isEmpty then pdD.instantiateG2 argsD (PDesign.surfaceFuel argsD)
+          else pdD.instantiateFunctionsG2 argsD (PDesign.surfaceFuel argsD)
+          else pdD.instantiateH lib argsD (PDesign.surfaceFuel argsD)
+        match instD with
+        | .ok dD =>
+            unless lib.isEmpty || dD.namesNodup do
+              throwErrorAt path
+                "load_design_sv2: '{pathStr}' REFUSED — flattening the hierarchy at the defaults produced two declarations of one name (`Design2.namesNodup`)"
+            -- The one-driver rule (`Hier2.lean`, "Drivers"): a design that
+            -- violates it AT THE DEFAULTS is refused here, early; at any
+            -- other point `name.sem` carries the loud `PortConn:driver`.
+            -- (The alias guard of `CombAlias2.lean` is applied to the design
+            -- first: it only turns an `always_comb` process into a loud one,
+            -- so every other kind below is read off unchanged.)
+            for p in dD.aliasGuard.processes do
+              match p with
+              | .unsupported "PortConn:driver" msg =>
+                  if pd.deviations.contains "always_ff-multi-writer-unpacked-indexed-composite" then
+                    logInfo m!"load_design_sv2: deviation always_ff-multi-writer-unpacked-indexed-composite admits default PortConn:driver for indexed unpacked composite — same-element same-timestep writes remain a scheduling-race obligation"
+                  else
+                    throwErrorAt path
+                      "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
+              -- The always_comb self-read guard (WP4, `CombGuard2.lean`):
+              -- refused here at the defaults, loud in `name.sem` elsewhere.
+              | .unsupported "AlwaysComb:self-read" msg =>
+                  throwErrorAt path
+                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, in the instantiated design of module '{dD.name}': {msg} (`AlwaysComb:self-read`, `Stmt2.combAdmits`)"
+              -- The always_comb alias guard (round 6, lane B,
+              -- `CombAlias2.lean`): a block that reads a continuous copy of
+              -- a variable it writes — a check BESIDE `name.sem`, run at the
+              -- defaults here and at every probed point below.
+              | .unsupported "AlwaysComb:alias-read" msg =>
+                  throwErrorAt path
+                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`AlwaysComb:alias-read`, `Stmt2.aliasViol`)"
+              | _ => pure ()
+            -- Clock discipline is a run-route guard, not a load guard.  Keep
+            -- the computed report available to `run2` and the runner while
+            -- preserving the literal design family for canonical E and instant
+            -- consumers, including designs with several input clocks.
+        | _ => pure ()
+        -- The legacy-select range guard (round 3 folds, `RangeGuard2.lean`):
+        -- a check BESIDE `name.sem` (whose recorded lemmas pin it), run at
+        -- the defaults here and at every probed point below.
+        if let some (k, msg) := pdD.selectGuardReport lib argsD then
+          throwErrorAt path
+            "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`{k}`, `PDesign.selectGuardReport`)"
+    | .error _ => pure ()
+    -- The multi-point cross-check (round 3 CX, `Probe2.lean`): when the
+    -- envelope has a probe sidecar (`extract.py --probe-points`), every
+    -- point's re-extraction must instantiate to exactly the design the
+    -- envelope gives there — a default-point fold differs, and refuses here.
+    if let some pr := probes? then
+          match (envl.probeReport pr).find? (fun (_, v) => !v.ok) with
+          | some (l, v) =>
+              throwErrorAt path
+                "load_design_sv2: '{pathStr}' REFUSED — multi-point cross-check (probe sidecar '{sidePath}') at {l}: {v.render}\n({v.meaning} — `Probe2.lean`)"
+          | none => pure ()
+          -- The legacy-select range guard at every probed point (round 3
+          -- folds): the svGolf checker always probes the task's probe,
+          -- scoring and backstop points.
+          if let some (l, k, msg) := envl.selectGuardAtPoints pr then
+            throwErrorAt path
+              "load_design_sv2: '{pathStr}' REFUSED — at the probed point {l}: {msg} (`{k}`, `PDesign.selectGuardReport`)"
+          -- The always_comb alias guard at every probed point (round 6, lane B).
+          if let some (l, msg) := envl.aliasAtPoints pr then
+            throwErrorAt path
+              "load_design_sv2: '{pathStr}' REFUSED — at the probed point {l}: {msg} (`AlwaysComb:alias-read`, `PDesign.aliasReport`)"
+          -- Clock discipline remains attached to the single-clock run route;
+          -- probe loading must not discard a multi-clock design term.
+  ) (modify fun s => { s with maxRecDepth := oldMaxRecDepth })
   let funName := (← getCurrNamespace) ++ name.getId
   let pdName := funName ++ `pdesign
   let semName := funName ++ `sem
