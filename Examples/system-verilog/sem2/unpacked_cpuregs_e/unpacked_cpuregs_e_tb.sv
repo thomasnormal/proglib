@@ -8,7 +8,16 @@ module unpacked_cpuregs_e_tb;
   logic we = 1'b0;
   wire [31:0] rdata;
 
+  logic [4:0] raddr8 = 5'd0;
+  logic [4:0] waddr8 = 5'd0;
+  logic [31:0] wdata8 = 32'h0;
+  logic we8 = 1'b0;
+  wire [31:0] rdata8;
+
   unpacked_cpuregs_e dut (.*);
+  unpacked_cpuregs_e #(.N(8)) dut8
+    (.clk(clk), .raddr(raddr8), .waddr(waddr8), .wdata(wdata8),
+     .we(we8), .rdata(rdata8));
 
   initial begin
     #1;
@@ -34,6 +43,13 @@ module unpacked_cpuregs_e_tb;
     $display("ROW xwe_edge rdata=%b", rdata);
     clk = 1'b0; we = 1'b0; raddr = 5'd7; #1;
     $display("ROW afterxwe rdata=%b", rdata);
+    // Independent N=8 probe rows exercise unknown write data and an index
+    // outside the declared [0:7] range without changing the canonical N=32 run.
+    raddr8 = 5'd0; waddr8 = 5'd0; wdata8 = 32'bx; we8 = 1'b1;
+    clk = 1'b1; #1;
+    $display("ROW xdata8 rdata=%b", rdata8);
+    clk = 1'b0; we8 = 1'b0; raddr8 = 5'd8; #1;
+    $display("ROW oob8 rdata=%b", rdata8);
     $finish;
   end
 endmodule

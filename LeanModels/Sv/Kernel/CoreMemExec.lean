@@ -210,12 +210,13 @@ not a scalar `Design2` coercion: memory declarations remain source-shaped
 `MemShape`s, and the process check is deliberately only an admission check.
 Equation tactics must add their own memory-aware obligations before claiming a
 settled result. -/
-/-- IEEE 1800-2023 §20.10 severity tasks report diagnostics outside the
+/-- IEEE 1800-2023 §20.10 severity tasks and §21.2 display tasks report diagnostics outside the
 canonical design state.  Their source-shaped nodes are retained as loud
 metadata, and the memory executor carries them as state-preserving no-ops.
 `$fatal` is deliberately excluded because it terminates simulation. -/
 def isSimulationSeverityTask (kind : String) : Bool :=
-  kind == "SysCall:$error" || kind == "SysCall:$warning" || kind == "SysCall:$info"
+  kind == "SysCall:$error" || kind == "SysCall:$warning" || kind == "SysCall:$info" ||
+  kind == "SysCall:$display"
 
 /-- Status emitted by the ordinary route when a design retains simulation-only
 severity nodes. The diagnostic stream is outside `CoreMemState`. -/

@@ -29,6 +29,10 @@ EXPECTED = [
     ["xwe_edge", Z5],
     ["afterxwe", Z5],
 ]
+PROBE_EXPECTED = [
+    ["xdata8", X32],
+    ["oob8", X32],
+]
 
 
 def run(args, cwd=ROOT):
@@ -103,9 +107,11 @@ def main():
 
     for simulator in simulators:
         actual = source_rows(simulator)
-        if actual != EXPECTED:
-            raise RuntimeError(f"{simulator}: expected {EXPECTED}, got {actual}")
-        print(f"{simulator}: {len(actual)} rows MATCH E")
+        if actual[:len(EXPECTED)] != EXPECTED:
+            raise RuntimeError(f"{simulator}: expected E rows {EXPECTED}, got {actual}")
+        if actual[len(EXPECTED):] != PROBE_EXPECTED:
+            raise RuntimeError(f"{simulator}: expected probe rows {PROBE_EXPECTED}, got {actual}")
+        print(f"{simulator}: {len(EXPECTED)} E rows plus {len(PROBE_EXPECTED)} x/oob probe rows MATCH")
 
 
 if __name__ == "__main__":

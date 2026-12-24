@@ -1,4 +1,5 @@
 import LeanModels.Sv.Hier2
+import LeanModels.Sv.Kernel.HierarchyCoreMem
 
 /-!
 # The multi-point cross-check (`PDesign.pointVerdict`, round 3 CX)
@@ -80,6 +81,8 @@ on); the svGolf checker calls `LeanModels.Sv.probeCheckString` /
 -/
 
 namespace LeanModels.Sv
+
+open LeanModels.Sv.Kernel
 
 /-! ## Loud-kind-insensitive structural equality
 
@@ -540,6 +543,50 @@ def Design2.compare (a b : Design2) : DesignCmp :=
 
 /-! ## Instantiating one module at an override point -/
 
+/-! A probe point must use the same canonical representation as the ordinary
+memory entry.  `Design2` is intentionally scalar-only and rejects an unpacked
+declaration before process analysis.  The scalar and edge elaborations are
+included in the key through their source-shaped contents rather than omitted
+as incidental caches. -/
+private def ProbeDesign.proc0Key : Proc0 → String
+  | .assign target value => toString (repr ("assign", target, value))
+  | .comb body => toString (repr ("comb", body))
+  | .implicit body => toString (repr ("implicit", body))
+
+private def ProbeDesign.elabKey (e : Elab) : String :=
+  toString (repr (e.name, e.decls.toList, e.procs.toList.map ProbeDesign.proc0Key))
+
+private def ProbeDesign.ffKey (p : FF) : String :=
+  toString (repr (p.clk, p.rstn, p.body, p.edge, p.style))
+
+private def ProbeDesign.elab1Key (e : Elab1) : String :=
+  toString (repr (e.name, e.decls.toList, e.procs.toList.map ProbeDesign.ffKey))
+
+private def ProbeDesign.memoryKey (d : CoreMemDesign) : String :=
+  toString (repr (d.name, d.env, d.plusargs, d.elems,
+    ProbeDesign.elabKey d.scalar, ProbeDesign.elab1Key d.scalarEdge,
+    d.memories.toList, d.aggregates.toList,
+    d.processes.toList, d.readmemh, d.compiledAssigns.toList,
+    d.compiledCombReads.toList, d.compiledImplicitReads.toList,
+    d.resolvedNets, d.declInitializers, d.regionOrderGuard,
+    d.scheduleObligations, d.cellRefs))
+
+private def ProbeDesign.compare (a b : Sum Design2 CoreMemDesign) : Option String :=
+  match a, b with
+  | .inl x, .inl y =>
+      match x.compare y with
+      | .equal => none
+      | .loudOnly ms => some ("loud-only: " ++ String.intercalate " | " ms)
+      | .differ msg => some msg
+  | .inr x, .inr y =>
+      if ProbeDesign.memoryKey x == ProbeDesign.memoryKey y then none
+      else some "canonical E memory design differs at the probe point"
+  | .inl _, .inr _ | .inr _, .inl _ =>
+      some "probe routes disagree: scalar Design2 versus canonical E memory"
+
+private def PDesign.hasUnpackedMemory (d : PDesign) : Bool :=
+  d.decls.any (fun pd => !pd.unpackedDims.isEmpty)
+
 /-- `d` at the override point `ov` (`#(.P(v), …)`: the named parameters
 overridden with integers, the rest at their defaults — `PDesign.atPoint`),
 instantiated exactly as the differential runner and `name.sem` do: an
@@ -547,19 +594,27 @@ instance-free module through `instantiateG2`, a hierarchical one through
 `instantiateH lib` (one-driver rule included either way), the flattened
 names distinct. Any failure is the error message. -/
 def PDesign.instAtOverrides (d : PDesign) (lib : List PDesign)
-    (ov : List (String × Int)) : Except String Design2 := do
+    (ov : List (String × Int)) : Except String (Sum Design2 CoreMemDesign) := do
   for (n, _) in ov do
     unless d.params.any (·.name == n) do
       throw s!"'{n}' is not a parameter of '{d.name}'"
   let (d', args) ← d.atPoint (d.params.map fun p => ov.lookup p.name)
   let F := PDesign.surfaceFuel args
   let flat := lib.isEmpty || GenItem.listInstFree d'.generates
-  match (if flat then d'.instantiateG2 args F else d'.instantiateH lib args F) with
-  | .ok m =>
-      if lib.isEmpty || m.namesNodup then .ok m
-      else throw "two declarations of one name after flattening"
-  | .timeout => throw "generate expansion fuel exhausted"
-  | .unsupported msg => throw msg
+  let memory := d'.hasUnpackedMemory || lib.any PDesign.hasUnpackedMemory
+  if memory then
+    match (if flat then PDesign.instantiateCoreMem d' args F
+      else PDesign.instantiateE2H d' lib args) with
+    | .ok m => .ok (.inr m)
+    | .timeout => throw "generate expansion fuel exhausted"
+    | .unsupported msg => throw msg
+  else
+    match (if flat then d'.instantiateG2 args F else d'.instantiateH lib args F) with
+    | .ok m =>
+        if lib.isEmpty || m.namesNodup then .ok (.inl m)
+        else throw "two declarations of one name after flattening"
+    | .timeout => throw "generate expansion fuel exhausted"
+    | .unsupported msg => throw msg
 
 /-! ## Verdicts -/
 
@@ -659,10 +714,11 @@ def PDesign.pointVerdict (dflt pt : PDesign) (lib : List PDesign)
     | .error e, _ => .refused s!"envelope at the point: {e}"
     | _, .error e => .refused s!"point extraction: {e}"
     | .ok a, .ok b =>
-        match a.compare b with
-        | .differ m => .differ m
-        | .loudOnly ms => .unconfirmed ms
-        | .equal =>
+        match ProbeDesign.compare a b with
+        | some m =>
+            if m.startsWith "loud-only:" then .unconfirmed [(m.drop 11).toString]
+            else .differ m
+        | none =>
             if frontendErrors != 0 then .frontendRejects frontendErrors
             else
               match pt.crossCheck ++ probeParameterMessages dflt pt ov with
@@ -744,6 +800,28 @@ private def uniqueInstancePoints :
       let rest := uniqueInstancePoints xs
       if rest.any (sameInstancePoint x) then rest else x :: rest
 
+/-! Widths used by the probe-sidecar hierarchy walk.  This is deliberately a
+    scalar view of declarations: one-rank unpacked storage is admitted by the
+    canonical CoreMem elaborator, while this walk only needs widths for later
+    generate expressions.  Keeping the memory declaration out of this view
+    avoids routing it through `Param.instDecl`, whose scalar contract rightly
+    refuses storage outside `Design2`. -/
+private def buildProbeScalarWidths (env : IEnv) : List PDecl → Res (List (String × Nat))
+  | [] => .ok []
+  | pd :: rest =>
+      if pd.aggregate?.isSome || !pd.unpackedDims.isEmpty then
+        buildProbeScalarWidths env rest
+      else do
+        let ty ← match closeTypeCalls env pd.type with
+          | .ok ty => .ok ty
+          | .error e => .unsupported s!"decl '{pd.name}': {e}"
+        let w ← match ty.width env with
+          | .ok w => .ok w
+          | .error e => .unsupported s!"decl '{pd.name}': {e}"
+        let tail ← buildProbeScalarWidths
+          { env with widths := (pd.name, w) :: env.widths } rest
+        .ok ((pd.name, w) :: tail)
+
 private def explicitInstanceOverrides (c : PDesign) (i : PInst)
     (values : List (Option Int)) : List (String × Int) :=
   (c.params.zip values).filterMap fun (p, value) =>
@@ -784,10 +862,13 @@ private partial def reachableInstanceItems (depth : Nat) (lib : List PDesign)
                 | .ok e => pure e
                 | .timeout => Res.timeout
                 | .unsupported msg => Res.unsupported msg
-              let cdecls ← buildDecls cenv c'.decls
-              let celems ← buildElems cenv c'.decls
-              let cenvP := { cenv with widths := cdecls.map fun dc => (dc.name, dc.width) }
-              reachableInstanceItems depth.pred lib envI cenvP celems fuel c'.generates
+              -- The sidecar walk needs scalar widths for generate and
+              -- instance coverage.  Keep one-rank unpacked declarations on
+              -- the canonical CoreMem route instead of sending them through
+              -- the scalar Design2 admission, which rejects their storage.
+              let cdecls ← buildProbeScalarWidths cenv c'.decls
+              let cenvP := { cenv with widths := cdecls }
+              reachableInstanceItems depth.pred lib envI cenvP cdecls fuel c'.generates
             pure ((c.name, explicitInstanceOverrides c i values) :: nested)
         | .genIf cond thenB elseB =>
             match evalInt env cond with
@@ -810,11 +891,12 @@ private def reachableInstancePoints (d : PDesign) (lib : List PDesign)
     | .ok e => pure e
     | .timeout => Res.timeout
     | .unsupported msg => Res.unsupported msg
-  let decls ← buildDecls env d.decls
-  let elems ← buildElems env d.decls
-  let envP := { env with widths := decls.map fun dc => (dc.name, dc.width) }
+  -- Match CoreMem's one-rank memory admission at the top level.  Memory
+  -- storage remains represented only by `buildMemDecls1` and `MemShape`.
+  let decls ← buildProbeScalarWidths env d.decls
+  let envP := { env with widths := decls }
   reachableInstanceItems (lib.length + 1) lib { int32 := true }
-    envP elems (PDesign.surfaceFuel args) d.generates
+    envP decls (PDesign.surfaceFuel args) d.generates
 
 private def reachableCoverageMessage (p : ProbePoint2) (top : PDesign)
     (lib : List PDesign) : Option String :=
