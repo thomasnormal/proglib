@@ -2099,14 +2099,15 @@
       "layers": [
         "extractor"
       ],
-      "trigger": "H: parameter Q = (6 ~^ 3);  /  localparam logic [3:0] M = 4'b1010 ~^ 4'b0110;  /  if ((i ~^ 1) != 0) in a generate (every symbolic-CONSTANT position)",
-      "why": "The binary XNOR `~^` (and its spelling `^~`, one slang operator) is SUPPORTED in signal expressions of the symbolic tier since WP-L2 (2026-10-30): the extractor lowers it to `~(a ^ b)`, so any x/z operand bit gives x and equal known bits give 1 (IEEE 1800-2023 Table 11-14), at the expression's own context width and signedness. It stays loud in a parameter default, a localparam or a generate condition: the constant tier has its own width rules for `~` (an INT-class `~` is refused there) and the lowering was not measured against them.",
+      "trigger": "H: parameter Q = (6 ~^ 3);  /  localparam logic [3:0] M = 4'b1010 ~^ 4'b0110;  /  if ((i ~^ 1) != 0) in a generate (every symbolic-CONSTANT position);  or a signal XNOR with an operand that is itself refused (`BinaryExpression:BinaryXnor:operand`)",
+      "why": "The binary XNOR `~^` (and its spelling `^~`, one slang operator) is SUPPORTED in signal expressions of the symbolic tier: the envelope keeps the parser's binary node and Lean evaluates it with its own `BinOp.xnor` case, so any x/z operand bit gives x and equal known bits give 1 (IEEE 1800-2023 §11.4.8, Table 11-14), at the expression's own context width and signedness. A signal XNOR is refused as a whole when either operand contains a refused expression. It stays loud in a parameter default, a localparam or a generate condition: the constant tier has its own width rules for `~` (an INT-class `~` is refused there) and XNOR was not measured against them.",
       "category": "later",
       "proposed": false,
       "prerequisite": "a measured width rule for `~` / `^` in the constant tier (Param.lean `evalInt` refuses an INT-class `~`; `evalSized` has the sized case), then the same lowering in constant positions",
       "kinds": {
         "extractor": [
-          "BinaryExpression:*"
+          "BinaryExpression:*",
+          "BinaryExpression:BinaryXnor:operand"
         ]
       },
       "where": [
