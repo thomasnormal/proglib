@@ -1,0 +1,1336 @@
+fast	Set up job	﻿2026-12-24T02:06:57.1814599Z Current runner version: '2.338.2'
+fast	Set up job	2026-12-24T02:06:57.1833535Z ##[group]Runner Image Provisioner
+fast	Set up job	2026-12-24T02:06:57.1834139Z Hosted Compute Agent
+fast	Set up job	2026-12-24T02:06:57.1834582Z Version: 20261111.635
+fast	Set up job	2026-12-24T02:06:57.1834965Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+fast	Set up job	2026-12-24T02:06:57.1835502Z Build Date: 2026-11-11T01:49:01Z
+fast	Set up job	2026-12-24T02:06:57.1835909Z Worker ID: {ed75a6e3-f88b-4ef4-8e84-f5891544adb2}
+fast	Set up job	2026-12-24T02:06:57.1836319Z Region: centralus
+fast	Set up job	2026-12-24T02:06:57.1836699Z Cloud: Azure
+fast	Set up job	2026-12-24T02:06:57.1837033Z ##[endgroup]
+fast	Set up job	2026-12-24T02:06:57.1837838Z ##[group]Operating System
+fast	Set up job	2026-12-24T02:06:57.1838255Z Ubuntu
+fast	Set up job	2026-12-24T02:06:57.1838577Z 24.04.5
+fast	Set up job	2026-12-24T02:06:57.1838927Z LTS
+fast	Set up job	2026-12-24T02:06:57.1839249Z ##[endgroup]
+fast	Set up job	2026-12-24T02:06:57.1839699Z ##[group]Runner Image
+fast	Set up job	2026-12-24T02:06:57.1840176Z Image: ubuntu-24.04
+fast	Set up job	2026-12-24T02:06:57.1840522Z Version: 20261129.29.1
+fast	Set up job	2026-12-24T02:06:57.1841160Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+fast	Set up job	2026-12-24T02:06:57.1842229Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+fast	Set up job	2026-12-24T02:06:57.1842800Z ##[endgroup]
+fast	Set up job	2026-12-24T02:06:57.1843485Z ##[group]GITHUB_TOKEN Permissions
+fast	Set up job	2026-12-24T02:06:57.1844729Z Contents: read
+fast	Set up job	2026-12-24T02:06:57.1845079Z Metadata: read
+fast	Set up job	2026-12-24T02:06:57.1845502Z Packages: read
+fast	Set up job	2026-12-24T02:06:57.1845842Z ##[endgroup]
+fast	Set up job	2026-12-24T02:06:57.1847147Z Secret source: Actions
+fast	Set up job	2026-12-24T02:06:57.1847766Z Cache mode: write
+fast	Set up job	2026-12-24T02:06:57.1848211Z Prepare workflow directory
+fast	Set up job	2026-12-24T02:06:57.2207685Z Prepare all required actions
+fast	Set up job	2026-12-24T02:06:57.2258558Z Getting action download info
+fast	Set up job	2026-12-24T02:06:57.5971931Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+fast	Set up job	2026-12-24T02:06:57.6814859Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+fast	Set up job	2026-12-24T02:06:57.7750865Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+fast	Set up job	2026-12-24T02:06:57.9248785Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+fast	Set up job	2026-12-24T02:06:58.1094972Z Complete job name: fast
+fast	Run actions/checkout@v4	﻿2026-12-24T02:06:58.1618479Z ##[group]Run actions/checkout@v4
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1618932Z with:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1619182Z   repository: thomasnormal/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1621321Z   token: ***
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1621559Z   ssh-strict: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1621841Z   ssh-user: git
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1622091Z   persist-credentials: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1622358Z   clean: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1622603Z   sparse-checkout-cone-mode: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1622885Z   fetch-depth: 1
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1623119Z   fetch-tags: false
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1623362Z   show-progress: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1623611Z   lfs: false
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1623844Z   submodules: false
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1624106Z   set-safe-directory: true
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1624379Z   allow-unsafe-pr-checkout: false
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1624765Z env:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1624991Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1625263Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1625544Z   CI_PYSLANG: pyslang==11.0.0
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1625868Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1626308Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.1626654Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3837243Z Syncing repository: thomasnormal/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3838847Z ##[group]Getting Git version info
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3839657Z Working directory is '/home/runner/work/proglib/proglib'
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3840578Z [command]/usr/bin/git version
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3904897Z git version 2.56.1
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3919274Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3932113Z Temporarily overriding HOME='/home/runner/work/_temp/749829f5-8f53-4146-8dcb-766f008221e0' before making global git config changes
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3933386Z Adding repository directory to the temporary git global config as a safe directory
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3938104Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/proglib/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3984292Z Deleting the contents of '/home/runner/work/proglib/proglib'
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3988675Z ##[group]Initializing the repository
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.3992301Z [command]/usr/bin/git init /home/runner/work/proglib/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4164012Z hint: Using 'master' as the name for the initial branch. This default branch name
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4164972Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4165563Z hint: to use in all of your new repositories, which will suppress this warning,
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4165964Z hint: call:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4166278Z hint:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4166741Z hint: 	git config --global init.defaultBranch <name>
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4167275Z hint:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4167769Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4168617Z hint: 'development'. The just-created branch can be renamed via this command:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4169254Z hint:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4169732Z hint: 	git branch -m <name>
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4170122Z hint:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4170536Z hint: Disable this message with "git config set advice.defaultBranchName false"
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4176851Z Initialized empty Git repository in /home/runner/work/proglib/proglib/.git/
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4186026Z [command]/usr/bin/git remote add origin https://github.com/thomasnormal/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4272479Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4273222Z ##[group]Disabling automatic garbage collection
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4275450Z [command]/usr/bin/git config --local gc.auto 0
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4307978Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4308698Z ##[group]Setting up auth
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4313475Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4349944Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4697911Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4736037Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4926136Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.4962952Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.5151367Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.5191874Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.5192445Z ##[group]Fetching the repository
+fast	Run actions/checkout@v4	2026-12-24T02:06:58.5200329Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4b81ab548406da61ab7214b86805c7dbaeb4d6ef:refs/remotes/origin/master
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9005637Z From https://github.com/thomasnormal/proglib
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9007046Z  * [new ref]         4b81ab548406da61ab7214b86805c7dbaeb4d6ef -> origin/master
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9015761Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9016177Z ##[group]Determining the checkout info
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9016585Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9017921Z [command]/usr/bin/git sparse-checkout disable
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9080370Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9116640Z ##[group]Checking out the ref
+fast	Run actions/checkout@v4	2026-12-24T02:07:01.9119689Z [command]/usr/bin/git checkout --progress --force -B master refs/remotes/origin/master
+fast	Run actions/checkout@v4	2026-12-24T02:07:02.5229591Z Reset branch 'master'
+fast	Run actions/checkout@v4	2026-12-24T02:07:02.5232455Z branch 'master' set up to track 'origin/master'.
+fast	Run actions/checkout@v4	2026-12-24T02:07:02.5267838Z ##[endgroup]
+fast	Run actions/checkout@v4	2026-12-24T02:07:02.5315250Z [command]/usr/bin/git log -1 --format=%H
+fast	Run actions/checkout@v4	2026-12-24T02:07:02.5344610Z 4b81ab548406da61ab7214b86805c7dbaeb4d6ef
+fast	Find the push's base commit	﻿2026-12-24T02:07:02.5533871Z ##[group]Run # The envelope sweeps check only what this push could have made
+fast	Find the push's base commit	2026-12-24T02:07:02.5534299Z ^[[36;1m# The envelope sweeps check only what this push could have made^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5534559Z ^[[36;1m# stale: the files that differ between the commit before the push^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5534802Z ^[[36;1m# and this one (two trees; no history needed).  Without a usable^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5535021Z ^[[36;1m# base (a new branch) they sweep everything.^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5535262Z ^[[36;1mif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] &&^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5535519Z ^[[36;1m   git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5535753Z ^[[36;1m  echo "changed=--changed-from $BEFORE" >> "$GITHUB_OUTPUT"^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5536034Z ^[[36;1m  echo "base: $BEFORE ($(git diff --name-only "$BEFORE" HEAD | wc -l) files differ)"^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5536267Z ^[[36;1melse^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5536393Z ^[[36;1m  echo "changed=" >> "$GITHUB_OUTPUT"^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5536634Z ^[[36;1m  echo "no usable base commit: the envelope sweeps check every envelope"^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5536838Z ^[[36;1mfi^[[0m
+fast	Find the push's base commit	2026-12-24T02:07:02.5575474Z shell: /usr/bin/bash -e {0}
+fast	Find the push's base commit	2026-12-24T02:07:02.5575653Z env:
+fast	Find the push's base commit	2026-12-24T02:07:02.5575793Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Find the push's base commit	2026-12-24T02:07:02.5575962Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Find the push's base commit	2026-12-24T02:07:02.5576091Z   CI_PYSLANG: pyslang==11.0.0
+fast	Find the push's base commit	2026-12-24T02:07:02.5576263Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Find the push's base commit	2026-12-24T02:07:02.5576475Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Find the push's base commit	2026-12-24T02:07:02.5576664Z   BEFORE: f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	Find the push's base commit	2026-12-24T02:07:02.5576827Z ##[endgroup]
+fast	Find the push's base commit	2026-12-24T02:07:03.0350816Z base: f26c1de06d1d4ab92320132d6e29292777e41a3b (25 files differ)
+fast	Run actions/setup-python@v5	﻿2026-12-24T02:07:03.0422134Z ##[group]Run actions/setup-python@v5
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0422308Z with:
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0422429Z   python-version: 3.9.25
+fast	Run actions/setup-python@v5	3.12.13
+fast	Run actions/setup-python@v5	
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0422578Z   check-latest: false
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0423767Z   token: ***
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0423885Z   update-environment: true
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424024Z   allow-prereleases: false
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424149Z   freethreaded: false
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424266Z env:
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424372Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424494Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424622Z   CI_PYSLANG: pyslang==11.0.0
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424784Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0424992Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.0425160Z ##[endgroup]
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.1305799Z ##[group]Installed versions
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.1319002Z Version 3.9.25 was not found in the local cache
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.1440055Z (node:2066) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.1440719Z (Use `node --trace-deprecation ...` to show where the warning was created)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.9682666Z Version 3.9.25 is available for downloading
+fast	Run actions/setup-python@v5	2026-12-24T02:07:03.9683585Z Download from "https://github.com/actions/python-versions/releases/download/3.9.25-19039189640/python-3.9.25-linux-24.04-x64.tar.gz"
+fast	Run actions/setup-python@v5	2026-12-24T02:07:04.5804929Z Extract downloaded archive
+fast	Run actions/setup-python@v5	2026-12-24T02:07:04.5911004Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/0865b75d-7184-492c-a855-ba5afab3df91 -f /home/runner/work/_temp/2072dd28-c459-4e84-9670-90dee66dd615
+fast	Run actions/setup-python@v5	2026-12-24T02:07:05.5766222Z Execute installation script
+fast	Run actions/setup-python@v5	2026-12-24T02:07:05.5867261Z Check if Python hostedtoolcache folder exist...
+fast	Run actions/setup-python@v5	2026-12-24T02:07:05.5867708Z Create Python 3.9.25 folder
+fast	Run actions/setup-python@v5	2026-12-24T02:07:05.5878222Z Copy Python binaries to hostedtoolcache folder
+fast	Run actions/setup-python@v5	2026-12-24T02:07:06.0356654Z Create additional symlinks (Required for the UsePythonVersion Azure Pipelines task and the setup-python GitHub Action)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:06.0388536Z Upgrading pip...
+fast	Run actions/setup-python@v5	2026-12-24T02:07:07.3311379Z Looking in links: /tmp/tmpc5is8e91
+fast	Run actions/setup-python@v5	2026-12-24T02:07:07.3313004Z Requirement already satisfied: setuptools in /opt/hostedtoolcache/Python/3.9.25/x64/lib/python3.9/site-packages (79.0.1)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:07.3315532Z Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.9.25/x64/lib/python3.9/site-packages (23.0.1)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.1315452Z Collecting pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.1817124Z Downloading pip-26.0.1-py3-none-any.whl (1.8 MB)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.2320601Z ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 37.2 MB/s eta 0:00:00
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.2651641Z 
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.2652280Z Installing collected packages: pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.2652566Z Attempting uninstall: pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.2656476Z Found existing installation: pip 23.0.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.3753660Z Uninstalling pip-23.0.1:
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.3799995Z Successfully uninstalled pip-23.0.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.9104989Z Successfully installed pip-26.0.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.9683473Z Create complete file
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.9712691Z Successfully set up CPython (3.9.25)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:08.9716708Z Version 3.12.13 was not found in the local cache
+fast	Run actions/setup-python@v5	2026-12-24T02:07:09.6861869Z Version 3.12.13 is available for downloading
+fast	Run actions/setup-python@v5	2026-12-24T02:07:09.6862480Z Download from "https://github.com/actions/python-versions/releases/download/3.12.13-27650778726/python-3.12.13-linux-24.04-x64.tar.gz"
+fast	Run actions/setup-python@v5	2026-12-24T02:07:10.3056777Z Extract downloaded archive
+fast	Run actions/setup-python@v5	2026-12-24T02:07:10.3151413Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/19f986a4-f8ca-442f-a888-dc1473f459cb -f /home/runner/work/_temp/9d3dad4f-fd8f-4b7e-9396-262ed3b8e360
+fast	Run actions/setup-python@v5	2026-12-24T02:07:11.7188057Z Execute installation script
+fast	Run actions/setup-python@v5	2026-12-24T02:07:11.7293757Z Check if Python hostedtoolcache folder exist...
+fast	Run actions/setup-python@v5	2026-12-24T02:07:11.7294127Z Create Python 3.12.13 folder
+fast	Run actions/setup-python@v5	2026-12-24T02:07:11.7305339Z Copy Python binaries to hostedtoolcache folder
+fast	Run actions/setup-python@v5	2026-12-24T02:07:12.0853774Z Create additional symlinks (Required for the UsePythonVersion Azure Pipelines task and the setup-python GitHub Action)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:12.0888517Z Upgrading pip...
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.4225449Z Collecting pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.4809375Z Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5005292Z Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5781873Z ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 42.6 MB/s eta 0:00:00
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5782440Z 
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5913145Z Installing collected packages: pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5914141Z Attempting uninstall: pip
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.5927242Z Found existing installation: pip 25.0.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.6132322Z Uninstalling pip-25.0.1:
+fast	Run actions/setup-python@v5	2026-12-24T02:07:13.6169166Z Successfully uninstalled pip-25.0.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:14.2482203Z Successfully installed pip-26.3.1
+fast	Run actions/setup-python@v5	2026-12-24T02:07:14.2955967Z Create complete file
+fast	Run actions/setup-python@v5	2026-12-24T02:07:14.2984491Z Successfully set up CPython (3.12.13)
+fast	Run actions/setup-python@v5	2026-12-24T02:07:14.2985470Z ##[endgroup]
+fast	Install elan for per-push smoke	﻿2026-12-24T02:07:14.3143183Z ##[group]Run curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3143591Z ^[[36;1mcurl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none^[[0m
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3143851Z ^[[36;1mecho "$HOME/.elan/bin" >> "$GITHUB_PATH"^[[0m
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3180779Z shell: /usr/bin/bash -e {0}
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3180931Z env:
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3181050Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3181180Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3181309Z   CI_PYSLANG: pyslang==11.0.0
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3201672Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3202043Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3202354Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3202906Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3203247Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3203592Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3203913Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3204368Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.3204770Z ##[endgroup]
+fast	Install elan for per-push smoke	2026-12-24T02:07:14.4492544Z info: downloading installer
+fast	Restore Lake build cache for smoke	﻿2026-12-24T02:07:14.9052371Z ##[group]Run actions/cache/restore@v4
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9052552Z with:
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9052657Z   path: .lake/build
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9052964Z   key: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-4b81ab548406da61ab7214b86805c7dbaeb4d6ef
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9053406Z   restore-keys: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-
+fast	Restore Lake build cache for smoke	
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9053688Z   enableCrossOsArchive: false
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9053826Z   fail-on-cache-miss: false
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9053951Z   lookup-only: false
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054061Z env:
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054168Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054289Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054412Z   CI_PYSLANG: pyslang==11.0.0
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054568Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054769Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9054970Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9055231Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9055449Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9055642Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9055840Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9056113Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9056353Z ##[endgroup]
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9745256Z (node:2250) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:14.9745784Z (Use `node --trace-deprecation ...` to show where the warning was created)
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:15.1164190Z Cache hit for restore-key: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:15.1229145Z (node:2250) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:16.3054729Z Received 134217728 of 261592664 (51.3%), 127.0 MBs/sec
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:16.8471839Z Received 261592664 of 261592664 (100.0%), 161.1 MBs/sec
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:16.8473103Z Cache Size: ~249 MB (261592664 B)
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:16.8498807Z [command]/usr/bin/tar -xf /home/runner/work/_temp/9ac1d180-e890-477f-8931-a34366a2b72d/cache.tzst -P -C /home/runner/work/proglib/proglib --use-compress-program unzstd
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:19.2132233Z Cache restored successfully
+fast	Restore Lake build cache for smoke	2026-12-24T02:07:19.2375492Z Cache restored from key: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	Restore Mathlib cache for smoke	﻿2026-12-24T02:07:19.2994793Z ##[group]Run lake exe cache get
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.2995004Z ^[[36;1mlake exe cache get^[[0m
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031062Z shell: /usr/bin/bash -e {0}
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031214Z env:
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031329Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031470Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031603Z   CI_PYSLANG: pyslang==11.0.0
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3031776Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3032177Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3032395Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3032629Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3032857Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3033066Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3033276Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3033558Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.3033840Z ##[endgroup]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:19.8381223Z info: downloading https://releases.lean-lang.org/lean4/v4.35.0/lean-4.35.0-linux.tar.zst
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:26.2119677Z info: installing /home/runner/.elan/toolchains/leanprover--lean4---v4.35.0
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:38.9279022Z info: mathlib: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:39.2768693Z info: mathlib: fetching revision '56a005855ea17e0b0958f73ec801ae140b0a1679' from https://github.com/leanprover-community/mathlib4.git
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:41.0786839Z info: mathlib: checking out revision '56a005855ea17e0b0958f73ec801ae140b0a1679'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:51.8579243Z info: plausible: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:52.0044629Z info: plausible: fetching revision 'dfa4f38190d07c37e315953e08b90fe2d95b3c24' from https://github.com/leanprover-community/plausible
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:52.6050079Z info: plausible: checking out revision 'dfa4f38190d07c37e315953e08b90fe2d95b3c24'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:53.2908845Z info: LeanSearchClient: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:53.3076152Z info: LeanSearchClient: fetching revision 'd6b4c7be5be75ec4917c873ac50c756dc1436372' from https://github.com/leanprover-community/LeanSearchClient
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:53.6137308Z info: LeanSearchClient: checking out revision 'd6b4c7be5be75ec4917c873ac50c756dc1436372'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:54.2663631Z info: importGraph: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:54.2873869Z info: importGraph: fetching revision 'a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93' from https://github.com/leanprover-community/import-graph
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:54.7156569Z info: importGraph: checking out revision 'a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:55.4784190Z info: proofwidgets: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:55.4954325Z info: proofwidgets: fetching revision 'df72b022e558978a1c50264cfc4d7fec86fa8e04' from https://github.com/leanprover-community/ProofWidgets4
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:55.9117123Z info: proofwidgets: checking out revision 'df72b022e558978a1c50264cfc4d7fec86fa8e04'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:57.1512276Z info: aesop: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:57.1719624Z info: aesop: fetching revision '4a174c490d8707121c4a9290800489f105d85e07' from https://github.com/leanprover-community/aesop
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:57.5559746Z info: aesop: checking out revision '4a174c490d8707121c4a9290800489f105d85e07'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:58.3100588Z info: Qq: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:58.3288734Z info: Qq: fetching revision 'dce0ad79c486cb1fb504af04f953c3466b0c6db8' from https://github.com/leanprover-community/quote4
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:58.6539018Z info: Qq: checking out revision 'dce0ad79c486cb1fb504af04f953c3466b0c6db8'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:59.3193378Z info: batteries: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:59.3371961Z info: batteries: fetching revision '66e469188fe07963e5cf666c7d4433f45b8131c5' from https://github.com/leanprover-community/batteries
+fast	Restore Mathlib cache for smoke	2026-12-24T02:07:59.9825387Z info: batteries: checking out revision '66e469188fe07963e5cf666c7d4433f45b8131c5'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:00.9206236Z info: Cli: materializing new dependency
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:00.9386079Z info: Cli: fetching revision 'c24fe6078c630e89b489bffe59b3e20ac30d12c8' from https://github.com/leanprover/lean4-cli
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:01.3324148Z info: Cli: checking out revision 'c24fe6078c630e89b489bffe59b3e20ac30d12c8'
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.3214783Z ✔ [1/12] Built Cache.Cli (266ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.4213462Z ✔ [5/42] Built Cache.Lean (359ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.5203339Z ✔ [6/42] Built Cache.Cli:c.o (155ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.6202786Z ✔ [7/42] Built Cache.Lean:c.o (184ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.7221171Z ✔ [8/42] Built Cache.Env (357ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:02.8213879Z ✔ [9/42] Built Cache.Env:c.o (155ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:03.0232722Z ✔ [10/42] Built Cache.Infra (321ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:03.1270519Z ✔ [11/42] Built Batteries.Tactic.OpenPrivate (811ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:03.2263642Z ✔ [12/42] Built Cache.Infra:c.o (147ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:03.5272217Z ✔ [13/42] Built Cache.Location (511ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:03.7281197Z ✔ [14/42] Built Cache.Location:c.o (216ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:04.1266164Z ✔ [15/42] Built Batteries.Tactic.OpenPrivate:c.o (909ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:04.3268485Z ✔ [16/42] Built Cache.IO (1.1s)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:04.7281129Z ✔ [17/42] Built Cache.Hashing (454ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:05.3282591Z ✔ [18/42] Built Cache.Hashing:c.o (538ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:05.5284554Z ✔ [19/42] Built Cache.IO:c.o (1.2s)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:06.1291757Z ✔ [20/42] Built Cache.Requests (1.3s)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:06.4311467Z ✔ [21/42] Built Cache.Marker (287ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:06.5313200Z ✔ [22/42] Built Cache.Marker:c.o (126ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:06.9314758Z ✔ [23/42] Built Cache.Upload.Curl (555ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.0317465Z ✔ [24/42] Built Cache.Upload.Rclone (688ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.0351580Z ✔ [25/42] Built Cache.Query (552ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.1380810Z ✔ [26/42] Built Cache.Upload.Curl:c.o (199ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.3341030Z ✔ [27/42] Built Cache.Upload.Rclone:c.o (251ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.3341732Z ✔ [28/42] Built Cache.Query:c.o (248ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.5361022Z ✔ [29/42] Built Cache.Upload.Azure (447ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.6341678Z ✔ [30/42] Built Cache.Upload.Azure:c.o (134ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.8333562Z ✔ [31/42] Built Cache.Upload.S3 (492ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:07.8363353Z ✔ [32/42] Built Cache.Warning (533ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.1339127Z ✔ [33/42] Built Cache.Upload.S3:c.o (262ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.1339748Z ✔ [34/42] Built Cache.Warning:c.o (271ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.2352157Z ✔ [35/42] Built Cache.Upload.Defs (409ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.3344038Z ✔ [36/42] Built Cache.Requests:c.o (2.2s)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.4344933Z ✔ [37/42] Built Cache.Upload.Defs:c.o (115ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.5361438Z ✔ [38/42] Built Cache.Upload (283ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:08.6347500Z ✔ [39/42] Built Cache.Upload:c.o (85ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:09.1352443Z ✔ [40/42] Built Cache.Main (575ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:09.7360811Z ✔ [41/42] Built Cache.Main:c.o (567ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:10.2366130Z ✔ [42/42] Built cache:exe (520ms)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:11.9919383Z Current branch: HEAD
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:11.9919937Z Using cache from origin: (some leanprover-community/mathlib4)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:11.9920575Z Attempting to download 9031 file(s) from leanprover-community/mathlib4 cache at https://cache.mathlib.org/mathlib4-master
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.1080023Z 
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.2135570Z Downloaded: 1 file(s) [attempted 1/9031 = 0%, 61 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.3125755Z Downloaded: 129 file(s) [attempted 129/9031 = 1%, 344 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.4230799Z Downloaded: 295 file(s) [attempted 295/9031 = 3%, 5329 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.5248196Z Downloaded: 419 file(s) [attempted 419/9031 = 4%, 862 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.6243654Z Downloaded: 567 file(s) [attempted 567/9031 = 6%, 935 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.7262518Z Downloaded: 746 file(s) [attempted 746/9031 = 8%, 1315 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.8401405Z Downloaded: 922 file(s) [attempted 922/9031 = 10%, 965 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:12.9402539Z Downloaded: 1094 file(s) [attempted 1094/9031 = 12%, 1880 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.0422805Z Downloaded: 1194 file(s) [attempted 1194/9031 = 13%, 2123 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.1440629Z Downloaded: 1336 file(s) [attempted 1336/9031 = 14%, 2329 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.2493595Z Downloaded: 1464 file(s) [attempted 1464/9031 = 16%, 1212 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.3602300Z Downloaded: 1569 file(s) [attempted 1569/9031 = 17%, 2276 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.4634768Z Downloaded: 1725 file(s) [attempted 1725/9031 = 19%, 2133 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.5650743Z Downloaded: 1890 file(s) [attempted 1890/9031 = 20%, 426 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.6650150Z Downloaded: 2012 file(s) [attempted 2012/9031 = 22%, 97 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.7758807Z Downloaded: 2165 file(s) [attempted 2165/9031 = 23%, 548 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.8886490Z Downloaded: 2284 file(s) [attempted 2284/9031 = 25%, 659 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:13.9890291Z Downloaded: 2394 file(s) [attempted 2394/9031 = 26%, 670 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.1040612Z Downloaded: 2495 file(s) [attempted 2495/9031 = 27%, 471 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.2169586Z Downloaded: 2545 file(s) [attempted 2545/9031 = 28%, 729 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.3125551Z Downloaded: 2619 file(s) [attempted 2619/9031 = 29%, 225 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.4150962Z Downloaded: 2746 file(s) [attempted 2746/9031 = 30%, 5395 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.5133106Z Downloaded: 2858 file(s) [attempted 2858/9031 = 31%, 1560 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.6192229Z Downloaded: 2944 file(s) [attempted 2944/9031 = 32%, 1833 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.7222790Z Downloaded: 3037 file(s) [attempted 3037/9031 = 33%, 202 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.8260981Z Downloaded: 3152 file(s) [attempted 3152/9031 = 34%, 148 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:14.9305804Z Downloaded: 3255 file(s) [attempted 3255/9031 = 36%, 809 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.0410665Z Downloaded: 3365 file(s) [attempted 3365/9031 = 37%, 774 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.1405562Z Downloaded: 3482 file(s) [attempted 3482/9031 = 38%, 2559 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.2415543Z Downloaded: 3594 file(s) [attempted 3594/9031 = 39%, 188 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.3443091Z Downloaded: 3707 file(s) [attempted 3707/9031 = 41%, 1957 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.4496698Z Downloaded: 3794 file(s) [attempted 3794/9031 = 42%, 61 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.5536264Z Downloaded: 3843 file(s) [attempted 3843/9031 = 42%, 337 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.6658035Z Downloaded: 3955 file(s) [attempted 3955/9031 = 43%, 494 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.7809142Z Downloaded: 4015 file(s) [attempted 4015/9031 = 44%, 301 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.8829415Z Downloaded: 4089 file(s) [attempted 4089/9031 = 45%, 138 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:15.9840800Z Downloaded: 4192 file(s) [attempted 4192/9031 = 46%, 1054 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.0817500Z Downloaded: 4286 file(s) [attempted 4286/9031 = 47%, 2688 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.1843179Z Downloaded: 4410 file(s) [attempted 4410/9031 = 48%, 1310 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.2832140Z Downloaded: 4522 file(s) [attempted 4522/9031 = 50%, 4283 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.3860817Z Downloaded: 4686 file(s) [attempted 4686/9031 = 51%, 2176 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.4866003Z Downloaded: 4854 file(s) [attempted 4854/9031 = 53%, 473 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.6397787Z Downloaded: 5031 file(s) [attempted 5031/9031 = 55%, 4977 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.7384874Z Downloaded: 5084 file(s) [attempted 5084/9031 = 56%, 2921 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.8414534Z Downloaded: 5258 file(s) [attempted 5258/9031 = 58%, 3043 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:16.9558845Z Downloaded: 5440 file(s) [attempted 5440/9031 = 60%, 713 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.0556874Z Downloaded: 5545 file(s) [attempted 5545/9031 = 61%, 318 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.1564903Z Downloaded: 5733 file(s) [attempted 5733/9031 = 63%, 2534 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.2624096Z Downloaded: 5913 file(s) [attempted 5913/9031 = 65%, 2868 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.3620937Z Downloaded: 6100 file(s) [attempted 6100/9031 = 67%, 394 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.4621813Z Downloaded: 6305 file(s) [attempted 6305/9031 = 69%, 632 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.5631872Z Downloaded: 6497 file(s) [attempted 6497/9031 = 71%, 1155 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.6702898Z Downloaded: 6685 file(s) [attempted 6685/9031 = 74%, 643 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.7701412Z Downloaded: 6877 file(s) [attempted 6877/9031 = 76%, 620 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.8711637Z Downloaded: 7030 file(s) [attempted 7030/9031 = 77%, 117 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:17.9697486Z Downloaded: 7135 file(s) [attempted 7135/9031 = 79%, 69 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.0697782Z Downloaded: 7319 file(s) [attempted 7319/9031 = 81%, 286 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.1710834Z Downloaded: 7495 file(s) [attempted 7495/9031 = 82%, 512 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.2693116Z Downloaded: 7662 file(s) [attempted 7662/9031 = 84%, 1580 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.3778889Z Downloaded: 7834 file(s) [attempted 7834/9031 = 86%, 397 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.4743294Z Downloaded: 7928 file(s) [attempted 7928/9031 = 87%, 1634 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.5800768Z Downloaded: 8089 file(s) [attempted 8089/9031 = 89%, 825 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.6807419Z Downloaded: 8239 file(s) [attempted 8239/9031 = 91%, 1676 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.7911965Z Downloaded: 8433 file(s) [attempted 8433/9031 = 93%, 246 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:18.8955702Z Downloaded: 8588 file(s) [attempted 8588/9031 = 95%, 3455 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:19.0043565Z Downloaded: 8677 file(s) [attempted 8677/9031 = 96%, 1456 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:19.0921049Z Downloaded: 8861 file(s) [attempted 8861/9031 = 98%, 2628 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:19.0941589Z Downloaded: 9031 file(s) [attempted 9031/9031 = 100%, 2628 KB/s]
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:19.0960416Z Still decompressing downloaded files...
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:50.7641646Z Decompressed 9031 file(s)
+fast	Restore Mathlib cache for smoke	2026-12-24T02:08:50.7642010Z Already decompressed 9031 file(s)
+fast	Python packages (SV frontend)	﻿2026-12-24T02:08:50.8422988Z ##[group]Run python3.12 -m pip install --user "$CI_PYSLANG"
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.8423280Z ^[[36;1mpython3.12 -m pip install --user "$CI_PYSLANG"^[[0m
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9016526Z shell: /usr/bin/bash -e {0}
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9016723Z env:
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9016852Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9016990Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9017122Z   CI_PYSLANG: pyslang==11.0.0
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9017292Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9017510Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9017720Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9017997Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9018223Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9018450Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9018651Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9019314Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Python packages (SV frontend)	2026-12-24T02:08:50.9019767Z ##[endgroup]
+fast	Python packages (SV frontend)	2026-12-24T02:08:51.3906000Z Collecting pyslang==11.0.0
+fast	Python packages (SV frontend)	2026-12-24T02:08:51.4461891Z   Downloading pyslang-11.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (8.5 kB)
+fast	Python packages (SV frontend)	2026-12-24T02:08:51.4744564Z Downloading pyslang-11.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.5 MB)
+fast	Python packages (SV frontend)	2026-12-24T02:08:51.9702776Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.5/6.5 MB 13.4 MB/s  0:00:00
+fast	Python packages (SV frontend)	2026-12-24T02:08:52.0487327Z Installing collected packages: pyslang
+fast	Python packages (SV frontend)	2026-12-24T02:08:52.4586687Z Successfully installed pyslang-11.0.0
+fast	Pinned C/C++ frontend and parser plugins	﻿2026-12-24T02:08:52.5583155Z Prepare all required actions
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.5583582Z Getting action download info
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8565774Z ##[group]Run ./.github/actions/pinned-clang
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8565958Z env:
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566073Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566205Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566330Z   CI_PYSLANG: pyslang==11.0.0
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566493Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566701Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8566931Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8567160Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8567386Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8567587Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8567791Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8568097Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8568488Z ##[endgroup]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.8689053Z ##[start-action display=Restore pinned C/C++ frontend and parser plugins;id=__self.clangdev-cache]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9341329Z ##[group]Run actions/cache@v4
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9341499Z with:
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9341624Z   path: .ci/clangdev
+fast	Pinned C/C++ frontend and parser plugins	.ci/clang-plugins
+fast	Pinned C/C++ frontend and parser plugins	
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9341872Z   key: clangdev-Linux-5f4012f54e07af0303038e54b3115aece4df8012ca36102df8ff91e19fd8a130
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342123Z   enableCrossOsArchive: false
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342262Z   fail-on-cache-miss: false
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342390Z   lookup-only: false
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342507Z   save-always: false
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342626Z env:
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342731Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342857Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9342984Z   CI_PYSLANG: pyslang==11.0.0
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9343149Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9343385Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9343591Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9343815Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9344040Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9344239Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9344579Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9344878Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:52.9345121Z ##[endgroup]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:53.0338311Z (node:3118) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:53.0338973Z (Use `node --trace-deprecation ...` to show where the warning was created)
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:53.1598867Z Cache hit for: clangdev-Linux-5f4012f54e07af0303038e54b3115aece4df8012ca36102df8ff91e19fd8a130
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:53.1666536Z (node:3118) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:54.3040327Z Received 125829120 of 638551450 (19.7%), 119.9 MBs/sec
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:55.3070929Z Received 226492416 of 638551450 (35.5%), 107.9 MBs/sec
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:56.3051378Z Received 411041792 of 638551450 (64.4%), 130.6 MBs/sec
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:57.3171003Z Received 638551450 of 638551450 (100.0%), 151.7 MBs/sec
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:57.3171822Z Cache Size: ~609 MB (638551450 B)
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:08:57.3423370Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f4ede630-8603-457c-85ce-cb4402c2cfb1/cache.tzst -P -C /home/runner/work/proglib/proglib --use-compress-program unzstd
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:10.5740408Z Cache restored successfully
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.2771675Z Cache restored from key: clangdev-Linux-5f4012f54e07af0303038e54b3115aece4df8012ca36102df8ff91e19fd8a130
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3393996Z ##[end-action id=__self.clangdev-cache;outcome=success;conclusion=success;duration_ms=18461]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3495940Z ##[start-action display=Install pinned C/C++ frontend and build parser plugins;id=__self.__run]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3600201Z ##[end-action id=__self.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3602798Z ##[start-action display=Export and qualify pinned C/C++ frontend;id=__self.__run_2]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3618539Z ##[group]Run set -euo pipefail
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3618753Z ^[[36;1mset -euo pipefail^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3618907Z ^[[36;1mtest -x "$CLANG_ENV/bin/clang"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3619077Z ^[[36;1mtest -x "$CLANG_ENV/bin/clang++"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3619271Z ^[[36;1mtest -f "$CLANG_PLUGINS/string_bytes_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3619650Z ^[[36;1mtest -f "$CLANG_PLUGINS/floating_bits_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3620025Z ^[[36;1mtest -f "$CLANG_PLUGINS/record_layout_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3620234Z ^[[36;1mtest -f "$CLANG_PLUGINS/structured_type_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3620616Z ^[[36;1mversion="$($CLANG_ENV/bin/clang --version | head -n 1)"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3621230Z ^[[36;1mtest "$version" = 'clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)'^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3621777Z ^[[36;1mprintf '%s\n' "$version"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3622091Z ^[[36;1msha256sum extractors/c/*_probe.cpp "$CLANG_PLUGINS"/*.so^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3622334Z ^[[36;1m{^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3622479Z ^[[36;1m  echo "LEAN_C_CLANG=$CLANG_ENV/bin/clang"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3622684Z ^[[36;1m  echo "LEAN_C_CLANGXX=$CLANG_ENV/bin/clang++"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3622872Z ^[[36;1m  echo "LEAN_C_HEADERS=$CLANG_ENV"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3623047Z ^[[36;1m  echo "LEAN_C_LIBS=$CLANG_ENV/lib"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3623275Z ^[[36;1m  echo "LEAN_C_STRING_BYTES_PLUGIN=$CLANG_PLUGINS/string_bytes_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3623568Z ^[[36;1m  echo "LEAN_C_FLOATING_BITS_PLUGIN=$CLANG_PLUGINS/floating_bits_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3623849Z ^[[36;1m  echo "LEAN_C_RECORD_LAYOUT_PLUGIN=$CLANG_PLUGINS/record_layout_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3624140Z ^[[36;1m  echo "LEAN_C_STRUCTURED_TYPE_PLUGIN=$CLANG_PLUGINS/structured_type_probe.so"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3624396Z ^[[36;1m  echo "LEANCPP_CLANG=$CLANG_ENV/bin/clang++"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3624571Z ^[[36;1m} >> "$GITHUB_ENV"^[[0m
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3724843Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725069Z env:
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725198Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725339Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725485Z   CI_PYSLANG: pyslang==11.0.0
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725663Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3725892Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3726134Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3726379Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3726621Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3726839Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3727058Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3727350Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3727653Z   CLANG_ENV: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3727889Z   CLANG_PLUGINS: /home/runner/work/proglib/proglib/.ci/clang-plugins
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.3728096Z ##[endgroup]
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4115252Z clang version 21.1.8 (https://github.com/conda-forge/clangdev-feedstock 334cf9a5e6c0331e9f261eaf01fc3568724fcce9)
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4189077Z 6d40842ba8691abb9414d60e2da30550f8b415b1344af02fb2517b2f4d4eb652  extractors/c/floating_bits_probe.cpp
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4290298Z 395d177a0f458ac74711c69383680d478f612f2dff9e7d6044b8d51e605c9481  extractors/c/record_layout_probe.cpp
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4291063Z 679083fcad1df60c7d7baed7879e00b6863692712150d10813a14b10f020128c  extractors/c/string_bytes_probe.cpp
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4294244Z d1c9eceba280de7139102a8c47ca8632c85c960f4b1516ebb99b0d01492e52e1  extractors/c/structured_type_probe.cpp
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4323860Z 8b9065846fc2af1ad5e729e4b43944c3b0b9fa6e09934d153fa8f453817e7148  /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4359815Z d8458f68cdab385a1c345ef886802345b15bec2486a0b2fa2a2f6fc1a796f37f  /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4389160Z 25b4b505e4a8d31b8b8f2f4e7732972090da59883c5dc7dd4a820e414b3e10ce  /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4431154Z c3a9b1ef2e91d25a015ccb96b4754c24525c379ae841baa5447294e971498fbc  /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	Pinned C/C++ frontend and parser plugins	2026-12-24T02:09:11.4443817Z ##[end-action id=__self.__run_2;outcome=success;conclusion=success;duration_ms=84]
+fast	C parser plugin self-tests	﻿2026-12-24T02:09:11.4694126Z ##[group]Run set -euo pipefail
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4694377Z ^[[36;1mset -euo pipefail^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4694548Z ^[[36;1mpython3 extractors/c/extract.py --selftest^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4694737Z ^[[36;1mpython3 tools/leanc --self-test^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4694943Z ^[[36;1mpython3 harness/c_floating_bits_determinism.py --self-test \^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4695206Z ^[[36;1m  --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_FLOATING_BITS_PLUGIN"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4695462Z ^[[36;1mpython3 harness/c_record_layout_determinism.py --self-test \^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4695706Z ^[[36;1m  --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_RECORD_LAYOUT_PLUGIN"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4695955Z ^[[36;1mpython3 harness/c_structured_type_determinism.py --self-test \^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4696236Z ^[[36;1m  --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRUCTURED_TYPE_PLUGIN"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4696474Z ^[[36;1msource_file="$RUNNER_TEMP/clang-plugin-string.c"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4696747Z ^[[36;1mprintf 'int main(void) { const char *s = "x"; return s[0] == 120 ? 0 : 1; }\n' > "$source_file"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4697101Z ^[[36;1mpython3 harness/c_string_bytes_determinism.py "$source_file" \^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4697369Z ^[[36;1m  --clang "$LEAN_C_CLANG" --plugin "$LEAN_C_STRING_BYTES_PLUGIN"^[[0m
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734141Z shell: /usr/bin/bash -e {0}
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734313Z env:
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734442Z   CI_PYTHON_ORACLE: 3.9.25
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734582Z   CI_PYTHON_TOOLS: 3.12.13
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734725Z   CI_PYSLANG: pyslang==11.0.0
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4734903Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4735141Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4735359Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4735611Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4735848Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4736059Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4736279Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4736560Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4736871Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4737133Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4737385Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4737613Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4737905Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4738273Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4738630Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4739002Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4739323Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	C parser plugin self-tests	2026-12-24T02:09:11.4739633Z ##[endgroup]
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2373695Z   non-UTF-8 literal bytes survive diagnostic decoding    ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2374424Z   instrument writes `kind` for a normal handler          ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2375117Z   instrument writes `span` for a normal handler          ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2375608Z   a handler returning 'kind' is refused                  ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2376037Z   a handler returning 'span' is refused                  ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2377045Z   macro expansion recovers spelling file identity        ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2377509Z   file-scope anonymous record identity is retained       ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2377978Z   parser record tags are retained                        ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2378671Z   member parser record identity is retained              ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2379108Z   field attribute preserves FieldDecl                    ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2379687Z   duplicate structured declaration is detected           ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2380129Z   distinct structured declarations are accepted          ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2380556Z   enum value does not fall back to source offset         ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2380985Z   parser-native enum identity supplies value             ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2381415Z   macro declaration uses expansion offset                ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2383041Z   offsetof parser fact retains byte offset               ok
+fast	C parser plugin self-tests	2026-12-24T02:09:12.2383456Z extract --selftest: ok
+fast	C parser plugin self-tests	2026-12-24T02:09:14.0059030Z leanc --self-test: ok
+fast	C parser plugin self-tests	2026-12-24T02:09:14.0615644Z c_floating_bits_determinism: self-test ok
+fast	C parser plugin self-tests	2026-12-24T02:09:14.1160551Z c_record_layout_determinism: self-test ok
+fast	C parser plugin self-tests	2026-12-24T02:09:14.1465417Z c_structured_type_determinism: self-test ok
+fast	C parser plugin self-tests	2026-12-24T02:09:14.2194693Z c_string_bytes_determinism: ok (1 StringLiteral records)
+fast	fast: cached Lean smoke	﻿2026-12-24T02:09:14.2310050Z ##[group]Run tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2310379Z ^[[36;1mtools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"^[[0m
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346025Z shell: /usr/bin/bash -e {0}
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346182Z env:
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346301Z   CI_PYTHON_ORACLE: 3.9.25
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346435Z   CI_PYTHON_TOOLS: 3.12.13
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346574Z   CI_PYSLANG: pyslang==11.0.0
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346742Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2346956Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2347179Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2347410Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2347636Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2347843Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2348050Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2348350Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2348651Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2348905Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2349145Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2349364Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2349780Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2350136Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2350486Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2350840Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2351158Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2351362Z   LEAN_NUM_THREADS: 1
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2351489Z ##[endgroup]
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2498519Z ci.sh: results in /home/runner/work/proglib/proglib/.ci/results; selection:  lean-smoke-build 
+fast	fast: cached Lean smoke	2026-12-24T02:09:14.2527518Z === [lean-smoke-build] lake build 23 smoke targets (quiet; errors only)
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6734174Z     [lean-smoke-build] FAIL (exit 1) in 247s; log: /home/runner/work/proglib/proglib/.ci/results/lean-smoke-build.log; its last lines:
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6752731Z     |  Quot.sound]
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6753564Z     | info: LeanModels/Sv/SeqCycleObl.lean:7564:0: 'LeanModels.Sv.Kernel.CoreMemDesign.initial_cycle_refines_design2' depends on axioms: [propext,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6754028Z     |  sorryAx,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6754203Z     |  Classical.choice,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6754401Z     |  Quot.sound]
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6754702Z     | info: LeanModels/Sv/SeqCycleObl.lean:7586:0: 'LeanModels.Sv.Kernel.CoreMemDesign.SeqProfileI.initialState' depends on axioms: [propext,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755027Z     |  sorryAx,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755142Z     |  Classical.choice,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755268Z     |  Quot.sound]
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755557Z     | info: LeanModels/Sv/SeqCycleObl.lean:7612:0: 'LeanModels.Sv.Kernel.CoreMemDesign.SeqProfile.initialState' depends on axioms: [propext,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755865Z     |  sorryAx,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6755979Z     |  Classical.choice,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6756112Z     |  Quot.sound]
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6756416Z     | info: LeanModels/Sv/SeqCycleObl.lean:7631:0: 'LeanModels.Sv.Kernel.CoreMemDesign.SeqProfileI.initialState_settled' depends on axioms: [propext,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6756742Z     |  sorryAx,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6756852Z     |  Classical.choice,
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6756975Z     |  Quot.sound]
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6757102Z     | Some required targets logged failures:
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6757594Z     | - LeanModels.Sv.SeqCycleObl
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6757748Z     | error: build failed
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6790756Z 
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6790953Z ==================== CI SUMMARY ====================
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6791213Z PASS: none
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6791325Z SKIP: none
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6791441Z FAIL: lean-smoke-build
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6791532Z 
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.6791638Z ==================== PHASE VERDICTS (tools/ci_known_red.tsv) ====================
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.7051285Z phase                              result                  reds  first failing item                                           seconds
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.7051944Z lean-smoke-build                   KNOWN-RED                  1  LeanModels/Sv/SeqCycleObl.lean                                   247
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.7052355Z ci_known_red: 1 phase(s): KNOWN-RED 1
+fast	fast: cached Lean smoke	2026-12-24T02:13:21.7088562Z ci.sh: per-phase logs and verdicts are in /home/runner/work/proglib/proglib/.ci/results
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	﻿2026-12-24T02:13:21.7154376Z ##[group]Run tools/ci.sh --fast --lane infra --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7154851Z ^[[36;1mtools/ci.sh --fast --lane infra --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b^[[0m
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190168Z shell: /usr/bin/bash -e {0}
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190324Z env:
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190441Z   CI_PYTHON_ORACLE: 3.9.25
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190578Z   CI_PYTHON_TOOLS: 3.12.13
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190715Z   CI_PYSLANG: pyslang==11.0.0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7190905Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7191125Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7191339Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7191575Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7191809Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7192021Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7192260Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7192549Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7192850Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7193107Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7193356Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7193734Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7194025Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7194385Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7194748Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7195117Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7195440Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7195649Z ##[endgroup]
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7338104Z ci.sh: results in /home/runner/work/proglib/proglib/.ci/results; selection:  conflict-markers argv-guards ci-entrypoint-tests ci-aggregate-tests ci-fast-guard-tests tool-self-tests ci-selftest-report-tests ci-known-red-tests ci-known-red-file ci-instrument-tests notebook-cache-tests language-progress-fresh docs-check private-names lean-comment-forms backlog-headings backlog-index-fresh 
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:21.7339605Z === [conflict-markers] conflict_markers
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.1735190Z     [conflict-markers] PASS in 1s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.1735733Z === [argv-guards] argv_guards
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.5140462Z     [argv-guards] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.5141352Z === [ci-entrypoint-tests] python3 tools/test_ci_entrypoint.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.7611037Z     [ci-entrypoint-tests] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:22.7611444Z === [ci-aggregate-tests] python3 tools/test_ci_aggregate.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:23.1674180Z     [ci-aggregate-tests] PASS in 1s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:23.1674647Z === [ci-fast-guard-tests] python3 tools/test_ci_fast_guards.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:23.2265638Z     [ci-fast-guard-tests] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:13:23.2271942Z === [tool-self-tests] selftests
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:14.0321893Z     [tool-self-tests] PASS in 111s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:14.0322408Z === [ci-selftest-report-tests] python3 tools/test_ci_selftests.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.1640847Z     [ci-selftest-report-tests] PASS in 1s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.1644728Z === [ci-known-red-tests] python3 tools/ci_known_red.py --self-test
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.2215944Z     [ci-known-red-tests] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.2216387Z === [ci-known-red-file] python3 tools/ci_known_red.py validate
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.2747322Z     [ci-known-red-file] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.2747858Z === [ci-instrument-tests] python3 tools/test_instruments.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.3565979Z     [ci-instrument-tests] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.3566444Z === [notebook-cache-tests] python3 tools/test_notebook_cache.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.5383017Z     [notebook-cache-tests] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.5406173Z === [language-progress-fresh] python3 harness/language_progress.py --check
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.5926024Z     [language-progress-fresh] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:15.5932823Z === [docs-check] python3 tools/docs_check.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:16.0803122Z     [docs-check] PASS in 1s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:16.0803951Z === [private-names] python3 tools/check_private_names.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:33.5749983Z     [private-names] PASS in 17s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:33.5750433Z === [lean-comment-forms] python3 harness/lean_comment_forms.py
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:37.8329610Z     [lean-comment-forms] PASS in 4s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:37.8330001Z === [backlog-headings] backlog_headings
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.2202447Z     [backlog-headings] PASS in 1s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.2203021Z === [backlog-index-fresh] backlog_index_fresh
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6749945Z     [backlog-index-fresh] PASS in 0s
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6759276Z 
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6759387Z ==================== CI SUMMARY ====================
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6760301Z PASS: conflict-markers argv-guards ci-entrypoint-tests ci-aggregate-tests ci-fast-guard-tests tool-self-tests ci-selftest-report-tests ci-known-red-tests ci-known-red-file ci-instrument-tests notebook-cache-tests language-progress-fresh docs-check private-names lean-comment-forms backlog-headings backlog-index-fresh
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6761382Z SKIP: none
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6761525Z FAIL: none
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6761592Z 
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6761730Z ==================== PHASE VERDICTS (tools/ci_known_red.tsv) ====================
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6999386Z phase                              result                  reds  first failing item                                           seconds
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.6999966Z argv-guards                        PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7000268Z backlog-headings                   PASS                       0                                                                     1
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7000565Z backlog-index-fresh                PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7000878Z ci-aggregate-tests                 PASS                       0                                                                     1
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7001172Z ci-entrypoint-tests                PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7001489Z ci-fast-guard-tests                PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7001785Z ci-instrument-tests                PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7002080Z ci-known-red-file                  PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7002372Z ci-known-red-tests                 PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7002682Z ci-selftest-report-tests           PASS                       0                                                                     1
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7002987Z conflict-markers                   PASS                       0                                                                     1
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7003271Z docs-check                         PASS                       0                                                                     1
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7003568Z language-progress-fresh            PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7004185Z lean-comment-forms                 PASS                       0                                                                     4
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7004482Z notebook-cache-tests               PASS                       0                                                                     0
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7004773Z private-names                      PASS                       0                                                                    17
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7005062Z tool-self-tests                    PASS                       0                                                                   111
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7005288Z ci_known_red: 17 phase(s): PASS 17
+fast	fast: infrastructure (CI, docs, private names, tool self-tests)	2026-12-24T02:15:38.7029316Z ci.sh: per-phase logs and verdicts are in /home/runner/work/proglib/proglib/.ci/results
+fast	fast: Python	﻿2026-12-24T02:15:38.7058152Z ##[group]Run tools/ci.sh --fast --lane python --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	fast: Python	2026-12-24T02:15:38.7058611Z ^[[36;1mtools/ci.sh --fast --lane python --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b^[[0m
+fast	fast: Python	2026-12-24T02:15:38.7092702Z shell: /usr/bin/bash -e {0}
+fast	fast: Python	2026-12-24T02:15:38.7092844Z env:
+fast	fast: Python	2026-12-24T02:15:38.7092963Z   CI_PYTHON_ORACLE: 3.9.25
+fast	fast: Python	2026-12-24T02:15:38.7093096Z   CI_PYTHON_TOOLS: 3.12.13
+fast	fast: Python	2026-12-24T02:15:38.7093230Z   CI_PYSLANG: pyslang==11.0.0
+fast	fast: Python	2026-12-24T02:15:38.7093403Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	fast: Python	2026-12-24T02:15:38.7093754Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	fast: Python	2026-12-24T02:15:38.7093964Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: Python	2026-12-24T02:15:38.7094194Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	fast: Python	2026-12-24T02:15:38.7094425Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: Python	2026-12-24T02:15:38.7094655Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: Python	2026-12-24T02:15:38.7094863Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: Python	2026-12-24T02:15:38.7095145Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	fast: Python	2026-12-24T02:15:38.7095446Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	fast: Python	2026-12-24T02:15:38.7095702Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: Python	2026-12-24T02:15:38.7095947Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	fast: Python	2026-12-24T02:15:38.7096179Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	fast: Python	2026-12-24T02:15:38.7096470Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	fast: Python	2026-12-24T02:15:38.7096827Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	fast: Python	2026-12-24T02:15:38.7097203Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	fast: Python	2026-12-24T02:15:38.7097568Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	fast: Python	2026-12-24T02:15:38.7097891Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: Python	2026-12-24T02:15:38.7098092Z ##[endgroup]
+fast	fast: Python	2026-12-24T02:15:38.7230041Z ci.sh: results in /home/runner/work/proglib/proglib/.ci/results; selection:  conflict-markers py-onboarding-imports py-divergence-probe-tests py-refusal-census-tests python-check-tests py-envelope-fresh extractor-tests private-names 
+fast	fast: Python	2026-12-24T02:15:38.7230952Z === [conflict-markers] conflict_markers
+fast	fast: Python	2026-12-24T02:15:38.8144503Z     [conflict-markers] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:38.8154464Z === [py-onboarding-imports] python3 tools/test_python_onboarding.py
+fast	fast: Python	2026-12-24T02:15:38.9280643Z     [py-onboarding-imports] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:38.9281205Z === [py-divergence-probe-tests] python3 harness/test_pyc_divergence_probe.py
+fast	fast: Python	2026-12-24T02:15:39.0159378Z     [py-divergence-probe-tests] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:39.0160405Z === [py-refusal-census-tests] python3 harness/test_refusal_census.py
+fast	fast: Python	2026-12-24T02:15:39.1526834Z     [py-refusal-census-tests] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:39.1527404Z === [python-check-tests] python3 tools/test_python_check.py
+fast	fast: Python	2026-12-24T02:15:39.3701133Z     [python-check-tests] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:39.7465775Z === [py-envelope-fresh] python3 harness/envelope_fresh.py --tier python --only /home/runner/work/proglib/proglib/.ci/results/py-envelope-fresh.scope
+fast	fast: Python	2026-12-24T02:15:39.8138176Z     [py-envelope-fresh] PASS in 0s
+fast	fast: Python	2026-12-24T02:15:39.8141821Z === [extractor-tests] python3 extractors/python/test_extract.py
+fast	fast: Python	2026-12-24T02:15:40.1032320Z     [extractor-tests] PASS in 1s
+fast	fast: Python	2026-12-24T02:15:40.1038154Z === [private-names] python3 tools/check_private_names.py
+fast	fast: Python	2026-12-24T02:15:57.5523778Z     [private-names] PASS in 17s
+fast	fast: Python	2026-12-24T02:15:57.5532603Z 
+fast	fast: Python	2026-12-24T02:15:57.5532765Z ==================== CI SUMMARY ====================
+fast	fast: Python	2026-12-24T02:15:57.5533915Z PASS: conflict-markers py-onboarding-imports py-divergence-probe-tests py-refusal-census-tests python-check-tests py-envelope-fresh extractor-tests private-names
+fast	fast: Python	2026-12-24T02:15:57.5534571Z SKIP: none
+fast	fast: Python	2026-12-24T02:15:57.5534772Z FAIL: none
+fast	fast: Python	2026-12-24T02:15:57.5534928Z 
+fast	fast: Python	2026-12-24T02:15:57.5535145Z ==================== PHASE VERDICTS (tools/ci_known_red.tsv) ====================
+fast	fast: Python	2026-12-24T02:15:57.5771344Z phase                              result                  reds  first failing item                                           seconds
+fast	fast: Python	2026-12-24T02:15:57.5772126Z conflict-markers                   PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5772558Z extractor-tests                    PASS                       0                                                                     1
+fast	fast: Python	2026-12-24T02:15:57.5772853Z private-names                      PASS                       0                                                                    17
+fast	fast: Python	2026-12-24T02:15:57.5773166Z py-divergence-probe-tests          PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5773477Z py-envelope-fresh                  PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5773771Z py-onboarding-imports              PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5774083Z py-refusal-census-tests            PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5774392Z python-check-tests                 PASS                       0                                                                     0
+fast	fast: Python	2026-12-24T02:15:57.5774625Z ci_known_red: 8 phase(s): PASS 8
+fast	fast: Python	2026-12-24T02:15:57.5800828Z ci.sh: per-phase logs and verdicts are in /home/runner/work/proglib/proglib/.ci/results
+fast	fast: SystemVerilog	﻿2026-12-24T02:15:57.5845172Z ##[group]Run tools/ci.sh --fast --lane sv --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5845617Z ^[[36;1mtools/ci.sh --fast --lane sv --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b^[[0m
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880084Z shell: /usr/bin/bash -e {0}
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880224Z env:
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880345Z   CI_PYTHON_ORACLE: 3.9.25
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880479Z   CI_PYTHON_TOOLS: 3.12.13
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880610Z   CI_PYSLANG: pyslang==11.0.0
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5880797Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5881012Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5881223Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5881450Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5881679Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5881888Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5882118Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5882393Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5882692Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5882946Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5883193Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5883416Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5883702Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5884059Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5884403Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5884761Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5885074Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: SystemVerilog	2026-12-24T02:15:57.5885276Z ##[endgroup]
+fast	fast: SystemVerilog	2026-12-24T02:15:57.6018935Z ci.sh: results in /home/runner/work/proglib/proglib/.ci/results; selection:  conflict-markers sv-ci-wiring-tests xcelium-probe-tests xcelium-golden-tests xcelium-compare-tests sv-refusals-tests sv-refusals-register sv-oracle-admission-tests sv-oracle-disagreement-tests sv-audit6-row-tests sv-alias-battery-tests ci-oracle-admission-tests sv-extractor-tests sv-round-trip sv-envelope-fresh private-names 
+fast	fast: SystemVerilog	2026-12-24T02:15:57.6020580Z === [conflict-markers] conflict_markers
+fast	fast: SystemVerilog	2026-12-24T02:15:57.6929800Z     [conflict-markers] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:15:57.6932407Z === [sv-ci-wiring-tests] python3 tools/test_sv_ci_wiring.py
+fast	fast: SystemVerilog	2026-12-24T02:15:57.7518252Z     [sv-ci-wiring-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:15:57.7519570Z === [xcelium-probe-tests] python3 harness/sv/test_xcelium_probe.py
+fast	fast: SystemVerilog	2026-12-24T02:15:59.4030177Z     [xcelium-probe-tests] PASS in 2s
+fast	fast: SystemVerilog	2026-12-24T02:15:59.4030664Z === [xcelium-golden-tests] python3 harness/sv/test_xcelium_golden.py
+fast	fast: SystemVerilog	2026-12-24T02:15:59.5266900Z     [xcelium-golden-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:15:59.5267591Z === [xcelium-compare-tests] python3 harness/sv/test_xcelium_compare.py
+fast	fast: SystemVerilog	2026-12-24T02:15:59.6015085Z     [xcelium-compare-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:15:59.6015531Z === [sv-refusals-tests] python3 tools/test_gen_sv_refusals.py
+fast	fast: SystemVerilog	2026-12-24T02:16:18.1841020Z     [sv-refusals-tests] PASS in 19s
+fast	fast: SystemVerilog	2026-12-24T02:16:18.1841492Z === [sv-refusals-register] python3 tools/gen_sv_refusals.py --check
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8030265Z     [sv-refusals-register] FAIL (exit 1) in 4s; log: /home/runner/work/proglib/proglib/.ci/results/sv-refusals-register.log; its last lines:
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8042273Z     | info: extractor: 263 kind patterns live in symbolic mode, 147 only on the M0 / self-check path
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8044235Z     | info: Lean: 83 tags in production code (20 files scanned)
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8044654Z     | info: svGolf: half skipped because svgolf/ is absent (69 svGolf entries, their match/where files, the attack citations of expected.json and svgolf/REFUSALS.md are not checked)
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8045340Z     | warning: entry 'gu-alias-read': LeanModels/Sv/CombAlias2.lean (aliasGuardProc) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8045703Z     | warning: entry 'gu-alias-read': LeanModels/Sv/CombAlias2.lean (Design2.aliasGuard) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8046275Z     | warning: entry 'gu-nba-in-comb': LeanModels/Sv/Sem2.lean (runCombProcess2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8046914Z     | warning: entry 'gu-comb-loop': LeanModels/Sv/Sem2.lean (combSettle2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8047387Z     | warning: entry 'gu-carrier': LeanModels/Sv/Sem2.lean (evalExpr2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8047835Z     | warning: entry 'gu-carrier': LeanModels/Sv/Sem2.lean (execStmt2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8048316Z     | warning: entry 'gu-carrier': LeanModels/Sv/Sem2.lean (runCombProcess2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8048776Z     | warning: entry 'gu-unknown-names': LeanModels/Sv/Sem2.lean (resolveLhs2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8049104Z     | warning: entry 'gu-unknown-names': LeanModels/Sv/Sem2.lean (resolveConcatLhs2) cannot be located
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8049619Z     | ERROR: extractor kind 'BinaryExpression:BinaryXnor:operand' (symbolic mode, 1 site(s)) is not in the register
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8049939Z     | sv-refusals: FAILED (1 error(s))
+fast	fast: SystemVerilog	2026-12-24T02:16:22.8050171Z === [sv-oracle-admission-tests] python3 harness/sv/test_oracle_admission.py
+fast	fast: SystemVerilog	2026-12-24T02:16:22.9838305Z     [sv-oracle-admission-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:16:22.9838818Z === [sv-oracle-disagreement-tests] python3 harness/sv/test_oracle_disagreements.py
+fast	fast: SystemVerilog	2026-12-24T02:16:24.1808895Z     [sv-oracle-disagreement-tests] PASS in 2s
+fast	fast: SystemVerilog	2026-12-24T02:16:24.1809590Z === [sv-audit6-row-tests] python3 harness/sv/test_audit6_rows.py
+fast	fast: SystemVerilog	2026-12-24T02:16:24.2405297Z     [sv-audit6-row-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:16:24.2405967Z === [sv-alias-battery-tests] python3 harness/sv/test_alias_battery.py
+fast	fast: SystemVerilog	2026-12-24T02:16:24.3192941Z     [sv-alias-battery-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:16:24.3194685Z === [ci-oracle-admission-tests] python3 harness/sv/test_ci_oracle_admission.py
+fast	fast: SystemVerilog	2026-12-24T02:16:24.3980372Z     [ci-oracle-admission-tests] PASS in 0s
+fast	fast: SystemVerilog	2026-12-24T02:16:24.4500537Z === [sv-extractor-tests] python3.12 -m unittest discover -s extractors/sv
+fast	fast: SystemVerilog	2026-12-24T02:16:46.7004818Z     [sv-extractor-tests] PASS in 22s
+fast	fast: SystemVerilog	2026-12-24T02:16:47.0391112Z === [sv-round-trip] python3.12 harness/sv_round_trip.py
+fast	fast: SystemVerilog	2026-12-24T02:22:28.7799115Z     [sv-round-trip] PASS in 341s
+fast	fast: SystemVerilog	2026-12-24T02:22:29.1803325Z === [sv-envelope-fresh] python3.12 harness/envelope_fresh.py --tier sv
+fast	fast: SystemVerilog	2026-12-24T02:37:52.0554217Z     [sv-envelope-fresh] PASS in 923s
+fast	fast: SystemVerilog	2026-12-24T02:37:52.0558035Z === [private-names] python3 tools/check_private_names.py
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5553991Z     [private-names] PASS in 18s
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5565840Z 
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5567452Z ==================== CI SUMMARY ====================
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5568649Z PASS: conflict-markers sv-ci-wiring-tests xcelium-probe-tests xcelium-golden-tests xcelium-compare-tests sv-refusals-tests sv-oracle-admission-tests sv-oracle-disagreement-tests sv-audit6-row-tests sv-alias-battery-tests ci-oracle-admission-tests sv-extractor-tests sv-round-trip sv-envelope-fresh private-names
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5569890Z SKIP: none
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5570064Z FAIL: sv-refusals-register
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5570186Z 
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5570325Z ==================== PHASE VERDICTS (tools/ci_known_red.tsv) ====================
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5877532Z ##[error]new red: *
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5884560Z phase                              result                  reds  first failing item                                           seconds
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5885534Z ci-oracle-admission-tests          PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5885876Z conflict-markers                   PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5886211Z private-names                      PASS                       0                                                                    18
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5886538Z sv-alias-battery-tests             PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5886879Z sv-audit6-row-tests                PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5887199Z sv-ci-wiring-tests                 PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5887519Z sv-envelope-fresh                  PASS                       0                                                                   923
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5887847Z sv-extractor-tests                 PASS                       0                                                                    22
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5888169Z sv-oracle-admission-tests          PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5888515Z sv-oracle-disagreement-tests       PASS                       0                                                                     2
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5888859Z sv-refusals-register               NEW-RED                    1  *                                                                  4
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5889177Z sv-refusals-tests                  PASS                       0                                                                    19
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5889691Z sv-round-trip                      PASS                       0                                                                   341
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5890006Z xcelium-compare-tests              PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5890324Z xcelium-golden-tests               PASS                       0                                                                     0
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5890637Z xcelium-probe-tests                PASS                       0                                                                     2
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5891097Z NEW RED      sv-refusals-register  *
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5891279Z ci_known_red: 16 phase(s): NEW-RED 1, PASS 15
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5901635Z ci.sh: per-phase logs and verdicts are in /home/runner/work/proglib/proglib/.ci/results
+fast	fast: SystemVerilog	2026-12-24T02:38:10.5911593Z ##[error]Process completed with exit code 1.
+fast	fast: C, C++, SPICE, RISC-V	﻿2026-12-24T02:38:10.5946482Z ##[group]Run tools/ci.sh --fast --lane c --lane cpp --lane spice --lane rv --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5947055Z ^[[36;1mtools/ci.sh --fast --lane c --lane cpp --lane spice --lane rv --results "$CI_RESULTS" --changed-from f26c1de06d1d4ab92320132d6e29292777e41a3b^[[0m
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984012Z shell: /usr/bin/bash -e {0}
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984191Z env:
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984321Z   CI_PYTHON_ORACLE: 3.9.25
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984458Z   CI_PYTHON_TOOLS: 3.12.13
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984604Z   CI_PYSLANG: pyslang==11.0.0
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5984783Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5985031Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5985254Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5985493Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5985734Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5985978Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5986188Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5986480Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5986798Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5987070Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5987327Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5987564Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5987866Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5988238Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5988608Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.5988983Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.6005229Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.6005521Z ##[endgroup]
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.6162611Z ci.sh: results in /home/runner/work/proglib/proglib/.ci/results; selection:  conflict-markers cpp-ci-wiring-tests spectre-probe-tests cpp-comparison-tests spice-extractor-tests spice-dram-bank-256x32-source verilog-a-extractor-tests private-names 
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.6163731Z === [conflict-markers] conflict_markers
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.7213953Z     [conflict-markers] PASS in 0s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:10.7216713Z === [cpp-ci-wiring-tests] python3 tools/test_cpp_ci.py
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:11.1686569Z     [cpp-ci-wiring-tests] PASS in 1s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:11.1692157Z === [spectre-probe-tests] python3 harness/spice/test_spectre_probe.py
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:12.8945182Z     [spectre-probe-tests] PASS in 1s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:12.8972496Z === [cpp-comparison-tests] python3 extractors/cpp/test_compare_ast.py
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.6358578Z     [cpp-comparison-tests] PASS in 1s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.6360800Z === [spice-extractor-tests] python3 extractors/spice/test_extract.py
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.7078023Z     [spice-extractor-tests] PASS in 0s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.7079912Z === [spice-dram-bank-256x32-source] python3 Examples/spice/dram_bank_256x32/generate.py --check
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.7526520Z     [spice-dram-bank-256x32-source] PASS in 0s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.7559354Z === [verilog-a-extractor-tests] SKIP (extractors/veriloga/openvaf_ast/Cargo.toml not present, and not tracked — an environment fact)
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:13.7839407Z === [private-names] python3 tools/check_private_names.py
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7082167Z     [private-names] PASS in 18s
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7091100Z 
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7091240Z ==================== CI SUMMARY ====================
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7092236Z PASS: conflict-markers cpp-ci-wiring-tests spectre-probe-tests cpp-comparison-tests spice-extractor-tests spice-dram-bank-256x32-source private-names
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7092787Z SKIP: verilog-a-extractor-tests
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7092969Z FAIL: none
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7093038Z 
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7093163Z ==================== PHASE VERDICTS (tools/ci_known_red.tsv) ====================
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7339830Z phase                              result                  reds  first failing item                                           seconds
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7340230Z conflict-markers                   PASS                       0                                                                     0
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7340567Z cpp-ci-wiring-tests                PASS                       0                                                                     1
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7340888Z cpp-comparison-tests               PASS                       0                                                                     1
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7341202Z private-names                      PASS                       0                                                                    18
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7341504Z spectre-probe-tests                PASS                       0                                                                     1
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7341835Z spice-dram-bank-256x32-source      PASS                       0                                                                     0
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7342168Z spice-extractor-tests              PASS                       0                                                                     0
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7342491Z verilog-a-extractor-tests          SKIP                       0                                                                      
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7342748Z ci_known_red: 8 phase(s): PASS 7, SKIP 1
+fast	fast: C, C++, SPICE, RISC-V	2026-12-24T02:38:31.7370782Z ci.sh: per-phase logs and verdicts are in /home/runner/work/proglib/proglib/.ci/results
+fast	Phase table	﻿2026-12-24T02:38:31.7401254Z ##[group]Run python3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"
+fast	Phase table	2026-12-24T02:38:31.7401665Z ^[[36;1mpython3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"^[[0m
+fast	Phase table	2026-12-24T02:38:31.7436994Z shell: /usr/bin/bash -e {0}
+fast	Phase table	2026-12-24T02:38:31.7437148Z env:
+fast	Phase table	2026-12-24T02:38:31.7437272Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Phase table	2026-12-24T02:38:31.7437415Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Phase table	2026-12-24T02:38:31.7437559Z   CI_PYSLANG: pyslang==11.0.0
+fast	Phase table	2026-12-24T02:38:31.7437736Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Phase table	2026-12-24T02:38:31.7437978Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Phase table	2026-12-24T02:38:31.7438198Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Phase table	2026-12-24T02:38:31.7438441Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Phase table	2026-12-24T02:38:31.7438684Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Phase table	2026-12-24T02:38:31.7438900Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Phase table	2026-12-24T02:38:31.7439135Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Phase table	2026-12-24T02:38:31.7439423Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Phase table	2026-12-24T02:38:31.7439857Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	Phase table	2026-12-24T02:38:31.7440122Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Phase table	2026-12-24T02:38:31.7440384Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	Phase table	2026-12-24T02:38:31.7440757Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	Phase table	2026-12-24T02:38:31.7441056Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	Phase table	2026-12-24T02:38:31.7441423Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	Phase table	2026-12-24T02:38:31.7441789Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	Phase table	2026-12-24T02:38:31.7442164Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	Phase table	2026-12-24T02:38:31.7442491Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Phase table	2026-12-24T02:38:31.7442704Z ##[endgroup]
+fast	Phase table	2026-12-24T02:38:31.7741072Z phase                              result                  reds  first failing item                                           seconds
+fast	Phase table	2026-12-24T02:38:31.7741619Z argv-guards                        PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7741944Z backlog-headings                   PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7742254Z backlog-index-fresh                PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7742562Z ci-aggregate-tests                 PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7742879Z ci-entrypoint-tests                PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7743185Z ci-fast-guard-tests                PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7743494Z ci-instrument-tests                PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7743798Z ci-known-red-file                  PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7744099Z ci-known-red-tests                 PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7744419Z ci-oracle-admission-tests          PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7744952Z ci-selftest-report-tests           PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7745271Z conflict-markers                   PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7745580Z cpp-ci-wiring-tests                PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7745904Z cpp-comparison-tests               PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7746204Z docs-check                         PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7746498Z extractor-tests                    PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7746811Z language-progress-fresh            PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7747125Z lean-comment-forms                 PASS                       0                                                                     4
+fast	Phase table	2026-12-24T02:38:31.7747468Z lean-smoke-build                   KNOWN-RED                  1  LeanModels/Sv/SeqCycleObl.lean                                   247
+fast	Phase table	2026-12-24T02:38:31.7747811Z notebook-cache-tests               PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7748225Z private-names                      PASS                       0                                                                    18
+fast	Phase table	2026-12-24T02:38:31.7748532Z py-divergence-probe-tests          PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7748851Z py-envelope-fresh                  PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7749161Z py-onboarding-imports              PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7749647Z py-refusal-census-tests            PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7749970Z python-check-tests                 PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7750287Z spectre-probe-tests                PASS                       0                                                                     1
+fast	Phase table	2026-12-24T02:38:31.7750611Z spice-dram-bank-256x32-source      PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7750941Z spice-extractor-tests              PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7751271Z sv-alias-battery-tests             PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7751587Z sv-audit6-row-tests                PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7751891Z sv-ci-wiring-tests                 PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7752196Z sv-envelope-fresh                  PASS                       0                                                                   923
+fast	Phase table	2026-12-24T02:38:31.7752500Z sv-extractor-tests                 PASS                       0                                                                    22
+fast	Phase table	2026-12-24T02:38:31.7752813Z sv-oracle-admission-tests          PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7753257Z sv-oracle-disagreement-tests       PASS                       0                                                                     2
+fast	Phase table	2026-12-24T02:38:31.7753588Z sv-refusals-register               NEW-RED                    1  *                                                                  4
+fast	Phase table	2026-12-24T02:38:31.7753900Z sv-refusals-tests                  PASS                       0                                                                    19
+fast	Phase table	2026-12-24T02:38:31.7754196Z sv-round-trip                      PASS                       0                                                                   341
+fast	Phase table	2026-12-24T02:38:31.7754492Z tool-self-tests                    PASS                       0                                                                   111
+fast	Phase table	2026-12-24T02:38:31.7754803Z verilog-a-extractor-tests          SKIP                       0                                                                      
+fast	Phase table	2026-12-24T02:38:31.7755128Z xcelium-compare-tests              PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7755442Z xcelium-golden-tests               PASS                       0                                                                     0
+fast	Phase table	2026-12-24T02:38:31.7755753Z xcelium-probe-tests                PASS                       0                                                                     2
+fast	Phase table	2026-12-24T02:38:31.7755999Z NEW RED      sv-refusals-register  *
+fast	Phase table	2026-12-24T02:38:31.7756315Z ci_known_red: 44 phase(s): KNOWN-RED 1, NEW-RED 1, PASS 41, SKIP 1
+fast	Phase table	2026-12-24T02:38:31.7774079Z ##[error]Process completed with exit code 1.
+fast	Upload phase logs	﻿2026-12-24T02:38:31.7815577Z ##[group]Run actions/upload-artifact@v4
+fast	Upload phase logs	2026-12-24T02:38:31.7815749Z with:
+fast	Upload phase logs	2026-12-24T02:38:31.7815881Z   name: ci-fast-51488470266
+fast	Upload phase logs	2026-12-24T02:38:31.7816022Z   path: .ci/results
+fast	Upload phase logs	2026-12-24T02:38:31.7816148Z   retention-days: 14
+fast	Upload phase logs	2026-12-24T02:38:31.7816279Z   if-no-files-found: warn
+fast	Upload phase logs	2026-12-24T02:38:31.7816418Z   compression-level: 6
+fast	Upload phase logs	2026-12-24T02:38:31.7816550Z   overwrite: false
+fast	Upload phase logs	2026-12-24T02:38:31.7816678Z   include-hidden-files: false
+fast	Upload phase logs	2026-12-24T02:38:31.7816816Z env:
+fast	Upload phase logs	2026-12-24T02:38:31.7816935Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Upload phase logs	2026-12-24T02:38:31.7817073Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Upload phase logs	2026-12-24T02:38:31.7817212Z   CI_PYSLANG: pyslang==11.0.0
+fast	Upload phase logs	2026-12-24T02:38:31.7817390Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Upload phase logs	2026-12-24T02:38:31.7817613Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Upload phase logs	2026-12-24T02:38:31.7817841Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Upload phase logs	2026-12-24T02:38:31.7818083Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Upload phase logs	2026-12-24T02:38:31.7818333Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Upload phase logs	2026-12-24T02:38:31.7818553Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Upload phase logs	2026-12-24T02:38:31.7818770Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Upload phase logs	2026-12-24T02:38:31.7819058Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Upload phase logs	2026-12-24T02:38:31.7819372Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	Upload phase logs	2026-12-24T02:38:31.7819796Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Upload phase logs	2026-12-24T02:38:31.7820057Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	Upload phase logs	2026-12-24T02:38:31.7820289Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	Upload phase logs	2026-12-24T02:38:31.7820592Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	Upload phase logs	2026-12-24T02:38:31.7820971Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	Upload phase logs	2026-12-24T02:38:31.7821342Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	Upload phase logs	2026-12-24T02:38:31.7821719Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	Upload phase logs	2026-12-24T02:38:31.7822051Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Upload phase logs	2026-12-24T02:38:31.7822264Z ##[endgroup]
+fast	Upload phase logs	2026-12-24T02:38:31.8967519Z (node:37979) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+fast	Upload phase logs	2026-12-24T02:38:31.8968065Z (Use `node --trace-deprecation ...` to show where the warning was created)
+fast	Upload phase logs	2026-12-24T02:38:31.9162071Z With the provided path, there will be 89 files uploaded
+fast	Upload phase logs	2026-12-24T02:38:31.9162598Z Artifact name is valid!
+fast	Upload phase logs	2026-12-24T02:38:31.9162862Z Root directory input is valid!
+fast	Upload phase logs	2026-12-24T02:38:32.1887840Z Beginning upload of artifact content to blob storage
+fast	Upload phase logs	2026-12-24T02:38:32.2483987Z (node:37979) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+fast	Upload phase logs	2026-12-24T02:38:32.4778041Z Uploaded bytes 68221
+fast	Upload phase logs	2026-12-24T02:38:32.5265657Z Finished uploading artifact content to blob storage!
+fast	Upload phase logs	2026-12-24T02:38:32.5266261Z SHA256 digest of uploaded artifact zip is 5144e4559ce1dd0fac51c57ff68baf3359c5c65c463f0ca26beef0d9f717f96f
+fast	Upload phase logs	2026-12-24T02:38:32.5268059Z Finalizing artifact upload
+fast	Upload phase logs	2026-12-24T02:38:32.8883911Z Artifact ci-fast-51488470266.zip successfully finalized. Artifact ID 17729598600
+fast	Upload phase logs	2026-12-24T02:38:32.8884492Z Artifact ci-fast-51488470266 has been successfully uploaded! Final size is 68221 bytes. Artifact ID is 17729598600
+fast	Upload phase logs	2026-12-24T02:38:32.8888883Z Artifact download URL: https://github.com/thomasnormal/proglib/actions/runs/51488470266/artifacts/17729598600
+fast	Save Lake build cache after smoke	﻿2026-12-24T02:38:32.9463922Z ##[group]Run actions/cache/save@v4
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9464103Z with:
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9464226Z   path: .lake/build
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9464554Z   key: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-4b81ab548406da61ab7214b86805c7dbaeb4d6ef
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9464910Z   enableCrossOsArchive: false
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465059Z env:
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465176Z   CI_PYTHON_ORACLE: 3.9.25
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465342Z   CI_PYTHON_TOOLS: 3.12.13
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465481Z   CI_PYSLANG: pyslang==11.0.0
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465662Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9465885Z   CI_RESULTS: /home/runner/work/proglib/proglib/.ci/results
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9466107Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9466348Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9466608Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9466848Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9467069Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9467358Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib:/opt/hostedtoolcache/Python/3.9.25/x64/lib
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9467675Z   LEAN_C_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9467942Z   LEAN_C_CLANGXX: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9468202Z   LEAN_C_HEADERS: /home/runner/work/proglib/proglib/.ci/clangdev
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9468436Z   LEAN_C_LIBS: /home/runner/work/proglib/proglib/.ci/clangdev/lib
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9468737Z   LEAN_C_STRING_BYTES_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/string_bytes_probe.so
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9469109Z   LEAN_C_FLOATING_BITS_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/floating_bits_probe.so
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9469733Z   LEAN_C_RECORD_LAYOUT_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/record_layout_probe.so
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9470118Z   LEAN_C_STRUCTURED_TYPE_PLUGIN: /home/runner/work/proglib/proglib/.ci/clang-plugins/structured_type_probe.so
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9470453Z   LEANCPP_CLANG: /home/runner/work/proglib/proglib/.ci/clangdev/bin/clang++
+fast	Save Lake build cache after smoke	2026-12-24T02:38:32.9470669Z ##[endgroup]
+fast	Save Lake build cache after smoke	2026-12-24T02:38:33.0182799Z (node:38004) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+fast	Save Lake build cache after smoke	2026-12-24T02:38:33.0183249Z (Use `node --trace-deprecation ...` to show where the warning was created)
+fast	Save Lake build cache after smoke	2026-12-24T02:38:33.0324593Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/proglib/proglib --files-from manifest.txt --use-compress-program zstdmt
+fast	Save Lake build cache after smoke	2026-12-24T02:38:35.5268758Z (node:38004) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+fast	Save Lake build cache after smoke	2026-12-24T02:38:36.5217698Z Sent 0 of 261715296 (0.0%), 0.0 MBs/sec
+fast	Save Lake build cache after smoke	2026-12-24T02:38:36.9665132Z Sent 261715296 of 261715296 (100.0%), 172.5 MBs/sec
+fast	Save Lake build cache after smoke	2026-12-24T02:38:37.1108701Z Cache saved with key: lake-build-Linux-2f0d620509991bd6ed0759336fe406995840ab6f18ed8bf86ccd81d81e0860b5-4b81ab548406da61ab7214b86805c7dbaeb4d6ef
+fast	Post Pinned C/C++ frontend and parser plugins	﻿2026-12-24T02:38:37.1249671Z Post job cleanup.
+fast	Post Pinned C/C++ frontend and parser plugins	2026-12-24T02:38:37.1252075Z ##[start-action display=Restore pinned C/C++ frontend and parser plugins;id=__2cbe8e74-bb44-4aca-9c40-ac383494513f.clangdev-cache]
+fast	Post Pinned C/C++ frontend and parser plugins	2026-12-24T02:38:37.1253566Z ##[end-action id=__2cbe8e74-bb44-4aca-9c40-ac383494513f.clangdev-cache;outcome=skipped;conclusion=skipped;duration_ms=0]
+fast	Post Run actions/checkout@v4	﻿2026-12-24T02:38:37.1316766Z Post job cleanup.
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1869938Z [command]/usr/bin/git version
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1902033Z git version 2.56.1
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1925281Z Temporarily overriding HOME='/home/runner/work/_temp/304d8083-9b98-41ba-a279-9f85d39653d7' before making global git config changes
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1925961Z Adding repository directory to the temporary git global config as a safe directory
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1928765Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/proglib/proglib
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1960746Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.1997417Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2255977Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2279145Z http.https://github.com/.extraheader
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2285882Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2323009Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2540403Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+fast	Post Run actions/checkout@v4	2026-12-24T02:38:37.2581378Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+fast	Complete job	﻿2026-12-24T02:38:37.2914892Z Cleaning up orphan processes
+fast	Complete job	2026-12-24T02:38:37.3201832Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache/restore@v4, actions/cache/save@v4, actions/cache@v4, actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+aggregate	Set up job	﻿2026-12-24T02:38:42.3151305Z Current runner version: '2.338.2'
+aggregate	Set up job	2026-12-24T02:38:42.3168193Z ##[group]Runner Image Provisioner
+aggregate	Set up job	2026-12-24T02:38:42.3168882Z Hosted Compute Agent
+aggregate	Set up job	2026-12-24T02:38:42.3169246Z Version: 20261111.635
+aggregate	Set up job	2026-12-24T02:38:42.3169970Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+aggregate	Set up job	2026-12-24T02:38:42.3170424Z Build Date: 2026-11-11T01:49:01Z
+aggregate	Set up job	2026-12-24T02:38:42.3170873Z Worker ID: {6d235a87-1625-456b-ab10-eae47c98896d}
+aggregate	Set up job	2026-12-24T02:38:42.3171331Z Region: centralus
+aggregate	Set up job	2026-12-24T02:38:42.3171676Z Cloud: Azure
+aggregate	Set up job	2026-12-24T02:38:42.3172001Z ##[endgroup]
+aggregate	Set up job	2026-12-24T02:38:42.3172866Z ##[group]Operating System
+aggregate	Set up job	2026-12-24T02:38:42.3173270Z Ubuntu
+aggregate	Set up job	2026-12-24T02:38:42.3173636Z 24.04.5
+aggregate	Set up job	2026-12-24T02:38:42.3173955Z LTS
+aggregate	Set up job	2026-12-24T02:38:42.3174266Z ##[endgroup]
+aggregate	Set up job	2026-12-24T02:38:42.3174650Z ##[group]Runner Image
+aggregate	Set up job	2026-12-24T02:38:42.3175049Z Image: ubuntu-24.04
+aggregate	Set up job	2026-12-24T02:38:42.3175624Z Version: 20261129.29.1
+aggregate	Set up job	2026-12-24T02:38:42.3176246Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+aggregate	Set up job	2026-12-24T02:38:42.3177306Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+aggregate	Set up job	2026-12-24T02:38:42.3177900Z ##[endgroup]
+aggregate	Set up job	2026-12-24T02:38:42.3178632Z ##[group]GITHUB_TOKEN Permissions
+aggregate	Set up job	2026-12-24T02:38:42.3179816Z Contents: read
+aggregate	Set up job	2026-12-24T02:38:42.3180207Z Metadata: read
+aggregate	Set up job	2026-12-24T02:38:42.3180630Z ##[endgroup]
+aggregate	Set up job	2026-12-24T02:38:42.3182162Z Secret source: Actions
+aggregate	Set up job	2026-12-24T02:38:42.3182764Z Cache mode: write
+aggregate	Set up job	2026-12-24T02:38:42.3183190Z Prepare workflow directory
+aggregate	Set up job	2026-12-24T02:38:42.3433282Z Prepare all required actions
+aggregate	Set up job	2026-12-24T02:38:42.3479501Z Getting action download info
+aggregate	Set up job	2026-12-24T02:38:42.6873998Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+aggregate	Set up job	2026-12-24T02:38:42.8404689Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+aggregate	Set up job	2026-12-24T02:38:43.1958828Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+aggregate	Set up job	2026-12-24T02:38:43.4197555Z Complete job name: aggregate
+aggregate	Run actions/checkout@v4	﻿2026-12-24T02:38:43.4789875Z ##[group]Run actions/checkout@v4
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4790630Z with:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4791127Z   repository: thomasnormal/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4795993Z   token: ***
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4796476Z   ssh-strict: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4796971Z   ssh-user: git
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4797479Z   persist-credentials: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4798030Z   clean: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4798534Z   sparse-checkout-cone-mode: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4799140Z   fetch-depth: 1
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4799628Z   fetch-tags: false
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4800129Z   show-progress: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4800639Z   lfs: false
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4801107Z   submodules: false
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4801627Z   set-safe-directory: true
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4802206Z   allow-unsafe-pr-checkout: false
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4802876Z env:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4803327Z   CI_PYTHON_ORACLE: 3.9.25
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4803891Z   CI_PYTHON_TOOLS: 3.12.13
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4804481Z   CI_PYSLANG: pyslang==11.0.0
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4805252Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.4806005Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.6988672Z Syncing repository: thomasnormal/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.6990548Z ##[group]Getting Git version info
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.6991669Z Working directory is '/home/runner/work/proglib/proglib'
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.6993337Z [command]/usr/bin/git version
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7067929Z git version 2.56.1
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7082459Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7091567Z Temporarily overriding HOME='/home/runner/work/_temp/e691e415-555e-4f6f-ba09-936446c632c2' before making global git config changes
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7094040Z Adding repository directory to the temporary git global config as a safe directory
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7096120Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/proglib/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7142128Z Deleting the contents of '/home/runner/work/proglib/proglib'
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7145429Z ##[group]Initializing the repository
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7148249Z [command]/usr/bin/git init /home/runner/work/proglib/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7243576Z hint: Using 'master' as the name for the initial branch. This default branch name
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7245667Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7247425Z hint: to use in all of your new repositories, which will suppress this warning,
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7248857Z hint: call:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7249658Z hint:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7250826Z hint: 	git config --global init.defaultBranch <name>
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7252013Z hint:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7253670Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7256039Z hint: 'development'. The just-created branch can be renamed via this command:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7257691Z hint:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7258590Z hint: 	git branch -m <name>
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7259619Z hint:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7261000Z hint: Disable this message with "git config set advice.defaultBranchName false"
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7262921Z Initialized empty Git repository in /home/runner/work/proglib/proglib/.git/
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7264789Z [command]/usr/bin/git remote add origin https://github.com/thomasnormal/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7316660Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7317990Z ##[group]Disabling automatic garbage collection
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7319139Z [command]/usr/bin/git config --local gc.auto 0
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7351933Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7353005Z ##[group]Setting up auth
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7355615Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7389949Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7735639Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7774026Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.7965361Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.8002919Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.8194739Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.8236000Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.8237191Z ##[group]Fetching the repository
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:43.8245926Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4b81ab548406da61ab7214b86805c7dbaeb4d6ef:refs/remotes/origin/master
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2560408Z From https://github.com/thomasnormal/proglib
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2561140Z  * [new ref]         4b81ab548406da61ab7214b86805c7dbaeb4d6ef -> origin/master
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2563563Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2563973Z ##[group]Determining the checkout info
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2565631Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2570609Z [command]/usr/bin/git sparse-checkout disable
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2635987Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2664455Z ##[group]Checking out the ref
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.2667157Z [command]/usr/bin/git checkout --progress --force -B master refs/remotes/origin/master
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.8554617Z Reset branch 'master'
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.8557899Z branch 'master' set up to track 'origin/master'.
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.8597058Z ##[endgroup]
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.8639586Z [command]/usr/bin/git log -1 --format=%H
+aggregate	Run actions/checkout@v4	2026-12-24T02:38:47.8668203Z 4b81ab548406da61ab7214b86805c7dbaeb4d6ef
+aggregate	Download fast phase results	﻿2026-12-24T02:38:47.8926123Z ##[group]Run actions/download-artifact@v4
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926329Z with:
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926446Z   name: ci-fast-51488470266
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926583Z   path: .ci/aggregate/fast
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926712Z   merge-multiple: false
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926841Z   repository: thomasnormal/proglib
+aggregate	Download fast phase results	2026-12-24T02:38:47.8926978Z   run-id: 51488470266
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927091Z env:
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927201Z   CI_PYTHON_ORACLE: 3.9.25
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927334Z   CI_PYTHON_TOOLS: 3.12.13
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927459Z   CI_PYSLANG: pyslang==11.0.0
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927620Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+aggregate	Download fast phase results	2026-12-24T02:38:47.8927791Z ##[endgroup]
+aggregate	Download fast phase results	2026-12-24T02:38:47.9863825Z Downloading single artifact
+aggregate	Download fast phase results	2026-12-24T02:38:48.0001320Z (node:2620) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+aggregate	Download fast phase results	2026-12-24T02:38:48.0002067Z (Use `node --trace-deprecation ...` to show where the warning was created)
+aggregate	Download fast phase results	2026-12-24T02:38:48.1729314Z Preparing to download the following artifacts:
+aggregate	Download fast phase results	2026-12-24T02:38:48.1731011Z - ci-fast-51488470266 (ID: 17729598600, Size: 68221, Expected Digest: sha256:5144e4559ce1dd0fac51c57ff68baf3359c5c65c463f0ca26beef0d9f717f96f)
+aggregate	Download fast phase results	2026-12-24T02:38:48.3653034Z Redirecting to blob download url: https://productionresultssa19.blob.core.windows.net/actions-results/dc0b54f9-820d-819c-8105-0304f8a2d01f/workflow-job-run-5ce70bba-cad0-53c0-ac97-bb7c9cc2dc27/artifacts/e04b6e724fe0b4b88776e38d43fb752db12ff492c0d8964d05d28072182ba1a3.zip
+aggregate	Download fast phase results	2026-12-24T02:38:48.3655677Z Starting download of artifact to: /home/runner/work/proglib/proglib/.ci/aggregate/fast
+aggregate	Download fast phase results	2026-12-24T02:38:48.5426683Z (node:2620) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+aggregate	Download fast phase results	2026-12-24T02:38:48.6350086Z SHA256 digest of downloaded artifact is 5144e4559ce1dd0fac51c57ff68baf3359c5c65c463f0ca26beef0d9f717f96f
+aggregate	Download fast phase results	2026-12-24T02:38:48.6351703Z Artifact download completed successfully.
+aggregate	Download fast phase results	2026-12-24T02:38:48.6351958Z Total of 1 artifact(s) downloaded
+aggregate	Download fast phase results	2026-12-24T02:38:48.6352196Z Download artifact has finished successfully
+aggregate	Aggregate phase results	﻿2026-12-24T02:38:48.6643140Z ##[group]Run python3 tools/ci_aggregate.py --event "push" --fast-result "failure" --fast-results .ci/aggregate/fast --long-result "skipped" --long-results .ci/aggregate/long --group-result "skipped" --group-results .ci/aggregate/groups --output .ci/aggregate/report.json --summary "$GITHUB_STEP_SUMMARY"
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6645472Z ^[[36;1mpython3 tools/ci_aggregate.py --event "push" --fast-result "failure" --fast-results .ci/aggregate/fast --long-result "skipped" --long-results .ci/aggregate/long --group-result "skipped" --group-results .ci/aggregate/groups --output .ci/aggregate/report.json --summary "$GITHUB_STEP_SUMMARY"^[[0m
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6701802Z shell: /usr/bin/bash -e {0}
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6701989Z env:
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6702101Z   CI_PYTHON_ORACLE: 3.9.25
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6702245Z   CI_PYTHON_TOOLS: 3.12.13
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6702374Z   CI_PYSLANG: pyslang==11.0.0
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6702541Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+aggregate	Aggregate phase results	2026-12-24T02:38:48.6702719Z ##[endgroup]
+aggregate	Aggregate phase results	2026-12-24T02:38:48.7340724Z CI aggregate failure: fast: job result failure
+aggregate	Aggregate phase results	2026-12-24T02:38:48.7341434Z CI aggregate failure: sv-refusals-register: *
+aggregate	Aggregate phase results	2026-12-24T02:38:48.7412728Z ##[error]Process completed with exit code 1.
+aggregate	Upload aggregate report	﻿2026-12-24T02:38:48.7517819Z ##[group]Run actions/upload-artifact@v4
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7517978Z with:
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7518099Z   name: ci-aggregate-51488470266
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7518244Z   path: .ci/aggregate/report.json
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7519703Z   retention-days: 30
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7519964Z   if-no-files-found: warn
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7520094Z   compression-level: 6
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7520222Z   overwrite: false
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7520342Z   include-hidden-files: false
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7520471Z env:
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7520581Z   CI_PYTHON_ORACLE: 3.9.25
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7522246Z   CI_PYTHON_TOOLS: 3.12.13
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7522376Z   CI_PYSLANG: pyslang==11.0.0
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7522540Z   CI_IVERILOG_REV: dad78d5258b5f7a7f2771002368b7cd771b0e7a4
+aggregate	Upload aggregate report	2026-12-24T02:38:48.7522715Z ##[endgroup]
+aggregate	Upload aggregate report	2026-12-24T02:38:48.8651229Z (node:2634) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+aggregate	Upload aggregate report	2026-12-24T02:38:48.8651668Z (Use `node --trace-deprecation ...` to show where the warning was created)
+aggregate	Upload aggregate report	2026-12-24T02:38:48.8680526Z With the provided path, there will be 1 file uploaded
+aggregate	Upload aggregate report	2026-12-24T02:38:48.8685771Z Artifact name is valid!
+aggregate	Upload aggregate report	2026-12-24T02:38:48.8686316Z Root directory input is valid!
+aggregate	Upload aggregate report	2026-12-24T02:38:49.1232709Z Beginning upload of artifact content to blob storage
+aggregate	Upload aggregate report	2026-12-24T02:38:49.1343857Z (node:2634) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+aggregate	Upload aggregate report	2026-12-24T02:38:49.2820199Z Uploaded bytes 1612
+aggregate	Upload aggregate report	2026-12-24T02:38:49.3238562Z Finished uploading artifact content to blob storage!
+aggregate	Upload aggregate report	2026-12-24T02:38:49.3239163Z SHA256 digest of uploaded artifact zip is af1b2272712b1f1302b3ee74e18a0a83a98c104bc73b1eb46495619d14793a0c
+aggregate	Upload aggregate report	2026-12-24T02:38:49.3240203Z Finalizing artifact upload
+aggregate	Upload aggregate report	2026-12-24T02:38:49.6868899Z Artifact ci-aggregate-51488470266.zip successfully finalized. Artifact ID 17728764550
+aggregate	Upload aggregate report	2026-12-24T02:38:49.6869324Z Artifact ci-aggregate-51488470266 has been successfully uploaded! Final size is 1612 bytes. Artifact ID is 17728764550
+aggregate	Upload aggregate report	2026-12-24T02:38:49.6872407Z Artifact download URL: https://github.com/thomasnormal/proglib/actions/runs/51488470266/artifacts/17728764550
+aggregate	Post Run actions/checkout@v4	﻿2026-12-24T02:38:49.7030851Z Post job cleanup.
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7596589Z [command]/usr/bin/git version
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7623081Z git version 2.56.1
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7645721Z Temporarily overriding HOME='/home/runner/work/_temp/3da0ffc2-7b78-4eda-b367-0e04aba69e6b' before making global git config changes
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7646442Z Adding repository directory to the temporary git global config as a safe directory
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7648605Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/proglib/proglib
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7679931Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7707768Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7943308Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7975404Z http.https://github.com/.extraheader
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.7990455Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.8026596Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.8252541Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+aggregate	Post Run actions/checkout@v4	2026-12-24T02:38:49.8296530Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+aggregate	Complete job	﻿2026-12-24T02:38:49.8637907Z Cleaning up orphan processes
+aggregate	Complete job	2026-12-24T02:38:49.8891024Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

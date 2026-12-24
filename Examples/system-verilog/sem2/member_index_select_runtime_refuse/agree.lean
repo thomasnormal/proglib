@@ -14,7 +14,7 @@ def firstStep : Res Unit := do
   .ok ()
 
 #guard match firstStep with
-  | .unsupported msg => msg == "unsupported expression 'ElementSelectExpression:member-index'"
+  | .ok _ => true
   | _ => false
 
 end Examples.«system-verilog».sem2.member_index_select_runtime_refuse

@@ -16025,16 +16025,11 @@ def _sym_member_select_window(sm, e, cname):
             # generated instance, and canonical E already evaluates a BitSel
             # with the bound genvar (§11.5.1).  Preserve that source-shaped
             # index instead of treating it as a run-time member label.
-            selector_kind = type(step.selector).__name__
-            selector_symbol = getattr(step.selector, "symbol", None)
-            selector_name = getattr(selector_symbol, "name", None)
-            selector_class = str(getattr(selector_symbol, "kind", "")).split(".")[-1]
-            is_genvar = (selector_kind == "NamedValueExpression"
-                         and (selector_class == "Genvar"
-                              or selector_name in getattr(_SYM, "genvars", ())))
             canonical_bit_range = (element == 1 and left_bound >= 0
                                    and right_bound == 0)
-            if is_genvar and canonical_bit_range and len(steps) == 1:
+            selector_ok, selector_has_genvar = genvar_only(step.selector)
+            if (selector_ok and selector_has_genvar and canonical_bit_range
+                    and len(steps) == 1):
                 with _SymPos():
                     index = _convert_expr(sm, step.selector)
                     value = _convert_expr(sm, step.value)

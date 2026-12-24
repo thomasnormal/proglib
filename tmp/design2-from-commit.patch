@@ -1,0 +1,39 @@
+diff --git a/LeanModels/Sv/SeqCycleObl.lean b/LeanModels/Sv/SeqCycleObl.lean
+index dec3aae4532..c1a00199e11 100644
+--- a/LeanModels/Sv/SeqCycleObl.lean
++++ b/LeanModels/Sv/SeqCycleObl.lean
+@@ -7111,6 +7111,34 @@ theorem CoreMemDesign.cycle_of_seqProfile {E : CoreMemDesign} {clk : String} (hP
+ 
+ #print axioms CoreMemDesign.cycle_of_seqProfile
+ 
++/-! A one-cycle scalar refinement from the canonical startup state.  The
++`Design2` value is only the public scalar projection: the actual two slot
++steps are still the canonical `CoreMemDesign.step` route. -/
++theorem CoreMemDesign.initial_cycle_refines_design2
++    (E : CoreMemDesign)
++    (hnd : (E.scalar.decls.toList.map Decl.name).Nodup)
++    (hinit : InitTyped E.scalar.toDesign2)
++    {clk : String} (hP : E.SeqProfile clk) (hO : E.seqOblB clk = true)
++    (hm : E.memories.toList = [])
++    {data : SvState} (hlow : EntryTyped E.scalar.toDesign2 (lowEntry clk data))
++    (hhigh : EntryTyped E.scalar.toDesign2 (highEntry clk))
++    {pre post : SvState}
++    (hv : E.cycleV clk (initState2 E.scalar.toDesign2) data = .ok (pre, post)) :
++    ∃ s1 s2,
++      E.step E.initial (lowEntry clk data) = .ok s1 ∧
++      E.step s1 (highEntry clk) = .ok s2 ∧
++      E.scalar.view s1.scalar = pre ∧ E.scalar.view s2.scalar = post ∧
++      E.Coherent s1 ∧ E.Coherent s2 ∧
++      E.scalar.view E.initial.scalar = initState2 E.scalar.toDesign2 := by
++  have hview := E.initial_view_refines_design2 hnd hinit
++  have hv' : E.cycleV clk (E.scalar.view E.initial.scalar) data = .ok (pre, post) := by
++    simpa [hview] using hv
++  obtain ⟨s1, s2, hs1, hs2, hp1, hp2, hc1, hc2⟩ :=
++    CoreMemDesign.cycle_of_seqProfile hP hO hm (E.initial_coherent) hlow hhigh hv'
++  exact ⟨s1, s2, hs1, hs2, hp1, hp2, hc1, hc2, hview⟩
++
++#print axioms CoreMemDesign.initial_cycle_refines_design2
++
+ /-- **The route's time-zero state on the clocked profile** (no `$readmemh`) is the canonical quiescent settle of its continuous assigns
+ (§§4.5 and 10.3) from the x start `CoreMemDesign.initial` (`initialState_of_quiet`): when the view-level pass `settleV` gives `v`
+ on the x start, the time-zero state exists, its view is `v`, its memory is the x start's (every memory its typed x/z

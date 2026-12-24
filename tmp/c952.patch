@@ -1,0 +1,1037 @@
+diff --git a/Examples/system-verilog/sem2/always_comb_case_complete_e/README.md b/Examples/system-verilog/sem2/always_comb_case_complete_e/README.md
+new file mode 100644
+index 000000000..c280c59bf
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_case_complete_e/README.md
+@@ -0,0 +1,12 @@
++# Flow-sensitive `always_comb` case writes
++
++This fixture exercises IEEE 1800-2023 §9.2.2.2.1. The `case` assigns the
++temporary `t` on every arm, then `y = t` reads the value written in the same
++activation. The later assignment to `t` does not make that read an old-state
++read. Canonical E admits the source-shaped body after the flow-sensitive
++write analysis, while a case with a missing arm or a partial write remains a
++self-read refusal.
++
++The extractor regenerates the committed envelope byte-identically. Icarus
++Verilog 13.0 produces the four rows asserted by `agree.lean`. Xcelium was not
++run for this fixture, so no Xcelium oracle result is claimed.
+diff --git a/Examples/system-verilog/sem2/always_comb_case_complete_e/agree.lean b/Examples/system-verilog/sem2/always_comb_case_complete_e/agree.lean
+new file mode 100644
+index 000000000..bfd4cdb7e
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_case_complete_e/agree.lean
+@@ -0,0 +1,31 @@
++import LeanModels.Sv.Ingest2
++import LeanModels.Sv.Kernel.CoreMemExec
++
++namespace Examples.«system-verilog».sem2.always_comb_case_complete_e
++open LeanModels.Sv
++open LeanModels.Sv.Kernel
++
++load_design_sv2 alwaysCombCaseComplete
++  from "Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv.json"
++
++#guard coreMemCombSelfReadViol alwaysCombCaseComplete.pdesign.processes == none
++
++#guard alwaysCombCaseComplete.pdesign.processes.any (fun p =>
++    match p with | .alwaysComb (.block [.caseStmt .., .blockingAssign "y" (.ident "t"), _]) => true | _ => false)
++
++private def stimulus : List SvState :=
++  [[("s", LVec.ofNat 2 0), ("a", LVec.ofNat 4 1), ("b", LVec.ofNat 4 2), ("c", LVec.ofNat 4 3)],
++   [("s", LVec.ofNat 2 1), ("a", LVec.ofNat 4 4), ("b", LVec.ofNat 4 5), ("c", LVec.ofNat 4 6)],
++   [("s", LVec.ofNat 2 3), ("a", LVec.ofNat 4 7), ("b", LVec.ofNat 4 8), ("c", LVec.ofNat 4 9)],
++   [("s", LVec.lit "x1"), ("a", LVec.lit "x001"), ("b", LVec.lit "z010"), ("c", LVec.lit "1010")]]
++
++def outputs : Res (List String) := do
++  let d ← PDesign.instantiateCoreMem alwaysCombCaseComplete.pdesign []
++  let initial ← d.initialState
++  let rows ← runCoreMemRows d initial stimulus
++  .ok (rows.map fun s => SvState.showSignal (CoreMemState.view d s) "y")
++
++#guard outputs == .ok ["0001", "0101", "1001", "1010"]
++
++#print axioms CoreMemDesign.step
++end Examples.«system-verilog».sem2.always_comb_case_complete_e
+diff --git a/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv b/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv
+new file mode 100644
+index 000000000..0dde8140f
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv
+@@ -0,0 +1,18 @@
++module always_comb_case_complete_e (
++  input logic [1:0] s,
++  input logic [3:0] a,
++  input logic [3:0] b,
++  input logic [3:0] c,
++  output logic [3:0] y
++);
++  logic [3:0] t;
++  always_comb begin
++    case (s)
++      2'd0: t = a;
++      2'd1: t = b;
++      default: t = c;
++    endcase
++    y = t;
++    t = a;
++  end
++endmodule
+diff --git a/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv.json b/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv.json
+new file mode 100644
+index 000000000..51752129d
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv.json
+@@ -0,0 +1,522 @@
++{
++  "schema_version": "sv-0.2",
++  "language": "systemverilog",
++  "frontend": {
++    "name": "pyslang",
++    "family": "pyslang-11"
++  },
++  "mode": "symbolic",
++  "top": "always_comb_case_complete_e",
++  "source_files": [
++    {
++      "path": "Examples/system-verilog/sem2/always_comb_case_complete_e/always_comb_case_complete_e.sv",
++      "sha256": "04aa58e15791407ff3489c7e3c741025b9a07233015e5f174e6c332be34fed96"
++    }
++  ],
++  "packages": [],
++  "design": {
++    "kind": "Design",
++    "modules": [
++      {
++        "kind": "Module",
++        "span": {
++          "line": 1,
++          "col": 1,
++          "end_line": 18,
++          "end_col": 10
++        },
++        "name": "always_comb_case_complete_e",
++        "imports": [],
++        "params": [],
++        "types": [],
++        "ports": [
++          {
++            "kind": "Port",
++            "span": {
++              "line": 2,
++              "col": 21,
++              "end_line": 2,
++              "end_col": 22
++            },
++            "name": "s",
++            "dir": "in",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 16,
++                      "end_line": 2,
++                      "end_col": 17
++                    },
++                    "value": 1,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 18,
++                      "end_line": 2,
++                      "end_col": 19
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 2
++            }
++          },
++          {
++            "kind": "Port",
++            "span": {
++              "line": 3,
++              "col": 21,
++              "end_line": 3,
++              "end_col": 22
++            },
++            "name": "a",
++            "dir": "in",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 3,
++                      "col": 16,
++                      "end_line": 3,
++                      "end_col": 17
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 3,
++                      "col": 18,
++                      "end_line": 3,
++                      "end_col": 19
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            }
++          },
++          {
++            "kind": "Port",
++            "span": {
++              "line": 4,
++              "col": 21,
++              "end_line": 4,
++              "end_col": 22
++            },
++            "name": "b",
++            "dir": "in",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 4,
++                      "col": 16,
++                      "end_line": 4,
++                      "end_col": 17
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 4,
++                      "col": 18,
++                      "end_line": 4,
++                      "end_col": 19
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            }
++          },
++          {
++            "kind": "Port",
++            "span": {
++              "line": 5,
++              "col": 21,
++              "end_line": 5,
++              "end_col": 22
++            },
++            "name": "c",
++            "dir": "in",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 16,
++                      "end_line": 5,
++                      "end_col": 17
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 18,
++                      "end_line": 5,
++                      "end_col": 19
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            }
++          },
++          {
++            "kind": "Port",
++            "span": {
++              "line": 6,
++              "col": 22,
++              "end_line": 6,
++              "end_col": 23
++            },
++            "name": "y",
++            "dir": "out",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 17,
++                      "end_line": 6,
++                      "end_col": 18
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 19,
++                      "end_line": 6,
++                      "end_col": 20
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            }
++          }
++        ],
++        "decls": [
++          {
++            "kind": "Var",
++            "span": {
++              "line": 8,
++              "col": 15,
++              "end_line": 8,
++              "end_col": 16
++            },
++            "name": "t",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 8,
++                      "col": 10,
++                      "end_line": 8,
++                      "end_col": 11
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 8,
++                      "col": 12,
++                      "end_line": 8,
++                      "end_col": 13
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "init": null
++          }
++        ],
++        "processes": [
++          {
++            "kind": "AlwaysComb",
++            "span": {
++              "line": 9,
++              "col": 3,
++              "end_line": 17,
++              "end_col": 6
++            },
++            "body": {
++              "kind": "Block",
++              "span": {
++                "line": 9,
++                "col": 15,
++                "end_line": 17,
++                "end_col": 6
++              },
++              "stmts": [
++                {
++                  "kind": "Case",
++                  "span": {
++                    "line": 10,
++                    "col": 5,
++                    "end_line": 14,
++                    "end_col": 12
++                  },
++                  "check": "none",
++                  "match": "normal",
++                  "subject": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 10,
++                      "col": 11,
++                      "end_line": 10,
++                      "end_col": 12
++                    },
++                    "width": 2,
++                    "name": "s"
++                  },
++                  "items": [
++                    {
++                      "kind": "CaseItem",
++                      "patterns": [
++                        {
++                          "kind": "Literal",
++                          "span": {
++                            "line": 11,
++                            "col": 7,
++                            "end_line": 11,
++                            "end_col": 11
++                          },
++                          "width": 2,
++                          "bits": "00"
++                        }
++                      ],
++                      "body": {
++                        "kind": "BlockingAssign",
++                        "span": {
++                          "line": 11,
++                          "col": 13,
++                          "end_line": 11,
++                          "end_col": 19
++                        },
++                        "target": {
++                          "kind": "Ident",
++                          "span": {
++                            "line": 11,
++                            "col": 13,
++                            "end_line": 11,
++                            "end_col": 14
++                          },
++                          "width": 4,
++                          "name": "t"
++                        },
++                        "value": {
++                          "kind": "Ident",
++                          "span": {
++                            "line": 11,
++                            "col": 17,
++                            "end_line": 11,
++                            "end_col": 18
++                          },
++                          "width": 4,
++                          "name": "a"
++                        }
++                      }
++                    },
++                    {
++                      "kind": "CaseItem",
++                      "patterns": [
++                        {
++                          "kind": "Literal",
++                          "span": {
++                            "line": 12,
++                            "col": 7,
++                            "end_line": 12,
++                            "end_col": 11
++                          },
++                          "width": 2,
++                          "bits": "01"
++                        }
++                      ],
++                      "body": {
++                        "kind": "BlockingAssign",
++                        "span": {
++                          "line": 12,
++                          "col": 13,
++                          "end_line": 12,
++                          "end_col": 19
++                        },
++                        "target": {
++                          "kind": "Ident",
++                          "span": {
++                            "line": 12,
++                            "col": 13,
++                            "end_line": 12,
++                            "end_col": 14
++                          },
++                          "width": 4,
++                          "name": "t"
++                        },
++                        "value": {
++                          "kind": "Ident",
++                          "span": {
++                            "line": 12,
++                            "col": 17,
++                            "end_line": 12,
++                            "end_col": 18
++                          },
++                          "width": 4,
++                          "name": "b"
++                        }
++                      }
++                    }
++                  ],
++                  "default": {
++                    "kind": "BlockingAssign",
++                    "span": {
++                      "line": 13,
++                      "col": 16,
++                      "end_line": 13,
++                      "end_col": 22
++                    },
++                    "target": {
++                      "kind": "Ident",
++                      "span": {
++                        "line": 13,
++                        "col": 16,
++                        "end_line": 13,
++                        "end_col": 17
++                      },
++                      "width": 4,
++                      "name": "t"
++                    },
++                    "value": {
++                      "kind": "Ident",
++                      "span": {
++                        "line": 13,
++                        "col": 20,
++                        "end_line": 13,
++                        "end_col": 21
++                      },
++                      "width": 4,
++                      "name": "c"
++                    }
++                  }
++                },
++                {
++                  "kind": "BlockingAssign",
++                  "span": {
++                    "line": 15,
++                    "col": 5,
++                    "end_line": 15,
++                    "end_col": 11
++                  },
++                  "target": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 15,
++                      "col": 5,
++                      "end_line": 15,
++                      "end_col": 6
++                    },
++                    "width": 4,
++                    "name": "y"
++                  },
++                  "value": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 15,
++                      "col": 9,
++                      "end_line": 15,
++                      "end_col": 10
++                    },
++                    "width": 4,
++                    "name": "t"
++                  }
++                },
++                {
++                  "kind": "BlockingAssign",
++                  "span": {
++                    "line": 16,
++                    "col": 5,
++                    "end_line": 16,
++                    "end_col": 11
++                  },
++                  "target": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 16,
++                      "col": 5,
++                      "end_line": 16,
++                      "end_col": 6
++                    },
++                    "width": 4,
++                    "name": "t"
++                  },
++                  "value": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 16,
++                      "col": 9,
++                      "end_line": 16,
++                      "end_col": 10
++                    },
++                    "width": 4,
++                    "name": "a"
++                  }
++                }
++              ]
++            }
++          }
++        ],
++        "generates": [],
++        "others": []
++      }
++    ],
++    "others": []
++  },
++  "lean_blocks": []
++}
+diff --git a/Examples/system-verilog/sem2/always_comb_case_complete_e/check.py b/Examples/system-verilog/sem2/always_comb_case_complete_e/check.py
+new file mode 100755
+index 000000000..bdc759fda
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_case_complete_e/check.py
+@@ -0,0 +1,57 @@
++#!/usr/bin/env python3
++"""Receipt for flow-sensitive always_comb case writes."""
++from pathlib import Path
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++SOURCE = HERE / "always_comb_case_complete_e.sv"
++ENVELOPE = SOURCE.with_name(SOURCE.name + ".json")
++TB = '''module tb;
++  logic [1:0] s;
++  logic [3:0] a, b, c, y;
++  always_comb_case_complete_e dut(.s(s), .a(a), .b(b), .c(c), .y(y));
++  initial begin
++    s = 0; a = 1; b = 2; c = 3; #1 $display("ROW 0 y=%b", y);
++    s = 1; a = 4; b = 5; c = 6; #1 $display("ROW 1 y=%b", y);
++    s = 3; a = 7; b = 8; c = 9; #1 $display("ROW 2 y=%b", y);
++    s = 2'bx1; a = 4'bx001; b = 4'bz010; c = 4'b1010; #1 $display("ROW 3 y=%b", y);
++    $finish;
++  end
++endmodule
++'''
++
++def run(command, cwd=ROOT):
++    return subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
++                          stderr=subprocess.STDOUT, check=False)
++
++def main():
++    with tempfile.NamedTemporaryFile(suffix=".json") as generated:
++        got = run(["python3", "extractors/sv/extract.py", "--top",
++                   "always_comb_case_complete_e", "-o", generated.name,
++                   str(SOURCE.relative_to(ROOT))])
++        if got.returncode or Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
++            raise RuntimeError(f"extractor mismatch:\n{got.stdout}")
++    got = run(["lake", "env", "lean", str(HERE / "agree.lean")])
++    if got.returncode:
++        raise RuntimeError(f"canonical-E receipt exited {got.returncode}:\n{got.stdout}")
++    with tempfile.TemporaryDirectory(prefix="sv-always-comb-case-", dir=ROOT) as work:
++        executable = Path(work) / "sim"
++        Path(work, "tb.sv").write_text(TB)
++        got = run(["iverilog", "-g2012", "-s", "tb", "-o", str(executable),
++                   str(SOURCE.relative_to(ROOT)), str(Path(work) / "tb.sv")], cwd=ROOT)
++        if got.returncode:
++            raise RuntimeError(f"Icarus compile failed:\n{got.stdout}")
++        got = run([str(executable)], cwd=work)
++        rows = [line for line in got.stdout.splitlines() if line.startswith("ROW ")]
++        expected = ["ROW 0 y=0001", "ROW 1 y=0101", "ROW 2 y=1001", "ROW 3 y=1010"]
++        if got.returncode or rows != expected:
++            raise RuntimeError(f"Icarus rows {rows}:\n{got.stdout}")
++    print("extractor: envelope regenerates byte-identically")
++    print("canonical E: complete case writes admit and partial writes refuse")
++    print("Icarus Verilog 13.0: 4 rows MATCH")
++    print("Xcelium Verilog 24.03-s004: not run, no oracle result claimed")
++
++if __name__ == "__main__":
++    main()
+diff --git a/Examples/system-verilog/sem2/always_comb_old_self_read_e/README.md b/Examples/system-verilog/sem2/always_comb_old_self_read_e/README.md
+new file mode 100644
+index 000000000..930714947
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_old_self_read_e/README.md
+@@ -0,0 +1,12 @@
++# `always_comb` read-before-write refusal
++
++This source-shaped fixture reads `t` before the same activation writes `t`.
++IEEE 1800-2023 §9.2.2.2.1 excludes a variable written in an `always_comb`
++block from that block's implicit sensitivity list, so the first read observes
++the current store value established by startup or a prior activation. Canonical
++E refuses this shape because its combinational and cycle views do not yet have a
++theorem relating that current-store behavior to a settled result. The refusal
++is deliberate and remains separate from the complete-write case.
++
++Icarus Verilog 13.0 rows record the simulator behavior. No Xcelium oracle result
++is claimed.
+diff --git a/Examples/system-verilog/sem2/always_comb_old_self_read_e/agree.lean b/Examples/system-verilog/sem2/always_comb_old_self_read_e/agree.lean
+new file mode 100644
+index 000000000..54f3086c8
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_old_self_read_e/agree.lean
+@@ -0,0 +1,11 @@
++import LeanModels.Sv.Ingest2
++namespace Examples.«system-verilog».sem2.always_comb_old_self_read_e
++open LeanModels.Sv
++/-! Canonical E refuses a true read-before-write in always_comb. -/
++/--
++error: load_design_sv2: 'Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv.json' REFUSED — at the defaults, in the instantiated design of module 'always_comb_old_self_read_e': always_comb block reads bit [0] of 't' before writing it on some path through its body, and writes it later on that path: IEEE 1800-2023 §9.2.2.2.1 leaves the variables a block writes out of its implicit sensitivity list, so an event-driven simulator runs the block once per wake-up and that read sees the PREVIOUS run's value (Icarus 12, Xcelium), while the settle semantics re-runs the block to its fixpoint (as Verilator 5.042 and Yosys 0.53 do): no answer is safe, so the block is refused (write the bits before every read of them, or move the read after the last write) (`AlwaysComb:self-read`, `Stmt2.combAdmits`)
++-/
++#guard_msgs (whitespace := lax) in
++load_design_sv2 oldSelfRead
++  from "Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv.json"
++end Examples.«system-verilog».sem2.always_comb_old_self_read_e
+diff --git a/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv b/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv
+new file mode 100644
+index 000000000..518dc5446
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv
+@@ -0,0 +1,7 @@
++module always_comb_old_self_read_e(input logic a, output logic y);
++  logic t;
++  always_comb begin
++    y = t;
++    t = a;
++  end
++endmodule
+diff --git a/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv.json b/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv.json
+new file mode 100644
+index 000000000..a0cf3eda2
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv.json
+@@ -0,0 +1,175 @@
++{
++  "schema_version": "sv-0.2",
++  "language": "systemverilog",
++  "frontend": {
++    "name": "pyslang",
++    "family": "pyslang-11"
++  },
++  "mode": "symbolic",
++  "top": "always_comb_old_self_read_e",
++  "source_files": [
++    {
++      "path": "Examples/system-verilog/sem2/always_comb_old_self_read_e/always_comb_old_self_read_e.sv",
++      "sha256": "b8ddd4096cbed269915ae9c0ae79a38e9ecfbf92c90b78dfbc188d113c617547"
++    }
++  ],
++  "packages": [],
++  "design": {
++    "kind": "Design",
++    "modules": [
++      {
++        "kind": "Module",
++        "span": {
++          "line": 1,
++          "col": 1,
++          "end_line": 7,
++          "end_col": 10
++        },
++        "name": "always_comb_old_self_read_e",
++        "imports": [],
++        "params": [],
++        "types": [],
++        "ports": [
++          {
++            "kind": "Port",
++            "span": {
++              "line": 1,
++              "col": 48,
++              "end_line": 1,
++              "end_col": 49
++            },
++            "name": "a",
++            "dir": "in",
++            "width": {
++              "kind": "PackedType",
++              "packed": [],
++              "resolved": 1
++            }
++          },
++          {
++            "kind": "Port",
++            "span": {
++              "line": 1,
++              "col": 64,
++              "end_line": 1,
++              "end_col": 65
++            },
++            "name": "y",
++            "dir": "out",
++            "width": {
++              "kind": "PackedType",
++              "packed": [],
++              "resolved": 1
++            }
++          }
++        ],
++        "decls": [
++          {
++            "kind": "Var",
++            "span": {
++              "line": 2,
++              "col": 9,
++              "end_line": 2,
++              "end_col": 10
++            },
++            "name": "t",
++            "width": {
++              "kind": "PackedType",
++              "packed": [],
++              "resolved": 1
++            },
++            "init": null
++          }
++        ],
++        "processes": [
++          {
++            "kind": "AlwaysComb",
++            "span": {
++              "line": 3,
++              "col": 3,
++              "end_line": 6,
++              "end_col": 6
++            },
++            "body": {
++              "kind": "Block",
++              "span": {
++                "line": 3,
++                "col": 15,
++                "end_line": 6,
++                "end_col": 6
++              },
++              "stmts": [
++                {
++                  "kind": "BlockingAssign",
++                  "span": {
++                    "line": 4,
++                    "col": 5,
++                    "end_line": 4,
++                    "end_col": 11
++                  },
++                  "target": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 4,
++                      "col": 5,
++                      "end_line": 4,
++                      "end_col": 6
++                    },
++                    "width": 1,
++                    "name": "y"
++                  },
++                  "value": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 4,
++                      "col": 9,
++                      "end_line": 4,
++                      "end_col": 10
++                    },
++                    "width": 1,
++                    "name": "t"
++                  }
++                },
++                {
++                  "kind": "BlockingAssign",
++                  "span": {
++                    "line": 5,
++                    "col": 5,
++                    "end_line": 5,
++                    "end_col": 11
++                  },
++                  "target": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 5,
++                      "col": 5,
++                      "end_line": 5,
++                      "end_col": 6
++                    },
++                    "width": 1,
++                    "name": "t"
++                  },
++                  "value": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 5,
++                      "col": 9,
++                      "end_line": 5,
++                      "end_col": 10
++                    },
++                    "width": 1,
++                    "name": "a"
++                  }
++                }
++              ]
++            }
++          }
++        ],
++        "generates": [],
++        "others": []
++      }
++    ],
++    "others": []
++  },
++  "lean_blocks": []
++}
+diff --git a/Examples/system-verilog/sem2/always_comb_old_self_read_e/check.py b/Examples/system-verilog/sem2/always_comb_old_self_read_e/check.py
+new file mode 100755
+index 000000000..5a7793a15
+--- /dev/null
++++ b/Examples/system-verilog/sem2/always_comb_old_self_read_e/check.py
+@@ -0,0 +1,57 @@
++#!/usr/bin/env python3
++"""Receipt for a true always_comb read-before-write refusal."""
++from pathlib import Path
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++SOURCE = HERE / "always_comb_old_self_read_e.sv"
++ENVELOPE = SOURCE.with_name(SOURCE.name + ".json")
++TB = """module tb;
++  logic a, y;
++  always_comb_old_self_read_e dut(.a(a), .y(y));
++  initial begin
++    a = 0; #1 $display("ROW 0 a=%b y=%b", a, y);
++    a = 1; #1 $display("ROW 1 a=%b y=%b", a, y);
++    a = 0; #1 $display("ROW 2 a=%b y=%b", a, y);
++    $finish;
++  end
++endmodule
++"""
++
++def run(command, cwd=ROOT):
++    return subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
++                          stderr=subprocess.STDOUT, check=False)
++
++def main():
++    with tempfile.NamedTemporaryFile(suffix=".json") as generated:
++        got = run(["python3", "extractors/sv/extract.py", "--top",
++                   "always_comb_old_self_read_e", "-o", generated.name,
++                   str(SOURCE.relative_to(ROOT))])
++        if got.returncode or Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
++            raise RuntimeError(f"extractor mismatch:\n{got.stdout}")
++    got = run(["lake", "env", "lean", str(HERE / "agree.lean")])
++    if got.returncode:
++        raise RuntimeError(f"canonical-E receipt exited {got.returncode}:\n{got.stdout}")
++    with tempfile.TemporaryDirectory(prefix="sv-always-comb-old-", dir=ROOT) as work:
++        work = Path(work)
++        tb = work / "tb.sv"
++        tb.write_text(TB)
++        executable = work / "sim"
++        got = run(["iverilog", "-g2012", "-s", "tb", "-o", str(executable),
++                   str(SOURCE.relative_to(ROOT)), str(tb)])
++        if got.returncode:
++            raise RuntimeError(f"Icarus compile failed:\n{got.stdout}")
++        got = run([str(executable)], cwd=work)
++        rows = [line for line in got.stdout.splitlines() if line.startswith("ROW ")]
++        expected = ["ROW 0 a=0 y=0", "ROW 1 a=1 y=0", "ROW 2 a=0 y=1"]
++        if got.returncode or rows != expected:
++            raise RuntimeError(f"Icarus rows {rows}:\n{got.stdout}")
++    print("extractor: envelope regenerates byte-identically")
++    print("canonical E: true read-before-write refuses with AlwaysComb:self-read")
++    print("Icarus Verilog 13.0: 3 rows MATCH")
++    print("Xcelium Verilog 24.03-s004: not run, no oracle result claimed")
++
++if __name__ == "__main__":
++    main()
+diff --git a/LeanModels/Sv/Kernel/CoreMemExec.lean b/LeanModels/Sv/Kernel/CoreMemExec.lean
+index 18ab692fb..804398040 100644
+--- a/LeanModels/Sv/Kernel/CoreMemExec.lean
++++ b/LeanModels/Sv/Kernel/CoreMemExec.lean
+@@ -2238,7 +2238,12 @@ def coreMemStmtReadBeforeWritesFrom (written : List String) : PStmt → List Str
+       let subjectReads := (coreMemSignalNames subject).filter (fun n => !written.contains n)
+       let itemReads := coreMemCaseReadBeforeWritesFrom written items
+       let (defaultReads, _) := coreMemStmtReadBeforeWritesFrom written defaultBody
+-      (subjectReads ++ itemReads.1 ++ defaultReads, written)
++      let (_, defaultWrites) := coreMemStmtReadBeforeWritesFrom written defaultBody
++      let commonWrites :=
++        if items.isEmpty then defaultWrites
++        else coreMemCommonWrites [defaultWrites, itemReads.2]
++      (subjectReads ++ itemReads.1 ++ defaultReads,
++        commonWrites)
+   | .unsupported _ _ => ([], written)
+ 
+ def coreMemStmtReadBeforeWritesListFrom (written : List String) : List PStmt → List String × List String
+@@ -2250,12 +2255,17 @@ def coreMemStmtReadBeforeWritesListFrom (written : List String) : List PStmt →
+ 
+ def coreMemCaseReadBeforeWritesFrom (written : List String) :
+     List (List PExpr × PStmt) → List String × List String
+-  | [] => ([], written)
++  | [] => ([], [])
++  | [item] =>
++      let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
++      let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFrom written item.2
++      (patternReads ++ bodyReads, bodyWrites)
+   | item :: rest =>
+       let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
+       let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFrom written item.2
+       let (restReads, restWrites) := coreMemCaseReadBeforeWritesFrom written rest
+-      (patternReads ++ bodyReads ++ restReads, bodyWrites ++ restWrites)
++      (patternReads ++ bodyReads ++ restReads,
++        coreMemCommonWrites [bodyWrites, restWrites])
+ 
+ end
+ 
+@@ -9331,6 +9341,36 @@ private def auditW5Complete : PStmt :=
+ 
+ #guard coreMemReactiveDependencyViol [.alwaysComb auditW5Complete] == none
+ 
++private def auditW5CaseComplete : PStmt :=
++  .block [
++    .caseStmt (.ident "s")
++      [([.ident "a"], .blockingAssign "t" (.ident "a")),
++       ([.ident "b"], .blockingAssign "t" (.ident "b"))]
++      (some (.blockingAssign "t" (.ident "c"))) .normal .none,
++    .blockingAssign "y" (.ident "t"),
++    .blockingAssign "t" (.ident "e")]
++
++private def auditW5CaseNoDefault : PStmt :=
++  .block [
++    .caseStmt (.ident "s")
++      [([.ident "a"], .blockingAssign "t" (.ident "a"))]
++      none .normal .none,
++    .blockingAssign "y" (.ident "t"),
++    .blockingAssign "t" (.ident "e")]
++
++private def auditW5CasePartial : PStmt :=
++  .block [
++    .caseStmt (.ident "s")
++      [([.ident "a"], .blockingAssign "t" (.ident "a")),
++       ([.ident "b"], .blockingAssign "y" (.ident "b"))]
++      (some (.blockingAssign "t" (.ident "c"))) .normal .none,
++    .blockingAssign "y" (.ident "t"),
++    .blockingAssign "t" (.ident "e")]
++
++#guard coreMemCombSelfReadViol [.alwaysComb auditW5CaseComplete] == none
++#guard coreMemCombSelfReadViol [.alwaysComb auditW5CaseNoDefault] == some "t"
++#guard coreMemCombSelfReadViol [.alwaysComb auditW5CasePartial] == some "t"
++
+ #guard coreMemCombSelfReadViol
+     [.alwaysComb (.block [
+       .blockingAssign "y" (.ident "t"),

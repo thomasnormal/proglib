@@ -1,0 +1,1926 @@
+diff --git a/Examples/system-verilog/sem2/xnor_bin/agree.lean b/Examples/system-verilog/sem2/xnor_bin/agree.lean
+index fc5b945f48f..0373161d239 100644
+--- a/Examples/system-verilog/sem2/xnor_bin/agree.lean
++++ b/Examples/system-verilog/sem2/xnor_bin/agree.lean
+@@ -1,5 +1,5 @@
+ /-
+-Examples/system-verilog/sem2/xnor_bin — ACCEPTED (WP-L2, 2026-10-30, `~^` / `^~`): the binary XNOR in its spellings `~^` and `^~`, on one-bit and vector operands, a wider target, an expression operand and a chain. The extractor lowers it to `~(a ^ b)`; the cases2.json rows `xnor_bin*` run it against Icarus 12 and the pinned Xcelium traces.
++Examples/system-verilog/sem2/xnor_bin — ACCEPTED (WP-L2, 2026-10-30, `~^` / `^~`): the binary XNOR in its spellings `~^` and `^~`, on one-bit and vector operands, a wider target, an expression operand and a chain. The extractor preserves the native binary node; the cases2.json rows `xnor_bin*` run it against Icarus 12 and the pinned Xcelium traces.
+ 
+   xnor_bin.sv      — the SystemVerilog source
+   xnor_bin.sv.json — generated envelope (extractors/sv/extract.py --top xnor_bin)
+@@ -20,18 +20,17 @@ load_design_sv2 xnor_bin from "Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv
+ #guard !(xnor_bin.sem 8).hasUnsupported
+ #guard (xnor_bin.sem 4).clockAdmits
+ 
+--- both spellings are ONE node: the processes of `y1 = a ~^ b` and `y2 = a ^~ b` carry equal expressions,
+--- and they are `~(a ^ b)`
++-- both spellings are ONE node: the processes of `y1 = a ~^ b` and `y2 = a ^~ b` carry equal native XNOR expressions.
+ #guard match (xnor_bin.sem 4).processes.toList with
+   | Process2.assign (.ident "y1") e1 :: Process2.assign (.ident "y2") e2 :: _ =>
+-      e1 == e2 && e1 == Expr2.unary .bnot (.binary .xor (.ident "a") (.ident "b"))
++      e1 == e2 && e1 == Expr2.binary .xnor (.ident "a") (.ident "b")
+   | _ => false
+ 
+--- the wider target extends the operands BEFORE the operator (`w = ~(resize a ^ resize b)`), so the
++-- the wider target extends the operands BEFORE the operator (`w = resize a ~^ resize b`), so the
+ -- extension bits are `0 ~^ 0 = 1`
+ #guard match (xnor_bin.sem 4).processes.toList.find? (fun p => match p with
+     | Process2.assign (.ident "w") _ => true | _ => false) with
+-  | some (Process2.assign _ (Expr2.unary .bnot (Expr2.binary .xor (Expr2.resize 8 _) (Expr2.resize 8 _)))) => true
++  | some (Process2.assign _ (Expr2.binary .xnor (Expr2.resize 8 _) (Expr2.resize 8 _))) => true
+   | _ => false
+ 
+ end Examples.«system-verilog».sem2.xnor_bin.agree
+diff --git a/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv b/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv
+index 34d12ed1852..30650738078 100644
+--- a/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv
++++ b/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv
+@@ -1,7 +1,7 @@
+ // The binary XNOR operator `~^` and its spelling `^~` (IEEE 1800-2023 11.4.8, Table 11-14), WP-L2
+-// (2026-10-30). Both spellings are one slang operator (BinaryXnor); the extractor lowers it to
+-// `~(a ^ b)` (the two nodes the symbolic tier already has), so the 4-state table is the product of
+-// two pinned ones: any x/z operand bit gives x, else 1 when the bits are equal. One-bit and vector
++// (2026-10-30). Both spellings are one slang operator (BinaryXnor); the extractor preserves the
++// native binary node, whose 4-state table says any x/z operand bit gives x, else 1 when the bits are
++// equal. One-bit and vector
+ // operands, a wider target (operands zero-extended to the context before the operator, so the
+ // extension bits are `0 ~^ 0 = 1`), an operand that is itself an expression, and a chain.
+ module xnor_bin #(parameter int N = 4) (
+diff --git a/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv.json b/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv.json
+index 8af9959f287..d10b8951788 100644
+--- a/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv.json
++++ b/Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv.json
+@@ -10,7 +10,7 @@
+   "source_files": [
+     {
+       "path": "Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv",
+-      "sha256": "1ddef0d7bab1af8b5b9b636345a359c3bb27a5b28e27016196a4b943bc781b27"
++      "sha256": "e8a05fcb3111498c78ee664bef3eeda589eb456908bc12ffe6d9fa7e1e1aaf36"
+     }
+   ],
+   "packages": [],
+@@ -673,7 +673,7 @@
+               "name": "y1"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 17,
+                 "col": 15,
+@@ -681,39 +681,28 @@
+                 "end_col": 21
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Ident",
+                 "span": {
+                   "line": 17,
+                   "col": 15,
+                   "end_line": 17,
+-                  "end_col": 21
++                  "end_col": 16
+                 },
+                 "width": 4,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 17,
+-                    "col": 15,
+-                    "end_line": 17,
+-                    "end_col": 16
+-                  },
+-                  "width": 4,
+-                  "name": "a"
++                "name": "a"
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 17,
++                  "col": 20,
++                  "end_line": 17,
++                  "end_col": 21
+                 },
+-                "right": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 17,
+-                    "col": 20,
+-                    "end_line": 17,
+-                    "end_col": 21
+-                  },
+-                  "width": 4,
+-                  "name": "b"
+-                }
++                "width": 4,
++                "name": "b"
+               }
+             }
+           },
+@@ -737,7 +726,7 @@
+               "name": "y2"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 18,
+                 "col": 15,
+@@ -745,39 +734,28 @@
+                 "end_col": 21
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Ident",
+                 "span": {
+                   "line": 18,
+                   "col": 15,
+                   "end_line": 18,
+-                  "end_col": 21
++                  "end_col": 16
+                 },
+                 "width": 4,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 18,
+-                    "col": 15,
+-                    "end_line": 18,
+-                    "end_col": 16
+-                  },
+-                  "width": 4,
+-                  "name": "a"
++                "name": "a"
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 18,
++                  "col": 20,
++                  "end_line": 18,
++                  "end_col": 21
+                 },
+-                "right": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 18,
+-                    "col": 20,
+-                    "end_line": 18,
+-                    "end_col": 21
+-                  },
+-                  "width": 4,
+-                  "name": "b"
+-                }
++                "width": 4,
++                "name": "b"
+               }
+             }
+           },
+@@ -801,7 +779,7 @@
+               "name": "z1"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 19,
+                 "col": 15,
+@@ -809,39 +787,28 @@
+                 "end_col": 21
+               },
+               "width": 1,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Ident",
+                 "span": {
+                   "line": 19,
+                   "col": 15,
+                   "end_line": 19,
+-                  "end_col": 21
++                  "end_col": 16
+                 },
+                 "width": 1,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 19,
+-                    "col": 15,
+-                    "end_line": 19,
+-                    "end_col": 16
+-                  },
+-                  "width": 1,
+-                  "name": "p"
++                "name": "p"
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 19,
++                  "col": 20,
++                  "end_line": 19,
++                  "end_col": 21
+                 },
+-                "right": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 19,
+-                    "col": 20,
+-                    "end_line": 19,
+-                    "end_col": 21
+-                  },
+-                  "width": 1,
+-                  "name": "q"
+-                }
++                "width": 1,
++                "name": "q"
+               }
+             }
+           },
+@@ -865,7 +832,7 @@
+               "name": "w"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 20,
+                 "col": 15,
+@@ -873,58 +840,47 @@
+                 "end_col": 21
+               },
+               "width": 8,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Resize",
+                 "span": {
+                   "line": 20,
+                   "col": 15,
+                   "end_line": 20,
+-                  "end_col": 21
++                  "end_col": 16
+                 },
+                 "width": 8,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Resize",
++                "operand": {
++                  "kind": "Ident",
+                   "span": {
+                     "line": 20,
+                     "col": 15,
+                     "end_line": 20,
+                     "end_col": 16
+                   },
+-                  "width": 8,
+-                  "operand": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 20,
+-                      "col": 15,
+-                      "end_line": 20,
+-                      "end_col": 16
+-                    },
+-                    "width": 4,
+-                    "name": "a"
+-                  }
++                  "width": 4,
++                  "name": "a"
++                }
++              },
++              "right": {
++                "kind": "Resize",
++                "span": {
++                  "line": 20,
++                  "col": 20,
++                  "end_line": 20,
++                  "end_col": 21
+                 },
+-                "right": {
+-                  "kind": "Resize",
++                "width": 8,
++                "operand": {
++                  "kind": "Ident",
+                   "span": {
+                     "line": 20,
+                     "col": 20,
+                     "end_line": 20,
+                     "end_col": 21
+                   },
+-                  "width": 8,
+-                  "operand": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 20,
+-                      "col": 20,
+-                      "end_line": 20,
+-                      "end_col": 21
+-                    },
+-                    "width": 4,
+-                    "name": "b"
+-                  }
++                  "width": 4,
++                  "name": "b"
+                 }
+               }
+             }
+@@ -949,7 +905,7 @@
+               "name": "y3"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 21,
+                 "col": 15,
+@@ -957,61 +913,50 @@
+                 "end_col": 27
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
++              "op": "~^",
++              "left": {
+                 "kind": "Binary",
+                 "span": {
+                   "line": 21,
+-                  "col": 15,
++                  "col": 16,
+                   "end_line": 21,
+-                  "end_col": 27
++                  "end_col": 21
+                 },
+                 "width": 4,
+-                "op": "^",
++                "op": "&",
+                 "left": {
+-                  "kind": "Binary",
++                  "kind": "Ident",
+                   "span": {
+                     "line": 21,
+                     "col": 16,
+                     "end_line": 21,
+-                    "end_col": 21
++                    "end_col": 17
+                   },
+                   "width": 4,
+-                  "op": "&",
+-                  "left": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 21,
+-                      "col": 16,
+-                      "end_line": 21,
+-                      "end_col": 17
+-                    },
+-                    "width": 4,
+-                    "name": "a"
+-                  },
+-                  "right": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 21,
+-                      "col": 20,
+-                      "end_line": 21,
+-                      "end_col": 21
+-                    },
+-                    "width": 4,
+-                    "name": "b"
+-                  }
++                  "name": "a"
+                 },
+                 "right": {
+                   "kind": "Ident",
+                   "span": {
+                     "line": 21,
+-                    "col": 26,
++                    "col": 20,
+                     "end_line": 21,
+-                    "end_col": 27
++                    "end_col": 21
+                   },
+                   "width": 4,
+-                  "name": "c"
++                  "name": "b"
+                 }
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 21,
++                  "col": 26,
++                  "end_line": 21,
++                  "end_col": 27
++                },
++                "width": 4,
++                "name": "c"
+               }
+             }
+           },
+@@ -1035,7 +980,7 @@
+               "name": "y4"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 22,
+                 "col": 15,
+@@ -1043,72 +988,50 @@
+                 "end_col": 26
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
++              "op": "~^",
++              "left": {
+                 "kind": "Binary",
+                 "span": {
+                   "line": 22,
+                   "col": 15,
+                   "end_line": 22,
+-                  "end_col": 26
++                  "end_col": 21
+                 },
+                 "width": 4,
+-                "op": "^",
++                "op": "~^",
+                 "left": {
+-                  "kind": "Unary",
++                  "kind": "Ident",
+                   "span": {
+                     "line": 22,
+                     "col": 15,
+                     "end_line": 22,
+-                    "end_col": 21
++                    "end_col": 16
+                   },
+                   "width": 4,
+-                  "op": "~",
+-                  "operand": {
+-                    "kind": "Binary",
+-                    "span": {
+-                      "line": 22,
+-                      "col": 15,
+-                      "end_line": 22,
+-                      "end_col": 21
+-                    },
+-                    "width": 4,
+-                    "op": "^",
+-                    "left": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 22,
+-                        "col": 15,
+-                        "end_line": 22,
+-                        "end_col": 16
+-                      },
+-                      "width": 4,
+-                      "name": "a"
+-                    },
+-                    "right": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 22,
+-                        "col": 20,
+-                        "end_line": 22,
+-                        "end_col": 21
+-                      },
+-                      "width": 4,
+-                      "name": "b"
+-                    }
+-                  }
++                  "name": "a"
+                 },
+                 "right": {
+                   "kind": "Ident",
+                   "span": {
+                     "line": 22,
+-                    "col": 25,
++                    "col": 20,
+                     "end_line": 22,
+-                    "end_col": 26
++                    "end_col": 21
+                   },
+                   "width": 4,
+-                  "name": "c"
++                  "name": "b"
+                 }
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 22,
++                  "col": 25,
++                  "end_line": 22,
++                  "end_col": 26
++                },
++                "width": 4,
++                "name": "c"
+               }
+             }
+           }
+diff --git a/Examples/system-verilog/sem2/xnor_seq/xnor_seq.sv.json b/Examples/system-verilog/sem2/xnor_seq/xnor_seq.sv.json
+index f63bfbb381e..cfab64f02b4 100644
+--- a/Examples/system-verilog/sem2/xnor_seq/xnor_seq.sv.json
++++ b/Examples/system-verilog/sem2/xnor_seq/xnor_seq.sv.json
+@@ -447,7 +447,7 @@
+                   "name": "q"
+                 },
+                 "value": {
+-                  "kind": "Unary",
++                  "kind": "Binary",
+                   "span": {
+                     "line": 11,
+                     "col": 15,
+@@ -455,39 +455,28 @@
+                     "end_col": 21
+                   },
+                   "width": 4,
+-                  "op": "~",
+-                  "operand": {
+-                    "kind": "Binary",
++                  "op": "~^",
++                  "left": {
++                    "kind": "Ident",
+                     "span": {
+                       "line": 11,
+                       "col": 15,
+                       "end_line": 11,
+-                      "end_col": 21
++                      "end_col": 16
+                     },
+                     "width": 4,
+-                    "op": "^",
+-                    "left": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 11,
+-                        "col": 15,
+-                        "end_line": 11,
+-                        "end_col": 16
+-                      },
+-                      "width": 4,
+-                      "name": "q"
++                    "name": "q"
++                  },
++                  "right": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 11,
++                      "col": 20,
++                      "end_line": 11,
++                      "end_col": 21
+                     },
+-                    "right": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 11,
+-                        "col": 20,
+-                        "end_line": 11,
+-                        "end_col": 21
+-                      },
+-                      "width": 4,
+-                      "name": "a"
+-                    }
++                    "width": 4,
++                    "name": "a"
+                   }
+                 }
+               }
+@@ -530,7 +519,7 @@
+                     "name": "m"
+                   },
+                   "value": {
+-                    "kind": "Unary",
++                    "kind": "Binary",
+                     "span": {
+                       "line": 13,
+                       "col": 9,
+@@ -538,39 +527,28 @@
+                       "end_col": 15
+                     },
+                     "width": 4,
+-                    "op": "~",
+-                    "operand": {
+-                      "kind": "Binary",
++                    "op": "~^",
++                    "left": {
++                      "kind": "Ident",
+                       "span": {
+                         "line": 13,
+                         "col": 9,
+                         "end_line": 13,
+-                        "end_col": 15
++                        "end_col": 10
+                       },
+                       "width": 4,
+-                      "op": "^",
+-                      "left": {
+-                        "kind": "Ident",
+-                        "span": {
+-                          "line": 13,
+-                          "col": 9,
+-                          "end_line": 13,
+-                          "end_col": 10
+-                        },
+-                        "width": 4,
+-                        "name": "a"
++                      "name": "a"
++                    },
++                    "right": {
++                      "kind": "Ident",
++                      "span": {
++                        "line": 13,
++                        "col": 14,
++                        "end_line": 13,
++                        "end_col": 15
+                       },
+-                      "right": {
+-                        "kind": "Ident",
+-                        "span": {
+-                          "line": 13,
+-                          "col": 14,
+-                          "end_line": 13,
+-                          "end_col": 15
+-                        },
+-                        "width": 4,
+-                        "name": "b"
+-                      }
++                      "width": 4,
++                      "name": "b"
+                     }
+                   }
+                 }
+diff --git a/Examples/system-verilog/sem2/xnor_sgn/xnor_sgn.sv.json b/Examples/system-verilog/sem2/xnor_sgn/xnor_sgn.sv.json
+index df75175482a..37df1d496b3 100644
+--- a/Examples/system-verilog/sem2/xnor_sgn/xnor_sgn.sv.json
++++ b/Examples/system-verilog/sem2/xnor_sgn/xnor_sgn.sv.json
+@@ -377,7 +377,7 @@
+               "name": "same"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 11,
+                 "col": 18,
+@@ -385,60 +385,49 @@
+                 "end_col": 44
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Cast",
+                 "span": {
+                   "line": 11,
+                   "col": 18,
+                   "end_line": 11,
+-                  "end_col": 44
++                  "end_col": 29
+                 },
+                 "width": 4,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Cast",
++                "signed": true,
++                "operand": {
++                  "kind": "Ident",
+                   "span": {
+                     "line": 11,
+-                    "col": 18,
++                    "col": 26,
+                     "end_line": 11,
+-                    "end_col": 29
++                    "end_col": 28
+                   },
+                   "width": 4,
+-                  "signed": true,
+-                  "operand": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 11,
+-                      "col": 26,
+-                      "end_line": 11,
+-                      "end_col": 28
+-                    },
+-                    "width": 4,
+-                    "name": "ua"
+-                  }
++                  "name": "ua"
++                }
++              },
++              "right": {
++                "kind": "Cast",
++                "span": {
++                  "line": 11,
++                  "col": 33,
++                  "end_line": 11,
++                  "end_col": 44
+                 },
+-                "right": {
+-                  "kind": "Cast",
++                "width": 4,
++                "signed": true,
++                "operand": {
++                  "kind": "Ident",
+                   "span": {
+                     "line": 11,
+-                    "col": 33,
++                    "col": 41,
+                     "end_line": 11,
+-                    "end_col": 44
++                    "end_col": 43
+                   },
+                   "width": 4,
+-                  "signed": true,
+-                  "operand": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 11,
+-                      "col": 41,
+-                      "end_line": 11,
+-                      "end_col": 43
+-                    },
+-                    "width": 4,
+-                    "name": "ub"
+-                  }
++                  "name": "ub"
+                 }
+               }
+             }
+@@ -463,7 +452,7 @@
+               "name": "mixed"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 12,
+                 "col": 18,
+@@ -471,69 +460,58 @@
+                 "end_col": 35
+               },
+               "width": 8,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Resize",
+                 "span": {
+                   "line": 12,
+                   "col": 18,
+                   "end_line": 12,
+-                  "end_col": 35
++                  "end_col": 29
+                 },
+                 "width": 8,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Resize",
++                "operand": {
++                  "kind": "Cast",
+                   "span": {
+                     "line": 12,
+                     "col": 18,
+                     "end_line": 12,
+                     "end_col": 29
+                   },
+-                  "width": 8,
++                  "width": 4,
++                  "signed": true,
+                   "operand": {
+-                    "kind": "Cast",
++                    "kind": "Ident",
+                     "span": {
+                       "line": 12,
+-                      "col": 18,
++                      "col": 26,
+                       "end_line": 12,
+-                      "end_col": 29
++                      "end_col": 28
+                     },
+                     "width": 4,
+-                    "signed": true,
+-                    "operand": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 12,
+-                        "col": 26,
+-                        "end_line": 12,
+-                        "end_col": 28
+-                      },
+-                      "width": 4,
+-                      "name": "ua"
+-                    }
++                    "name": "ua"
+                   }
++                }
++              },
++              "right": {
++                "kind": "Resize",
++                "span": {
++                  "line": 12,
++                  "col": 33,
++                  "end_line": 12,
++                  "end_col": 35
+                 },
+-                "right": {
+-                  "kind": "Resize",
++                "width": 8,
++                "operand": {
++                  "kind": "Ident",
+                   "span": {
+                     "line": 12,
+                     "col": 33,
+                     "end_line": 12,
+                     "end_col": 35
+                   },
+-                  "width": 8,
+-                  "operand": {
+-                    "kind": "Ident",
+-                    "span": {
+-                      "line": 12,
+-                      "col": 33,
+-                      "end_line": 12,
+-                      "end_col": 35
+-                    },
+-                    "width": 4,
+-                    "name": "ub"
+-                  }
++                  "width": 4,
++                  "name": "ub"
+                 }
+               }
+             }
+diff --git a/Examples/system-verilog/sem2/xnor_sgn_wide/agree.lean b/Examples/system-verilog/sem2/xnor_sgn_wide/agree.lean
+index 4b89d0e221b..094013a1fa2 100644
+--- a/Examples/system-verilog/sem2/xnor_sgn_wide/agree.lean
++++ b/Examples/system-verilog/sem2/xnor_sgn_wide/agree.lean
+@@ -12,7 +12,7 @@ load_design_sv2 xnorWide from "Examples/system-verilog/sem2/xnor_sgn_wide/xnor_s
+ 
+ #guard !(xnorWide.sem 4).hasUnsupported
+ #guard match (xnorWide.sem 4).processes.toList with
+-  | [.assign (.ident "w") (.unary .bnot (.binary .xor (.resizeSigned 8 (.ident "ua")) (.resizeSigned 8 (.ident "ub"))))] => true
++  | [.assign (.ident "w") (.binary .xnor (.resizeSigned 8 (.ident "ua")) (.resizeSigned 8 (.ident "ub")))] => true
+   | _ => false
+ 
+ end Examples.«system-verilog».sem2.xnor_sgn_wide.agree
+diff --git a/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv b/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv
+index 6c7c588a237..e6a98d09d34 100644
+--- a/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv
++++ b/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv
+@@ -1,7 +1,7 @@
+ // REFUSED (loud, `ConversionExpression:width`; WP-L2): a signed operand PAIR whose result is
+ // assigned to a WIDER target needs sign extension of the operands before the operator (IEEE 1800-2023
+ // 11.8.2). The symbolic tier has no signed widening, so the existing `^` and `|` refuse the same text
+-// (`$signed(a) ^ $signed(b)` into a wider target); `~^` is lowered to `~(a ^ b)` and inherits the refusal.
++// (`$signed(a) ^ $signed(b)` into a wider target); the native XNOR node follows the same width rule.
+ module xnor_sgn_wide #(parameter int N = 4) (
+   input  logic [N-1:0]   ua, ub,
+   output logic [2*N-1:0] w
+diff --git a/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv.json b/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv.json
+index 3c1aa895954..7f0441b4633 100644
+--- a/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv.json
++++ b/Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv.json
+@@ -10,7 +10,7 @@
+   "source_files": [
+     {
+       "path": "Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv",
+-      "sha256": "3aa55054cf859a9ca43d16d999761be77dc2adfbd46cb8d560c6be84e6fb6cdf"
++      "sha256": "4a8ff70979b0cea85075f4f2ac4f199a77776b00fdcae7fe2a26b47d7273bdcc"
+     }
+   ],
+   "packages": [],
+@@ -315,7 +315,7 @@
+               "name": "w"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 9,
+                 "col": 14,
+@@ -323,79 +323,68 @@
+                 "end_col": 40
+               },
+               "width": 8,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "SignedResize",
+                 "span": {
+                   "line": 9,
+                   "col": 14,
+                   "end_line": 9,
+-                  "end_col": 40
++                  "end_col": 25
+                 },
+                 "width": 8,
+-                "op": "^",
+-                "left": {
+-                  "kind": "SignedResize",
++                "operand": {
++                  "kind": "Cast",
+                   "span": {
+                     "line": 9,
+                     "col": 14,
+                     "end_line": 9,
+                     "end_col": 25
+                   },
+-                  "width": 8,
++                  "width": 4,
++                  "signed": true,
+                   "operand": {
+-                    "kind": "Cast",
++                    "kind": "Ident",
+                     "span": {
+                       "line": 9,
+-                      "col": 14,
++                      "col": 22,
+                       "end_line": 9,
+-                      "end_col": 25
++                      "end_col": 24
+                     },
+                     "width": 4,
+-                    "signed": true,
+-                    "operand": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 9,
+-                        "col": 22,
+-                        "end_line": 9,
+-                        "end_col": 24
+-                      },
+-                      "width": 4,
+-                      "name": "ua"
+-                    }
++                    "name": "ua"
+                   }
++                }
++              },
++              "right": {
++                "kind": "SignedResize",
++                "span": {
++                  "line": 9,
++                  "col": 29,
++                  "end_line": 9,
++                  "end_col": 40
+                 },
+-                "right": {
+-                  "kind": "SignedResize",
++                "width": 8,
++                "operand": {
++                  "kind": "Cast",
+                   "span": {
+                     "line": 9,
+                     "col": 29,
+                     "end_line": 9,
+                     "end_col": 40
+                   },
+-                  "width": 8,
++                  "width": 4,
++                  "signed": true,
+                   "operand": {
+-                    "kind": "Cast",
++                    "kind": "Ident",
+                     "span": {
+                       "line": 9,
+-                      "col": 29,
++                      "col": 37,
+                       "end_line": 9,
+-                      "end_col": 40
++                      "end_col": 39
+                     },
+                     "width": 4,
+-                    "signed": true,
+-                    "operand": {
+-                      "kind": "Ident",
+-                      "span": {
+-                        "line": 9,
+-                        "col": 37,
+-                        "end_line": 9,
+-                        "end_col": 39
+-                      },
+-                      "width": 4,
+-                      "name": "ub"
+-                    }
++                    "name": "ub"
+                   }
+                 }
+               }
+diff --git a/Examples/system-verilog/xnor_n/proof.lean b/Examples/system-verilog/xnor_n/proof.lean
+index 9bda4fb47c4..9824c52e399 100644
+--- a/Examples/system-verilog/xnor_n/proof.lean
++++ b/Examples/system-verilog/xnor_n/proof.lean
+@@ -6,21 +6,20 @@ import LeanModels.Sv.Hier2Gen
+ /-!
+ # `xnor_n` — the native XNOR operator `~^`, for every width (WP-L2, 2026-10-30)
+ 
+-`xnor_n.sv` is `assign y = a ~^ b;` over `N`-bit vectors. The extractor lowers the binary XNOR
+-(`~^` and its spelling `^~`: one slang operator) to `~(a ^ b)`, the two nodes the symbolic tier
+-already has, so there is no new operator in the semantics: this file proves that the lowered
+-expression has the IEEE 1800-2023 value, for every width.
++`xnor_n.sv` is `assign y = a ~^ b;` over `N`-bit vectors. The extractor preserves the binary XNOR
++(`~^` and its spelling `^~`: one Slang operator) as a native `BinOp.xnor` node.  This file proves
++that the native expression has the IEEE 1800-2023 value, for every width.
+ 
+ 1. **The table (Table 11-14).** `xnorTable` is the 4 x 4 table of the standard written out (`0 ~^ 0 = 1`,
+    `0 ~^ 1 = 0`, `1 ~^ 0 = 0`, `1 ~^ 1 = 1`, every other pair, any x or z operand, `x`), independent
+    of the semantics' `Logic.not` and `Logic.xor`; `xnor_table` proves they agree on all 16 pairs.
+-2. **Every width, every 4-state vector.** `xnor_vec`: for any two vectors of one width the lowered
++2. **Every width, every 4-state vector.** `xnor_vec`: for any two vectors of one width the native
+    expression is the bitwise `xnorTable` of the operand bits, so an x or z bit in either operand gives
+    x in exactly that bit (`xnor_vec_unknown`) and nothing else; known vectors give the bit-vector
+    `~~~(x ^^^ y)` (`xnor_known`, Known2's `xor_ofBitVec` and `not_ofBitVec`).
+-3. **The evaluated design expression.** `xnor_eval`: the evaluator's value of the lowered expression
++3. **The evaluated design expression.** `xnor_eval`: the evaluator's value of the native expression
+    over a state that binds `a` and `b` is that vector.
+-4. **The design.** `xnor_n.sem N` has the one process `y = ~(a ^ b)` for every `N` (`xnor_n_processes`),
++4. **The design.** `xnor_n.sem N` has the one process `y = a ~^ b` for every `N` (`xnor_n_processes`),
+    so 2 and 3 are about the design for every `N`.
+ -/
+ 
+@@ -40,7 +39,7 @@ def xnorTable : Logic → Logic → Logic
+   | .l1, .l1 => .l1
+   | _, _ => .lx
+ 
+-/-- The semantics' `~` over `^` is Table 11-14 on all 16 pairs. -/
++/-- The semantics' native XNOR is Table 11-14 on all 16 pairs. -/
+ theorem xnor_table (a b : Logic) : (a.xor b).not = xnorTable a b := by
+   cases a <;> cases b <;> rfl
+ 
+@@ -56,12 +55,12 @@ theorem xnorTable_ofBool (a b : Bool) :
+ 
+ /-! ## 2. Every width -/
+ 
+-/-- **The lowered expression, bit by bit.** For vectors of one width, `~(a ^ b)` is the bitwise
++/-- **The native expression, bit by bit.** For vectors of one width, `a ~^ b` is the bitwise
+ Table 11-14 of the operand bits. -/
+ theorem xnor_vec (a b : LVec) (hw : a.width = b.width) :
+-    evalUnaryOp .bnot (evalBinOp .xor a b) = ⟨Array.zipWith xnorTable a.bits b.bits⟩ := by
++    evalBinOp .xnor a b = ⟨Array.zipWith xnorTable a.bits b.bits⟩ := by
+   have hw' : a.bits.size = b.bits.size := hw
+-  simp only [evalUnaryOp, evalBinOp, LVec.not, LVec.xor, LVec.zipWith, LVec.width, hw', if_true]
++  simp only [evalBinOp, LVec.xnor, LVec.not, LVec.xor, LVec.zipWith, LVec.width, hw', if_true]
+   congr 1
+   apply Array.ext
+   · simp
+@@ -70,7 +69,7 @@ theorem xnor_vec (a b : LVec) (hw : a.width = b.width) :
+ 
+ /-- The width is kept. -/
+ theorem xnor_width (a b : LVec) (hw : a.width = b.width) :
+-    (evalUnaryOp .bnot (evalBinOp .xor a b)).width = a.width := by
++    (evalBinOp .xnor a b).width = a.width := by
+   have hw' : a.bits.size = b.bits.size := hw
+   rw [xnor_vec a b hw]
+   simp [LVec.width, Array.size_zipWith, hw']
+@@ -79,7 +78,7 @@ theorem xnor_width (a b : LVec) (hw : a.width = b.width) :
+ is x or z. -/
+ theorem xnor_vec_unknown (a b : LVec) (hw : a.width = b.width) (i : Nat) (ha : i < a.width)
+     (h : a.bits[i]?.map Logic.isKnown = some false ∨ b.bits[i]?.map Logic.isKnown = some false) :
+-    (evalUnaryOp .bnot (evalBinOp .xor a b)).bits[i]? = some .lx := by
++    (evalBinOp .xnor a b).bits[i]? = some .lx := by
+   have hb : i < b.width := hw ▸ ha
+   have ha' : i < a.bits.size := ha
+   have hb' : i < b.bits.size := hb
+@@ -93,13 +92,13 @@ theorem xnor_vec_unknown (a b : LVec) (hw : a.width = b.width) (i : Nat) (ha : i
+ 
+ /-- **Known vectors**: the bit-vector `~~~(x ^^^ y)`, for every width. -/
+ theorem xnor_known {w : Nat} (x y : BitVec w) :
+-    evalUnaryOp .bnot (evalBinOp .xor (LVec.ofBitVec x) (LVec.ofBitVec y)) =
++    evalBinOp .xnor (LVec.ofBitVec x) (LVec.ofBitVec y) =
+       LVec.ofBitVec (~~~(x ^^^ y)) := by
+-  simp [evalUnaryOp, evalBinOp]
++  simp [evalBinOp, LVec.xnor]
+ 
+ /-- … and bit `i` of it is `a_i == b_i` (the equality of the operand bits). -/
+ theorem xnor_known_bit {w : Nat} (x y : BitVec w) (i : Nat) (hi : i < w) :
+-    (evalUnaryOp .bnot (evalBinOp .xor (LVec.ofBitVec x) (LVec.ofBitVec y))).bits[i]? =
++    (evalBinOp .xnor (LVec.ofBitVec x) (LVec.ofBitVec y)).bits[i]? =
+       some (Logic.ofBool (x.getLsbD i == y.getLsbD i)) := by
+   rw [xnor_known]
+   simp [LVec.getElem?_ofBitVec, hi]
+@@ -108,13 +107,13 @@ theorem xnor_known_bit {w : Nat} (x y : BitVec w) (i : Nat) (hi : i < w) :
+ /-! ## 3. The evaluated design expression -/
+ 
+ /-- The right-hand side `xnor_n` instantiates to. -/
+-def xnorExpr : Expr2 := .unary .bnot (.binary .xor (.ident "a") (.ident "b"))
++def xnorExpr : Expr2 := .binary .xnor (.ident "a") (.ident "b")
+ 
+-/-- **The evaluator on a state binding `a` and `b`** (fuel-free evaluator `evalPure2`): the lowered
++/-- **The evaluator on a state binding `a` and `b`** (fuel-free evaluator `evalPure2`): the native
+ expression's value is `xnor_vec`'s vector. -/
+ theorem xnor_eval (st : SvState) (a b : LVec) (ha : SvState.lookup st "a" = some a)
+     (hb : SvState.lookup st "b" = some b) :
+-    evalPure2 st xnorExpr = .ok (evalUnaryOp .bnot (evalBinOp .xor a b)) := by
++    evalPure2 st xnorExpr = .ok (evalBinOp .xnor a b) := by
+   simp [xnorExpr, evalPure2, readSignal, ha, hb, Res.ok_bind]
+ 
+ /-! ## 4. The design -/
+@@ -168,7 +167,7 @@ theorem xnor_instantiate2 (N : Nat) :
+     rw [show xnor_n.pdesign.generates = [] from rfl]
+     exact expandList2_nil)
+ 
+-/-- **The instantiated process list, for every `N`**: the one assignment `y = ~(a ^ b)`. -/
++/-- **The instantiated process list, for every `N`**: the one assignment `y = a ~^ b`. -/
+ theorem xnor_processes (N : Nat) :
+     (xnor_n.pdesign.instantiateD2 [(N : Int)]).processes.toList = [.assign (.ident "y") xnorExpr] := by
+   rw [PDesign.instantiateD2_of_ok (xnor_instantiate2 N), PDesign.assemble2_processes, xnor_static]
+@@ -208,7 +207,7 @@ theorem xnor_sem_eq (N : Nat) :
+   rw [hp] at hb
+   cases hb
+ 
+-/-- **The design is `y = ~(a ^ b)` for every `N`**: with `xnor_eval` and `xnor_vec` the settled value of
++/-- **The design is `y = a ~^ b` for every `N`**: with `xnor_eval` and `xnor_vec` the settled value of
+ `y` is the bitwise Table 11-14 of `a` and `b` at every width. -/
+ theorem xnor_n_processes (N : Nat) :
+     (xnor_n.sem N).processes.toList = [.assign (.ident "y") xnorExpr] := by
+diff --git a/Examples/system-verilog/xnor_n/xnor_n.sv b/Examples/system-verilog/xnor_n/xnor_n.sv
+index 643d5df0ad6..a4c31a84f99 100644
+--- a/Examples/system-verilog/xnor_n/xnor_n.sv
++++ b/Examples/system-verilog/xnor_n/xnor_n.sv
+@@ -1,6 +1,6 @@
+ // The N-bit bitwise XNOR, written with the native operator `~^` (WP-L2, 2026-10-30). The extractor
+-// lowers `a ~^ b` to `~(a ^ b)` (the nodes the symbolic tier already has), so the 4-state table is
+-// the product of the two pinned ones; `proof.lean` proves, for every width, that the lowered
++// preserves `a ~^ b` as a native binary node, so the 4-state table is direct; `proof.lean` proves,
++// for every width, that the native
+ // expression has exactly the IEEE 1800-2023 Table 11-14 value on every bit pair.
+ module xnor_n #(parameter int N = 4) (
+   input  logic [N-1:0] a, b,
+diff --git a/Examples/system-verilog/xnor_n/xnor_n.sv.json b/Examples/system-verilog/xnor_n/xnor_n.sv.json
+index e5a5871f74d..9e7c9019eab 100644
+--- a/Examples/system-verilog/xnor_n/xnor_n.sv.json
++++ b/Examples/system-verilog/xnor_n/xnor_n.sv.json
+@@ -10,7 +10,7 @@
+   "source_files": [
+     {
+       "path": "Examples/system-verilog/xnor_n/xnor_n.sv",
+-      "sha256": "83b8af99cbb2154bc1d6cf80c43dac7f76ae96d331a957e8ced69b266443a6a0"
++      "sha256": "819f6ec34c34fcf677fa5b0010c075327af4324093fd4cdc1d4b1b502614238c"
+     }
+   ],
+   "packages": [],
+@@ -293,7 +293,7 @@
+               "name": "y"
+             },
+             "value": {
+-              "kind": "Unary",
++              "kind": "Binary",
+               "span": {
+                 "line": 9,
+                 "col": 14,
+@@ -301,39 +301,28 @@
+                 "end_col": 20
+               },
+               "width": 4,
+-              "op": "~",
+-              "operand": {
+-                "kind": "Binary",
++              "op": "~^",
++              "left": {
++                "kind": "Ident",
+                 "span": {
+                   "line": 9,
+                   "col": 14,
+                   "end_line": 9,
+-                  "end_col": 20
++                  "end_col": 15
+                 },
+                 "width": 4,
+-                "op": "^",
+-                "left": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 9,
+-                    "col": 14,
+-                    "end_line": 9,
+-                    "end_col": 15
+-                  },
+-                  "width": 4,
+-                  "name": "a"
++                "name": "a"
++              },
++              "right": {
++                "kind": "Ident",
++                "span": {
++                  "line": 9,
++                  "col": 19,
++                  "end_line": 9,
++                  "end_col": 20
+                 },
+-                "right": {
+-                  "kind": "Ident",
+-                  "span": {
+-                    "line": 9,
+-                    "col": 19,
+-                    "end_line": 9,
+-                    "end_col": 20
+-                  },
+-                  "width": 4,
+-                  "name": "b"
+-                }
++                "width": 4,
++                "name": "b"
+               }
+             }
+           }
+diff --git a/Examples/system-verilog/xnor_n/xnor_n.sv.probes.json b/Examples/system-verilog/xnor_n/xnor_n.sv.probes.json
+index 5978ea1ad1f..f5a52fbcc4e 100644
+--- a/Examples/system-verilog/xnor_n/xnor_n.sv.probes.json
++++ b/Examples/system-verilog/xnor_n/xnor_n.sv.probes.json
+@@ -5,7 +5,7 @@
+  "source_files": [
+   {
+    "path": "Examples/system-verilog/xnor_n/xnor_n.sv",
+-   "sha256": "83b8af99cbb2154bc1d6cf80c43dac7f76ae96d331a957e8ced69b266443a6a0"
++   "sha256": "819f6ec34c34fcf677fa5b0010c075327af4324093fd4cdc1d4b1b502614238c"
+   }
+  ],
+  "probe_points": "N=1;N=2;N=3;N=5;N=8;N=16",
+@@ -162,23 +162,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 1,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 1,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 1,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 1,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 1,
++        "name": "b"
+        }
+       }
+      }
+@@ -340,23 +335,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 2,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 2,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 2,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 2,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 2,
++        "name": "b"
+        }
+       }
+      }
+@@ -518,23 +508,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 3,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 3,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 3,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 3,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 3,
++        "name": "b"
+        }
+       }
+      }
+@@ -696,23 +681,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 5,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 5,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 5,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 5,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 5,
++        "name": "b"
+        }
+       }
+      }
+@@ -874,23 +854,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 8,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 8,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 8,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 8,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 8,
++        "name": "b"
+        }
+       }
+      }
+@@ -1052,23 +1027,18 @@
+        "name": "y"
+       },
+       "value": {
+-       "kind": "Unary",
++       "kind": "Binary",
+        "width": 16,
+-       "op": "~",
+-       "operand": {
+-        "kind": "Binary",
++       "op": "~^",
++       "left": {
++        "kind": "Ident",
+         "width": 16,
+-        "op": "^",
+-        "left": {
+-         "kind": "Ident",
+-         "width": 16,
+-         "name": "a"
+-        },
+-        "right": {
+-         "kind": "Ident",
+-         "width": 16,
+-         "name": "b"
+-        }
++        "name": "a"
++       },
++       "right": {
++        "kind": "Ident",
++        "width": 16,
++        "name": "b"
+        }
+       }
+      }
+diff --git a/LeanModels/Sv/Ast.lean b/LeanModels/Sv/Ast.lean
+index 24bc3558e6d..e4079c777e3 100644
+--- a/LeanModels/Sv/Ast.lean
++++ b/LeanModels/Sv/Ast.lean
+@@ -54,6 +54,7 @@ inductive BinOp where
+   | and   -- `&`
+   | or    -- `|`
+   | xor   -- `^`
++  | xnor  -- `~^` / `^~`
+   | eq    -- `==`
+   | ne    -- `!=`
+   | caseEq -- `===`
+diff --git a/LeanModels/Sv/Basic.lean b/LeanModels/Sv/Basic.lean
+index 420fc74dc2c..a50406ee20f 100644
+--- a/LeanModels/Sv/Basic.lean
++++ b/LeanModels/Sv/Basic.lean
+@@ -300,6 +300,10 @@ def xor (a b : LVec) : LVec := zipWith Logic.xor a b
+ /-- Vector `~` (per-bit `Logic.not`). -/
+ def not (a : LVec) : LVec := ⟨a.bits.map Logic.not⟩
+ 
++/-- Vector XNOR (`~^`/`^~`), IEEE 1800-2023 §11.4.8, Table 11-14.
++Unknown bits remain unknown, and equal known bits produce `1`. -/
++def xnor (a b : LVec) : LVec := not (xor a b)
++
+ /-! ### Reduction operators (§11.4.8) -/
+ 
+ /-- Reduction `|`: `1` if any bit is `1`, `0` if all bits are `0`, and `x`
+@@ -743,6 +747,7 @@ open Logic
+ #guard LVec.or (.lit "01xz") (.lit "0000") == .lit "01xx"
+ #guard LVec.or (.lit "01xz") (.lit "1111") == .lit "1111"
+ #guard LVec.xor (.lit "01xz") (.lit "1010") == .lit "11xx"
++#guard LVec.xnor (.lit "01xz") (.lit "1010") == .lit "00xx"
+ #guard LVec.not (.lit "01xz") == .lit "10xx"
+ 
+ -- Arithmetic: whole-vector x-collapse (§11.4.3) — NEVER bit-precise carry
+diff --git a/LeanModels/Sv/Ingest2.lean b/LeanModels/Sv/Ingest2.lean
+index a27a5473847..606eca9a945 100644
+--- a/LeanModels/Sv/Ingest2.lean
++++ b/LeanModels/Sv/Ingest2.lean
+@@ -229,6 +229,7 @@ extras, signed order comparisons (`s<` …), and the self-check-tier extras. -/
+ def parseSymBinOp : String → Except String SymBinOp
+   | "+" => .ok (.m0 .add) | "-" => .ok (.m0 .sub)
+   | "&" => .ok (.m0 .and) | "|" => .ok (.m0 .or) | "^" => .ok (.m0 .xor)
++  | "~^" | "^~" | "xnor" => .ok (.m0 .xnor)
+   | "==" => .ok (.m0 .eq) | "!=" => .ok (.m0 .ne)
+   | "==?" => .ok (.m0 .wildEq) | "!=?" => .ok (.m0 .wildNe)
+   | "<" => .ok (.m0 .lt) | "<=" => .ok (.m0 .le)
+diff --git a/LeanModels/Sv/Kernel/CoreMemExec.lean b/LeanModels/Sv/Kernel/CoreMemExec.lean
+index 18ab692fb95..e612dbf244d 100644
+--- a/LeanModels/Sv/Kernel/CoreMemExec.lean
++++ b/LeanModels/Sv/Kernel/CoreMemExec.lean
+@@ -7108,7 +7108,7 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
+             | "and" => evalBinOp .land a b
+             | "or" => evalBinOp .lor a b
+             | "xor" => evalBinOp .xor a b
+-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
++            | "xnor" => evalBinOp .xnor a b
+             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
+             | _ => LVec.xVec width
+@@ -7261,7 +7261,7 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
+             | "and" => evalBinOp .land a b
+             | "or" => evalBinOp .lor a b
+             | "xor" => evalBinOp .xor a b
+-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
++            | "xnor" => evalBinOp .xnor a b
+             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
+             | _ => LVec.xVec width
+@@ -7434,7 +7434,7 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List
+             | "and" => evalBinOp .land a b
+             | "or" => evalBinOp .lor a b
+             | "xor" => evalBinOp .xor a b
+-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
++            | "xnor" => evalBinOp .xnor a b
+             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
+             | _ => LVec.xVec width
+@@ -7623,7 +7623,7 @@ def CoreMemDesign.settleAssignAtV0 (E : CoreMemDesign) (env : IEnv) (elems : Lis
+             | "and" => evalBinOp .land a b
+             | "or" => evalBinOp .lor a b
+             | "xor" => evalBinOp .xor a b
+-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
++            | "xnor" => evalBinOp .xnor a b
+             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
+             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
+             | _ => LVec.xVec width
+diff --git a/LeanModels/Sv/Param.lean b/LeanModels/Sv/Param.lean
+index 3b60ae905b9..1fceab14092 100644
+--- a/LeanModels/Sv/Param.lean
++++ b/LeanModels/Sv/Param.lean
+@@ -233,7 +233,7 @@ def SymBinOp.sym : SymBinOp → String
+   | .m0 (.ashl signedLeft) => (if signedLeft then "s" else "u") ++ "<<<"
+   | .m0 (.ashr signedLeft) => (if signedLeft then "s" else "u") ++ ">>>"
+   | .m0 .and => "&" | .m0 .or => "|"
+-  | .m0 .xor => "^" | .m0 .eq => "==" | .m0 .ne => "!="
++  | .m0 .xor => "^" | .m0 .xnor => "~^" | .m0 .eq => "==" | .m0 .ne => "!="
+   | .m0 .caseEq => "===" | .m0 .caseNe => "!=="
+   | .m0 .wildEq => "==?" | .m0 .wildNe => "!=?"
+   | .m0 .casez => "casez" | .m0 .casex => "casex"
+@@ -3220,6 +3220,8 @@ def evalInt (env : IEnv) : PExpr → Except String Int
+         match op with
+         | .m0 .add => .ok (a + b)
+         | .m0 .sub => .ok (a - b)
++        | .m0 .xnor =>
++            .error "'~^' in a constant context (width-dependent)"
+         | .m0 .and | .m0 .or | .m0 .xor =>
+             if a < 0 || b < 0 then
+               .error "bitwise operator on a negative constant (width-dependent)"
+@@ -4092,7 +4094,7 @@ def instExpr (env : IEnv) (ctx : Option Nat) : PExpr → Expr
+             | _ => .div)
+             (instDivOperand env (op == .m0 .sdiv || op == .m0 .srem) octx l)
+             (instDivOperand env (op == .m0 .sdiv || op == .m0 .srem) octx r)
+-      | .m0 .add | .m0 .sub | .m0 .and | .m0 .or | .m0 .xor =>
++      | .m0 .add | .m0 .sub | .m0 .and | .m0 .or | .m0 .xor | .m0 .xnor =>
+           let octx := match ctx with
+             | some w => some w
+             | none => maxW (selfWidth env l) (selfWidth env r)
+diff --git a/LeanModels/Sv/Param2.lean b/LeanModels/Sv/Param2.lean
+index fd12bfae6a2..eb08f40da9d 100644
+--- a/LeanModels/Sv/Param2.lean
++++ b/LeanModels/Sv/Param2.lean
+@@ -1270,7 +1270,7 @@ def rigidMax2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Nat
+   | .unary (.m0 .neg) a | .unary (.m0 .bnot) a | .unary (.m0 .pos) a | .unary .plus a =>
+       rigidMax2 env elems a
+   | .binary (.m0 .add) l r | .binary (.m0 .sub) l r | .binary (.m0 .and) l r
+-  | .binary (.m0 .or) l r | .binary (.m0 .xor) l r | .binary (.m0 .mul) l r
++  | .binary (.m0 .or) l r | .binary (.m0 .xor) l r | .binary (.m0 .xnor) l r | .binary (.m0 .mul) l r
+   | .binary .mul l r => maxW2 (rigidMax2 env elems l) (rigidMax2 env elems r)
+   | .ternary _ t e => maxW2 (rigidMax2 env elems t) (rigidMax2 env elems e)
+   | .resize _ a | .signedResize _ a | .cast _ a => rigidMax2 env elems a
+@@ -1762,7 +1762,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
+       -- Bitwise operators: each result bit depends on the same bit of each
+       -- operand only, so narrowing a wider operand to the context first is
+       -- exact (x bits included).
+-      | .m0 .and | .m0 .or | .m0 .xor =>
++      | .m0 .and | .m0 .or | .m0 .xor | .m0 .xnor =>
+           let octx := match ctx with
+             | some w => some w
+             | none => maxW2 (selfWidth2 env elems l) (selfWidth2 env elems r)
+diff --git a/LeanModels/Sv/Semantics.lean b/LeanModels/Sv/Semantics.lean
+index 6ecb2b3b9bb..d2bf44dd539 100644
+--- a/LeanModels/Sv/Semantics.lean
++++ b/LeanModels/Sv/Semantics.lean
+@@ -216,6 +216,7 @@ def evalBinOp : BinOp → LVec → LVec → LVec
+   | .and, a, b => a.and b
+   | .or, a, b => a.or b
+   | .xor, a, b => a.xor b
++  | .xnor, a, b => a.xnor b
+   | .eq, a, b => .ofLogic (a.eqLogical b)
+   | .ne, a, b => .ofLogic (a.neLogical b)
+   | .caseEq, a, b => .ofLogic (a.eqCase b)
+@@ -389,7 +390,7 @@ def runCombProcess (fuel : Nat) (st : SvState) : Process → Res SvState
+         | "and" => pure (evalBinOp .and a b)
+         | "or" => pure (evalBinOp .or a b)
+         | "xor" => pure (evalBinOp .xor a b)
+-        | "xnor" => pure (evalUnaryOp .bnot (evalBinOp .xor a b))
++        | "xnor" => pure (evalBinOp .xnor a b)
+         | "nand" => pure (evalUnaryOp .bnot (evalBinOp .and a b))
+         | "nor" => pure (evalUnaryOp .bnot (evalBinOp .or a b))
+         | _ => .unsupported s!"unsupported primitive '{op}'"
+diff --git a/docs/sv-charter.md b/docs/sv-charter.md
+index 5aeab904a53..a8f19a286a5 100644
+--- a/docs/sv-charter.md
++++ b/docs/sv-charter.md
+@@ -18024,30 +18024,17 @@ expression (they need a general `stepDelta` and a tactic pattern for it).
+ 
+ ## The binary XNOR `~^` / `^~` in the symbolic tier (WP-L2) — 2026-10-30
+ 
+-`a ~^ b` and `a ^~ b` (IEEE 1800-2023 11.4.8, Table 11-14) are one slang operator (`BinaryXnor`),
+-which the symbolic extractor refused. It is now lowered, in SIGNAL expressions, to `~(a ^ b)`:
+-`Unary "~"` over `Binary "^"`, the nodes `instExpr2`, `Expr2` and every proof already know. Why a
+-lowering and not a native `BinOp.xnor`: the constructor would sit in `Ast.lean`, under the whole
+-`LeanModels.Sv` chain, and every exhaustive match on `BinOp`, the evaluator, the lowering lemmas and
+-the tactics would change and rebuild, for a table that is the composition of two pinned ones.
+-Why it is exact: slang has converted both operands to the expression's own type, so the inner `^` and
+-the outer `~` are typed as the xnor was (same context width, same signedness); `x ^ y = x` for any x/z
+-operand bit and `~x = x`, so the result bit is x exactly where Table 11-14 says; equal known bits give
+-1, which includes the extension bits of a wider context (`0 ~^ 0 = 1`, measured: 8-bit operands into a
+-16-bit target give an all-ones upper byte on Xcelium 24.03, Icarus 12.0 and the model). Symbolic-constant
+-positions (parameter defaults, localparams, generate conditions) are NOT lowered: the constant tier
+-(`Param.lean` `evalInt`) refuses an INT-class `~` and has its own sized rule, none measured against the
+-lowering, so they stay `BinaryExpression:BinaryXnor`, refused at the defaults by `load_design_sv2`
+-(message pinned in `Examples/system-verilog/sem2/xnor_const`) or loud in `name.sem`
+-(`xnor_genconst`). A signed operand pair assigned to a wider target needs sign extension, which the
+-tier does not have: `ConversionExpression:width`, exactly as for `$signed(a) ^ $signed(b)` (measured: the
+-simulators sign-extend, `xnor_sgn_wide`). The reduction `~^a` was already admitted and is pinned by
+-rows. The proof: `Examples/system-verilog/xnor_n/proof.lean` shows for every width and every 4-state
+-vector pair that the lowered expression is the bitwise `xnorTable` written out from the standard, and
+-that `xnor_n.sem N` is that one process. The sv_comb recognizer is unchanged: it rejects every unary
+-operator, which is the `~` item of the always_comb work; once `~` is in the fragment, `~(a ^ b)` is
+-covered by it. Regression evidence: every committed symbolic envelope re-extracts byte-identical
+-(the lowering only fires where the extractor emitted an Unsupported before).
++`a ~^ b` and `a ^~ b` (IEEE 1800-2023 11.4.8, Table 11-14) are one slang operator (`BinaryXnor`).
++Signal expressions now retain that parser operation as native `Binary "~^"` and the semantics has a
++four-state `BinOp.xnor` case. This preserves the source node and avoids making proofs reconstruct XNOR
++from unrelated unary and XOR nodes. Slang has converted both operands to the expression's own type, so
++the native case uses the same context width and signedness and follows every entry of Table 11-14.
++Symbolic-constant positions (parameter defaults, localparams and generate conditions) remain loud because
++the constant tier has separate width rules that have not been measured. A signed operand pair assigned to
++a wider target still keeps the existing `ConversionExpression:width` refusal. The reduction `~^a` was
++already admitted. `Examples/system-verilog/xnor_n/proof.lean` proves the native case for every width and
++every four-state vector pair. Regression evidence is in `extractors/sv/test_xnor_lowering.py` and the
++re-extracted committed symbolic envelopes.
+ 
+ ## Dynamic whole-net continuous-driver resolution — 2026-10-31
+ 
+diff --git a/docs/sv-envelope-schema.md b/docs/sv-envelope-schema.md
+index 83166ead188..315b36f7a76 100644
+--- a/docs/sv-envelope-schema.md
++++ b/docs/sv-envelope-schema.md
+@@ -899,7 +899,7 @@ in bits**. (`Unsupported` expression nodes have no `width`.)
+ | `Concat` | `kind`, `span`, `width`, `parts`: [expr...] | `width == sum(part.width)` |
+ | `Unsupported` | see above | — |
+ 
+-`Binary` `op` ∈ `"+" "-" "*" "u/" "s/" "u%" "s%" "&" "|" "^" "==" "!=" "===" "!==" "==?" "!=?" "&&" "||" "<" "<=" ">" ">="` (the M0 set; the binary XNOR `~^` / `^~` has no `op` of its own: in a SIGNAL expression of the symbolic tier it is lowered to `Unary` `"~"` over `Binary` `"^"` — `~(a ^ b)`, WP-L2 — and in a symbolic-constant position it stays `Unsupported` `BinaryExpression:BinaryXnor`;
++`Binary` `op` ∈ `"+" "-" "*" "u/" "s/" "u%" "s%" "&" "|" "^" "~^" "==" "!=" "===" "!==" "==?" "!=?" "&&" "||" "<" "<=" ">" ">="` (the M0 set; binary XNOR `~^` and `^~` are retained as the native `"~^"` operation in signal expressions, while symbolic-constant positions stay `Unsupported` `BinaryExpression:BinaryXnor`;
+ `<<` `>>` `<<<` and `>>>` are integral shifts (§11.4.10). Their envelope
+ operators are typed as `u<<`/`s<<`, `u>>`/`s>>`, `u<<<`/`s<<<`, and
+ `u>>>`/`s>>>`; the prefix records the signedness of the left operand.
+@@ -3859,9 +3859,12 @@ order; see [assignment patterns](sv-assignment-pattern-boundary.md).
+ 
+ ## Bitwise XNOR
+ 
+-`BinaryExpression:BinaryXnor` remains an explicit unsupported expression for
+-both `~^` and `^~`. The envelope does not guess four-state unknown propagation,
+-width extension or signedness; see [bitwise XNOR](sv-xnor.md).
++Signal expressions using `~^` or `^~` are retained as the native `Binary`
++operation `"~^"`. The evaluator applies the four-state bitwise XNOR rule,
++including the elaborated operand width and signedness. XNOR in a
++symbolic-constant position remains an explicit `Unsupported`
++`BinaryExpression:BinaryXnor` because that constant-expression tier has
++separate width rules; see [bitwise XNOR](sv-xnor.md).
+ 
+ ## Pattern conditions
+ 
+diff --git a/docs/sv-xnor.md b/docs/sv-xnor.md
+index 7e5d543dead..26db0012214 100644
+--- a/docs/sv-xnor.md
++++ b/docs/sv-xnor.md
+@@ -1,17 +1,16 @@
+ # Bitwise XNOR boundary — retained four-state operator semantics
+ 
+ `BinaryExpression:BinaryXnor` marks the two SystemVerilog spellings `~^` and
+-`^~` of bitwise XNOR. The operator remains explicit in this tier, including
+-constant one-bit truth-table expressions and vector operands.
++`^~` of bitwise XNOR. Signal expressions retain the operator as a native binary
++node. Constant one-bit truth-table expressions remain loud.
+ 
+-## Why XNOR remains loud
++## Why constant XNOR remains loud
+ 
+ IEEE 1800-2023 §11.4.8 defines XNOR bit by bit over four-state values; `x` and
+ `z` propagation follows Table 11-14, and `~^` and `^~` are equivalent spellings.
+-The legacy binary evaluator has no XNOR arm or four-state complement rule.
+-Replacing XNOR with a guessed XOR complement could mishandle unknown bits,
+-width extension and signedness. No operator alias or second evaluator is
+-introduced.
++The constant evaluator has separate width and signedness rules that are not yet
++measured for XNOR. It therefore refuses constant-position XNOR instead of
++guessing a value. Signal expressions use the native four-state evaluator case.
+ 
+ ## 2026-10-22 census and decision
+ 
+@@ -36,19 +35,15 @@ python3.9 extractors/sv/xnor_reprice.py \
+ The instrument reports syntax only. It does not evaluate truth tables or
+ collapse four-state values to booleans.
+ 
+-## 2026-10-30: the symbolic tier lowers it (WP-L2)
++## 2026-10-30: the symbolic tier retains it (WP-L2)
+ 
+ The M0 / self-check tier above is unchanged and still loud. The symbolic (sv-0.2) tier, which svGolf
+-proves in, now accepts the binary operator in SIGNAL expressions: the extractor lowers `a ~^ b` and
+-`a ^~ b` (one slang operator) to `~(a ^ b)`, built from the two nodes that tier already has
+-(`_convert_xnor_expr`, `extractors/sv/extract.py`). It is exact because slang has already converted
+-both operands to the expression's own type: the inner `^` and the outer `~` have the xnor's context
+-width and signedness, any x/z operand bit gives x (`x ^ y = x`, `~x = x`) and equal known bits give 1
+-(Table 11-14), and the extension bits of a wider context are `0 ~^ 0 = 1`. Not lowered, and still the
+-loud `BinaryExpression:BinaryXnor`: a parameter default, a localparam, a generate condition (the
+-constant tier has its own width rules for `~`). A signed operand pair assigned to a wider target stays
+-the tier's `ConversionExpression:width`, as for `^`. The reduction form `~^a` was already admitted.
+-Evidence: `harness/sv/cases2.json` rows `xnor_*` (Icarus 12.0 and pinned Xcelium 24.03-s004),
+-`extractors/sv/test_xnor_lowering.py`, `Examples/system-verilog/xnor_n/proof.lean` (the value for every
+-width). Register entry `ex-xnor`.
++proves in, now accepts the binary operator in signal expressions as a native `Binary "~^"` node. The
++semantic case is exact because slang has already converted both operands to the expression's own type,
++and `BinOp.xnor` follows every four-state entry in Table 11-14. A parameter default, localparam or
++generate condition remains the loud `BinaryExpression:BinaryXnor` refusal because the constant tier has
++separate width rules. A signed operand pair assigned to a wider target keeps the tier's existing
++`ConversionExpression:width` refusal. The reduction form `~^a` was already admitted. Evidence is in
++`extractors/sv/test_xnor_lowering.py`, `Examples/system-verilog/xnor_n/proof.lean` and the committed
++symbolic envelopes. Register entry `ex-xnor`.
+ 
+diff --git a/extractors/sv/extract.py b/extractors/sv/extract.py
+index b0852ce52bd..2bf78bc5987 100644
+--- a/extractors/sv/extract.py
++++ b/extractors/sv/extract.py
+@@ -11557,7 +11557,8 @@ def _convert_binary_expr(sm, e):
+ 
+ def _convert_binary_core(sm, e, sym):
+     """The operand/width/type handling of a binary expression whose operator symbol is `sym`
+-    (split out of `_convert_binary_expr` in WP-L2 so the xnor lowering runs the `^` path)."""
++    (split out of `_convert_binary_expr` in WP-L2 so native XNOR keeps the same
++    operand conversion path as the other binary operators)."""
+     string_compare = _convert_string_compare(sm, e, sym)
+     if string_compare is not None:
+         return string_compare
+@@ -11663,26 +11664,20 @@ def _sym_retype_conversion(node, source, signed):
+ 
+ 
+ def _convert_xnor_expr(sm, e):
+-    """`a ~^ b` / `a ^~ b` (IEEE 1800-2023 11.4.8, Table 11-14; one slang operator for both
+-    spellings) in a SIGNAL expression of the symbolic tier (WP-L2): the node `~(a ^ b)`, built from
+-    the two nodes the tier already has. The lowering is exact: slang has converted both operands to
+-    the expression's own type, so the inner `^` and the outer `~` are typed exactly as the xnor was
+-    (the same context width, the same signedness), `~(a ^ b)` of any x/z operand bit is x
+-    (`x ^ y = x`, `~x = x`), and equal known bits give 1. A symbolic-CONSTANT position
+-    (parameter defaults, generate headers, dimensions) is not lowered: the constant
+-    tier has its own width rules for `~` (an INT-class `~` is refused there, `Param.lean`
+-    `evalInt`) and this lowering was not measured against them, so it stays the loud
+-    `BinaryExpression:BinaryXnor`."""
+-    inner = _convert_binary_core(sm, e, "^")
+-    if inner.get("kind") != "Binary":
+-        return inner
+-    return {
+-        "kind": "Unary",
+-        "span": node_span(sm, e),
+-        "width": inner.get("width"),
+-        "op": "~",
+-        "operand": inner,
+-    }
++    """`a ~^ b` / `a ^~ b` (IEEE 1800-2023 §11.4.8, Table 11-14) retain the
++    parser's binary node in a SIGNAL expression.  Both spellings are one Slang
++    operator, and the native envelope preserves the operands and their
++    context-determined widths for the native Lean `BinOp.xnor` case.  A
++    symbolic-CONSTANT position (parameter defaults, generate headers,
++    dimensions) remains a loud `BinaryExpression:BinaryXnor` refusal because
++    that tier has separate constant-expression rules.  Reduction XNOR is a
++    different parser node and is unchanged."""
++    result = _convert_binary_core(sm, e, "~^")
++    if result.get("kind") != "Binary":
++        return result
++    if not _case_expression_ok([result.get("left"), result.get("right")]):
++        return unsupported(sm, e, "BinaryExpression:BinaryXnor:operand")
++    return result
+ 
+ 
+ def _one_bit_binary(sm, source, op, left, right):
+diff --git a/extractors/sv/test_xnor_lowering.py b/extractors/sv/test_xnor_lowering.py
+index 40ef9e07d20..2b66d3744f6 100644
+--- a/extractors/sv/test_xnor_lowering.py
++++ b/extractors/sv/test_xnor_lowering.py
+@@ -1,13 +1,10 @@
+ """The binary XNOR `~^` / `^~` in signal expressions of the symbolic tier (WP-L2).
+ 
+-`a ~^ b` and `a ^~ b` are ONE slang operator (BinaryXnor). The symbolic lowering used to refuse it
+-(`BinaryExpression:BinaryXnor`); in a SIGNAL expression it is now `~(a ^ b)`, a `Unary` `~` over the
+-`Binary` `^` the tier already has: slang has converted both operands to the expression's own type, so
+-the inner `^` and the outer `~` carry exactly the xnor's context width and signedness, and the
+-4-state table (any x/z operand bit gives x, equal known bits give 1) is the product of the two
+-pinned ones. In a symbolic-CONSTANT position (parameter default, localparam, generate condition)
+-the operator stays the loud `BinaryExpression:BinaryXnor`. The reduction `~^a` was already admitted
+-and is unchanged.
++`a ~^ b` and `a ^~ b` are ONE slang operator (BinaryXnor). Signal expressions retain
++the native `Binary` node with its `~^` spelling. The semantic case is IEEE 1800-2023 §11.4.8,
++Table 11-14, including x/z propagation. In a symbolic-CONSTANT position (parameter default,
++localparam, generate condition) the operator stays the loud `BinaryExpression:BinaryXnor`.
++The reduction `~^a` was already admitted and is unchanged.
+ """
+ import json
+ import re
+@@ -49,39 +46,38 @@ class XnorLowering(unittest.TestCase):
+             extract.process_symbolic(top, [str(src)], [], str(out))
+             return json.loads(out.read_text())["design"]["modules"][0]
+ 
+-    def test_binary_is_not_of_a_and_b(self):
++    def test_binary_is_native_xnor(self):
+         m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
+                          " assign y = a ~^ b; endmodule")
+         self.assertEqual(sv_kinds(m), [])
+         v = assigns(m)["y"]
+-        self.assertEqual((v["kind"], v["op"], v["width"]), ("Unary", "~", 4))
+-        inner = v["operand"]
+-        self.assertEqual((inner["kind"], inner["op"], inner["width"]), ("Binary", "^", 4))
+-        self.assertEqual([inner["left"]["name"], inner["right"]["name"]], ["a", "b"])
++        self.assertEqual((v["kind"], v["op"], v["width"]), ("Binary", "~^", 4))
++        self.assertEqual([v["left"]["name"], v["right"]["name"]], ["a", "b"])
+ 
+     def test_both_spellings_are_the_same_node(self):
+         def node(op):
+             m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
+                              " assign y = a %s b; endmodule" % op)
+-            return unspanned(assigns(m)["y"])
++            return json.loads(unspanned(assigns(m)["y"]))
+         self.assertEqual(node("~^"), node("^~"))
+ 
+-    def test_equal_to_the_hand_written_complement(self):
+-        # the lowering IS what a golfer would write by hand
++    def test_native_node_preserves_operands(self):
+         def node(expr):
+             m = self.extract("module t (input logic [7:0] a, b, output logic [15:0] y);"
+                              " assign y = %s; endmodule" % expr)
+-            return unspanned(assigns(m)["y"])
+-        self.assertEqual(node("a ~^ b"), node("~(a ^ b)"))
++            return json.loads(unspanned(assigns(m)["y"]))
++        self.assertEqual(node("a ~^ b")["kind"], "Binary")
++        self.assertEqual(node("a ~^ b")["op"], "~^")
++        self.assertEqual(node("a ~^ b")["left"]["operand"]["name"], "a")
++        self.assertEqual(node("a ~^ b")["right"]["operand"]["name"], "b")
+ 
+     def test_context_widening_extends_operands_before_the_operator(self):
+         m = self.extract("module t (input logic [7:0] a, b, output logic [15:0] y);"
+                          " assign y = a ~^ b; endmodule")
+         self.assertEqual(sv_kinds(m), [])
+         v = assigns(m)["y"]
+-        self.assertEqual((v["op"], v["width"]), ("~", 16))
+-        inner = v["operand"]
+-        self.assertEqual((inner["op"], inner["width"]), ("^", 16))
++        self.assertEqual((v["kind"], v["op"], v["width"]), ("Binary", "~^", 16))
++        inner = v
+         for side in ("left", "right"):
+             self.assertEqual((inner[side]["kind"], inner[side]["width"]), ("Resize", 16))
+             self.assertEqual(inner[side]["operand"]["width"], 8)
+@@ -90,19 +86,19 @@ class XnorLowering(unittest.TestCase):
+         m = self.extract("module t (input logic [3:0] a, b, c, output logic [3:0] y);"
+                          " assign y = a ~^ b ~^ c; endmodule")
+         self.assertEqual(sv_kinds(m), [])
+-        outer = assigns(m)["y"]["operand"]
+-        self.assertEqual(outer["op"], "^")
++        outer = assigns(m)["y"]
++        self.assertEqual(outer["op"], "~^")
+         self.assertEqual(outer["right"]["name"], "c")
+         left = outer["left"]
+-        self.assertEqual((left["kind"], left["op"]), ("Unary", "~"))
+-        self.assertEqual([left["operand"]["left"]["name"], left["operand"]["right"]["name"]], ["a", "b"])
++        self.assertEqual((left["kind"], left["op"]), ("Binary", "~^"))
++        self.assertEqual([left["left"]["name"], left["right"]["name"]], ["a", "b"])
+ 
+     def test_operand_that_is_an_expression_and_one_bit_operands(self):
+         m = self.extract("module t (input logic [3:0] a, b, c, input logic p, q,"
+                          " output logic [3:0] y, output logic z); assign y = (a & b) ~^ c;"
+                          " assign z = p ^~ q; endmodule")
+         self.assertEqual(sv_kinds(m), [])
+-        self.assertEqual(assigns(m)["y"]["operand"]["left"]["op"], "&")
++        self.assertEqual(assigns(m)["y"]["left"]["op"], "&")
+         self.assertEqual(assigns(m)["z"]["width"], 1)
+ 
+     def test_procedural_positions(self):
+@@ -115,7 +111,7 @@ class XnorLowering(unittest.TestCase):
+         m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
+                          " assign y = $signed(a) ~^ $signed(b); endmodule")
+         self.assertEqual(sv_kinds(m), [])
+-        self.assertEqual(assigns(m)["y"]["op"], "~")
++        self.assertEqual(assigns(m)["y"]["op"], "~^")
+ 
+     def test_signed_pair_into_a_wider_target_is_loud_like_xor(self):
+         # sign extension of the operands: the tier has none, and `^` refuses the same text

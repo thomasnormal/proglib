@@ -411,6 +411,23 @@ class SymbolicMemberSelects(unittest.TestCase):
         self.assertEqual(value["index"]["kind"], "GenvarRef")
         self.assertEqual(value["index"]["name"], "i")
 
+    def test_generate_member_element_arithmetic_index_keeps_expression(self):
+        module = self.extract(
+            "module top(output logic [7:0] result);"
+            " typedef struct packed { logic [7:0] value; } word_t;"
+            " word_t state;"
+            " generate for (genvar k = 0; k < 8; k++) begin : g"
+            " always_comb result[k] = state.value[k / 2];"
+            " end endgenerate endmodule")
+        self.assertEqual(sv_kinds(module), [])
+        value = module["generates"][0]["body"][0]["body"]["value"]
+        self.assertEqual(value["kind"], "BitSel")
+        self.assertEqual(value["index"]["kind"], "Binary")
+        self.assertEqual(value["index"]["op"], "/")
+        self.assertEqual(value["index"]["left"]["kind"], "GenvarRef")
+        self.assertEqual(value["index"]["left"]["name"], "k")
+        self.assertEqual(value["index"]["right"]["value"], 2)
+
     def test_generate_member_range_keeps_genvar_bounds(self):
         module = self.extract(
             "typedef struct packed { logic [7:0] value; } word_t;"

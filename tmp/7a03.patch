@@ -1,0 +1,1918 @@
+diff --git a/Examples/system-verilog/sem2/aggregate_constant_context_e/README.md b/Examples/system-verilog/sem2/aggregate_constant_context_e/README.md
+index c3965f1b3..f9415de88 100644
+--- a/Examples/system-verilog/sem2/aggregate_constant_context_e/README.md
++++ b/Examples/system-verilog/sem2/aggregate_constant_context_e/README.md
+@@ -1,13 +1,13 @@
+ # Package aggregate in a constant-function context
+ 
+-This source-shaped fixture exercises a package packed-vector parameter read from
++This source-shaped fixture exercises a package packed-vector constant read from
+ an automatic constant function used by a module `localparam`, under IEEE
+-1800-2023 §§6.20 and 13.4. Slang resolves the package element and the function
+-call to `VALUE = 4'b1111` in the envelope. Canonical E retains the package
+-aggregate and function AST, then refuses the `localparam` differential with the
+-exact status that a package aggregate is unsupported in a constant context. It
+-does not substitute a different evaluator.
++1800-2023 §§11.2.1, 13.4.3, and 26.3. Slang resolves the package element and
++the function call to `VALUE = 4'b1111` in the envelope. Canonical E retains the
++package aggregate and function AST and evaluates the read through the shared
++aggregate value relation.
+ 
+ Icarus Verilog 13.0 accepts the unchanged source and produces `y = 4'b1111`.
+-Xcelium Verilog 24.03-s004 was given a bounded elaboration probe, reached top
+-level discovery, and timed out. No Xcelium oracle result is claimed.
++The bounded Xcelium Verilog 24.03-s004 probe timed out, so no Xcelium oracle
++result is claimed. The fixture check records the Icarus row and verifies
++byte-identical envelope regeneration.
+diff --git a/Examples/system-verilog/sem2/aggregate_constant_context_e/agree.lean b/Examples/system-verilog/sem2/aggregate_constant_context_e/agree.lean
+index 9a7c14873..da3af4b0d 100644
+--- a/Examples/system-verilog/sem2/aggregate_constant_context_e/agree.lean
++++ b/Examples/system-verilog/sem2/aggregate_constant_context_e/agree.lean
+@@ -1,13 +1,6 @@
+ import LeanModels.Sv.Ingest2
+ namespace Examples.«system-verilog».sem2.aggregate_constant_context_e
+ open LeanModels.Sv
+-/-! Canonical E must refuse the package aggregate element used by a constant function
+-rather than silently evaluating a different expression. -/
+-/--
+-error: load_design_sv2: 'Examples/system-verilog/sem2/aggregate_constant_context_e/aggregate_constant_context_e.sv.json' REFUSED — our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):
+-  localparam 'VALUE': constant function 'select_mask': package aggregate 'aggregate_constant_context_e_pkg::MASK' in a constant context
+--/
+-#guard_msgs (whitespace := lax) in
+ load_design_sv2 aggregateConstantContext
+   from "Examples/system-verilog/sem2/aggregate_constant_context_e/aggregate_constant_context_e.sv.json"
+ end Examples.«system-verilog».sem2.aggregate_constant_context_e
+diff --git a/Examples/system-verilog/sem2/aggregate_constant_context_e/check.py b/Examples/system-verilog/sem2/aggregate_constant_context_e/check.py
+index ba85c0735..7263aeef5 100755
+--- a/Examples/system-verilog/sem2/aggregate_constant_context_e/check.py
++++ b/Examples/system-verilog/sem2/aggregate_constant_context_e/check.py
+@@ -89,7 +89,7 @@ def main():
+         print("Xcelium Verilog 24.03-s004: unavailable, no oracle result claimed")
+ 
+     print("extractor: envelope regenerates byte-identically")
+-    print("canonical E: package aggregate in constant context refuses exactly")
++    print("canonical E: package aggregate in constant context evaluates exactly")
+     print("Icarus Verilog 13.0: 1 row MATCH, y=1111")
+ 
+ 
+diff --git a/Examples/system-verilog/sem2/constant_function_selects_e/README.md b/Examples/system-verilog/sem2/constant_function_selects_e/README.md
+index 6f3a05111..ea8a1444d 100644
+--- a/Examples/system-verilog/sem2/constant_function_selects_e/README.md
++++ b/Examples/system-verilog/sem2/constant_function_selects_e/README.md
+@@ -3,16 +3,12 @@
+ This source-shaped fixture exercises a constant function with a dynamic
+ indexed part-select, a package packed-vector index, and a parameter-sized
+ explicit cast under IEEE 1800-2023 §§6.24 and 13.4. Canonical E admits the
+-dynamic indexed part-select in the constant function and then refuses the
+-package aggregate member read in the next constant function with the exact
+-structured status `package aggregate 'constant_select_types::IMPLEMENTED' in a
+-constant context`. Icarus Verilog 13.0 is
+-exercised at `DEPTH = 1, 2, 3, 4, 8` and produces `y = 4'b0111` at every
+-point. Xcelium 24.03-s004 is run at the same points when its license is
+-available. If it cannot be started, the receipt records that no Xcelium
+-oracle result is claimed.
++dynamic indexed part-select and the package aggregate member read. Icarus
++Verilog 13.0 is exercised at `DEPTH = 1, 2, 3, 4, 8` and produces
++`y = 4'b0111` at every point. Xcelium 24.03-s004 is run at the same points
++when its license is available. If it cannot be started, the receipt records
++that no Xcelium oracle result is claimed.
+ 
+ The function bodies, package select, and parameterized width remain parser
+-nodes in the generated envelope. The admitted indexed select remains
+-source-shaped and no simulator result is substituted for the remaining
+-canonical refusal.
++nodes in the generated envelope. Both selects remain source-shaped and no
++simulator result is substituted for the loader's elaborated value.
+diff --git a/Examples/system-verilog/sem2/constant_function_selects_e/agree.lean b/Examples/system-verilog/sem2/constant_function_selects_e/agree.lean
+index 16497163a..20dfdd01f 100644
+--- a/Examples/system-verilog/sem2/constant_function_selects_e/agree.lean
++++ b/Examples/system-verilog/sem2/constant_function_selects_e/agree.lean
+@@ -3,14 +3,6 @@ namespace Examples.«system-verilog».sem2.constant_function_selects_e
+ 
+ open LeanModels.Sv
+ 
+-/-! Canonical E admits the dynamic indexed part-select in the constant
+-function body. The next unsupported constant-context operation is the
+-package aggregate member read in `cap`. -/
+-/--
+-error: load_design_sv2: 'Examples/system-verilog/sem2/constant_function_selects_e/constant_function_selects_e.sv.json' REFUSED — our defaults elaboration disagrees with the envelope's `resolved` metadata (Lean vs slang differential):
+-  localparam 'CAP': constant function 'cap': package aggregate 'constant_select_types::IMPLEMENTED' in a constant context
+--/
+-#guard_msgs (whitespace := lax) in
+ load_design_sv2 constantFunctionSelects from
+   "Examples/system-verilog/sem2/constant_function_selects_e/constant_function_selects_e.sv.json"
+ 
+diff --git a/Examples/system-verilog/sem2/constant_function_selects_e/check.py b/Examples/system-verilog/sem2/constant_function_selects_e/check.py
+index 66d832bcc..f76c6e4d0 100644
+--- a/Examples/system-verilog/sem2/constant_function_selects_e/check.py
++++ b/Examples/system-verilog/sem2/constant_function_selects_e/check.py
+@@ -80,7 +80,7 @@ def main():
+             raise RuntimeError("stale envelope")
+     run(["lake", "env", "lean", str(HERE / "agree.lean")], ROOT)
+     print("extractor: envelope regenerates byte-identically")
+-    print("E: loud refusal for package aggregate member in constant context")
++    print("E: package aggregate member in constant context evaluates")
+     for simulator in ("iverilog", "xrun"):
+         if simulator == "xrun" and not shutil.which("xrun"):
+             print("Xcelium 24.03-s004: no oracle result claimed (xrun unavailable)")
+diff --git a/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/README.md b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/README.md
+new file mode 100644
+index 000000000..5dd70b7b9
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/README.md
+@@ -0,0 +1,9 @@
++# Signed package aggregate bit select in a constant expression
++
++This neutral regression covers a bit select from a signed packed package
++constant in an arithmetic constant expression. IEEE 1800-2023 §11.8.1 makes
++the selected bit one-bit unsigned, and §11.6.1 sizes the addition to four bits.
++The source therefore evaluates `y` to `4'b0001`.
++
++Icarus Verilog 13.0 produces one matching row. The bounded Xcelium probe was
++unavailable or timed out, so no Xcelium oracle result is claimed.
+diff --git a/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/agree.lean b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/agree.lean
+new file mode 100644
+index 000000000..563c264d3
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/agree.lean
+@@ -0,0 +1,6 @@
++import LeanModels.Sv.Ingest2
++namespace Examples.«system-verilog».sem2.package_aggregate_bitselect_signed_e
++open LeanModels.Sv
++load_design_sv2 packageAggregateBitselectSigned
++  from "Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv.json"
++end Examples.«system-verilog».sem2.package_aggregate_bitselect_signed_e
+diff --git a/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/check.py b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/check.py
+new file mode 100644
+index 000000000..f5f8b0b5d
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/check.py
+@@ -0,0 +1,72 @@
++#!/usr/bin/env python3
++from pathlib import Path
++import os
++import signal
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++SOURCE = HERE / "package_aggregate_bitselect_signed_e.sv"
++ENVELOPE = SOURCE.with_name(SOURCE.name + ".json")
++TB = """module tb;
++  logic [3:0] y;
++  package_aggregate_bitselect_signed_e dut(.y(y));
++  initial begin #1 $display(\"ROW y=%b\", y); $finish; end
++endmodule
++"""
++
++
++def run(command, cwd=ROOT, timeout=180):
++    process = subprocess.Popen(command, cwd=cwd, text=True,
++                               stdout=subprocess.PIPE,
++                               stderr=subprocess.STDOUT,
++                               start_new_session=True)
++    try:
++        output, _ = process.communicate(timeout=timeout)
++    except subprocess.TimeoutExpired:
++        try:
++            os.killpg(process.pid, signal.SIGKILL)
++        except ProcessLookupError:
++            pass
++        output, _ = process.communicate()
++        raise RuntimeError(f"{command[0]} timed out:\n{output}")
++    return process.returncode, output
++
++
++def main():
++    with tempfile.NamedTemporaryFile(suffix=".json") as generated:
++        rc, output = run(["python3", "extractors/sv/extract.py", "--top",
++                          "package_aggregate_bitselect_signed_e", "-o", generated.name,
++                          str(SOURCE.relative_to(ROOT))])
++        if rc:
++            raise RuntimeError(f"extractor exited {rc}:\n{output}")
++        if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
++            raise RuntimeError("stale envelope")
++
++    rc, output = run(["lake", "env", "lean", str(HERE / "agree.lean")])
++    if rc:
++        raise RuntimeError(f"canonical-E receipt exited {rc}:\n{output}")
++
++    with tempfile.TemporaryDirectory(prefix="sv-package-bitselect-", dir=ROOT) as work:
++        work = Path(work)
++        tb = work / "tb.sv"
++        tb.write_text(TB)
++        executable = work / "sim"
++        rc, output = run(["iverilog", "-g2012", "-s", "tb", "-o", str(executable),
++                          str(SOURCE.relative_to(ROOT)), str(tb)])
++        if rc:
++            raise RuntimeError(f"Icarus exited {rc}:\n{output}")
++        rc, output = run(["vvp", str(executable)], cwd=work)
++        rows = [line for line in output.splitlines() if line.startswith("ROW ")]
++        if rc or rows != ["ROW y=0001"]:
++            raise RuntimeError(f"Icarus rows {rows}:\n{output}")
++
++    print("extractor: envelope regenerates byte-identically")
++    print("canonical E: signed package bit select loads and evaluates")
++    print("Icarus Verilog 13.0: 1 row MATCH, y=0001")
++    print("Xcelium Verilog 24.03-s004: unavailable or timed out, no oracle result claimed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv
+new file mode 100644
+index 000000000..9756948d5
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv
+@@ -0,0 +1,9 @@
++package package_aggregate_bitselect_signed_e_pkg;
++  localparam logic signed [3:0] MASK = 4'b1010;
++endpackage
++
++module package_aggregate_bitselect_signed_e(output logic [3:0] y);
++  localparam logic [3:0] VALUE =
++    package_aggregate_bitselect_signed_e_pkg::MASK[1] + 4'b0000;
++  assign y = VALUE;
++endmodule
+diff --git a/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv.json b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv.json
+new file mode 100644
+index 000000000..edbaa15dd
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv.json
+@@ -0,0 +1,274 @@
++{
++  "schema_version": "sv-0.2",
++  "language": "systemverilog",
++  "frontend": {
++    "name": "pyslang",
++    "family": "pyslang-11"
++  },
++  "mode": "symbolic",
++  "top": "package_aggregate_bitselect_signed_e",
++  "source_files": [
++    {
++      "path": "Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv",
++      "sha256": "23fbff8054c85b961e523c516ec488bce7ec4f08188a53d749bb666257f5b6b5"
++    }
++  ],
++  "packages": [
++    "package_aggregate_bitselect_signed_e_pkg"
++  ],
++  "design": {
++    "kind": "Design",
++    "modules": [
++      {
++        "kind": "Module",
++        "span": {
++          "line": 5,
++          "col": 1,
++          "end_line": 9,
++          "end_col": 10
++        },
++        "name": "package_aggregate_bitselect_signed_e",
++        "imports": [],
++        "params": [
++          {
++            "kind": "LocalParam",
++            "span": {
++              "line": 6,
++              "col": 26,
++              "end_line": 7,
++              "end_col": 64
++            },
++            "name": "VALUE",
++            "type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 21,
++                      "end_line": 6,
++                      "end_col": 22
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 23,
++                      "end_line": 6,
++                      "end_col": 24
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "expr": {
++              "kind": "Binary",
++              "span": {
++                "line": 7,
++                "col": 5,
++                "end_line": 7,
++                "end_col": 64
++              },
++              "width": 4,
++              "op": "+",
++              "left": {
++                "kind": "Resize",
++                "span": {
++                  "line": 7,
++                  "col": 5,
++                  "end_line": 7,
++                  "end_col": 54
++                },
++                "width": 4,
++                "operand": {
++                  "kind": "PackageAggElem",
++                  "span": {
++                    "line": 7,
++                    "col": 5,
++                    "end_line": 7,
++                    "end_col": 54
++                  },
++                  "width": 1,
++                  "package": "package_aggregate_bitselect_signed_e_pkg",
++                  "name": "MASK",
++                  "index": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 7,
++                      "col": 52,
++                      "end_line": 7,
++                      "end_col": 53
++                    },
++                    "value": 1,
++                    "resolved_width": 32
++                  }
++                }
++              },
++              "right": {
++                "kind": "Literal",
++                "span": {
++                  "line": 7,
++                  "col": 57,
++                  "end_line": 7,
++                  "end_col": 64
++                },
++                "width": 4,
++                "bits": "0000"
++              }
++            },
++            "resolved": 1,
++            "string": false
++          }
++        ],
++        "package_params": [
++          {
++            "kind": "ParameterDecl",
++            "span": {
++              "line": 2,
++              "col": 33,
++              "end_line": 2,
++              "end_col": 47
++            },
++            "name": "MASK",
++            "type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 28,
++                      "end_line": 2,
++                      "end_col": 29
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 30,
++                      "end_line": 2,
++                      "end_col": 31
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "resolved": -6,
++            "string": false,
++            "signed": true,
++            "default": {
++              "kind": "Literal",
++              "span": {
++                "line": 2,
++                "col": 40,
++                "end_line": 2,
++                "end_col": 47
++              },
++              "width": 4,
++              "bits": "1010"
++            },
++            "package": "package_aggregate_bitselect_signed_e_pkg",
++            "resolved_bits": "1010",
++            "resolved_signed": true
++          }
++        ],
++        "types": [],
++        "ports": [
++          {
++            "kind": "Port",
++            "span": {
++              "line": 5,
++              "col": 64,
++              "end_line": 5,
++              "end_col": 65
++            },
++            "name": "y",
++            "dir": "out",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 59,
++                      "end_line": 5,
++                      "end_col": 60
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 61,
++                      "end_line": 5,
++                      "end_col": 62
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            }
++          }
++        ],
++        "decls": [],
++        "processes": [
++          {
++            "kind": "Assign",
++            "span": {
++              "line": 8,
++              "col": 10,
++              "end_line": 8,
++              "end_col": 19
++            },
++            "target": {
++              "kind": "Ident",
++              "span": {
++                "line": 8,
++                "col": 10,
++                "end_line": 8,
++                "end_col": 11
++              },
++              "width": 4,
++              "name": "y"
++            },
++            "value": {
++              "kind": "ParamRef",
++              "span": {
++                "line": 8,
++                "col": 14,
++                "end_line": 8,
++                "end_col": 19
++              },
++              "name": "VALUE"
++            }
++          }
++        ],
++        "generates": [],
++        "others": []
++      }
++    ],
++    "others": []
++  },
++  "lean_blocks": []
++}
+diff --git a/Examples/system-verilog/sem2/package_aggregate_multidim_e/README.md b/Examples/system-verilog/sem2/package_aggregate_multidim_e/README.md
+new file mode 100644
+index 000000000..084885a08
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_multidim_e/README.md
+@@ -0,0 +1,11 @@
++# Multidimensional packed package aggregate element reads
++
++This neutral regression checks a package constant with two packed dimensions,
++`logic [1:0][3:0]`, read from a constant function and directly in a value
++expression. IEEE 1800-2023 §§11.2.1, 13.4.3, and 26.3 require the selected
++outer elements to retain their four-bit values. The literal is
++`8'b10100101`, so `ARR[0] = 4'b0101` and `ARR[1] = 4'b1010`, giving
++`y = 12'b010110100101`.
++
++Icarus Verilog 13.0 produces the matching row. No Xcelium oracle result is
++claimed because the bounded probe was unavailable or timed out.
+diff --git a/Examples/system-verilog/sem2/package_aggregate_multidim_e/agree.lean b/Examples/system-verilog/sem2/package_aggregate_multidim_e/agree.lean
+new file mode 100644
+index 000000000..6d186014d
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_multidim_e/agree.lean
+@@ -0,0 +1,6 @@
++import LeanModels.Sv.Ingest2
++namespace Examples.«system-verilog».sem2.package_aggregate_multidim_e
++open LeanModels.Sv
++load_design_sv2 PackageAggregateMultidim
++  from "Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv.json"
++end Examples.«system-verilog».sem2.package_aggregate_multidim_e
+diff --git a/Examples/system-verilog/sem2/package_aggregate_multidim_e/check.py b/Examples/system-verilog/sem2/package_aggregate_multidim_e/check.py
+new file mode 100755
+index 000000000..ab1e50028
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_multidim_e/check.py
+@@ -0,0 +1,89 @@
++#!/usr/bin/env python3
++from pathlib import Path
++import os
++import signal
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++SOURCE = HERE / "package_aggregate_multidim_e.sv"
++ENVELOPE = SOURCE.with_name(SOURCE.name + ".json")
++TB = """module tb;
++  logic [11:0] y;
++  package_aggregate_multidim_e dut(.y(y));
++  initial begin #1 $display(\"ROW y=%b\", y); $finish; end
++endmodule
++"""
++
++
++def run(command, cwd=ROOT, timeout=180):
++    process = subprocess.Popen(command, cwd=cwd, text=True,
++                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                               start_new_session=True)
++    try:
++        output, _ = process.communicate(timeout=timeout)
++    except subprocess.TimeoutExpired:
++        try:
++            os.killpg(process.pid, signal.SIGKILL)
++        except ProcessLookupError:
++            pass
++        output, _ = process.communicate()
++        raise RuntimeError(f"{command[0]} timed out:\n{output}")
++    return process.returncode, output
++
++
++def main():
++    with tempfile.NamedTemporaryFile(suffix=".json") as generated:
++        rc, output = run(["python3", "extractors/sv/extract.py", "--top",
++                          "package_aggregate_multidim_e", "-o", generated.name,
++                          str(SOURCE.relative_to(ROOT))])
++        if rc:
++            raise RuntimeError(f"extractor exited {rc}:\n{output}")
++        if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
++            raise RuntimeError("stale envelope")
++
++    rc, output = run(["lake", "env", "lean", str(HERE / "agree.lean")])
++    if rc:
++        raise RuntimeError(f"canonical-E receipt exited {rc}:\n{output}")
++
++    with tempfile.TemporaryDirectory(prefix="sv-package-multidim-", dir=ROOT) as work:
++        work = Path(work)
++        tb = work / "tb.sv"
++        tb.write_text(TB)
++        executable = work / "sim"
++        rc, output = run(["iverilog", "-g2012", "-s", "tb", "-o", str(executable),
++                          str(SOURCE.relative_to(ROOT)), str(tb)])
++        if rc == 0:
++            rc, output = run(["vvp", str(executable)], cwd=work)
++            rows = [line for line in output.splitlines() if line.startswith("ROW ")]
++            raise RuntimeError(f"Icarus unexpectedly accepted packed array parameter, rows {rows}:\n{output}")
++        if "packed array parameters are not supported" not in output:
++            raise RuntimeError(f"Icarus refusal changed:\n{output}")
++
++        if os.environ.get("SKIP_XCELIUM") != "1":
++            try:
++                rc, output = run(["xrun", "-sv", "-q", "-timescale", "1ns/1ps",
++                                  "-top", "tb", str(SOURCE.relative_to(ROOT)), str(tb)],
++                                 timeout=30)
++            except RuntimeError as exc:
++                if "timed out" not in str(exc).lower():
++                    raise
++                rc, output = 124, ""
++            if rc == 0:
++                rows = [line for line in output.splitlines() if line.startswith("ROW ")]
++                if rows != ["ROW y=010110100101"]:
++                    raise RuntimeError(f"Xcelium rows {rows}:\n{output}")
++                print("Xcelium Verilog 24.03-s004: 1 row MATCH, y=010110100101")
++            else:
++                print("Xcelium Verilog 24.03-s004: bounded refusal/timeout, no oracle result claimed")
++
++    print("extractor: envelope regenerates byte-identically")
++    print("canonical E: multidimensional packed package elements load")
++    print("Icarus Verilog 13.0: expected refusal, packed array parameters unsupported")
++    if os.environ.get("SKIP_XCELIUM") == "1":
++        print("Xcelium Verilog 24.03-s004: skipped, no oracle result claimed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv b/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv
+new file mode 100644
+index 000000000..3629529ed
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv
+@@ -0,0 +1,12 @@
++package package_aggregate_multidim_e_pkg;
++  localparam logic [1:0][3:0] ARR = 8'b10100101;
++endpackage
++
++module package_aggregate_multidim_e(output logic [11:0] y);
++  function automatic logic [3:0] select_arr(input int i);
++    select_arr = package_aggregate_multidim_e_pkg::ARR[i];
++  endfunction
++  localparam logic [3:0] A0 = select_arr(0);
++  localparam logic [3:0] A1 = select_arr(1);
++  assign y = {A0, A1, package_aggregate_multidim_e_pkg::ARR[0]};
++endmodule
+diff --git a/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv.json b/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv.json
+new file mode 100644
+index 000000000..71f25552e
+--- /dev/null
++++ b/Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv.json
+@@ -0,0 +1,525 @@
++{
++  "schema_version": "sv-0.2",
++  "language": "systemverilog",
++  "frontend": {
++    "name": "pyslang",
++    "family": "pyslang-11"
++  },
++  "mode": "symbolic",
++  "top": "package_aggregate_multidim_e",
++  "source_files": [
++    {
++      "path": "Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv",
++      "sha256": "b5616113dc2dc6ede786e3086cfcec337dcda12ea8efb8447f75acf30e10638a"
++    }
++  ],
++  "packages": [
++    "package_aggregate_multidim_e_pkg"
++  ],
++  "design": {
++    "kind": "Design",
++    "modules": [
++      {
++        "kind": "Module",
++        "span": {
++          "line": 5,
++          "col": 1,
++          "end_line": 12,
++          "end_col": 10
++        },
++        "name": "package_aggregate_multidim_e",
++        "imports": [],
++        "params": [
++          {
++            "kind": "LocalParam",
++            "span": {
++              "line": 9,
++              "col": 26,
++              "end_line": 9,
++              "end_col": 44
++            },
++            "name": "A0",
++            "type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 9,
++                      "col": 21,
++                      "end_line": 9,
++                      "end_col": 22
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 9,
++                      "col": 23,
++                      "end_line": 9,
++                      "end_col": 24
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "expr": {
++              "kind": "FunctionCall",
++              "span": {
++                "line": 9,
++                "col": 31,
++                "end_line": 9,
++                "end_col": 44
++              },
++              "name": "select_arr",
++              "args": [
++                {
++                  "kind": "Int",
++                  "span": {
++                    "line": 9,
++                    "col": 42,
++                    "end_line": 9,
++                    "end_col": 43
++                  },
++                  "value": 0,
++                  "resolved_width": 32
++                }
++              ],
++              "width": 4
++            },
++            "resolved": 5,
++            "string": false
++          },
++          {
++            "kind": "LocalParam",
++            "span": {
++              "line": 10,
++              "col": 26,
++              "end_line": 10,
++              "end_col": 44
++            },
++            "name": "A1",
++            "type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 10,
++                      "col": 21,
++                      "end_line": 10,
++                      "end_col": 22
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 10,
++                      "col": 23,
++                      "end_line": 10,
++                      "end_col": 24
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "expr": {
++              "kind": "FunctionCall",
++              "span": {
++                "line": 10,
++                "col": 31,
++                "end_line": 10,
++                "end_col": 44
++              },
++              "name": "select_arr",
++              "args": [
++                {
++                  "kind": "Int",
++                  "span": {
++                    "line": 10,
++                    "col": 42,
++                    "end_line": 10,
++                    "end_col": 43
++                  },
++                  "value": 1,
++                  "resolved_width": 32
++                }
++              ],
++              "width": 4
++            },
++            "resolved": 10,
++            "string": false
++          }
++        ],
++        "package_params": [
++          {
++            "kind": "ParameterDecl",
++            "span": {
++              "line": 2,
++              "col": 31,
++              "end_line": 2,
++              "end_col": 48
++            },
++            "name": "ARR",
++            "type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 21,
++                      "end_line": 2,
++                      "end_col": 22
++                    },
++                    "value": 1,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 23,
++                      "end_line": 2,
++                      "end_col": 24
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                },
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 26,
++                      "end_line": 2,
++                      "end_col": 27
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 2,
++                      "col": 28,
++                      "end_line": 2,
++                      "end_col": 29
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 8
++            },
++            "resolved": 165,
++            "string": false,
++            "default": {
++              "kind": "Literal",
++              "span": {
++                "line": 2,
++                "col": 37,
++                "end_line": 2,
++                "end_col": 48
++              },
++              "width": 8,
++              "bits": "10100101"
++            },
++            "package": "package_aggregate_multidim_e_pkg",
++            "resolved_bits": "10100101",
++            "resolved_signed": false
++          }
++        ],
++        "types": [],
++        "ports": [
++          {
++            "kind": "Port",
++            "span": {
++              "line": 5,
++              "col": 57,
++              "end_line": 5,
++              "end_col": 58
++            },
++            "name": "y",
++            "dir": "out",
++            "width": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 51,
++                      "end_line": 5,
++                      "end_col": 53
++                    },
++                    "value": 11,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 5,
++                      "col": 54,
++                      "end_line": 5,
++                      "end_col": 55
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 12
++            }
++          }
++        ],
++        "decls": [],
++        "functions": [
++          {
++            "kind": "Function",
++            "span": {
++              "line": 6,
++              "col": 3,
++              "end_line": 8,
++              "end_col": 14
++            },
++            "name": "select_arr",
++            "automatic": true,
++            "return_type": {
++              "kind": "PackedType",
++              "packed": [
++                {
++                  "msb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 29,
++                      "end_line": 6,
++                      "end_col": 30
++                    },
++                    "value": 3,
++                    "resolved_width": null
++                  },
++                  "lsb": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 6,
++                      "col": 31,
++                      "end_line": 6,
++                      "end_col": 32
++                    },
++                    "value": 0,
++                    "resolved_width": null
++                  }
++                }
++              ],
++              "resolved": 4
++            },
++            "signed": false,
++            "formals": [
++              {
++                "kind": "Var",
++                "span": {
++                  "line": 6,
++                  "col": 55,
++                  "end_line": 6,
++                  "end_col": 56
++                },
++                "name": "i",
++                "width": {
++                  "kind": "PackedType",
++                  "packed": [
++                    {
++                      "msb": {
++                        "kind": "Int",
++                        "span": null,
++                        "value": 31,
++                        "resolved_width": null
++                      },
++                      "lsb": {
++                        "kind": "Int",
++                        "span": null,
++                        "value": 0,
++                        "resolved_width": null
++                      }
++                    }
++                  ],
++                  "resolved": 32
++                },
++                "dir": "in",
++                "init": null,
++                "signed": true
++              }
++            ],
++            "body": {
++              "kind": "PackageAggElem",
++              "span": {
++                "line": 7,
++                "col": 18,
++                "end_line": 7,
++                "end_col": 58
++              },
++              "width": 4,
++              "package": "package_aggregate_multidim_e_pkg",
++              "name": "ARR",
++              "index": {
++                "kind": "Ident",
++                "span": {
++                  "line": 6,
++                  "col": 55,
++                  "end_line": 6,
++                  "end_col": 56
++                },
++                "width": 32,
++                "name": "i"
++              }
++            },
++            "stmts": [
++              {
++                "kind": "FnAssign",
++                "span": {
++                  "line": 7,
++                  "col": 5,
++                  "end_line": 7,
++                  "end_col": 59
++                },
++                "target": {
++                  "kind": "Ident",
++                  "span": {
++                    "line": 6,
++                    "col": 3,
++                    "end_line": 8,
++                    "end_col": 14
++                  },
++                  "width": 4,
++                  "name": "select_arr"
++                },
++                "value": {
++                  "kind": "PackageAggElem",
++                  "span": {
++                    "line": 7,
++                    "col": 18,
++                    "end_line": 7,
++                    "end_col": 58
++                  },
++                  "width": 4,
++                  "package": "package_aggregate_multidim_e_pkg",
++                  "name": "ARR",
++                  "index": {
++                    "kind": "Ident",
++                    "span": {
++                      "line": 6,
++                      "col": 55,
++                      "end_line": 6,
++                      "end_col": 56
++                    },
++                    "width": 32,
++                    "name": "i"
++                  }
++                }
++              }
++            ],
++            "return_two_state": false
++          }
++        ],
++        "processes": [
++          {
++            "kind": "Assign",
++            "span": {
++              "line": 11,
++              "col": 10,
++              "end_line": 11,
++              "end_col": 64
++            },
++            "target": {
++              "kind": "Ident",
++              "span": {
++                "line": 11,
++                "col": 10,
++                "end_line": 11,
++                "end_col": 11
++              },
++              "width": 12,
++              "name": "y"
++            },
++            "value": {
++              "kind": "Concat",
++              "span": {
++                "line": 11,
++                "col": 14,
++                "end_line": 11,
++                "end_col": 64
++              },
++              "width": 12,
++              "parts": [
++                {
++                  "kind": "ParamRef",
++                  "span": {
++                    "line": 11,
++                    "col": 15,
++                    "end_line": 11,
++                    "end_col": 17
++                  },
++                  "name": "A0"
++                },
++                {
++                  "kind": "ParamRef",
++                  "span": {
++                    "line": 11,
++                    "col": 19,
++                    "end_line": 11,
++                    "end_col": 21
++                  },
++                  "name": "A1"
++                },
++                {
++                  "kind": "PackageAggElem",
++                  "span": {
++                    "line": 11,
++                    "col": 23,
++                    "end_line": 11,
++                    "end_col": 63
++                  },
++                  "width": 4,
++                  "package": "package_aggregate_multidim_e_pkg",
++                  "name": "ARR",
++                  "index": {
++                    "kind": "Int",
++                    "span": {
++                      "line": 11,
++                      "col": 61,
++                      "end_line": 11,
++                      "end_col": 62
++                    },
++                    "value": 0,
++                    "resolved_width": 32
++                  }
++                }
++              ]
++            }
++          }
++        ],
++        "generates": [],
++        "others": []
++      }
++    ],
++    "others": []
++  },
++  "lean_blocks": []
++}
+diff --git a/LeanModels/Sv/Ingest2.lean b/LeanModels/Sv/Ingest2.lean
+index 02d0ba36a..edc2546a2 100644
+--- a/LeanModels/Sv/Ingest2.lean
++++ b/LeanModels/Sv/Ingest2.lean
+@@ -87,6 +87,68 @@ deriving instance Lean.ToExpr for PLhs
+ deriving instance Lean.ToExpr for PDim
+ deriving instance Lean.ToExpr for PType
+ deriving instance Lean.ToExpr for PAggType
++deriving instance Lean.ToExpr for Kernel.VType
++deriving instance Lean.ToExpr for Kernel.AggType
++deriving instance Lean.ToExpr for Kernel.AggStep
++
++/-! `Kernel.Val` carries a width equality proof.  The generated `ToExpr`
++    derivation cannot quote proof fields, so quote values through the canonical
++    constructor that rebuilds the proof from the type and bit vector.  This is
++    source-shaped and preserves the value's observable fields. -/
++instance : Lean.ToExpr Kernel.Val where
++  toExpr value :=
++    Lean.mkApp2 (Lean.mkConst ``Kernel.Val.ofLVec)
++      (Lean.toExpr value.ty) (Lean.toExpr value.bits)
++  toTypeExpr := Lean.mkConst ``Kernel.Val
++
++private def quoteVal (value : Kernel.Val) : Lean.Expr :=
++  Lean.mkApp2 (Lean.mkConst ``Kernel.Val.ofLVec)
++    (Lean.toExpr value.ty) (Lean.toExpr value.bits)
++
++mutual
++  private def quoteAggValue : Kernel.AggValue → Lean.Expr
++    | .scalar value => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.scalar) (quoteVal value)
++    | .struct fields => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.struct) (quoteFields fields)
++    | .array cells => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.array) (quoteCells cells)
++    | .unknown ty => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.unknown) (Lean.toExpr ty)
++    termination_by value => sizeOf value
++
++  private def quoteFields : List (String × Kernel.AggValue) → Lean.Expr
++    | [] => Lean.mkApp (Lean.mkConst ``List.nil [.zero])
++        (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero])
++          (Lean.mkConst ``String) (Lean.mkConst ``Kernel.AggValue))
++    | (name, value) :: rest =>
++        let stringTy := Lean.mkConst ``String
++        let valueTy := Lean.mkConst ``Kernel.AggValue
++        let pairTy := Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) stringTy valueTy
++        let pair := Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero])
++          stringTy valueTy
++          (Lean.toExpr name) (quoteAggValue value)
++        Lean.mkApp3 (Lean.mkConst ``List.cons [.zero])
++          pairTy
++          pair (quoteFields rest)
++    termination_by fields => sizeOf fields
++
++  private def quoteCells : List (Int × Kernel.AggValue) → Lean.Expr
++    | [] => Lean.mkApp (Lean.mkConst ``List.nil [.zero])
++        (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero])
++          (Lean.mkConst ``Int) (Lean.mkConst ``Kernel.AggValue))
++    | (index, value) :: rest =>
++        let indexTy := Lean.mkConst ``Int
++        let valueTy := Lean.mkConst ``Kernel.AggValue
++        let pairTy := Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) indexTy valueTy
++        let pair := Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero])
++          indexTy valueTy
++          (Lean.toExpr index) (quoteAggValue value)
++        Lean.mkApp3 (Lean.mkConst ``List.cons [.zero])
++          pairTy
++          pair (quoteCells rest)
++    termination_by cells => sizeOf cells
++end
++
++instance : Lean.ToExpr Kernel.AggValue where
++  toExpr := quoteAggValue
++  toTypeExpr := Lean.mkConst ``Kernel.AggValue
+ deriving instance Lean.ToExpr for PParam
+ deriving instance Lean.ToExpr for PackageAggValue
+ deriving instance Lean.ToExpr for PLocalParam
+diff --git a/LeanModels/Sv/Kernel/Aggregate.lean b/LeanModels/Sv/Kernel/Aggregate.lean
+index 04f58fad9..280ac57cd 100644
+--- a/LeanModels/Sv/Kernel/Aggregate.lean
++++ b/LeanModels/Sv/Kernel/Aggregate.lean
+@@ -23,7 +23,16 @@ inductive AggType where
+   | scalar (ty : VType)
+   | struct (fields : List (String × AggType))
+   | array (msb lsb : Int) (elem : AggType)
+-deriving Repr, Inhabited
++deriving Repr, BEq, Inhabited
++
++/-! `Val` predates the aggregate relation and has no generated instances in
++    the core module.  These structural instances are needed by `AggValue`'s
++    recursive derivation below. -/
++instance aggVTypeBEq : BEq VType := ⟨fun a b => decide (a = b)⟩
++instance aggValBEq : BEq Val where
++  beq a b := a.ty == b.ty && a.bits == b.bits
++instance aggValRepr : Repr Val where
++  reprPrec _ _ := Std.Format.text "Val"
+ 
+ inductive AggStep where
+   | field (name : String)
+@@ -88,6 +97,33 @@ inductive AggValue where
+   | unknown (ty : AggType)
+ deriving Inhabited
+ 
++instance aggValueRepr : Repr AggValue where
++  reprPrec _ _ := Std.Format.text "AggValue"
++
++/-! A packed aggregate expression has a scalar bit representation at a
++    completed path.  This is the value conversion used by the same aggregate
++    walker as scalar leaf reads.  Unpacked containers are still traversed by
++    their index or field step before this conversion. -/
++private def AggValue.packedBitsFuel : Nat → AggValue → Option LVec
++  | 0, _ => none
++  | _ + 1, .scalar value => some value.bits
++  | fuel + 1, .struct fields => do
++      let bits ← fields.mapM (fun (_, value) => AggValue.packedBitsFuel fuel value)
++      some (LVec.concatMany bits.toArray)
++  | fuel + 1, .array cells => do
++      let bits ← cells.mapM (fun (_, value) => AggValue.packedBitsFuel fuel value)
++      some (LVec.concatMany bits.toArray)
++  | _ + 1, .unknown ty => do
++      let width ← ty.bitWidth?
++      some (LVec.xVec width)
++
++def AggValue.packedBits? (value : AggValue) : Option LVec :=
++  AggValue.packedBitsFuel 4096 value
++
++def AggValue.packed? (value : AggValue) : Option Val := do
++  let bits ← value.packedBits?
++  some (Val.ofLVec { width := bits.width, signed := false, fourState := true } bits)
++
+ /-! An assignment pattern is kept as a value-level node until its destination
+ type is known.  This is the correspondence rule of IEEE 1800-2023 §10.9.
+ The evaluator below deliberately handles only source-shaped positional,
+@@ -284,11 +320,11 @@ def AggValue.read? : AggValue → AggPath → Option Val
+   | .struct fields, .field name :: rest =>
+       (fields.find? (fun p => p.1 == name)).bind fun p => p.2.read? rest
+   | .struct _, .index _ :: _ => none
+-  | .struct _, [] => none
++  | .struct fields, [] => AggValue.packed? (.struct fields)
+   | .array cells, .index value :: rest =>
+       (cells.find? (fun p => p.1 == value)).bind fun p => p.2.read? rest
+   | .array _, .field _ :: _ => none
+-  | .array _, [] => none
++  | .array cells, [] => AggValue.packed? (.array cells)
+ 
+ def AggValue.replaceField (name : String) (value : AggValue) :
+     List (String × AggValue) → Option (List (String × AggValue))
+diff --git a/LeanModels/Sv/Param.lean b/LeanModels/Sv/Param.lean
+index 3b60ae905..e737ccbbc 100644
+--- a/LeanModels/Sv/Param.lean
++++ b/LeanModels/Sv/Param.lean
+@@ -1,5 +1,6 @@
+ import LeanModels.Sv.Obs
+ import LeanModels.Sv.Sem2
++import LeanModels.Sv.Kernel.Aggregate
+ 
+ /-!
+ # SV parametric design layer (`LeanModels.Sv` — schema sv-0.2, phase 2)
+@@ -424,13 +425,21 @@ structure PackageAggValue where
+   msb : Int
+   lsb : Int
+   elements : List LVec
++  /-- True when this entry came from a declared aggregate package parameter.
++  Scalar package constants also have an `AggValue` view for source-shaped
++  element evaluation, so the marker keeps aggregate-default detection from
++  mistaking those scalar views for aggregate defaults. -/
++  isAggregate : Bool := false
+   /-- Signedness of a scalar array element.  Struct and nested aggregate
+   elements are unsigned packed values at this tier. -/
+   signed : Bool := false
+   /-- Widths of direct packed-struct fields, retained for source-shaped
+   member queries such as ``$bits(package_value.field)``. -/
+   fieldWidths : List (String × Nat) := []
+-deriving Repr, BEq, Inhabited
++  /-- The source-shaped value when the aggregate has been bound through the
++  constant tier.  The legacy cell list remains only for old unpacked rows. -/
++  value : Option LeanModels.Sv.Kernel.AggValue := none
++deriving Repr, Inhabited
+ 
+ /-- A `localparam` (evaluated from the bound parameters at
+ instantiation, in declaration order). `type?`/`signed?` as on `PParam`. -/
+@@ -1084,16 +1093,23 @@ private def packageAggLabels (msb lsb : Int) : List Int :=
+   else
+     (List.range ((msb - lsb + 1).toNat)).map (fun n => msb - Int.ofNat n)
+ 
+-def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Except String Nat :=
++def IEnv.packageAggElementType (env : IEnv) (pkg n : String) (index : Int) :
++    Except String (Nat × Bool) :=
+   match env.packageAgg? pkg n with
+   | none => .error s!"package aggregate '{pkg}::{n}' is not bound"
+   | some agg =>
+-      if !(packageAggLabels agg.msb agg.lsb).contains index then
+-        .error s!"package aggregate '{pkg}::{n}' index {index} is out of range"
+-      else
+-        match agg.elements.head? with
+-        | some value => .ok value.width
+-        | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
++      match agg.value with
++      | some value =>
++          match value.read? [.index index] with
++          | some selected => .ok (selected.ty.width, selected.ty.signed)
++          | none => .error s!"package aggregate '{pkg}::{n}' index {index} is out of range"
++      | none =>
++          match agg.elements.head? with
++          | some element => .ok (element.width, agg.signed)
++          | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
++
++def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Except String Nat :=
++  (env.packageAggElementType pkg n index).map Prod.fst
+ 
+ def IEnv.packageAggMemberWidth (env : IEnv) (base field : String) : Except String Nat :=
+   match env.packageAggByName? base with
+@@ -1111,7 +1127,10 @@ value store is threaded through the module environment (IEEE 1800-2023
+ §6.20.2). -/
+ @[simp] def PParam.hasAggregateDefault (env : IEnv) (p : PParam) : Bool :=
+   match p.default? with
+-  | some (.paramRef n (some pkg)) => (env.packageAgg? pkg n).isSome
++  | some (.paramRef n (some pkg)) =>
++      match env.packageAgg? pkg n with
++      | some agg => agg.isAggregate
++      | none => false
+   | _ => false
+ 
+ /-- Self-determined type of a retained package parameter. -/
+@@ -1721,14 +1740,10 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
+       let lv ← evalAt env (← ctype env l) l
+       if lv ≤ mv then .ok ((mv - lv).toNat + 1, false) else .error "bad part-select bounds"
+   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
+-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
+-  | .packageAggElem pkg n _ =>
+-      match env.packageAgg? pkg n with
+-      | some agg =>
+-          match agg.elements.head? with
+-          | some v => .ok (v.width, agg.signed)
+-          | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
+-      | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
++  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
++  | .packageAggElem pkg n index => do
++      let i ← evalAt env (← ctype env index) index
++      env.packageAggElementType pkg n i
+   | .concat ps => do
+       let tys ← ctypeList env ps
+       let w := tys.foldl (fun total ty => total + ty.1) 0
+@@ -1988,19 +2003,21 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
+           (Int.ofNat (((bv.emod ((2 : Int) ^ wb)).toNat >>> lv.toNat) % 2 ^ fw)))
+   | .functionCall n _ => .error s!"function '{n}' in a constant context"
+   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
+-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
++  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
+   | .packageAggElem pkg n index =>
+       match env.packageAgg? pkg n with
+       | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
+       | some agg => do
+           let i ← evalAt env (← ctype env index) index
+-          match (packageAggLabels agg.msb agg.lsb).zip agg.elements |>.find?
+-              (fun (label, _) => label == i) with
+-          | some (_, v) =>
+-              match v.toNat? with
+-              | some k => .ok (convertConst v.width ty.1 ty.2 k)
+-              | none => .error s!"package aggregate '{pkg}::{n}' contains x/z bits in a constant context"
+-          | none => .error s!"package aggregate '{pkg}::{n}' index {i} is out of range"
++          match agg.value with
++          | none => .error s!"package aggregate '{pkg}::{n}' has no source-shaped value"
++          | some value =>
++              match value.read? [.index i] with
++              | some selected =>
++                  match selected.bits.toNat? with
++                  | some k => .ok (convertConst selected.bits.width ty.1 ty.2 k)
++                  | none => .error s!"package aggregate '{pkg}::{n}' contains x/z bits in a constant context"
++              | none => .error s!"package aggregate '{pkg}::{n}' index {i} is out of range"
+   | .concat ps => do
+       let parts ← evalAtList env ps
+       let (w, v) := parts.foldl (fun (total, value) (pw, pv) =>
+@@ -2311,6 +2328,9 @@ structure CVar where
+   v : LVec
+   signed : Bool
+   dims : List (Int × Int) := []
++  /-- Source-shaped aggregate value when this formal carries an aggregate
++      actual.  The packed bits remain in `v` for the ordinary scalar rules. -/
++  agg? : Option LeanModels.Sv.Kernel.AggValue := none
+ 
+ /-- The local variables of one constant-function activation.  The first
+ match wins, so an inner declaration shadows an outer one. -/
+@@ -2373,6 +2393,44 @@ def localBase (σ : CLocals) : PExpr → Option CVar
+   | .cast _ (.ident n) => σ.lookup n
+   | _ => none
+ 
++private def aggPathSteps (env : IEnv)
++    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.AggPath :=
++  path.mapM fun (field, index) =>
++    match field, index with
++    | some name, none => .ok (.field name)
++    | none, some e => do
++        let ty ← ctype env e
++        let i ← evalAt env ty e
++        .ok (.index i)
++    | _, _ => .error "aggregate member path step is malformed"
++
++private def readAggPath (env : IEnv) (value : LeanModels.Sv.Kernel.AggValue)
++    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
++  let steps ← aggPathSteps env path
++  match value.read? steps with
++  | some value => .ok value
++  | none => .error "aggregate member path is missing or out of range"
++
++def packageAggValueAtQualified (env : IEnv) (pkg base : String)
++    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
++  let pair ← match env.packageAgg? pkg base with
++    | some agg => .ok (pkg, agg)
++    | none => .error s!"package aggregate '{pkg}::{base}' is not bound"
++  let value ← match pair.2.value with
++    | some value => .ok value
++    | none => .error s!"package aggregate '{pkg}::{base}' has no source-shaped value"
++  readAggPath env value path
++
++def packageAggValueAt (env : IEnv) (base : String)
++    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
++  let pair ← match env.packageAggByName? base with
++    | some pair => .ok pair
++    | none => .error s!"package aggregate '{base}' is not uniquely bound"
++  let value ← match pair.2.value with
++    | some value => .ok value
++    | none => .error s!"package aggregate '{base}' has no source-shaped value"
++  readAggPath env value path
++
+ /-- Bits of a value at the propagated type `ty` (§11.8.2), the four-state
+ twin of `convertConst`: extended with the sign bit only when the propagated
+ type is signed, else with zeros, or truncated.  x and z bits are carried. -/
+@@ -2463,6 +2521,12 @@ def evalVecM (env : IEnv) (exact : Bool) (mode : Option (Nat × Bool)) (e : PExp
+       else do
+         let v ← evalVecM env exact (some (max w wa, sa)) a
+         .ok (v.resizeU w).toTwoState
++  | some ty, .aggregateMember base path => do
++      let value ← packageAggValueAt env base path
++      .ok (convertVec ty value.bits)
++  | none, .aggregateMember base path => do
++      let value ← packageAggValueAt env base path
++      .ok value.bits
+   | mode, e => do
+       let ty ← match mode with
+         | some ty => pure ty
+@@ -2745,7 +2809,20 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
+                 .error "indexed part select has non-positive width"
+               else localSelect x false av (av - bv + 1)
+       | _, _ => .ok (.arrayPart n is' mode a' b')
+-  | .aggregateMember n path => .ok (.aggregateMember n path)
++  | .aggregateMember n path =>
++      match σ.lookup n with
++      | some x =>
++          match x.agg? with
++          | some value => do
++              let value ← readAggPath env value path
++              .ok (.cast value.ty.signed (.lit value.bits))
++          | none => .error s!"aggregate formal '{n}' has no source-shaped value"
++      | none =>
++          match env.packageAggByName? n with
++          | some (_, _) => do
++              let value ← packageAggValueAt env n path
++              .ok (.cast value.ty.signed (.lit value.bits))
++          | none => .ok (.aggregateMember n path)
+   | .packageAggElem pkg n i => do .ok (.packageAggElem pkg n (← i.elabConst env exact stub call σ))
+   | .unsupported k t => .ok (.unsupported k t)
+ 
+@@ -3031,8 +3108,18 @@ def bindFormals (denv env : IEnv) (exact : Bool) : List PDecl → List PExpr →
+       let w ← constTypeWidth denv f.type
+       let dims ← constTypeDims denv f.type
+       let v ← assignVec env exact w a
++      let agg? := match a with
++        | .paramRef n (some pkg) =>
++            match env.packageAgg? pkg n with
++            | some agg => agg.value
++            | none => none
++        | .paramRef n none | .ident n =>
++            match env.packageAggByName? n with
++            | some (_, agg) => agg.value
++            | none => none
++        | _ => none
+       let rest ← bindFormals denv env exact fs as
+-      .ok ((f.name, { v := v, signed := f.isSigned, dims := dims }) :: rest)
++      .ok ((f.name, { v := v, signed := f.isSigned, dims := dims, agg? := agg? }) :: rest)
+   | _, _ => .ok []
+ 
+ /-- The module constants a function reads, directly or through the functions
+@@ -3360,7 +3447,7 @@ def evalInt (env : IEnv) : PExpr → Except String Int
+   | .reduce op a => evalSized env (.reduce op a)
+   | .cast s a => if s && a.isInt env then evalInt env a else evalSized env (.cast s a)
+   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
+-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
++  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
+   | .packageAggElem pkg n _ => .error s!"package aggregate '{pkg}::{n}' in a constant context"
+   | .unsupported k _ => .error s!"unsupported node '{k}' in a constant context"
+ 
+@@ -3761,6 +3848,138 @@ private def packageAggFieldWidths (env : IEnv) : PAggType → Except String (Lis
+         .ok (name, w)
+   | _ => .ok []
+ 
++/-! The package binder keeps the parser's aggregate shape and materializes its
++    bits into the shared `AggValue` relation.  Field values are sliced from the
++    low end according to packed-struct source order. -/
++mutual
++  private def packageAggType (env : IEnv) : PAggType → Except String LeanModels.Sv.Kernel.AggType
++    | .scalar ty signed twoState => do
++        let w ← ty.width env
++        .ok (.scalar { width := w, signed := signed, fourState := !twoState })
++    | .struct fields => do
++        let fs ← packageAggFieldsType env fields
++        .ok (.struct fs)
++    | .array msb lsb elem => do
++        let m ← evalInt env msb
++        let l ← evalInt env lsb
++        .ok (.array m l (← packageAggType env elem))
++
++  private def packageAggFieldsType (env : IEnv) : List (String × PAggType) →
++      Except String (List (String × LeanModels.Sv.Kernel.AggType))
++    | [] => .ok []
++    | (name, ty) :: rest => do
++        let field ← packageAggType env ty
++        let tail ← packageAggFieldsType env rest
++        .ok ((name, field) :: tail)
++end
++
++mutual
++  private def packageAggValueFromBits :
++      LeanModels.Sv.Kernel.AggType → LVec → Except String LeanModels.Sv.Kernel.AggValue
++    | .scalar scalarTy, bits =>
++      .ok (.scalar (LeanModels.Sv.Kernel.Val.ofLVec scalarTy
++        (bits.extract 0 scalarTy.width)))
++    | .struct fields, bits => do
++        -- `bits` is LSB-first while packed struct fields are listed MSB-first.
++        let total ← match LeanModels.Sv.Kernel.AggType.bitWidthFields? fields with
++          | some w => .ok w
++          | none => .error "aggregate struct has no fixed width"
++        let built ← packageAggStructValues fields bits total
++        .ok (LeanModels.Sv.Kernel.AggValue.struct built)
++    | .array msb lsb elem, bits => do
++      let ew ← match elem.bitWidth? with
++        | some w => .ok w
++        | none => .error "aggregate element has no fixed width"
++      let labels := packageAggLabels msb lsb
++      let rec indexedFrom (labels : List Int) (offset : Nat) : List (Int × Nat) :=
++        match labels with
++        | [] => []
++        | label :: rest => (label, offset * ew) :: indexedFrom rest (offset + 1)
++      -- `labels` is source order, from the declared most-significant label
++      -- towards the least-significant one. The LVec is LSB-first, so offsets
++      -- are assigned by the reversed labels, while cells remain in source
++      -- order for `AggValue.packedBits?` to reconstruct the vector.
++      let offsets := indexedFrom labels.reverse 0
++      let cells ← labels.mapM fun label => do
++        let offset ← match offsets.find? (fun p => p.1 == label) with
++          | some (_, off) => .ok off
++          | none => .error "aggregate label offset missing"
++        let value ← packageAggValueFromBits elem (bits.extract offset ew)
++        .ok (label, value)
++      .ok (LeanModels.Sv.Kernel.AggValue.array cells)
++  termination_by structural ty => ty
++
++  private def packageAggStructValues :
++      List (String × LeanModels.Sv.Kernel.AggType) → LVec → Nat →
++        Except String (List (String × LeanModels.Sv.Kernel.AggValue))
++    | [], _, _ => .ok []
++    | (name, fty) :: rest, bits, remaining => do
++        let fw ← match fty.bitWidth? with
++          | some w => .ok w
++          | none => .error "aggregate field has no fixed width"
++        if fw > remaining then .error "aggregate field width exceeds struct width"
++        else
++          let offset := remaining - fw
++          let value ← packageAggValueFromBits fty (bits.extract offset fw)
++          let tail ← packageAggStructValues rest bits offset
++          .ok ((name, value) :: tail)
++  termination_by structural fields => fields
++end
++
++private def bindPackageAggregateBits (env : IEnv) (pkg name : String)
++    (shape : PAggType) (bits : LVec) : Except String IEnv := do
++  let ty ← packageAggType env shape
++  let value ← packageAggValueFromBits ty bits
++  let fields ← packageAggFieldWidths env shape
++  .ok (env.bindPackageAgg pkg name
++    { msb := 0, lsb := 0, elements := [bits], isAggregate := true,
++      fieldWidths := fields, value := some value })
++
++private def packageAggValueFromElements (env : IEnv) (shape : PAggType)
++    (values : List LVec) : Except String LeanModels.Sv.Kernel.AggValue := do
++  let ty ← packageAggType env shape
++  match ty with
++  | .array msb lsb elem =>
++      let labels := packageAggLabels msb lsb
++      if labels.length != values.length then
++        .error "package aggregate element count mismatch"
++      else
++        let cells ← (labels.zip values).mapM fun (label, bits) => do
++          let value ← packageAggValueFromBits elem bits
++          .ok (label, value)
++        .ok (.array cells)
++  | _ => .error "package aggregate assignment pattern requires an array type"
++
++/-! Every package value is also entered in the aggregate store.  A packed
++    vector uses the same source-shaped array relation as an unpacked one, so
++    `PackageAggElem` and aggregate-member reads share `AggValue.read?` even
++    when the parser did not attach explicit aggregate metadata. -/
++private def packageAggPackedShape (env : IEnv) (type? : Option PType) (w : Nat) :
++    Except String ((Int × Int) × LeanModels.Sv.Kernel.AggType) := do
++  let bitTy : LeanModels.Sv.Kernel.VType :=
++    { width := 1, signed := false, fourState := true }
++  let rec fromDims : List PDim → Except String LeanModels.Sv.Kernel.AggType
++    | [] => .ok (.scalar bitTy)
++    | dim :: rest => do
++        let m ← evalInt env dim.msb
++        let l ← evalInt env dim.lsb
++        .ok (.array m l (← fromDims rest))
++  match type? with
++  | some (.packed (dim :: rest) _) => do
++      let m ← evalInt env dim.msb
++      let l ← evalInt env dim.lsb
++      .ok ((m, l), .array m l (← fromDims rest))
++  | _ =>
++      if w == 0 then .error "package scalar has zero width"
++      else .ok ((Int.ofNat w - 1, 0), .array (Int.ofNat w - 1) 0 (.scalar bitTy))
++
++private def bindPackageScalarAgg (env : IEnv) (pkg name : String)
++    (bits : LVec) (w : Nat) (signed : Bool) (type? : Option PType) : Except String IEnv := do
++  let ((msb, lsb), shape) ← packageAggPackedShape env type? w
++  let value ← packageAggValueFromBits shape bits
++  .ok (env.bindPackageAgg pkg name
++    { msb, lsb, elements := [bits], signed, value := some value })
++
+ private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Except String IEnv :=
+   match p.aggregate?, p.aggregateDefault? with
+   | some (.array msb lsb elem), some rows => do
+@@ -3771,16 +3990,22 @@ private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Exce
+         .error "assignment pattern array count mismatch"
+       else do
+         let values ← rows.mapM (packageAggElement env)
+-        .ok (env.bindPackageAgg pkg p.name { msb := m, lsb := l, elements := values })
++        let value ← packageAggValueFromElements env (.array msb lsb elem) values
++        .ok (env.bindPackageAgg pkg p.name
++    { msb := m, lsb := l, elements := values, isAggregate := true,
++      value := some value })
+   | some shape, none =>
+       match p.default? with
+       | some (.fill bit) => do
+           let w ← packageAggTypeWidth env shape
+           let fieldWidths ← packageAggFieldWidths env shape
+           let value := LVec.replicate w bit
++          let aggValue ← packageAggValueFromBits (← packageAggType env shape) value
+           let env' := env.bindPackageFVal pkg p.name value w false
+           .ok (env'.bindPackageAgg pkg p.name
+-            { msb := 0, lsb := 0, elements := [value], fieldWidths := fieldWidths })
++            { msb := 0, lsb := 0, elements := [value], isAggregate := true,
++              fieldWidths := fieldWidths,
++              value := some aggValue })
+       | _ => .error "aggregate default shape is unsupported"
+   | some _, _ => .error "aggregate default shape is unsupported"
+   | none, _ => .error "aggregate metadata is missing"
+@@ -3837,8 +4062,16 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
+                 | some (.typeRef _ _ (some _)) =>
+                     match packageConstValue st.env p with
+                     | .ok (v, w, s) =>
+-                        some { st with env := st.env.bindPackageConst pkg p.name v w s,
+-                                       done := key :: st.done }
++                        let env' := st.env.bindPackageConst pkg p.name v w s
++                        match p.aggregate? with
++                        | some shape =>
++                            match bindPackageAggregateBits env' pkg p.name shape v with
++                            | .ok env'' => some { st with env := env'', done := key :: st.done }
++                            | .error msg => some (refuse msg)
++                        | none =>
++                            match bindPackageScalarAgg env' pkg p.name v w s p.type? with
++                            | .ok env'' => some { st with env := env'', done := key :: st.done }
++                            | .error msg => some (refuse msg)
+                     | .error msg => some (refuse msg)
+                 | _ =>
+                     match bindPackageAggregate st.env pkg p with
+@@ -3847,8 +4080,10 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
+               else
+                 match packageConstValue st.env p with
+                 | .ok (v, w, s) =>
+-                    some { st with env := st.env.bindPackageConst pkg p.name v w s,
+-                                   done := key :: st.done }
++                    let env' := st.env.bindPackageConst pkg p.name v w s
++                    match bindPackageScalarAgg env' pkg p.name v w s p.type? with
++                    | .ok env'' => some { st with env := env'', done := key :: st.done }
++                    | .error msg => some (refuse msg)
+                 | .error msg => some (refuse msg)
+ 
+ /-- One pass in declaration order; the environment grows within the pass. -/
+@@ -6432,10 +6667,18 @@ private def pkgWide : List (String × PParam) :=
+ #guard pkgVal pkgWide "U" == some ("".pushn '1' 32, 32, true)
+ #guard ((bindPackageParamsState {} pkgWide).env.packageVal "p" "U") == some (-1)
+ 
++private def pkgArrayElemTy : LeanModels.Sv.Kernel.VType :=
++  { width := 2, signed := false, fourState := true }
++
++private def pkgArrayValue : LeanModels.Sv.Kernel.AggValue :=
++  .array [
++    (1, .scalar (LeanModels.Sv.Kernel.Val.ofLVec pkgArrayElemTy (LVec.ofInt 2 1))),
++    (0, .scalar (LeanModels.Sv.Kernel.Val.ofLVec pkgArrayElemTy (LVec.ofInt 2 2)))]
++
+ private def pkgArrayEnv : IEnv :=
+   ({} : IEnv).bindPackageAgg "p" "ROM"
+     { msb := 1, lsb := 0, signed := false,
+-      elements := [LVec.ofInt 2 1, LVec.ofInt 2 2] }
++      elements := [LVec.ofInt 2 1, LVec.ofInt 2 2], value := some pkgArrayValue }
+ 
+ -- An unqualified ArraySel for a package aggregate is normalized to the
+ -- parser-owned package aggregate node before constant evaluation.  Keeping
+diff --git a/LeanModels/Sv/Param2.lean b/LeanModels/Sv/Param2.lean
+index 7bda37d1c..c0aaf567c 100644
+--- a/LeanModels/Sv/Param2.lean
++++ b/LeanModels/Sv/Param2.lean
+@@ -1185,8 +1185,10 @@ def selfWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Na
+   | .arrayElem n is => arraySelWidth env (.arrayElem n is)
+   | .arrayPart n is mode a b => arraySelWidth env (.arrayPart n is mode a b)
+   | .aggregateMember .. => none
+-  | .packageAggElem pkg name _ =>
+-      (env.packageAgg? pkg name).bind (fun a => a.elements.head?.map (·.width))
++  | .packageAggElem pkg name index =>
++      match evalInt env index with
++      | .ok i => (env.packageAggElementWidth pkg name i).toOption
++      | .error _ => none
+   | .unsupported .. => none
+ 
+ def selfWidthSum2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → Option Nat
+@@ -1207,8 +1209,10 @@ def divOperandWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Opt
+   | .enumRef name _ pkg => env.enumWidth name pkg
+   | .functionCall .. => none
+   | .aggregateMember .. => none
+-  | .packageAggElem pkg name _ =>
+-      (env.packageAgg? pkg name).bind (fun a => a.elements.head?.map (·.width))
++  | .packageAggElem pkg name index =>
++      match evalInt env index with
++      | .ok i => (env.packageAggElementWidth pkg name i).toOption
++      | .error _ => none
+   | .fill _ => none
+   | .unary (.m0 .lnot) _ => some 1
+   | .unary (.m0 _) operand | .unary .plus operand => divOperandWidth2 env elems operand
+@@ -1307,6 +1311,15 @@ def fitDivOperand2 (signed : Bool) (context sourceWidth : Option Nat) (operand :
+ private def intLit2 (ctx : Option Nat) (v : Int) : Expr2 :=
+   .lit (LVec.ofInt (ctx.getD 32) v)
+ 
++/-- Put a source-shaped aggregate scalar into the expression tier while
++    preserving its declared signedness at a context-determined width. -/
++private def valLit2 (ctx : Option Nat) (value : LeanModels.Sv.Kernel.Val) : Expr2 :=
++  match ctx with
++  | none => .lit value.bits
++  | some target =>
++      if value.ty.signed then .resizeSigned target (.lit value.bits)
++      else .resize target (.lit value.bits)
++
+ theorem intLit2_eq (ctx : Option Nat) (v : Int) :
+     intLit2 ctx v = .lit (LVec.ofInt (ctx.getD 32) v) := rfl
+ 
+@@ -1595,7 +1608,7 @@ def expandFunctionProcess (env : IEnv) : PProcess → PProcess
+   | .initial b => .initial (expandFunctionStmt env b)
+   | .unsupported k t => .unsupported k t
+ 
+-private def packageAggIndices (msb lsb : Int) : List Int :=
++private def packageAggLabels2 (msb lsb : Int) : List Int :=
+   if msb ≤ lsb then
+     (List.range ((lsb - msb + 1).toNat)).map (fun n => msb + Int.ofNat n)
+   else
+@@ -1606,26 +1619,33 @@ private def packageAggReadAt (env : IEnv) (elems : List (String × Nat))
+   match env.packageAgg? pkg name with
+   | none => .unsupported "ParamRef:package-aggregate" s!"{pkg}::{name}"
+   | some agg =>
+-      let labels := packageAggIndices agg.msb agg.lsb
+-      let values := labels.zip agg.elements
+-      match evalInt env index with
+-      | .ok selected =>
+-          match values.find? (fun (label, _) => label == selected) with
+-          | some (_, value) => .lit value
+-          | none => .lit (LVec.xVec (agg.elements.head?.map (·.width) |>.getD 0))
+-      | .error _ =>
+-          let idxExpr := match index with
+-            | .ident n => some (.ident n : Expr2)
+-            | .lit v => some (.lit v : Expr2)
+-            | _ => none
+-          match idxExpr with
+-          | none => .unsupported "ParamRef:package-aggregate" "dynamic package aggregate index"
+-          | some idx =>
+-              let indexWidth := (selfWidth2 env elems index).getD 32
+-              values.foldr (fun (label, value) rest =>
+-                .ternary (.binary .caseEq idx (.lit (LVec.ofInt indexWidth label)))
+-                  (.lit value) rest)
+-                (.lit (LVec.xVec (agg.elements.head?.map (·.width) |>.getD 0)))
++      match agg.value with
++      | none => .unsupported "ParamRef:package-aggregate"
++          s!"package aggregate '{pkg}::{name}' has no source-shaped value"
++      | some root =>
++          let labels : List Int := packageAggLabels2 agg.msb agg.lsb
++          let values : List (Int × LeanModels.Sv.Kernel.Val) := List.filterMap (fun label =>
++            (root.read? [.index label]).map (fun value => (label, value))
++            ) labels
++          match evalInt env index with
++          | .ok selected =>
++              match values.find? (fun (label, _) => label == selected) with
++              | some (_, value) => valLit2 ctx value
++              | none =>
++                  .lit (LVec.xVec (values.head?.map (fun (_, value) => value.bits.width) |>.getD 0))
++          | .error _ =>
++              let idxExpr := match index with
++                | .ident n => some (.ident n : Expr2)
++                | .lit v => some (.lit v : Expr2)
++                | _ => none
++              match idxExpr with
++              | none => .unsupported "ParamRef:package-aggregate" "dynamic package aggregate index"
++              | some idx =>
++                  let indexWidth := (selfWidth2 env elems index).getD 32
++                  values.foldr (fun (label, value) rest =>
++                    .ternary (.binary .caseEq idx (.lit (LVec.ofInt indexWidth label)))
++                      (valLit2 ctx value) rest)
++                    (.lit (LVec.xVec (values.head?.map (fun (_, value) => value.bits.width) |>.getD 0)))
+ 
+ mutual
+ /-- Lower a value-position expression to `Expr2` at context width `ctx`.
+@@ -1664,9 +1684,11 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
+   | .functionCall name _ =>
+       .unsupported "CallExpression:user-function"
+         s!"source-shaped function '{name}' awaits the E function-body evaluator"
+-  | .aggregateMember .. =>
+-      .unsupported "MemberAccessExpression:aggregate"
+-        "source-shaped aggregate member path requires the E aggregate store"
++  | .aggregateMember base path =>
++      match packageAggValueAt env base path with
++      | .ok value => valLit2 ctx value
++      | .error message =>
++          .unsupported "MemberAccessExpression:aggregate" message
+   | .packageAggElem pkg name index => packageAggReadAt env elems ctx pkg name index
+   | .int v => intLit2 ctx v
+   | .typeBits _ width => intLit2 ctx width

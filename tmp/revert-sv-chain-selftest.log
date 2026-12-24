@@ -1,0 +1,54 @@
+  ok   --list exits 0
+  ok   --list names a library module
+  ok   --list names an example module
+  ok   --list includes the semantic-agreement examples
+  ok   --list runs no lake
+  ok   the run2 ratchet passes on this tree
+  ok   an unknown argument exits 2
+  ok   --dependents walks through every Sv module, the root and the Examples
+  ok     ...exits 0
+  ok     ...and runs no lake
+  ok   --dependents: a module is not its own dependent
+  ok   --dependents: a seed importing another seed IS one
+  ok   --dependents: the root library importer is retained
+  ok   --dependents: a leaf nothing imports prints nothing
+  ok     ...and exits 0
+  ok   --dependents: non-comb dependents are printed for the landing build
+  ok     ...and exit 0
+  ok   --dependents: non-Sv paths print nothing
+  ok     ...and exit 0
+  ok   --dependents walks through another tier
+  ok   --dependents walks through sem2
+  ok   --dependents reads a trailing comment and `public import`
+  ok   --dependents: a deleted file still has importers
+  ok   --dependents accepts a leading ./
+  ok   --dependents reads a tree whose top directories are symlinks
+  ok   --dependents with no path is a usage error
+  ok   --dependents on a tree with no imports refuses
+  ok     ...while a non-Sv path never asks the tree
+  ok   a tree with no ratchet script exits 3
+  ok     ...and builds nothing
+  ok   a passing ratchet lets the two builds run
+  ok   a passing chain checks the refusal register
+  ok   no slot: exits 0 when lake succeeds
+  ok   no slot: two lake builds
+  ok   no slot: the slot is not used
+  ok   slot: exits 0 when lake succeeds
+  ok   slot: both census calls and both builds go through the slot
+  ok   a failing library group exits 1
+  ok     ...and the examples are not attempted
+  ok   a failing examples group exits 1
+  ok   a failing first census stops the chain
+  ok   a failing ratchet exits 3
+  ok     ...builds nothing
+  ok     ...and passes the ratchet's message on
+  ok   the real tree: Param.lean reaches CombProc
+  ok   the real tree: Param.lean reaches Hier2Gen
+  ok   the real tree: Param.lean reaches the partsel Example
+  ok     ...and every name is a source-tree module or Example
+  ok   the E import closure passes on the clean fixture
+  ok     ...reports a clean authority
+  ok   the E observation interface rejects a run2 dependency
+  ok   the E import closure rejects a forbidden authority edge
+  ok   the E import closure ratchet rejects a new executor dependency
+check_sv_chain self-test: 53 ok, 0 failed

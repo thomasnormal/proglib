@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential receipt for a packed-struct member-index refusal."""
+"""Differential receipt for a computed packed-struct member select."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -58,7 +58,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("canonical E: exact member-index refusal")
+    print("canonical E: computed member index retained")
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-member-index-") as work:
             work = Path(work)

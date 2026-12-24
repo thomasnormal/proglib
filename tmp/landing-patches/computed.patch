@@ -1,0 +1,74 @@
+diff --git a/LeanModels/C/Torture.lean b/LeanModels/C/Torture.lean
+index 3eec2c33830..dd2816af459 100644
+--- a/LeanModels/C/Torture.lean
++++ b/LeanModels/C/Torture.lean
+@@ -1096,8 +1096,8 @@ evaluator already evaluates that parser node through `evalLValue`, `indexAddr`
+ and `storeAtCtx`.  The C++ door admits only the parser evidence needed for
+ that route here.  In particular, the base must be an actual array object
+ followed by clang's `ArrayToPointerDecay`, and both the index and right hand
+-side must carry integral parser types.  Pointer bases, computed indices and
+-non-integral values remain explicit refusals until their C++ rules are added.
++side must carry integral parser types.  Pointer bases and non-integral values
++remain explicit refusals until their C++ rules are added.
+ -/
+ private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType :=
+   match base with
+@@ -1114,16 +1114,39 @@ private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType
+         | .array element (some _) => some element
+         | _ => none
+ 
++/- A computed subscript is admitted only when its parser expression is free of
++   calls and side effects.  This is a structural parser walk, so the door does
++   not infer purity from source text or from the evaluator. -/
++private def cppConstDeclRef : Expr → Bool
++  | .declRef _ _ kind _ _ (some type) =>
++      (kind == "VarDecl" || kind == "ParmVarDecl") &&
++        match type with
++        | .qualified true _ _ => true
++        | .restrictQualified base =>
++            match base with
++            | .qualified true _ _ => true
++            | _ => false
++        | _ => false
++  | _ => false
++
++private def cppPureIndex : Expr → Bool
++  | .intLit .. | .charLit .. | .boolLit .. | .nullPtrLit .. => true
++  | expression@(.declRef ..) => cppConstDeclRef expression
++  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => cppPureIndex sub
++  | .binop op lhs rhs .. =>
++      op != "=" && op != "+=" && op != "-=" && op != "*=" &&
++        op != "/=" && op != "%=" && op != "&=" && op != "|=" &&
++        op != "^=" && op != "<<=" && op != ">>=" &&
++        cppPureIndex lhs && cppPureIndex rhs
++  | _ => false
++
+ private def cppArrayElementAssignment (lhs rhs : Expr) : Bool :=
+   match lhs with
+   | .index base idx .. =>
+       match cppArrayElementType base, idx.structuredType?, rhs.structuredType? with
+       | some element, some indexType, some rhsType =>
+           cppIntegralType element && cppIntegralType indexType &&
+-            cppIntegralType rhsType &&
+-            match idx with
+-            | .intLit .. => true
+-            | _ => false
++            cppIntegralType rhsType && cppPureIndex idx
+       | _, _, _ => false
+   | _ => false
+ 
+diff --git a/harness/cpp_array_wall_test.py b/harness/cpp_array_wall_test.py
+index 6dd58b79d2b..e9cbb4f2ca1 100755
+--- a/harness/cpp_array_wall_test.py
++++ b/harness/cpp_array_wall_test.py
+@@ -18,6 +18,10 @@ CASES = [
+     ("array-pointer-roundtrip", "int main(){ int a[2]={4,5}; int *p=&a[0]; return *(p+1)==5?0:1; }", 0, None),
+     ("pointer-index-write-wall", "int main(){ int a[3]={0,0,0}; int *p=a; p[1]=7; return p[1]==7?0:1; }", 3,
+      "C++ assignment or shift semantics are not converted"),
++    ("computed-index-write", "int main(){ int a[3]={0,0,0}; const int i=1; a[i]=7; return a[i]==7?0:1; }", 0, None),
++    ("computed-index-arithmetic-write", "int main(){ int a[3]={0,0,0}; a[0+1]=7; return a[1]==7?0:1; }", 0, None),
++    ("computed-index-call-wall", "int a[3]={0,0,0}; int f(){return 1;} int main(){ a[f()]=7; return 0; }", 3,
++     "C++ assignment or shift semantics are not converted"),
+     ("computed-index-write-wall", "int main(){ int a[3]={0,0,0}; int i=1; a[i]=7; return a[i]==7?0:1; }", 3,
+      "C++ assignment or shift semantics are not converted"),
+ ]

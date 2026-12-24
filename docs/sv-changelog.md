@@ -1676,6 +1676,15 @@ Continuous assignments, nested arrays, and aggregate shapes remain loud.
 `unpacked_dynamic_target` matches Lean and Icarus over four cycles. The
 phase-2 corpus grows **913 → 914** rows.
 
+## Generated arithmetic packed-member selects
+
+Generated packed-member bit-selects now retain an index expression made from a
+genvar, literals, and the supported arithmetic operators. For example,
+`state.value[k / 2]` remains a `BitSel` whose index is the parser-shaped
+`Binary` expression, so canonical E evaluates it at each generated instance
+under IEEE 1800-2023 §11.5.1. Runtime signals and parameter-only indices remain
+loud in this route.
+
 ## Fixed signed unpacked array ports
 
 One-dimensional fixed-range unpacked ports of signed packed vectors now
