@@ -2269,6 +2269,85 @@ def coreMemCaseReadBeforeWritesFrom (written : List String) :
 
 end
 
+/-! Environment-aware flow for the self-read guard.  A procedural loop
+contributes its writes after the loop only when evaluating its initial test in
+the bound constant environment proves that the body runs at least once. -/
+mutual
+def coreMemStmtReadBeforeWritesFromEnv (env : IEnv) (written : List String) : PStmt → List String × List String
+  | .localDecl name _ init =>
+      ((init.toList.flatMap coreMemSignalNames).filter (fun n => !written.contains n), name :: written)
+  | .automaticDecl _ _ init =>
+      ((init.toList.flatMap coreMemSignalNames).filter (fun n => !written.contains n), written)
+  | .blockingAssign name value | .nbaAssign name value =>
+      ((coreMemSignalNames value).filter (fun n => !written.contains n), name :: written)
+  | .blockingAssignL target value | .nbaAssignL target value =>
+      let reads := coreMemLhsReadNames target ++ coreMemSignalNames value
+      (reads.filter (fun n => !written.contains n), target.name :: written)
+  | .ifStmt cond yes none =>
+      let condReads := (coreMemSignalNames cond).filter (fun n => !written.contains n)
+      let (yesReads, _) := coreMemStmtReadBeforeWritesFromEnv env written yes
+      (condReads ++ yesReads, written)
+  | .ifStmt cond yes (some no) =>
+      let condReads := (coreMemSignalNames cond).filter (fun n => !written.contains n)
+      let (yesReads, yesWrites) := coreMemStmtReadBeforeWritesFromEnv env written yes
+      let (noReads, noWrites) := coreMemStmtReadBeforeWritesFromEnv env written no
+      (condReads ++ yesReads ++ noReads, coreMemCommonWrites [yesWrites, noWrites])
+  | .block body => coreMemStmtReadBeforeWritesListFromEnv env written body
+  | .forLoop iterator initE condition step body =>
+      let initReads := (coreMemSignalNames initE).filter (fun n => !written.contains n)
+      let condReads := (coreMemSignalNames condition).filter (fun n => !written.contains n)
+      let stepReads := (coreMemSignalNames step).filter (fun n => !written.contains n)
+      let loopEnv := match evalInt env initE with
+        | .ok i => env.bindVal iterator i
+        | .error _ => env
+      let runsOnce := match procConditionInt loopEnv condition with
+        | .ok v => v != 0
+        | .error _ => false
+      let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFromEnv loopEnv written body
+      (initReads ++ condReads ++ stepReads ++ bodyReads, if runsOnce then bodyWrites else written)
+  | .caseStmt subject items none _ _ =>
+      let subjectReads := (coreMemSignalNames subject).filter (fun n => !written.contains n)
+      let itemReads := coreMemCaseReadBeforeWritesFromEnv env written items
+      (subjectReads ++ itemReads.1, written)
+  | .caseStmt subject items (some defaultBody) _ _ =>
+      let subjectReads := (coreMemSignalNames subject).filter (fun n => !written.contains n)
+      let itemReads := coreMemCaseReadBeforeWritesFromEnv env written items
+      let (defaultReads, defaultWrites) := coreMemStmtReadBeforeWritesFromEnv env written defaultBody
+      let commonWrites := if items.isEmpty then defaultWrites else coreMemCommonWrites [defaultWrites, itemReads.2]
+      (subjectReads ++ itemReads.1 ++ defaultReads, commonWrites)
+  | .unsupported _ _ => ([], written)
+
+def coreMemStmtReadBeforeWritesListFromEnv (env : IEnv) (written : List String) : List PStmt → List String × List String
+  | [] => ([], written)
+  | stmt :: rest =>
+      let (reads, written') := coreMemStmtReadBeforeWritesFromEnv env written stmt
+      let (restReads, restWritten) := coreMemStmtReadBeforeWritesListFromEnv env written' rest
+      (reads ++ restReads, restWritten)
+
+def coreMemCaseReadBeforeWritesFromEnv (env : IEnv) (written : List String) :
+    List (List PExpr × PStmt) → List String × List String
+  | [] => ([], [])
+  | [item] =>
+      let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
+      let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFromEnv env written item.2
+      (patternReads ++ bodyReads, bodyWrites)
+  | item :: rest =>
+      let patternReads := (coreMemSignalNamesList item.1).filter (fun n => !written.contains n)
+      let (bodyReads, bodyWrites) := coreMemStmtReadBeforeWritesFromEnv env written item.2
+      let (restReads, restWrites) := coreMemCaseReadBeforeWritesFromEnv env written rest
+      (patternReads ++ bodyReads ++ restReads, coreMemCommonWrites [bodyWrites, restWrites])
+end
+
+def coreMemCombSelfReadViolEnv (env : IEnv) : List PProcess → Option String
+  | [] => none
+  | .alwaysComb body :: rest =>
+      let reads := (coreMemStmtReadBeforeWritesFromEnv env [] body).1
+      let writes := coreMemStmtWrites body
+      match reads.find? (fun name => writes.contains name) with
+      | some name => some name
+      | none => coreMemCombSelfReadViolEnv env rest
+  | _ :: rest => coreMemCombSelfReadViolEnv env rest
+
 def coreMemReactiveReadBeforeWrites : PProcess → List String
   | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body =>
       (coreMemStmtReadBeforeWritesFrom [] body).1
@@ -4024,7 +4103,7 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
             match coreMemUnsupportedProcViol allProcesses with
             | some kind =>
                 .unsupported s!"{kind}: unsupported process statement is outside canonical E's evaluator"
-            | none => match coreMemCombSelfReadViol allProcesses with
+            | none => match coreMemCombSelfReadViolEnv env2 allProcesses with
             | some name =>
                 .unsupported s!"AlwaysComb:self-read: 9.2.2.2.1: always_comb reads '{name}' before writing it; canonical E refuses the simulator-dependent startup value"
             | none =>
@@ -9392,6 +9471,32 @@ private def auditW5CasePartial : PStmt :=
       .blockingAssign "t" (.ident "a")])] == some "t"
 #guard coreMemCombSelfReadViol
     [.alwaysComb (.blockingAssign "y" (.ident "a"))] == none
+
+/-! A fixed-bound procedural loop writes its target before a later read when
+the bound is positive.  A zero-trip loop leaves the old-value read visible.
+These names and values are neutral and exercise the environment-sensitive
+flow used by the loader guard. -/
+private def coreMemFlowGuardEnv (n : Int) : IEnv :=
+  { nvals := [("N", (n, 32, false))] }
+
+private def coreMemFlowGuardLoop : PStmt :=
+  .forLoop "i" (.int 0)
+    (.binary (.m0 .lt) (.genvarRef "i") (.paramRef "N" none))
+    (.unary .inc (.genvarRef "i"))
+    (.blockingAssign "a" (.int 0))
+
+private def coreMemFlowGuardBody : PStmt :=
+  .block [coreMemFlowGuardLoop, .blockingAssign "y" (.ident "a")]
+
+#guard (coreMemStmtReadBeforeWritesFromEnv (coreMemFlowGuardEnv 3) []
+    coreMemFlowGuardBody).1 == []
+#guard (coreMemStmtReadBeforeWritesFromEnv (coreMemFlowGuardEnv 0) []
+    coreMemFlowGuardBody).1 == ["a"]
+#guard coreMemCombSelfReadViolEnv (coreMemFlowGuardEnv 3)
+    [.alwaysComb coreMemFlowGuardBody] == none
+#guard coreMemCombSelfReadViolEnv (coreMemFlowGuardEnv 0)
+    [.alwaysComb coreMemFlowGuardBody] == some "a"
+
 #guard coreMemLatchSelfReadViol
     [.alwaysLatch (.block [
       .ifStmt (.ident "en")
