@@ -447,7 +447,7 @@
                   "name": "q"
                 },
                 "value": {
-                  "kind": "Unary",
+                  "kind": "Binary",
                   "span": {
                     "line": 11,
                     "col": 15,
@@ -455,39 +455,28 @@
                     "end_col": 21
                   },
                   "width": 4,
-                  "op": "~",
-                  "operand": {
-                    "kind": "Binary",
+                  "op": "~^",
+                  "left": {
+                    "kind": "Ident",
                     "span": {
                       "line": 11,
                       "col": 15,
                       "end_line": 11,
+                      "end_col": 16
+                    },
+                    "width": 4,
+                    "name": "q"
+                  },
+                  "right": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 11,
+                      "col": 20,
+                      "end_line": 11,
                       "end_col": 21
                     },
                     "width": 4,
-                    "op": "^",
-                    "left": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 11,
-                        "col": 15,
-                        "end_line": 11,
-                        "end_col": 16
-                      },
-                      "width": 4,
-                      "name": "q"
-                    },
-                    "right": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 11,
-                        "col": 20,
-                        "end_line": 11,
-                        "end_col": 21
-                      },
-                      "width": 4,
-                      "name": "a"
-                    }
+                    "name": "a"
                   }
                 }
               }
@@ -530,7 +519,7 @@
                     "name": "m"
                   },
                   "value": {
-                    "kind": "Unary",
+                    "kind": "Binary",
                     "span": {
                       "line": 13,
                       "col": 9,
@@ -538,39 +527,28 @@
                       "end_col": 15
                     },
                     "width": 4,
-                    "op": "~",
-                    "operand": {
-                      "kind": "Binary",
+                    "op": "~^",
+                    "left": {
+                      "kind": "Ident",
                       "span": {
                         "line": 13,
                         "col": 9,
                         "end_line": 13,
+                        "end_col": 10
+                      },
+                      "width": 4,
+                      "name": "a"
+                    },
+                    "right": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 13,
+                        "col": 14,
+                        "end_line": 13,
                         "end_col": 15
                       },
                       "width": 4,
-                      "op": "^",
-                      "left": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 13,
-                          "col": 9,
-                          "end_line": 13,
-                          "end_col": 10
-                        },
-                        "width": 4,
-                        "name": "a"
-                      },
-                      "right": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 13,
-                          "col": 14,
-                          "end_line": 13,
-                          "end_col": 15
-                        },
-                        "width": 4,
-                        "name": "b"
-                      }
+                      "name": "b"
                     }
                   }
                 }

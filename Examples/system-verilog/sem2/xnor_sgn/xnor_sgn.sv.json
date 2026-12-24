@@ -377,7 +377,7 @@
               "name": "same"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 11,
                 "col": 18,
@@ -385,60 +385,49 @@
                 "end_col": 44
               },
               "width": 4,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Cast",
                 "span": {
                   "line": 11,
                   "col": 18,
                   "end_line": 11,
+                  "end_col": 29
+                },
+                "width": 4,
+                "signed": true,
+                "operand": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 11,
+                    "col": 26,
+                    "end_line": 11,
+                    "end_col": 28
+                  },
+                  "width": 4,
+                  "name": "ua"
+                }
+              },
+              "right": {
+                "kind": "Cast",
+                "span": {
+                  "line": 11,
+                  "col": 33,
+                  "end_line": 11,
                   "end_col": 44
                 },
                 "width": 4,
-                "op": "^",
-                "left": {
-                  "kind": "Cast",
+                "signed": true,
+                "operand": {
+                  "kind": "Ident",
                   "span": {
                     "line": 11,
-                    "col": 18,
+                    "col": 41,
                     "end_line": 11,
-                    "end_col": 29
+                    "end_col": 43
                   },
                   "width": 4,
-                  "signed": true,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 11,
-                      "col": 26,
-                      "end_line": 11,
-                      "end_col": 28
-                    },
-                    "width": 4,
-                    "name": "ua"
-                  }
-                },
-                "right": {
-                  "kind": "Cast",
-                  "span": {
-                    "line": 11,
-                    "col": 33,
-                    "end_line": 11,
-                    "end_col": 44
-                  },
-                  "width": 4,
-                  "signed": true,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 11,
-                      "col": 41,
-                      "end_line": 11,
-                      "end_col": 43
-                    },
-                    "width": 4,
-                    "name": "ub"
-                  }
+                  "name": "ub"
                 }
               }
             }
@@ -463,7 +452,7 @@
               "name": "mixed"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 12,
                 "col": 18,
@@ -471,69 +460,58 @@
                 "end_col": 35
               },
               "width": 8,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Resize",
                 "span": {
                   "line": 12,
                   "col": 18,
                   "end_line": 12,
-                  "end_col": 35
+                  "end_col": 29
                 },
                 "width": 8,
-                "op": "^",
-                "left": {
-                  "kind": "Resize",
+                "operand": {
+                  "kind": "Cast",
                   "span": {
                     "line": 12,
                     "col": 18,
                     "end_line": 12,
                     "end_col": 29
                   },
-                  "width": 8,
+                  "width": 4,
+                  "signed": true,
                   "operand": {
-                    "kind": "Cast",
+                    "kind": "Ident",
                     "span": {
                       "line": 12,
-                      "col": 18,
+                      "col": 26,
                       "end_line": 12,
-                      "end_col": 29
+                      "end_col": 28
                     },
                     "width": 4,
-                    "signed": true,
-                    "operand": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 12,
-                        "col": 26,
-                        "end_line": 12,
-                        "end_col": 28
-                      },
-                      "width": 4,
-                      "name": "ua"
-                    }
+                    "name": "ua"
                   }
+                }
+              },
+              "right": {
+                "kind": "Resize",
+                "span": {
+                  "line": 12,
+                  "col": 33,
+                  "end_line": 12,
+                  "end_col": 35
                 },
-                "right": {
-                  "kind": "Resize",
+                "width": 8,
+                "operand": {
+                  "kind": "Ident",
                   "span": {
                     "line": 12,
                     "col": 33,
                     "end_line": 12,
                     "end_col": 35
                   },
-                  "width": 8,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 12,
-                      "col": 33,
-                      "end_line": 12,
-                      "end_col": 35
-                    },
-                    "width": 4,
-                    "name": "ub"
-                  }
+                  "width": 4,
+                  "name": "ub"
                 }
               }
             }

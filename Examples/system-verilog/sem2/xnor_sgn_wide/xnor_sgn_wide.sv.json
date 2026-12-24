@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/xnor_sgn_wide/xnor_sgn_wide.sv",
-      "sha256": "3aa55054cf859a9ca43d16d999761be77dc2adfbd46cb8d560c6be84e6fb6cdf"
+      "sha256": "4a8ff70979b0cea85075f4f2ac4f199a77776b00fdcae7fe2a26b47d7273bdcc"
     }
   ],
   "packages": [],
@@ -315,7 +315,7 @@
               "name": "w"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 9,
                 "col": 14,
@@ -323,79 +323,68 @@
                 "end_col": 40
               },
               "width": 8,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "SignedResize",
                 "span": {
                   "line": 9,
                   "col": 14,
                   "end_line": 9,
-                  "end_col": 40
+                  "end_col": 25
                 },
                 "width": 8,
-                "op": "^",
-                "left": {
-                  "kind": "SignedResize",
+                "operand": {
+                  "kind": "Cast",
                   "span": {
                     "line": 9,
                     "col": 14,
                     "end_line": 9,
                     "end_col": 25
                   },
-                  "width": 8,
+                  "width": 4,
+                  "signed": true,
                   "operand": {
-                    "kind": "Cast",
+                    "kind": "Ident",
                     "span": {
                       "line": 9,
-                      "col": 14,
+                      "col": 22,
                       "end_line": 9,
-                      "end_col": 25
+                      "end_col": 24
                     },
                     "width": 4,
-                    "signed": true,
-                    "operand": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 9,
-                        "col": 22,
-                        "end_line": 9,
-                        "end_col": 24
-                      },
-                      "width": 4,
-                      "name": "ua"
-                    }
+                    "name": "ua"
                   }
+                }
+              },
+              "right": {
+                "kind": "SignedResize",
+                "span": {
+                  "line": 9,
+                  "col": 29,
+                  "end_line": 9,
+                  "end_col": 40
                 },
-                "right": {
-                  "kind": "SignedResize",
+                "width": 8,
+                "operand": {
+                  "kind": "Cast",
                   "span": {
                     "line": 9,
                     "col": 29,
                     "end_line": 9,
                     "end_col": 40
                   },
-                  "width": 8,
+                  "width": 4,
+                  "signed": true,
                   "operand": {
-                    "kind": "Cast",
+                    "kind": "Ident",
                     "span": {
                       "line": 9,
-                      "col": 29,
+                      "col": 37,
                       "end_line": 9,
-                      "end_col": 40
+                      "end_col": 39
                     },
                     "width": 4,
-                    "signed": true,
-                    "operand": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 9,
-                        "col": 37,
-                        "end_line": 9,
-                        "end_col": 39
-                      },
-                      "width": 4,
-                      "name": "ub"
-                    }
+                    "name": "ub"
                   }
                 }
               }

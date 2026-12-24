@@ -1,7 +1,7 @@
 // The binary XNOR operator `~^` and its spelling `^~` (IEEE 1800-2023 11.4.8, Table 11-14), WP-L2
-// (2026-10-30). Both spellings are one slang operator (BinaryXnor); the extractor lowers it to
-// `~(a ^ b)` (the two nodes the symbolic tier already has), so the 4-state table is the product of
-// two pinned ones: any x/z operand bit gives x, else 1 when the bits are equal. One-bit and vector
+// (2026-10-30). Both spellings are one slang operator (BinaryXnor); the extractor preserves the
+// native binary node, whose 4-state table says any x/z operand bit gives x, else 1 when the bits are
+// equal. One-bit and vector
 // operands, a wider target (operands zero-extended to the context before the operator, so the
 // extension bits are `0 ~^ 0 = 1`), an operand that is itself an expression, and a chain.
 module xnor_bin #(parameter int N = 4) (

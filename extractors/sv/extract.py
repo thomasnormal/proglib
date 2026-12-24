@@ -11586,7 +11586,8 @@ def _convert_binary_expr(sm, e):
 
 def _convert_binary_core(sm, e, sym):
     """The operand/width/type handling of a binary expression whose operator symbol is `sym`
-    (split out of `_convert_binary_expr` in WP-L2 so the xnor lowering runs the `^` path)."""
+    (split out of `_convert_binary_expr` in WP-L2 so native XNOR keeps the same
+    operand conversion path as the other binary operators)."""
     string_compare = _convert_string_compare(sm, e, sym)
     if string_compare is not None:
         return string_compare
@@ -11692,26 +11693,20 @@ def _sym_retype_conversion(node, source, signed):
 
 
 def _convert_xnor_expr(sm, e):
-    """`a ~^ b` / `a ^~ b` (IEEE 1800-2023 11.4.8, Table 11-14; one slang operator for both
-    spellings) in a SIGNAL expression of the symbolic tier (WP-L2): the node `~(a ^ b)`, built from
-    the two nodes the tier already has. The lowering is exact: slang has converted both operands to
-    the expression's own type, so the inner `^` and the outer `~` are typed exactly as the xnor was
-    (the same context width, the same signedness), `~(a ^ b)` of any x/z operand bit is x
-    (`x ^ y = x`, `~x = x`), and equal known bits give 1. A symbolic-CONSTANT position
-    (parameter defaults, generate headers, dimensions) is not lowered: the constant
-    tier has its own width rules for `~` (an INT-class `~` is refused there, `Param.lean`
-    `evalInt`) and this lowering was not measured against them, so it stays the loud
-    `BinaryExpression:BinaryXnor`."""
-    inner = _convert_binary_core(sm, e, "^")
-    if inner.get("kind") != "Binary":
-        return inner
-    return {
-        "kind": "Unary",
-        "span": node_span(sm, e),
-        "width": inner.get("width"),
-        "op": "~",
-        "operand": inner,
-    }
+    """`a ~^ b` / `a ^~ b` (IEEE 1800-2023 §11.4.8, Table 11-14) retain the
+    parser's binary node in a SIGNAL expression.  Both spellings are one Slang
+    operator, and the native envelope preserves the operands and their
+    context-determined widths for the native Lean `BinOp.xnor` case.  A
+    symbolic-CONSTANT position (parameter defaults, generate headers,
+    dimensions) remains a loud `BinaryExpression:BinaryXnor` refusal because
+    that tier has separate constant-expression rules.  Reduction XNOR is a
+    different parser node and is unchanged."""
+    result = _convert_binary_core(sm, e, "~^")
+    if result.get("kind") != "Binary":
+        return result
+    if not _case_expression_ok([result.get("left"), result.get("right")]):
+        return unsupported(sm, e, "BinaryExpression:BinaryXnor:operand")
+    return result
 
 
 def _one_bit_binary(sm, source, op, left, right):

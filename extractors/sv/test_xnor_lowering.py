@@ -1,13 +1,10 @@
 """The binary XNOR `~^` / `^~` in signal expressions of the symbolic tier (WP-L2).
 
-`a ~^ b` and `a ^~ b` are ONE slang operator (BinaryXnor). The symbolic lowering used to refuse it
-(`BinaryExpression:BinaryXnor`); in a SIGNAL expression it is now `~(a ^ b)`, a `Unary` `~` over the
-`Binary` `^` the tier already has: slang has converted both operands to the expression's own type, so
-the inner `^` and the outer `~` carry exactly the xnor's context width and signedness, and the
-4-state table (any x/z operand bit gives x, equal known bits give 1) is the product of the two
-pinned ones. In a symbolic-CONSTANT position (parameter default, localparam, generate condition)
-the operator stays the loud `BinaryExpression:BinaryXnor`. The reduction `~^a` was already admitted
-and is unchanged.
+`a ~^ b` and `a ^~ b` are ONE slang operator (BinaryXnor). Signal expressions retain
+the native `Binary` node with its `~^` spelling. The semantic case is IEEE 1800-2023 §11.4.8,
+Table 11-14, including x/z propagation. In a symbolic-CONSTANT position (parameter default,
+localparam, generate condition) the operator stays the loud `BinaryExpression:BinaryXnor`.
+The reduction `~^a` was already admitted and is unchanged.
 """
 import json
 import re
@@ -49,39 +46,38 @@ class XnorLowering(unittest.TestCase):
             extract.process_symbolic(top, [str(src)], [], str(out))
             return json.loads(out.read_text())["design"]["modules"][0]
 
-    def test_binary_is_not_of_a_and_b(self):
+    def test_binary_is_native_xnor(self):
         m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
                          " assign y = a ~^ b; endmodule")
         self.assertEqual(sv_kinds(m), [])
         v = assigns(m)["y"]
-        self.assertEqual((v["kind"], v["op"], v["width"]), ("Unary", "~", 4))
-        inner = v["operand"]
-        self.assertEqual((inner["kind"], inner["op"], inner["width"]), ("Binary", "^", 4))
-        self.assertEqual([inner["left"]["name"], inner["right"]["name"]], ["a", "b"])
+        self.assertEqual((v["kind"], v["op"], v["width"]), ("Binary", "~^", 4))
+        self.assertEqual([v["left"]["name"], v["right"]["name"]], ["a", "b"])
 
     def test_both_spellings_are_the_same_node(self):
         def node(op):
             m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
                              " assign y = a %s b; endmodule" % op)
-            return unspanned(assigns(m)["y"])
+            return json.loads(unspanned(assigns(m)["y"]))
         self.assertEqual(node("~^"), node("^~"))
 
-    def test_equal_to_the_hand_written_complement(self):
-        # the lowering IS what a golfer would write by hand
+    def test_native_node_preserves_operands(self):
         def node(expr):
             m = self.extract("module t (input logic [7:0] a, b, output logic [15:0] y);"
                              " assign y = %s; endmodule" % expr)
-            return unspanned(assigns(m)["y"])
-        self.assertEqual(node("a ~^ b"), node("~(a ^ b)"))
+            return json.loads(unspanned(assigns(m)["y"]))
+        self.assertEqual(node("a ~^ b")["kind"], "Binary")
+        self.assertEqual(node("a ~^ b")["op"], "~^")
+        self.assertEqual(node("a ~^ b")["left"]["operand"]["name"], "a")
+        self.assertEqual(node("a ~^ b")["right"]["operand"]["name"], "b")
 
     def test_context_widening_extends_operands_before_the_operator(self):
         m = self.extract("module t (input logic [7:0] a, b, output logic [15:0] y);"
                          " assign y = a ~^ b; endmodule")
         self.assertEqual(sv_kinds(m), [])
         v = assigns(m)["y"]
-        self.assertEqual((v["op"], v["width"]), ("~", 16))
-        inner = v["operand"]
-        self.assertEqual((inner["op"], inner["width"]), ("^", 16))
+        self.assertEqual((v["kind"], v["op"], v["width"]), ("Binary", "~^", 16))
+        inner = v
         for side in ("left", "right"):
             self.assertEqual((inner[side]["kind"], inner[side]["width"]), ("Resize", 16))
             self.assertEqual(inner[side]["operand"]["width"], 8)
@@ -90,19 +86,19 @@ class XnorLowering(unittest.TestCase):
         m = self.extract("module t (input logic [3:0] a, b, c, output logic [3:0] y);"
                          " assign y = a ~^ b ~^ c; endmodule")
         self.assertEqual(sv_kinds(m), [])
-        outer = assigns(m)["y"]["operand"]
-        self.assertEqual(outer["op"], "^")
+        outer = assigns(m)["y"]
+        self.assertEqual(outer["op"], "~^")
         self.assertEqual(outer["right"]["name"], "c")
         left = outer["left"]
-        self.assertEqual((left["kind"], left["op"]), ("Unary", "~"))
-        self.assertEqual([left["operand"]["left"]["name"], left["operand"]["right"]["name"]], ["a", "b"])
+        self.assertEqual((left["kind"], left["op"]), ("Binary", "~^"))
+        self.assertEqual([left["left"]["name"], left["right"]["name"]], ["a", "b"])
 
     def test_operand_that_is_an_expression_and_one_bit_operands(self):
         m = self.extract("module t (input logic [3:0] a, b, c, input logic p, q,"
                          " output logic [3:0] y, output logic z); assign y = (a & b) ~^ c;"
                          " assign z = p ^~ q; endmodule")
         self.assertEqual(sv_kinds(m), [])
-        self.assertEqual(assigns(m)["y"]["operand"]["left"]["op"], "&")
+        self.assertEqual(assigns(m)["y"]["left"]["op"], "&")
         self.assertEqual(assigns(m)["z"]["width"], 1)
 
     def test_procedural_positions(self):
@@ -115,7 +111,7 @@ class XnorLowering(unittest.TestCase):
         m = self.extract("module t (input logic [3:0] a, b, output logic [3:0] y);"
                          " assign y = $signed(a) ~^ $signed(b); endmodule")
         self.assertEqual(sv_kinds(m), [])
-        self.assertEqual(assigns(m)["y"]["op"], "~")
+        self.assertEqual(assigns(m)["y"]["op"], "~^")
 
     def test_signed_pair_into_a_wider_target_is_loud_like_xor(self):
         # sign extension of the operands: the tier has none, and `^` refuses the same text

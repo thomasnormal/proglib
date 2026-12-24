@@ -1,5 +1,5 @@
 /-
-Examples/system-verilog/sem2/xnor_bin — ACCEPTED (WP-L2, 2026-10-30, `~^` / `^~`): the binary XNOR in its spellings `~^` and `^~`, on one-bit and vector operands, a wider target, an expression operand and a chain. The extractor lowers it to `~(a ^ b)`; the cases2.json rows `xnor_bin*` run it against Icarus 12 and the pinned Xcelium traces.
+Examples/system-verilog/sem2/xnor_bin — ACCEPTED (WP-L2, 2026-10-30, `~^` / `^~`): the binary XNOR in its spellings `~^` and `^~`, on one-bit and vector operands, a wider target, an expression operand and a chain. The extractor preserves the native binary node; the cases2.json rows `xnor_bin*` run it against Icarus 12 and the pinned Xcelium traces.
 
   xnor_bin.sv      — the SystemVerilog source
   xnor_bin.sv.json — generated envelope (extractors/sv/extract.py --top xnor_bin)
@@ -20,18 +20,17 @@ load_design_sv2 xnor_bin from "Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv
 #guard !(xnor_bin.sem 8).hasUnsupported
 #guard (xnor_bin.sem 4).clockAdmits
 
--- both spellings are ONE node: the processes of `y1 = a ~^ b` and `y2 = a ^~ b` carry equal expressions,
--- and they are `~(a ^ b)`
+-- both spellings are ONE node: the processes of `y1 = a ~^ b` and `y2 = a ^~ b` carry equal native XNOR expressions.
 #guard match (xnor_bin.sem 4).processes.toList with
   | Process2.assign (.ident "y1") e1 :: Process2.assign (.ident "y2") e2 :: _ =>
-      e1 == e2 && e1 == Expr2.unary .bnot (.binary .xor (.ident "a") (.ident "b"))
+      e1 == e2 && e1 == Expr2.binary .xnor (.ident "a") (.ident "b")
   | _ => false
 
--- the wider target extends the operands BEFORE the operator (`w = ~(resize a ^ resize b)`), so the
+-- the wider target extends the operands BEFORE the operator (`w = resize a ~^ resize b`), so the
 -- extension bits are `0 ~^ 0 = 1`
 #guard match (xnor_bin.sem 4).processes.toList.find? (fun p => match p with
     | Process2.assign (.ident "w") _ => true | _ => false) with
-  | some (Process2.assign _ (Expr2.unary .bnot (Expr2.binary .xor (Expr2.resize 8 _) (Expr2.resize 8 _)))) => true
+  | some (Process2.assign _ (Expr2.binary .xnor (Expr2.resize 8 _) (Expr2.resize 8 _))) => true
   | _ => false
 
 end Examples.«system-verilog».sem2.xnor_bin.agree

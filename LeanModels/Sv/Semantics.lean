@@ -216,6 +216,7 @@ def evalBinOp : BinOp → LVec → LVec → LVec
   | .and, a, b => a.and b
   | .or, a, b => a.or b
   | .xor, a, b => a.xor b
+  | .xnor, a, b => a.xnor b
   | .eq, a, b => .ofLogic (a.eqLogical b)
   | .ne, a, b => .ofLogic (a.neLogical b)
   | .caseEq, a, b => .ofLogic (a.eqCase b)
@@ -389,7 +390,7 @@ def runCombProcess (fuel : Nat) (st : SvState) : Process → Res SvState
         | "and" => pure (evalBinOp .and a b)
         | "or" => pure (evalBinOp .or a b)
         | "xor" => pure (evalBinOp .xor a b)
-        | "xnor" => pure (evalUnaryOp .bnot (evalBinOp .xor a b))
+        | "xnor" => pure (evalBinOp .xnor a b)
         | "nand" => pure (evalUnaryOp .bnot (evalBinOp .and a b))
         | "nor" => pure (evalUnaryOp .bnot (evalBinOp .or a b))
         | _ => .unsupported s!"unsupported primitive '{op}'"

@@ -7133,7 +7133,7 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
             | "and" => evalBinOp .land a b
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "xnor" => evalBinOp .xnor a b
             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
@@ -7286,7 +7286,7 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
             | "and" => evalBinOp .land a b
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "xnor" => evalBinOp .xnor a b
             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
@@ -7459,7 +7459,7 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
             | "and" => evalBinOp .land a b
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "xnor" => evalBinOp .xnor a b
             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width
@@ -7648,7 +7648,7 @@ def CoreMemDesign.settleAssignAtV0 (E : CoreMemDesign) (env : IEnv) (elems : Lis
             | "and" => evalBinOp .land a b
             | "or" => evalBinOp .lor a b
             | "xor" => evalBinOp .xor a b
-            | "xnor" => evalUnaryOp .bnot (evalBinOp .xor a b)
+            | "xnor" => evalBinOp .xnor a b
             | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
             | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
             | _ => LVec.xVec width

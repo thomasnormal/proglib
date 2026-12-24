@@ -1275,7 +1275,7 @@ def rigidMax2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Nat
   | .unary (.m0 .neg) a | .unary (.m0 .bnot) a | .unary (.m0 .pos) a | .unary .plus a =>
       rigidMax2 env elems a
   | .binary (.m0 .add) l r | .binary (.m0 .sub) l r | .binary (.m0 .and) l r
-  | .binary (.m0 .or) l r | .binary (.m0 .xor) l r | .binary (.m0 .mul) l r
+  | .binary (.m0 .or) l r | .binary (.m0 .xor) l r | .binary (.m0 .xnor) l r | .binary (.m0 .mul) l r
   | .binary .mul l r => maxW2 (rigidMax2 env elems l) (rigidMax2 env elems r)
   | .ternary _ t e => maxW2 (rigidMax2 env elems t) (rigidMax2 env elems e)
   | .resize _ a | .signedResize _ a | .cast _ a => rigidMax2 env elems a
@@ -1785,7 +1785,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
       -- Bitwise operators: each result bit depends on the same bit of each
       -- operand only, so narrowing a wider operand to the context first is
       -- exact (x bits included).
-      | .m0 .and | .m0 .or | .m0 .xor =>
+      | .m0 .and | .m0 .or | .m0 .xor | .m0 .xnor =>
           let octx := match ctx with
             | some w => some w
             | none => maxW2 (selfWidth2 env elems l) (selfWidth2 env elems r)

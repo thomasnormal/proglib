@@ -291,6 +291,7 @@ extras, signed order comparisons (`s<` …), and the self-check-tier extras. -/
 def parseSymBinOp : String → Except String SymBinOp
   | "+" => .ok (.m0 .add) | "-" => .ok (.m0 .sub)
   | "&" => .ok (.m0 .and) | "|" => .ok (.m0 .or) | "^" => .ok (.m0 .xor)
+  | "~^" | "^~" | "xnor" => .ok (.m0 .xnor)
   | "==" => .ok (.m0 .eq) | "!=" => .ok (.m0 .ne)
   | "==?" => .ok (.m0 .wildEq) | "!=?" => .ok (.m0 .wildNe)
   | "<" => .ok (.m0 .lt) | "<=" => .ok (.m0 .le)

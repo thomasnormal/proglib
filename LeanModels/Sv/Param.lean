@@ -234,7 +234,7 @@ def SymBinOp.sym : SymBinOp → String
   | .m0 (.ashl signedLeft) => (if signedLeft then "s" else "u") ++ "<<<"
   | .m0 (.ashr signedLeft) => (if signedLeft then "s" else "u") ++ ">>>"
   | .m0 .and => "&" | .m0 .or => "|"
-  | .m0 .xor => "^" | .m0 .eq => "==" | .m0 .ne => "!="
+  | .m0 .xor => "^" | .m0 .xnor => "~^" | .m0 .eq => "==" | .m0 .ne => "!="
   | .m0 .caseEq => "===" | .m0 .caseNe => "!=="
   | .m0 .wildEq => "==?" | .m0 .wildNe => "!=?"
   | .m0 .casez => "casez" | .m0 .casex => "casex"
@@ -3307,6 +3307,8 @@ def evalInt (env : IEnv) : PExpr → Except String Int
         match op with
         | .m0 .add => .ok (a + b)
         | .m0 .sub => .ok (a - b)
+        | .m0 .xnor =>
+            .error "'~^' in a constant context (width-dependent)"
         | .m0 .and | .m0 .or | .m0 .xor =>
             if a < 0 || b < 0 then
               .error "bitwise operator on a negative constant (width-dependent)"
@@ -4327,7 +4329,7 @@ def instExpr (env : IEnv) (ctx : Option Nat) : PExpr → Expr
             | _ => .div)
             (instDivOperand env (op == .m0 .sdiv || op == .m0 .srem) octx l)
             (instDivOperand env (op == .m0 .sdiv || op == .m0 .srem) octx r)
-      | .m0 .add | .m0 .sub | .m0 .and | .m0 .or | .m0 .xor =>
+      | .m0 .add | .m0 .sub | .m0 .and | .m0 .or | .m0 .xor | .m0 .xnor =>
           let octx := match ctx with
             | some w => some w
             | none => maxW (selfWidth env l) (selfWidth env r)

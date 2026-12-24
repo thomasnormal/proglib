@@ -6,21 +6,20 @@ import LeanModels.Sv.Hier2Gen
 /-!
 # `xnor_n` — the native XNOR operator `~^`, for every width (WP-L2, 2026-10-30)
 
-`xnor_n.sv` is `assign y = a ~^ b;` over `N`-bit vectors. The extractor lowers the binary XNOR
-(`~^` and its spelling `^~`: one slang operator) to `~(a ^ b)`, the two nodes the symbolic tier
-already has, so there is no new operator in the semantics: this file proves that the lowered
-expression has the IEEE 1800-2023 value, for every width.
+`xnor_n.sv` is `assign y = a ~^ b;` over `N`-bit vectors. The extractor preserves the binary XNOR
+(`~^` and its spelling `^~`: one Slang operator) as a native `BinOp.xnor` node.  This file proves
+that the native expression has the IEEE 1800-2023 value, for every width.
 
 1. **The table (Table 11-14).** `xnorTable` is the 4 x 4 table of the standard written out (`0 ~^ 0 = 1`,
    `0 ~^ 1 = 0`, `1 ~^ 0 = 0`, `1 ~^ 1 = 1`, every other pair, any x or z operand, `x`), independent
    of the semantics' `Logic.not` and `Logic.xor`; `xnor_table` proves they agree on all 16 pairs.
-2. **Every width, every 4-state vector.** `xnor_vec`: for any two vectors of one width the lowered
+2. **Every width, every 4-state vector.** `xnor_vec`: for any two vectors of one width the native
    expression is the bitwise `xnorTable` of the operand bits, so an x or z bit in either operand gives
    x in exactly that bit (`xnor_vec_unknown`) and nothing else; known vectors give the bit-vector
    `~~~(x ^^^ y)` (`xnor_known`, Known2's `xor_ofBitVec` and `not_ofBitVec`).
-3. **The evaluated design expression.** `xnor_eval`: the evaluator's value of the lowered expression
+3. **The evaluated design expression.** `xnor_eval`: the evaluator's value of the native expression
    over a state that binds `a` and `b` is that vector.
-4. **The design.** `xnor_n.sem N` has the one process `y = ~(a ^ b)` for every `N` (`xnor_n_processes`),
+4. **The design.** `xnor_n.sem N` has the one process `y = a ~^ b` for every `N` (`xnor_n_processes`),
    so 2 and 3 are about the design for every `N`.
 -/
 
@@ -40,7 +39,7 @@ def xnorTable : Logic → Logic → Logic
   | .l1, .l1 => .l1
   | _, _ => .lx
 
-/-- The semantics' `~` over `^` is Table 11-14 on all 16 pairs. -/
+/-- The semantics' native XNOR is Table 11-14 on all 16 pairs. -/
 theorem xnor_table (a b : Logic) : (a.xor b).not = xnorTable a b := by
   cases a <;> cases b <;> rfl
 
@@ -56,12 +55,12 @@ theorem xnorTable_ofBool (a b : Bool) :
 
 /-! ## 2. Every width -/
 
-/-- **The lowered expression, bit by bit.** For vectors of one width, `~(a ^ b)` is the bitwise
+/-- **The native expression, bit by bit.** For vectors of one width, `a ~^ b` is the bitwise
 Table 11-14 of the operand bits. -/
 theorem xnor_vec (a b : LVec) (hw : a.width = b.width) :
-    evalUnaryOp .bnot (evalBinOp .xor a b) = ⟨Array.zipWith xnorTable a.bits b.bits⟩ := by
+    evalBinOp .xnor a b = ⟨Array.zipWith xnorTable a.bits b.bits⟩ := by
   have hw' : a.bits.size = b.bits.size := hw
-  simp only [evalUnaryOp, evalBinOp, LVec.not, LVec.xor, LVec.zipWith, LVec.width, hw', if_true]
+  simp only [evalBinOp, LVec.xnor, LVec.not, LVec.xor, LVec.zipWith, LVec.width, hw', if_true]
   congr 1
   apply Array.ext
   · simp
@@ -70,7 +69,7 @@ theorem xnor_vec (a b : LVec) (hw : a.width = b.width) :
 
 /-- The width is kept. -/
 theorem xnor_width (a b : LVec) (hw : a.width = b.width) :
-    (evalUnaryOp .bnot (evalBinOp .xor a b)).width = a.width := by
+    (evalBinOp .xnor a b).width = a.width := by
   have hw' : a.bits.size = b.bits.size := hw
   rw [xnor_vec a b hw]
   simp [LVec.width, Array.size_zipWith, hw']
@@ -79,7 +78,7 @@ theorem xnor_width (a b : LVec) (hw : a.width = b.width) :
 is x or z. -/
 theorem xnor_vec_unknown (a b : LVec) (hw : a.width = b.width) (i : Nat) (ha : i < a.width)
     (h : a.bits[i]?.map Logic.isKnown = some false ∨ b.bits[i]?.map Logic.isKnown = some false) :
-    (evalUnaryOp .bnot (evalBinOp .xor a b)).bits[i]? = some .lx := by
+    (evalBinOp .xnor a b).bits[i]? = some .lx := by
   have hb : i < b.width := hw ▸ ha
   have ha' : i < a.bits.size := ha
   have hb' : i < b.bits.size := hb
@@ -93,13 +92,13 @@ theorem xnor_vec_unknown (a b : LVec) (hw : a.width = b.width) (i : Nat) (ha : i
 
 /-- **Known vectors**: the bit-vector `~~~(x ^^^ y)`, for every width. -/
 theorem xnor_known {w : Nat} (x y : BitVec w) :
-    evalUnaryOp .bnot (evalBinOp .xor (LVec.ofBitVec x) (LVec.ofBitVec y)) =
+    evalBinOp .xnor (LVec.ofBitVec x) (LVec.ofBitVec y) =
       LVec.ofBitVec (~~~(x ^^^ y)) := by
-  simp [evalUnaryOp, evalBinOp]
+  simp [evalBinOp, LVec.xnor]
 
 /-- … and bit `i` of it is `a_i == b_i` (the equality of the operand bits). -/
 theorem xnor_known_bit {w : Nat} (x y : BitVec w) (i : Nat) (hi : i < w) :
-    (evalUnaryOp .bnot (evalBinOp .xor (LVec.ofBitVec x) (LVec.ofBitVec y))).bits[i]? =
+    (evalBinOp .xnor (LVec.ofBitVec x) (LVec.ofBitVec y)).bits[i]? =
       some (Logic.ofBool (x.getLsbD i == y.getLsbD i)) := by
   rw [xnor_known]
   simp [LVec.getElem?_ofBitVec, hi]
@@ -108,13 +107,13 @@ theorem xnor_known_bit {w : Nat} (x y : BitVec w) (i : Nat) (hi : i < w) :
 /-! ## 3. The evaluated design expression -/
 
 /-- The right-hand side `xnor_n` instantiates to. -/
-def xnorExpr : Expr2 := .unary .bnot (.binary .xor (.ident "a") (.ident "b"))
+def xnorExpr : Expr2 := .binary .xnor (.ident "a") (.ident "b")
 
-/-- **The evaluator on a state binding `a` and `b`** (fuel-free evaluator `evalPure2`): the lowered
+/-- **The evaluator on a state binding `a` and `b`** (fuel-free evaluator `evalPure2`): the native
 expression's value is `xnor_vec`'s vector. -/
 theorem xnor_eval (st : SvState) (a b : LVec) (ha : SvState.lookup st "a" = some a)
     (hb : SvState.lookup st "b" = some b) :
-    evalPure2 st xnorExpr = .ok (evalUnaryOp .bnot (evalBinOp .xor a b)) := by
+    evalPure2 st xnorExpr = .ok (evalBinOp .xnor a b) := by
   simp [xnorExpr, evalPure2, readSignal, ha, hb, Res.ok_bind]
 
 /-! ## 4. The design -/
@@ -168,7 +167,7 @@ theorem xnor_instantiate2 (N : Nat) :
     rw [show xnor_n.pdesign.generates = [] from rfl]
     exact expandList2_nil)
 
-/-- **The instantiated process list, for every `N`**: the one assignment `y = ~(a ^ b)`. -/
+/-- **The instantiated process list, for every `N`**: the one assignment `y = a ~^ b`. -/
 theorem xnor_processes (N : Nat) :
     (xnor_n.pdesign.instantiateD2 [(N : Int)]).processes.toList = [.assign (.ident "y") xnorExpr] := by
   rw [PDesign.instantiateD2_of_ok (xnor_instantiate2 N), PDesign.assemble2_processes, xnor_static]
@@ -208,7 +207,7 @@ theorem xnor_sem_eq (N : Nat) :
   rw [hp] at hb
   cases hb
 
-/-- **The design is `y = ~(a ^ b)` for every `N`**: with `xnor_eval` and `xnor_vec` the settled value of
+/-- **The design is `y = a ~^ b` for every `N`**: with `xnor_eval` and `xnor_vec` the settled value of
 `y` is the bitwise Table 11-14 of `a` and `b` at every width. -/
 theorem xnor_n_processes (N : Nat) :
     (xnor_n.sem N).processes.toList = [.assign (.ident "y") xnorExpr] := by

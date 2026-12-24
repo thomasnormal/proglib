@@ -300,6 +300,10 @@ def xor (a b : LVec) : LVec := zipWith Logic.xor a b
 /-- Vector `~` (per-bit `Logic.not`). -/
 def not (a : LVec) : LVec := ⟨a.bits.map Logic.not⟩
 
+/-- Vector XNOR (`~^`/`^~`), IEEE 1800-2023 §11.4.8, Table 11-14.
+Unknown bits remain unknown, and equal known bits produce `1`. -/
+def xnor (a b : LVec) : LVec := not (xor a b)
+
 /-! ### Reduction operators (§11.4.8) -/
 
 /-- Reduction `|`: `1` if any bit is `1`, `0` if all bits are `0`, and `x`
@@ -743,6 +747,7 @@ open Logic
 #guard LVec.or (.lit "01xz") (.lit "0000") == .lit "01xx"
 #guard LVec.or (.lit "01xz") (.lit "1111") == .lit "1111"
 #guard LVec.xor (.lit "01xz") (.lit "1010") == .lit "11xx"
+#guard LVec.xnor (.lit "01xz") (.lit "1010") == .lit "00xx"
 #guard LVec.not (.lit "01xz") == .lit "10xx"
 
 -- Arithmetic: whole-vector x-collapse (§11.4.3) — NEVER bit-precise carry

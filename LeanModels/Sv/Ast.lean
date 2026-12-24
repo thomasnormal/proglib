@@ -54,6 +54,7 @@ inductive BinOp where
   | and   -- `&`
   | or    -- `|`
   | xor   -- `^`
+  | xnor  -- `~^` / `^~`
   | eq    -- `==`
   | ne    -- `!=`
   | caseEq -- `===`

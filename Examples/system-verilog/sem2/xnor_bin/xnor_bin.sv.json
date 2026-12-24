@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/xnor_bin/xnor_bin.sv",
-      "sha256": "1ddef0d7bab1af8b5b9b636345a359c3bb27a5b28e27016196a4b943bc781b27"
+      "sha256": "e8a05fcb3111498c78ee664bef3eeda589eb456908bc12ffe6d9fa7e1e1aaf36"
     }
   ],
   "packages": [],
@@ -673,7 +673,7 @@
               "name": "y1"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 17,
                 "col": 15,
@@ -681,39 +681,28 @@
                 "end_col": 21
               },
               "width": 4,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Ident",
                 "span": {
                   "line": 17,
                   "col": 15,
                   "end_line": 17,
+                  "end_col": 16
+                },
+                "width": 4,
+                "name": "a"
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 17,
+                  "col": 20,
+                  "end_line": 17,
                   "end_col": 21
                 },
                 "width": 4,
-                "op": "^",
-                "left": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 17,
-                    "col": 15,
-                    "end_line": 17,
-                    "end_col": 16
-                  },
-                  "width": 4,
-                  "name": "a"
-                },
-                "right": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 17,
-                    "col": 20,
-                    "end_line": 17,
-                    "end_col": 21
-                  },
-                  "width": 4,
-                  "name": "b"
-                }
+                "name": "b"
               }
             }
           },
@@ -737,7 +726,7 @@
               "name": "y2"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 18,
                 "col": 15,
@@ -745,39 +734,28 @@
                 "end_col": 21
               },
               "width": 4,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Ident",
                 "span": {
                   "line": 18,
                   "col": 15,
                   "end_line": 18,
+                  "end_col": 16
+                },
+                "width": 4,
+                "name": "a"
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 18,
+                  "col": 20,
+                  "end_line": 18,
                   "end_col": 21
                 },
                 "width": 4,
-                "op": "^",
-                "left": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 18,
-                    "col": 15,
-                    "end_line": 18,
-                    "end_col": 16
-                  },
-                  "width": 4,
-                  "name": "a"
-                },
-                "right": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 18,
-                    "col": 20,
-                    "end_line": 18,
-                    "end_col": 21
-                  },
-                  "width": 4,
-                  "name": "b"
-                }
+                "name": "b"
               }
             }
           },
@@ -801,7 +779,7 @@
               "name": "z1"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 19,
                 "col": 15,
@@ -809,39 +787,28 @@
                 "end_col": 21
               },
               "width": 1,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Ident",
                 "span": {
                   "line": 19,
                   "col": 15,
                   "end_line": 19,
+                  "end_col": 16
+                },
+                "width": 1,
+                "name": "p"
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 19,
+                  "col": 20,
+                  "end_line": 19,
                   "end_col": 21
                 },
                 "width": 1,
-                "op": "^",
-                "left": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 19,
-                    "col": 15,
-                    "end_line": 19,
-                    "end_col": 16
-                  },
-                  "width": 1,
-                  "name": "p"
-                },
-                "right": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 19,
-                    "col": 20,
-                    "end_line": 19,
-                    "end_col": 21
-                  },
-                  "width": 1,
-                  "name": "q"
-                }
+                "name": "q"
               }
             }
           },
@@ -865,7 +832,7 @@
               "name": "w"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 20,
                 "col": 15,
@@ -873,58 +840,47 @@
                 "end_col": 21
               },
               "width": 8,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Resize",
                 "span": {
                   "line": 20,
                   "col": 15,
                   "end_line": 20,
-                  "end_col": 21
+                  "end_col": 16
                 },
                 "width": 8,
-                "op": "^",
-                "left": {
-                  "kind": "Resize",
+                "operand": {
+                  "kind": "Ident",
                   "span": {
                     "line": 20,
                     "col": 15,
                     "end_line": 20,
                     "end_col": 16
                   },
-                  "width": 8,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 20,
-                      "col": 15,
-                      "end_line": 20,
-                      "end_col": 16
-                    },
-                    "width": 4,
-                    "name": "a"
-                  }
+                  "width": 4,
+                  "name": "a"
+                }
+              },
+              "right": {
+                "kind": "Resize",
+                "span": {
+                  "line": 20,
+                  "col": 20,
+                  "end_line": 20,
+                  "end_col": 21
                 },
-                "right": {
-                  "kind": "Resize",
+                "width": 8,
+                "operand": {
+                  "kind": "Ident",
                   "span": {
                     "line": 20,
                     "col": 20,
                     "end_line": 20,
                     "end_col": 21
                   },
-                  "width": 8,
-                  "operand": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 20,
-                      "col": 20,
-                      "end_line": 20,
-                      "end_col": 21
-                    },
-                    "width": 4,
-                    "name": "b"
-                  }
+                  "width": 4,
+                  "name": "b"
                 }
               }
             }
@@ -949,7 +905,7 @@
               "name": "y3"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 21,
                 "col": 15,
@@ -957,61 +913,50 @@
                 "end_col": 27
               },
               "width": 4,
-              "op": "~",
-              "operand": {
+              "op": "~^",
+              "left": {
                 "kind": "Binary",
                 "span": {
                   "line": 21,
-                  "col": 15,
+                  "col": 16,
                   "end_line": 21,
-                  "end_col": 27
+                  "end_col": 21
                 },
                 "width": 4,
-                "op": "^",
+                "op": "&",
                 "left": {
-                  "kind": "Binary",
+                  "kind": "Ident",
                   "span": {
                     "line": 21,
                     "col": 16,
                     "end_line": 21,
-                    "end_col": 21
+                    "end_col": 17
                   },
                   "width": 4,
-                  "op": "&",
-                  "left": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 21,
-                      "col": 16,
-                      "end_line": 21,
-                      "end_col": 17
-                    },
-                    "width": 4,
-                    "name": "a"
-                  },
-                  "right": {
-                    "kind": "Ident",
-                    "span": {
-                      "line": 21,
-                      "col": 20,
-                      "end_line": 21,
-                      "end_col": 21
-                    },
-                    "width": 4,
-                    "name": "b"
-                  }
+                  "name": "a"
                 },
                 "right": {
                   "kind": "Ident",
                   "span": {
                     "line": 21,
-                    "col": 26,
+                    "col": 20,
                     "end_line": 21,
-                    "end_col": 27
+                    "end_col": 21
                   },
                   "width": 4,
-                  "name": "c"
+                  "name": "b"
                 }
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 21,
+                  "col": 26,
+                  "end_line": 21,
+                  "end_col": 27
+                },
+                "width": 4,
+                "name": "c"
               }
             }
           },
@@ -1035,7 +980,7 @@
               "name": "y4"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 22,
                 "col": 15,
@@ -1043,72 +988,50 @@
                 "end_col": 26
               },
               "width": 4,
-              "op": "~",
-              "operand": {
+              "op": "~^",
+              "left": {
                 "kind": "Binary",
                 "span": {
                   "line": 22,
                   "col": 15,
                   "end_line": 22,
-                  "end_col": 26
+                  "end_col": 21
                 },
                 "width": 4,
-                "op": "^",
+                "op": "~^",
                 "left": {
-                  "kind": "Unary",
+                  "kind": "Ident",
                   "span": {
                     "line": 22,
                     "col": 15,
                     "end_line": 22,
-                    "end_col": 21
+                    "end_col": 16
                   },
                   "width": 4,
-                  "op": "~",
-                  "operand": {
-                    "kind": "Binary",
-                    "span": {
-                      "line": 22,
-                      "col": 15,
-                      "end_line": 22,
-                      "end_col": 21
-                    },
-                    "width": 4,
-                    "op": "^",
-                    "left": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 22,
-                        "col": 15,
-                        "end_line": 22,
-                        "end_col": 16
-                      },
-                      "width": 4,
-                      "name": "a"
-                    },
-                    "right": {
-                      "kind": "Ident",
-                      "span": {
-                        "line": 22,
-                        "col": 20,
-                        "end_line": 22,
-                        "end_col": 21
-                      },
-                      "width": 4,
-                      "name": "b"
-                    }
-                  }
+                  "name": "a"
                 },
                 "right": {
                   "kind": "Ident",
                   "span": {
                     "line": 22,
-                    "col": 25,
+                    "col": 20,
                     "end_line": 22,
-                    "end_col": 26
+                    "end_col": 21
                   },
                   "width": 4,
-                  "name": "c"
+                  "name": "b"
                 }
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 22,
+                  "col": 25,
+                  "end_line": 22,
+                  "end_col": 26
+                },
+                "width": 4,
+                "name": "c"
               }
             }
           }

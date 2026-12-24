@@ -899,7 +899,7 @@ in bits**. (`Unsupported` expression nodes have no `width`.)
 | `Concat` | `kind`, `span`, `width`, `parts`: [expr...] | `width == sum(part.width)` |
 | `Unsupported` | see above | — |
 
-`Binary` `op` ∈ `"+" "-" "*" "u/" "s/" "u%" "s%" "&" "|" "^" "==" "!=" "===" "!==" "==?" "!=?" "&&" "||" "<" "<=" ">" ">="` (the M0 set; the binary XNOR `~^` / `^~` has no `op` of its own: in a SIGNAL expression of the symbolic tier it is lowered to `Unary` `"~"` over `Binary` `"^"` — `~(a ^ b)`, WP-L2 — and in a symbolic-constant position it stays `Unsupported` `BinaryExpression:BinaryXnor`;
+`Binary` `op` ∈ `"+" "-" "*" "u/" "s/" "u%" "s%" "&" "|" "^" "~^" "==" "!=" "===" "!==" "==?" "!=?" "&&" "||" "<" "<=" ">" ">="` (the M0 set; binary XNOR `~^` and `^~` are retained as the native `"~^"` operation in signal expressions, while symbolic-constant positions stay `Unsupported` `BinaryExpression:BinaryXnor`;
 `<<` `>>` `<<<` and `>>>` are integral shifts (§11.4.10). Their envelope
 operators are typed as `u<<`/`s<<`, `u>>`/`s>>`, `u<<<`/`s<<<`, and
 `u>>>`/`s>>>`; the prefix records the signedness of the left operand.
@@ -3859,9 +3859,12 @@ order; see [assignment patterns](sv-assignment-pattern-boundary.md).
 
 ## Bitwise XNOR
 
-`BinaryExpression:BinaryXnor` remains an explicit unsupported expression for
-both `~^` and `^~`. The envelope does not guess four-state unknown propagation,
-width extension or signedness; see [bitwise XNOR](sv-xnor.md).
+Signal expressions using `~^` or `^~` are retained as the native `Binary`
+operation `"~^"`. The evaluator applies the four-state bitwise XNOR rule,
+including the elaborated operand width and signedness. XNOR in a
+symbolic-constant position remains an explicit `Unsupported`
+`BinaryExpression:BinaryXnor` because that constant-expression tier has
+separate width rules; see [bitwise XNOR](sv-xnor.md).
 
 ## Pattern conditions
 

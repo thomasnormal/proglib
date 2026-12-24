@@ -12,7 +12,7 @@ load_design_sv2 xnorWide from "Examples/system-verilog/sem2/xnor_sgn_wide/xnor_s
 
 #guard !(xnorWide.sem 4).hasUnsupported
 #guard match (xnorWide.sem 4).processes.toList with
-  | [.assign (.ident "w") (.unary .bnot (.binary .xor (.resizeSigned 8 (.ident "ua")) (.resizeSigned 8 (.ident "ub"))))] => true
+  | [.assign (.ident "w") (.binary .xnor (.resizeSigned 8 (.ident "ua")) (.resizeSigned 8 (.ident "ub")))] => true
   | _ => false
 
 end Examples.«system-verilog».sem2.xnor_sgn_wide.agree

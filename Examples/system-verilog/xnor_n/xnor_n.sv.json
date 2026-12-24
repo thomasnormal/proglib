@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/xnor_n/xnor_n.sv",
-      "sha256": "83b8af99cbb2154bc1d6cf80c43dac7f76ae96d331a957e8ced69b266443a6a0"
+      "sha256": "819f6ec34c34fcf677fa5b0010c075327af4324093fd4cdc1d4b1b502614238c"
     }
   ],
   "packages": [],
@@ -293,7 +293,7 @@
               "name": "y"
             },
             "value": {
-              "kind": "Unary",
+              "kind": "Binary",
               "span": {
                 "line": 9,
                 "col": 14,
@@ -301,39 +301,28 @@
                 "end_col": 20
               },
               "width": 4,
-              "op": "~",
-              "operand": {
-                "kind": "Binary",
+              "op": "~^",
+              "left": {
+                "kind": "Ident",
                 "span": {
                   "line": 9,
                   "col": 14,
                   "end_line": 9,
+                  "end_col": 15
+                },
+                "width": 4,
+                "name": "a"
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 9,
+                  "col": 19,
+                  "end_line": 9,
                   "end_col": 20
                 },
                 "width": 4,
-                "op": "^",
-                "left": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 9,
-                    "col": 14,
-                    "end_line": 9,
-                    "end_col": 15
-                  },
-                  "width": 4,
-                  "name": "a"
-                },
-                "right": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 9,
-                    "col": 19,
-                    "end_line": 9,
-                    "end_col": 20
-                  },
-                  "width": 4,
-                  "name": "b"
-                }
+                "name": "b"
               }
             }
           }

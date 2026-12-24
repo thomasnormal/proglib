@@ -5,7 +5,7 @@
  "source_files": [
   {
    "path": "Examples/system-verilog/xnor_n/xnor_n.sv",
-   "sha256": "83b8af99cbb2154bc1d6cf80c43dac7f76ae96d331a957e8ced69b266443a6a0"
+   "sha256": "819f6ec34c34fcf677fa5b0010c075327af4324093fd4cdc1d4b1b502614238c"
   }
  ],
  "probe_points": "N=1;N=2;N=3;N=5;N=8;N=16",
@@ -162,23 +162,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 1,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 1,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 1,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 1,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 1,
+        "name": "b"
        }
       }
      }
@@ -340,23 +335,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 2,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 2,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 2,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 2,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 2,
+        "name": "b"
        }
       }
      }
@@ -518,23 +508,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 3,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 3,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 3,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 3,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 3,
+        "name": "b"
        }
       }
      }
@@ -696,23 +681,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 5,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 5,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 5,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 5,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 5,
+        "name": "b"
        }
       }
      }
@@ -874,23 +854,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 8,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 8,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 8,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 8,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 8,
+        "name": "b"
        }
       }
      }
@@ -1052,23 +1027,18 @@
        "name": "y"
       },
       "value": {
-       "kind": "Unary",
+       "kind": "Binary",
        "width": 16,
-       "op": "~",
-       "operand": {
-        "kind": "Binary",
+       "op": "~^",
+       "left": {
+        "kind": "Ident",
         "width": 16,
-        "op": "^",
-        "left": {
-         "kind": "Ident",
-         "width": 16,
-         "name": "a"
-        },
-        "right": {
-         "kind": "Ident",
-         "width": 16,
-         "name": "b"
-        }
+        "name": "a"
+       },
+       "right": {
+        "kind": "Ident",
+        "width": 16,
+        "name": "b"
        }
       }
      }
