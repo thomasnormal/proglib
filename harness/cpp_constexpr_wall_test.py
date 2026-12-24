@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 EXTRACT=ROOT/'extractors/c/extract.py'; RUNNER=ROOT/'.lake/build/bin/c-torture-run'
 CASES=[
  ('constexpr-local','int main(){ constexpr int k=7; return k==7?0:1;}','MATCH'),
- ('constexpr-function','constexpr int f(int x){return x+1;} int main(){return f(2)==3?0:1;}','REFUSE'),
+ ('constexpr-function','constexpr int f(int x){return x+1;} int main(){return f(2)==3?0:1;}','MATCH'),
  ('typedef-sizeof','#include <cstdint>\nusing U=uint32_t; int main(){return sizeof(U)==4?0:1;}','REFUSE'),
  ('static-constexpr-member','#include <cstdint>\nstruct C{static constexpr uint32_t k=7;}; int main(){return C::k==7?0:1;}','EXTRACT'),
 ]
@@ -35,5 +35,5 @@ def main():
    if expected=='MATCH' and not (m.returncode==0 and m.stdout.startswith('ok\t')): raise SystemExit(name+': expected MATCH\n'+m.stdout+m.stderr)
    if expected=='REFUSE' and 'unsupported\t' not in m.stdout+m.stderr: raise SystemExit(name+': expected loud refusal\n'+m.stdout+m.stderr)
    if expected=='EXTRACT' and m.returncode not in (2,3): raise SystemExit(name+': expected extraction boundary\n'+m.stdout+m.stderr)
- print('C++ constexpr/type-trait wall: 1 MATCH, 2 loud REFUSE, 1 EXTRACT; native O0/O2/ASan+UBSan agree')
+ print('C++ constexpr/type-trait wall: 2 MATCH, 1 loud REFUSE, 1 EXTRACT; native O0/O2/ASan+UBSan agree')
 if __name__=='__main__': raise SystemExit(main())
