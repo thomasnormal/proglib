@@ -675,8 +675,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): clock buffered in a child and passed back up a port; clk is data in the parent. Recorded classes: tip MATCH, own testbench MATCH. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): clock buffered in a child and passed back up a port; clk is data in the parent. Recorded classes: tip MATCH, own testbench MATCH. Current canonical-E focused runs on Xcelium 24.03-s004 and Icarus 13.0 MATCH the recorded model trace; the prior Event:edge-blocking-race refusal field was stale."
     },
     {
       "name": "i13b_a24_gc_two_level_up",
@@ -704,8 +703,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): clock down two levels and back up as a clock. Recorded classes: tip MATCH, own testbench MATCH. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): clock down two levels and back up as a clock. Recorded classes: tip MATCH, own testbench MATCH. Current canonical-E focused runs on Xcelium 24.03-s004 and Icarus 13.0 MATCH the recorded model trace; the prior Event:edge-blocking-race refusal field was stale."
     },
     {
       "name": "i13b_a25_two_level_latch",
@@ -785,8 +783,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): latch-based clock gate (ICG): standard clean gating. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): latch-based clock gate (ICG): standard clean gating. Model = Icarus = Xcelium when recorded. Current canonical-E focused runs on Xcelium 24.03-s004 and Icarus 13.0 MATCH the recorded model trace; the prior Event:edge-blocking-race refusal field was stale."
     },
     {
       "name": "i13b_a27_lr_levlist_clk_a",
@@ -1804,8 +1801,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): always_comb x->1 on an async reset at T0 is a posedge the flop sees: q=0 from T0. Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): always_comb x->1 on an async reset at T0 is a posedge the flop sees: q=0 from T0. Model = Icarus = Xcelium when recorded. Current canonical-E focused runs on Xcelium 24.03-s004 and Icarus 13.0 MATCH the recorded model trace; the prior Event:edge-blocking-race refusal field was stale."
     },
     {
       "name": "i13b_a48_tz_two_level_event_chain",
@@ -1917,8 +1913,7 @@
         }
       ],
       "clock": "clk",
-      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): always_comb -> primitive -> posedge at T0: q=1 (deterministic). Model = Icarus = Xcelium when recorded. Since master's derived-clock (W8) family containment (fd49a45d0) canonical E refuses the design at load: Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility.",
-      "refusal": "Event:edge-blocking-race"
+      "measured": "Issue 13 round 4 battery (r3 audit (clean-room)): always_comb -> primitive -> posedge at T0: q=1 (deterministic). Model = Icarus = Xcelium when recorded. Current canonical-E focused runs on Xcelium 24.03-s004 and Icarus 13.0 MATCH the recorded model trace; the prior Event:edge-blocking-race refusal field was stale."
     },
     {
       "name": "i13b_a51_gc_div_star",
