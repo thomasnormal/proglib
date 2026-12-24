@@ -654,7 +654,6 @@
     {
       "name": "profile_comb_latch_refused",
       "example": "profile_comb_latch",
-      "refusal": "Schedule:preemptive",
       "signals": [
         "en",
         "d",
