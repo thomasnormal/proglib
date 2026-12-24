@@ -72,19 +72,38 @@ def refusal_receipt():
              str(SOURCE.relative_to(ROOT))])
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("extractor envelope is stale")
+    expected = "decl 'y': unbound parameter 'MODE'"
+    agree = (HERE / "agree.lean").read_text()
+    guard = "#guard_msgs (whitespace := lax) in\n"
+    command = 'load_design_sv2 string_width_param_e from "Examples/system-verilog/sem2/string_width_param_e/string_width_param_e.sv.json"'
+    if guard not in agree or command not in agree:
+        raise RuntimeError("agree.lean must execute the canonical-E loader under #guard_msgs")
+
     result = run(["lake", "env", "lean", str(HERE / "agree.lean")],
                  check=False, timeout=60)
     text = result.stdout
-    expected = "decl 'y': unbound parameter 'MODE'"
-    if expected not in (HERE / "agree.lean").read_text():
-        raise RuntimeError("agree.lean no longer records the expected refusal")
     # agree.lean uses #guard_msgs, so Lean returns success after checking the
     # exact diagnostic in its attached message block.  A nonzero result means
     # that the guard itself failed, not that the expected refusal occurred.
     if result.returncode:
         raise RuntimeError("canonical E refusal guard failed:\n" + text)
+
+    # A source-text check alone can be defeated by replacing agree.lean with
+    # `#guard True`.  Remove the message guard from a temporary copy and run
+    # Lean again.  The loader must then emit the refusal as a real diagnostic,
+    # which proves that the guarded file still executes the loader command.
+    unguarded = agree.replace(guard, "", 1)
+    with tempfile.TemporaryDirectory(prefix="sv-string-width-agree-") as work:
+        candidate = Path(work) / "agree.lean"
+        candidate.write_text(unguarded)
+        raw = run(["lake", "env", "lean", str(candidate)],
+                  check=False, timeout=60)
+    if raw.returncode == 0:
+        raise RuntimeError("unguarded canonical-E copy unexpectedly succeeded")
+    if expected not in raw.stdout:
+        raise RuntimeError("unguarded canonical-E copy did not emit expected refusal:\n" + raw.stdout)
     print("extractor: envelope regenerates byte-identically")
-    print("canonical E: #guard_msgs accepted exact refusal for unbound string parameter")
+    print("canonical E: loader emitted exact refusal and #guard_msgs accepted it")
 
 
 def simulator_rows(simulator):
