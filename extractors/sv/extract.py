@@ -5468,25 +5468,30 @@ def _dist_uniform_scalar_assignment(sm, expr):
 
 
 def _fixed_array_dynamic_assignment(sm, expr):
-    """Lower a dynamic write to mutually exclusive per-cell branches."""
+    """Lower a dynamic array or packed-member write to per-cell branches."""
     try:
-        if type(expr).__name__ != "AssignmentExpression" or expr.op is not None:
+        if (type(expr).__name__ != "AssignmentExpression" or expr.op is not None
+                or expr.timingControl is not None):
             return None
         lhs = expr.left
-        if type(lhs).__name__ != "ElementSelectExpression":
+        member = None
+        selected = lhs
+        if type(lhs).__name__ == "MemberAccessExpression":
+            member = lhs.member
+            selected = lhs.value
+        if type(selected).__name__ != "ElementSelectExpression":
             return None
-        shape = _fixed_array_shape(lhs.value)
+        array = selected.value
+        shape = _fixed_array_shape(array)
         if shape is None:
             return None
-        name, width, two_state, left, right = shape
-        index = lhs.selector
+        name, element_width, element_two_state, left, right = shape
+        index = selected.selector
         if _constant_dimension_selector(index) is not None:
             return None
         # A post-increment/decrement selector has a pure index value and a
-        # separate lvalue update.  Preserve the source order by selecting the
-        # old index, then committing the update after the conditional write.
-        # Pre-increment remains outside this narrow lowering because its
-        # update must occur before the selector is sampled.
+        # separate lvalue update. Preserve source order by selecting the old
+        # index, then committing the update after the conditional write.
         index_update = None
         if type(index).__name__ == "UnaryExpression":
             index_op = str(getattr(index, "op", None)).split(".")[-1]
@@ -5497,10 +5502,29 @@ def _fixed_array_dynamic_assignment(sm, expr):
                     or index_update.get("kind") == "Unsupported"):
                 return None
             index = index.operand
+        target_width = element_width
+        target_two_state = element_two_state
+        member_offset = None
+        if member is not None:
+            element_type = array.type.canonicalType.elementType.canonicalType
+            if (type(element_type).__name__ not in
+                    ("PackedStructType", "PackedUnionType")
+                    or getattr(element_type, "isTagged", False)):
+                return None
+            target_width, target_two_state, member_reason = type_width_2s(member.type)
+            if (target_width is None or member_reason is not None
+                    or type(member.type.canonicalType).__name__ in
+                    ("PackedStructType", "PackedUnionType")):
+                return None
+            member_offset = int(member.bitOffset)
+            if (member_offset < 0
+                    or member_offset + target_width > int(element_type.bitWidth)):
+                return None
         index_width, _index_two, index_reason = type_width_2s(index.type)
         if (index_width is None or index_reason is not None
                 or not _case_source_expression_ok(index)
-                or not _case_source_expression_ok(expr.right)):
+                or not _case_source_expression_ok(
+                    expr.right, packed_members=member is not None)):
             return None
         converted_index = convert_expr(sm, index)
         value = convert_expr(sm, expr.right)
@@ -5508,20 +5532,39 @@ def _fixed_array_dynamic_assignment(sm, expr):
                 or not _case_expression_ok(converted_index)
                 or not _case_expression_ok(value)
                 or width_of(converted_index) != index_width
-                or width_of(value) != width):
+                or width_of(value) != target_width):
             return None
-        if two_state:
-            value = squash2_wrap(value, width)
+        if target_two_state:
+            value = squash2_wrap(value, target_width)
         result = None
         step = 1 if right >= left else -1
         mask = (1 << index_width) - 1
         for position in reversed(list(range(left, right + step, step))):
-            target = {
-                "kind": "Ident",
-                "span": node_span(sm, lhs),
-                "width": width,
-                "name": f"{name}[{position}]",
-            }
+            if member_offset is None:
+                target = {
+                    "kind": "Ident",
+                    "span": node_span(sm, lhs),
+                    "width": target_width,
+                    "name": f"{name}[{position}]",
+                }
+            else:
+                target = {
+                    "kind": "SelectTarget",
+                    "span": node_span(sm, lhs),
+                    "width": target_width,
+                    "value": {
+                        "kind": "Ident", "span": node_span(sm, selected),
+                        "width": element_width,
+                        "name": f"{name}[{position}]",
+                    },
+                    "index": {
+                        "kind": "Literal", "span": node_span(sm, lhs),
+                        "width": 32, "bits": format(member_offset, "032b"),
+                    },
+                    "index_signed": False,
+                    "descending": False,
+                    "two_state": target_two_state,
+                }
             branch = {
                 "kind": "NonblockingAssign" if expr.isNonBlocking else "BlockingAssign",
                 "span": node_span(sm, expr),
@@ -27413,7 +27456,9 @@ def _convert_assignment_expr(sm, expr, span_node=None):
         # those existing cells; the helper admits only a pure index/RHS and
         # uses case equality, so x/z and out-of-range indices perform the
         # specified no-op.  Continuous drivers stay on their own target
-        # path and parameter/genvar-dependent selects are refused above.
+        # path.  Parameter expressions and elaborated generate constants are
+        # evaluated by the same runtime-index case when the evaluator admits
+        # them.
         if _SYM is not None:
             if not _sym_retained_unpacked_lhs(expr.left) and not _RETAIN_PROC_REWRITES:
                 nested_dynamic_array = _fixed_array_nested_dynamic_assignment(sm, expr)

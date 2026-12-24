@@ -1669,8 +1669,10 @@ phase-2 corpus grows **914 → 915** rows.
 Procedural writes through a run-time index of a one-dimensional fixed unpacked
 integral array now expand to mutually exclusive `===` branches over the
 existing flattened cells. Unknown and out-of-range indices perform no write,
-matching the four-state target rule; continuous assignments, parameter or
-generate-dependent indices, nested arrays, and aggregate shapes remain loud.
+matching the four-state target rule. The same runtime-index case accepts an
+index expression containing a parameter or an elaborated generate constant,
+including a trailing direct packed-struct or packed-union member window.
+Continuous assignments, nested arrays, and aggregate shapes remain loud.
 `unpacked_dynamic_target` matches Lean and Icarus over four cycles. The
 phase-2 corpus grows **913 → 914** rows.
 
