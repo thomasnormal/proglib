@@ -76,10 +76,15 @@ def refusal_receipt():
                  check=False, timeout=60)
     text = result.stdout
     expected = "decl 'y': unbound parameter 'MODE'"
-    if result.returncode == 0 or expected not in text:
-        raise RuntimeError("canonical E did not retain the expected refusal:\n" + text)
+    if expected not in (HERE / "agree.lean").read_text():
+        raise RuntimeError("agree.lean no longer records the expected refusal")
+    # agree.lean uses #guard_msgs, so Lean returns success after checking the
+    # exact diagnostic in its attached message block.  A nonzero result means
+    # that the guard itself failed, not that the expected refusal occurred.
+    if result.returncode:
+        raise RuntimeError("canonical E refusal guard failed:\n" + text)
     print("extractor: envelope regenerates byte-identically")
-    print("canonical E: REFUSED exact loader diagnostic for unbound string parameter")
+    print("canonical E: #guard_msgs accepted exact refusal for unbound string parameter")
 
 
 def simulator_rows(simulator):
