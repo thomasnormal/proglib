@@ -1,4 +1,4 @@
-"""Declaration-only 2-state associative arrays are inert."""
+"""Associative-array declaration boundaries."""
 
 import unittest
 
@@ -33,11 +33,21 @@ class AssociativeArrayDeclarations(unittest.TestCase):
         self.assertFalse(any(node.get("sv_kind") == "VariableSymbol:2state"
                              for node in nodes(design)))
 
-    def test_initialized_associative_array_stays_loud(self):
+    def test_initialized_associative_array_seeds_value_and_presence(self):
         design = lower(
             "module top; bit values[int] = '{1: 2}; initial $finish; endmodule")
-        self.assertIn("VariableSymbol:2state",
-                      [node.get("sv_kind") for node in nodes(design)])
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+        declarations = [node for node in nodes(design)
+                        if node.get("kind") == "Var"]
+        values = [node for node in declarations
+                  if node.get("name") == "values[int:1]"]
+        presence = [node for node in declarations
+                    if node.get("name") == "$assoc:present:values[int:1]"]
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0]["init"]["operand"]["bits"], "0")
+        self.assertEqual(len(presence), 1)
+        self.assertEqual(presence[0]["init"]["bits"], "1")
 
     def test_4state_associative_array_stays_loud(self):
         design = lower(

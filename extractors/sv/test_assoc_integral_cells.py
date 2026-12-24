@@ -101,6 +101,57 @@ class AssocIntegralCells(unittest.TestCase):
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 
+    def test_declaration_pattern_seeds_value_and_presence(self):
+        design = extract_source(
+            "module top; int score[int] = '{3: 9, default: 42}; "
+            "initial begin if (score.exists(7) || score[7] != 42) "
+            "$display(\"FAIL\"); end endmodule")
+        decls = design["modules"][0]["decls"]
+        values = {d["name"]: d for d in decls if not d.get("assoc_presence")}
+        presence = {d["name"]: d for d in decls if d.get("assoc_presence")}
+        self.assertEqual(values["score[int:3]"]["init"]["operand"]["bits"],
+                         "00000000000000000000000000001001")
+        self.assertEqual(values["score[int:7]"]["init"]["operand"]["bits"],
+                         "00000000000000000000000000101010")
+        self.assertEqual(presence["$assoc:present:score[int:3]"]["init"]["bits"], "1")
+        self.assertEqual(presence["$assoc:present:score[int:7]"]["init"]["bits"], "0")
+
+    def test_default_only_declaration_seeds_reads_without_presence(self):
+        design = extract_source(
+            "module top; int score[int] = '{default: 42}; "
+            "initial begin if (score.exists(7) || score[7] != 42) "
+            "$display(\"FAIL\"); end endmodule")
+        decls = design["modules"][0]["decls"]
+        values = {d["name"]: d for d in decls if not d.get("assoc_presence")}
+        presence = {d["name"]: d for d in decls if d.get("assoc_presence")}
+        self.assertEqual(values["score[int:7]"]["init"]["operand"]["bits"],
+                         "00000000000000000000000000101010")
+        self.assertEqual(presence["$assoc:present:score[int:7]"]["init"]["bits"], "0")
+
+    def test_duplicate_keyed_initializer_uses_last_entry(self):
+        design = extract_source(
+            "module top; int score[int] = '{3: 9, 3: 42, default: 7}; "
+            "initial begin if (score[3] != 42) $display(\"FAIL\"); "
+            "end endmodule")
+        decls = {d["name"]: d for d in design["modules"][0]["decls"]
+                 if not d.get("assoc_presence")}
+        self.assertEqual(decls["score[int:3]"]["init"]["operand"]["bits"],
+                         "00000000000000000000000000101010")
+
+    def test_duplicate_default_initializer_stays_loud(self):
+        design = extract_source(
+            "module top; int score[int] = '{default: 7, default: 42}; "
+            "initial score[3] = 1; endmodule")
+        self.assertTrue(any(node.get("kind") == "Unsupported"
+                            for node in nodes(design)))
+
+    def test_effectful_declaration_pattern_stays_loud(self):
+        design = extract_source(
+            "module top; int score[int] = '{3: $urandom, default: 42}; "
+            "initial score[3] = 1; endmodule")
+        self.assertTrue(any(node.get("kind") == "Unsupported"
+                            for node in nodes(design)))
+
     def test_num_and_size_replay_compound_key_writes(self):
         design = extract_source(
             'module top; int score[int]; initial begin '

@@ -796,7 +796,8 @@ def _fixed_string_array_values(symbol):
             return None
         initializer = getattr(symbol, "initializer", None)
         values = [""] * count
-        if initializer is not None:
+        if (initializer is not None
+                and type(initializer).__name__ != "InvalidExpression"):
             node = initializer
             while type(node).__name__ == "ConversionExpression":
                 node = getattr(node, "operand", None)
@@ -2904,6 +2905,63 @@ def _assoc_integral_key(expression, symbol=None):
         return None
 
 
+def _assoc_initializer_syntax_items(symbol):
+    """Recover literal assignment-pattern items when Slang marks a duplicate key invalid.
+
+    IEEE 1800 permits repeated keyed items and applies the last item for a key.
+    pyslang's bound expression currently turns that legal pattern into an
+    InvalidExpression, so this narrow fallback uses the parser's syntax tree
+    and admits decimal literal keys and values only.
+    """
+    try:
+        clause = getattr(getattr(symbol, "syntax", None), "initializer", None)
+        pattern_expr = getattr(clause, "expr", None)
+        pattern = getattr(pattern_expr, "pattern", None)
+        if type(pattern).__name__ != "StructuredAssignmentPatternSyntax":
+            return None
+        result = []
+        saw_default = False
+        for item in getattr(pattern, "items", []):
+            if not hasattr(item, "key"):
+                continue
+            key_token = getattr(getattr(item.key, "literal", None), "valueText", "")
+            value_token = getattr(getattr(getattr(item, "expr", None), "literal", None),
+                                  "valueText", "")
+            if not value_token:
+                return None
+            if key_token == "default":
+                if saw_default:
+                    return None
+                saw_default = True
+                key = None
+            else:
+                try:
+                    key = int(key_token, 10)
+                except (TypeError, ValueError):
+                    return None
+            try:
+                value = int(value_token, 10)
+            except (TypeError, ValueError):
+                return None
+            result.append((key, value))
+        return result or None
+    except Exception:
+        return None
+
+
+def _assoc_syntax_seed(value, width, span=None):
+    """Make the unsized decimal literal used by the syntax-only fallback."""
+    source_width = 32
+    literal = {"kind": "Literal", "span": span, "width": source_width,
+               "bits": format(value & ((1 << source_width) - 1),
+                              f"0{source_width}b")}
+    if source_width != width:
+        literal = {"kind": "Resize", "span": span, "width": width,
+                   "operand": literal}
+    return {"kind": "Squash2", "span": None, "width": width,
+            "operand": literal}
+
+
 def _finite_integral_assoc_cells(sm, symbol):
     """Collect a finite, literal-key integral associative array.
 
@@ -2927,6 +2985,31 @@ def _finite_integral_assoc_cells(sm, symbol):
         width, two_state, reason = type_width_2s(element_type)
         if width is None or reason is not None or width <= 0:
             return None
+        initializer = getattr(symbol, "initializer", None)
+        initializer_setters = []
+        syntax_items = None
+        if (initializer is not None
+                and type(initializer).__name__ != "InvalidExpression"):
+            # Keep only pure literal-key/default assignment patterns in the
+            # finite scalar-cell tier. Other aggregate/effectful forms stay
+            # on the loud boundary.
+            if (type(initializer).__name__ !=
+                    "StructuredAssignmentPatternExpression"
+                    or getattr(initializer, "typeSetters", [])
+                    or getattr(initializer, "memberSetters", [])):
+                return None
+            initializer_setters = list(getattr(initializer, "indexSetters", []))
+            for setter in initializer_setters:
+                key = _assoc_integral_key(getattr(setter, "index", None))
+                if key is None or getattr(setter, "expr", None) is None:
+                    return None
+            default = getattr(initializer, "defaultSetter", None)
+            if default is not None and getattr(default, "bad", False):
+                return None
+        elif type(initializer).__name__ == "InvalidExpression":
+            syntax_items = _assoc_initializer_syntax_items(symbol)
+            if not syntax_items:
+                return None
         instance = symbol.parentScope.containingInstance
         if instance is None:
             return None
@@ -2984,6 +3067,12 @@ def _finite_integral_assoc_cells(sm, symbol):
                     named_count += 1
 
         instance.visit(inspect)
+        for setter in initializer_setters:
+            keys.setdefault(_assoc_integral_key(setter.index), None)
+        if syntax_items is not None:
+            for key, _value in syntax_items:
+                if key is not None:
+                    keys.setdefault(key, None)
         if (invalid or not keys
                 or named_count != selected_count + exists_calls):
             return None
@@ -3008,14 +3097,81 @@ def _finite_integral_assoc_decls(sm, symbol):
         cells = _finite_integral_assoc_cells(sm, symbol)
     if cells is None:
         return None
+    initializer = getattr(symbol, "initializer", None)
+    seeded = {}
+    default = None
+    syntax_items = None
+    if type(initializer).__name__ == "InvalidExpression":
+        syntax_items = _assoc_initializer_syntax_items(symbol)
+        if not syntax_items:
+            return None
+        width, two_state, reason = type_width_2s(symbol.type.canonicalType.elementType)
+        if width is None or reason is not None or width <= 0:
+            return None
+        for key, value in syntax_items:
+            seed = _assoc_syntax_seed(value, width, sym_span(sm, symbol))
+            if key is None:
+                default = seed
+            else:
+                seeded[key] = seed
+    elif initializer is not None:
+        if (type(initializer).__name__ !=
+                "StructuredAssignmentPatternExpression"
+                or getattr(initializer, "typeSetters", [])
+                or getattr(initializer, "memberSetters", [])):
+            return None
+        element_type = symbol.type.canonicalType.elementType
+        width, two_state, reason = type_width_2s(element_type)
+        if width is None or reason is not None or width <= 0:
+            return None
+
+        def convert_seed(expression):
+            if expression is None or getattr(expression, "bad", False):
+                return None
+            if not _case_source_expression_ok(expression):
+                return None
+            value = convert_expr(sm, expression)
+            if value is None or value.get("kind") == "Unsupported":
+                return None
+            source_width = width_of(value)
+            if source_width is None:
+                return None
+            if source_width != width:
+                signed = (_effective_signedness(getattr(expression, "type", None))
+                          and _effective_signedness(element_type))
+                value = {
+                    "kind": "SignedResize" if signed else "Resize",
+                    "span": node_span(sm, expression), "width": width,
+                    "operand": value,
+                }
+            return squash2_wrap(value, width) if two_state else value
+
+        for setter in getattr(initializer, "indexSetters", []):
+            key = _assoc_integral_key(getattr(setter, "index", None))
+            value = convert_seed(getattr(setter, "expr", None))
+            if key is None or value is None:
+                return None
+            seeded[key] = value
+        default_expr = getattr(initializer, "defaultSetter", None)
+        if default_expr is not None:
+            default = convert_seed(default_expr)
+            if default is None:
+                return None
     declarations = []
     for cell in cells.values():
+        try:
+            key = int(cell["name"].rsplit("[int:", 1)[-1].rstrip("]"))
+        except ValueError:
+            key = None
+        init = seeded.get(key, default)
         declarations.append(signed_metadata({
             "kind": "Var", "span": sym_span(sm, symbol),
             "name": cell["name"], "width": cell["width"],
-            "init": ({"kind": "Literal", "span": None,
-                       "width": cell["width"], "bits": "0" * cell["width"]}
-                      if cell["two_state"] else None),
+            "init": (init if init is not None else
+                      ({"kind": "Literal", "span": None,
+                        "width": cell["width"],
+                        "bits": "0" * cell["width"]}
+                       if cell["two_state"] else None)),
         }, symbol.type.elementType))
         declarations.append({
             "kind": "Var", "span": sym_span(sm, symbol),
@@ -3024,6 +3180,8 @@ def _finite_integral_assoc_decls(sm, symbol):
                      "bits": "0"},
             "assoc_presence": True,
         })
+        if key in seeded:
+            declarations[-1]["init"]["bits"] = "1"
     return declarations
 
 
