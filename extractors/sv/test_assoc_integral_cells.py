@@ -128,15 +128,13 @@ class AssocIntegralCells(unittest.TestCase):
                          "00000000000000000000000000101010")
         self.assertEqual(presence["$assoc:present:score[int:7]"]["init"]["bits"], "0")
 
-    def test_duplicate_keyed_initializer_uses_last_entry(self):
+    def test_duplicate_keyed_initializer_stays_loud(self):
         design = extract_source(
             "module top; int score[int] = '{3: 9, 3: 42, default: 7}; "
             "initial begin if (score[3] != 42) $display(\"FAIL\"); "
             "end endmodule")
-        decls = {d["name"]: d for d in design["modules"][0]["decls"]
-                 if not d.get("assoc_presence")}
-        self.assertEqual(decls["score[int:3]"]["init"]["operand"]["bits"],
-                         "00000000000000000000000000101010")
+        self.assertTrue(any(node.get("kind") == "Unsupported"
+                            for node in nodes(design)))
 
     def test_duplicate_default_initializer_stays_loud(self):
         design = extract_source(

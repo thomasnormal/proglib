@@ -1,5 +1,15 @@
 # [unreleased] — 2026-11-04 (an Sv landing builds the comb chain above it)
 
+## Duplicate keys in assignment patterns remain refused — 2026-12-24
+
+IEEE 1800-2017 §7.9.11 (array assignment patterns) and §10.9 (assignment
+patterns) reject an assignment pattern that supplies more than one key for the
+same array element, or more than one `default` key. Slang reports these cases
+as `AssignmentPatternKeyDupValue` and `AssignmentPatternKeyDupDefault`.
+The extractor therefore keeps repeated keyed and repeated-`default`
+associative initializers as loud refusals. The earlier last-entry-wins row is
+withdrawn.
+
 ## Schedule races as obligations in canonical E (issue 13) — 2026-12-02
 
 Owner ruling 2026-11-29: a scheduling race is a proof obligation plus a loud

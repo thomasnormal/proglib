@@ -2905,63 +2905,6 @@ def _assoc_integral_key(expression, symbol=None):
         return None
 
 
-def _assoc_initializer_syntax_items(symbol):
-    """Recover literal assignment-pattern items when Slang marks a duplicate key invalid.
-
-    IEEE 1800 permits repeated keyed items and applies the last item for a key.
-    pyslang's bound expression currently turns that legal pattern into an
-    InvalidExpression, so this narrow fallback uses the parser's syntax tree
-    and admits decimal literal keys and values only.
-    """
-    try:
-        clause = getattr(getattr(symbol, "syntax", None), "initializer", None)
-        pattern_expr = getattr(clause, "expr", None)
-        pattern = getattr(pattern_expr, "pattern", None)
-        if type(pattern).__name__ != "StructuredAssignmentPatternSyntax":
-            return None
-        result = []
-        saw_default = False
-        for item in getattr(pattern, "items", []):
-            if not hasattr(item, "key"):
-                continue
-            key_token = getattr(getattr(item.key, "literal", None), "valueText", "")
-            value_token = getattr(getattr(getattr(item, "expr", None), "literal", None),
-                                  "valueText", "")
-            if not value_token:
-                return None
-            if key_token == "default":
-                if saw_default:
-                    return None
-                saw_default = True
-                key = None
-            else:
-                try:
-                    key = int(key_token, 10)
-                except (TypeError, ValueError):
-                    return None
-            try:
-                value = int(value_token, 10)
-            except (TypeError, ValueError):
-                return None
-            result.append((key, value))
-        return result or None
-    except Exception:
-        return None
-
-
-def _assoc_syntax_seed(value, width, span=None):
-    """Make the unsized decimal literal used by the syntax-only fallback."""
-    source_width = 32
-    literal = {"kind": "Literal", "span": span, "width": source_width,
-               "bits": format(value & ((1 << source_width) - 1),
-                              f"0{source_width}b")}
-    if source_width != width:
-        literal = {"kind": "Resize", "span": span, "width": width,
-                   "operand": literal}
-    return {"kind": "Squash2", "span": None, "width": width,
-            "operand": literal}
-
-
 def _finite_integral_assoc_cells(sm, symbol):
     """Collect a finite, literal-key integral associative array.
 
@@ -2987,7 +2930,6 @@ def _finite_integral_assoc_cells(sm, symbol):
             return None
         initializer = getattr(symbol, "initializer", None)
         initializer_setters = []
-        syntax_items = None
         if (initializer is not None
                 and type(initializer).__name__ != "InvalidExpression"):
             # Keep only pure literal-key/default assignment patterns in the
@@ -3005,10 +2947,6 @@ def _finite_integral_assoc_cells(sm, symbol):
                     return None
             default = getattr(initializer, "defaultSetter", None)
             if default is not None and getattr(default, "bad", False):
-                return None
-        elif type(initializer).__name__ == "InvalidExpression":
-            syntax_items = _assoc_initializer_syntax_items(symbol)
-            if not syntax_items:
                 return None
         instance = symbol.parentScope.containingInstance
         if instance is None:
@@ -3069,10 +3007,6 @@ def _finite_integral_assoc_cells(sm, symbol):
         instance.visit(inspect)
         for setter in initializer_setters:
             keys.setdefault(_assoc_integral_key(setter.index), None)
-        if syntax_items is not None:
-            for key, _value in syntax_items:
-                if key is not None:
-                    keys.setdefault(key, None)
         if (invalid or not keys
                 or named_count != selected_count + exists_calls):
             return None
@@ -3100,21 +3034,7 @@ def _finite_integral_assoc_decls(sm, symbol):
     initializer = getattr(symbol, "initializer", None)
     seeded = {}
     default = None
-    syntax_items = None
-    if type(initializer).__name__ == "InvalidExpression":
-        syntax_items = _assoc_initializer_syntax_items(symbol)
-        if not syntax_items:
-            return None
-        width, two_state, reason = type_width_2s(symbol.type.canonicalType.elementType)
-        if width is None or reason is not None or width <= 0:
-            return None
-        for key, value in syntax_items:
-            seed = _assoc_syntax_seed(value, width, sym_span(sm, symbol))
-            if key is None:
-                default = seed
-            else:
-                seeded[key] = seed
-    elif initializer is not None:
+    if initializer is not None:
         if (type(initializer).__name__ !=
                 "StructuredAssignmentPatternExpression"
                 or getattr(initializer, "typeSetters", [])
