@@ -5467,13 +5467,15 @@ def _dist_uniform_scalar_assignment(sm, expr):
         return None
 
 
-def _fixed_array_dynamic_assignment(sm, expr):
-    """Lower a dynamic array or packed-member write to per-cell branches."""
+def _fixed_array_target_geometry(sm, lhs):
+    """Return the shared geometry of a fixed-array element target.
+
+    The target may be the whole element or one direct integral member of a
+    packed struct/union element.  Both the finite-cell lowering and the
+    retained source-shaped memory path use this parser/type-derived geometry
+    so member offsets cannot drift between the two routes.
+    """
     try:
-        if (type(expr).__name__ != "AssignmentExpression" or expr.op is not None
-                or expr.timingControl is not None):
-            return None
-        lhs = expr.left
         member = None
         selected = lhs
         if type(lhs).__name__ == "MemberAccessExpression":
@@ -5486,22 +5488,6 @@ def _fixed_array_dynamic_assignment(sm, expr):
         if shape is None:
             return None
         name, element_width, element_two_state, left, right = shape
-        index = selected.selector
-        if _constant_dimension_selector(index) is not None:
-            return None
-        # A post-increment/decrement selector has a pure index value and a
-        # separate lvalue update. Preserve source order by selecting the old
-        # index, then committing the update after the conditional write.
-        index_update = None
-        if type(index).__name__ == "UnaryExpression":
-            index_op = str(getattr(index, "op", None)).split(".")[-1]
-            if index_op not in ("Postincrement", "Postdecrement"):
-                return None
-            index_update = _convert_incdec(sm, index, "AssignmentExpression:index")
-            if (index_update is None
-                    or index_update.get("kind") == "Unsupported"):
-                return None
-            index = index.operand
         target_width = element_width
         target_two_state = element_two_state
         member_offset = None
@@ -5520,11 +5506,64 @@ def _fixed_array_dynamic_assignment(sm, expr):
             if (member_offset < 0
                     or member_offset + target_width > int(element_type.bitWidth)):
                 return None
+        return {
+            "lhs": lhs,
+            "selected": selected,
+            "array": array,
+            "name": name,
+            "element_width": element_width,
+            "element_two_state": element_two_state,
+            "left": left,
+            "right": right,
+            "index": selected.selector,
+            "target_width": target_width,
+            "target_two_state": target_two_state,
+            "member_offset": member_offset,
+        }
+    except Exception:
+        return None
+
+
+def _fixed_array_dynamic_assignment(sm, expr):
+    """Lower a dynamic array or packed-member write to per-cell branches."""
+    try:
+        if (type(expr).__name__ != "AssignmentExpression" or expr.op is not None
+                or expr.timingControl is not None):
+            return None
+        lhs = expr.left
+        geometry = _fixed_array_target_geometry(sm, lhs)
+        if geometry is None:
+            return None
+        selected = geometry["selected"]
+        name = geometry["name"]
+        element_width = geometry["element_width"]
+        element_two_state = geometry["element_two_state"]
+        left = geometry["left"]
+        right = geometry["right"]
+        index = geometry["index"]
+        if _constant_dimension_selector(index) is not None:
+            return None
+        # A post-increment/decrement selector has a pure index value and a
+        # separate lvalue update. Preserve source order by selecting the old
+        # index, then committing the update after the conditional write.
+        index_update = None
+        if type(index).__name__ == "UnaryExpression":
+            index_op = str(getattr(index, "op", None)).split(".")[-1]
+            if index_op not in ("Postincrement", "Postdecrement"):
+                return None
+            index_update = _convert_incdec(sm, index, "AssignmentExpression:index")
+            if (index_update is None
+                    or index_update.get("kind") == "Unsupported"):
+                return None
+            index = index.operand
+        target_width = geometry["target_width"]
+        target_two_state = geometry["target_two_state"]
+        member_offset = geometry["member_offset"]
         index_width, _index_two, index_reason = type_width_2s(index.type)
         if (index_width is None or index_reason is not None
                 or not _case_source_expression_ok(index)
                 or not _case_source_expression_ok(
-                    expr.right, packed_members=member is not None)):
+                    expr.right, packed_members=geometry["member_offset"] is not None)):
             return None
         converted_index = convert_expr(sm, index)
         value = convert_expr(sm, expr.right)
@@ -8935,6 +8974,9 @@ def _convert_expr(sm, e):
         return unsupported(sm, e, "AssignmentPattern:default-point")
     if cname == "MemberAccessExpression":
         if _SYM is not None:
+            retained_unpacked_member = _sym_retained_unpacked_member(sm, e)
+            if retained_unpacked_member is not None:
+                return retained_unpacked_member
             packed_member_window = _packed_member_array_window(sm, e, "SelectRead")
             if packed_member_window is not None:
                 return packed_member_window
@@ -15907,6 +15949,50 @@ def _sym_select_checked(sm, e, cname, node):
         # node keeps the lowering that produced it.
         return node
     return node
+
+
+def _sym_retained_unpacked_member(sm, e):
+    """Retain ``array[index].member`` as one source-shaped ArraySel.
+
+    The array index remains an evaluator expression.  The direct packed
+    member contributes a fixed bit window in the selected aggregate element,
+    using the same geometry as the finite dynamic-assignment route.
+    """
+    if _SYM is None or type(e).__name__ != "MemberAccessExpression":
+        return None
+    geometry = _fixed_array_target_geometry(sm, e)
+    if geometry is None:
+        return None
+    array = geometry["array"]
+    array_symbol = getattr(array, "symbol", None)
+    if not (_RETAIN_PROC_REWRITES
+            or _sym_source_shaped_fixed_array(array_symbol)
+            or _sym_array_point_dependent(None, array_symbol)):
+        return None
+    with _SymPos():
+        index = _convert_expr(sm, geometry["index"])
+    if not isinstance(index, dict) or index.get("kind") == "Unsupported":
+        return None
+    offset = geometry["member_offset"]
+    width = geometry["target_width"]
+    if offset is None or width is None:
+        return None
+    span = node_span(sm, e)
+    return {
+        "kind": "ArraySel",
+        "span": span,
+        "width": _safe_width(e),
+        "name": geometry["name"],
+        "indices": [index],
+        "part": {
+            "mode": "range",
+            "left": {"kind": "Int", "span": span,
+                     "value": offset + width - 1},
+            "right": {"kind": "Int", "span": span,
+                      "value": offset},
+        },
+        "unpacked": True,
+    }
 
 
 def _convert_sym_select_expr(sm, e, cname):
@@ -23517,6 +23603,14 @@ def _sym_retained_unpacked_lhs(lhs):
     """Whether a dynamic one-rank target belongs to the parameterized
     source-shaped memory path rather than the finite-cell lowering."""
     try:
+        if type(lhs).__name__ == "MemberAccessExpression":
+            geometry = _fixed_array_target_geometry(None, lhs)
+            if geometry is None:
+                return False
+            array = geometry["array"]
+            return (_RETAIN_PROC_REWRITES
+                    or _sym_source_shaped_fixed_array(array.symbol)
+                    or _sym_array_point_dependent(None, array.symbol))
         if type(lhs).__name__ != "ElementSelectExpression":
             return False
         array_type = lhs.value.type.canonicalType
