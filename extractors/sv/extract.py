@@ -31289,6 +31289,14 @@ def _resolve_literal_select_drivers(processes, resolvable_nets):
     for base, entries in groups.items():
         if len(entries) < 2:
             continue
+        resolutions = {
+            process.get("continuous_resolution", "wire")
+            for _index, _target, _value, _window in entries
+            for process in (processes[_index],)
+        }
+        if len(resolutions) != 1:
+            continue
+        resolution = resolutions.pop()
         peers = [
             process for process in processes
             if (process.get("kind") == "Assign"
@@ -31325,17 +31333,10 @@ def _resolve_literal_select_drivers(processes, resolvable_nets):
             continue
         resolved = []
         for bits in drivers:
-            # Merge one scalar position with the same truth table used by
-            # whole-net resolution.
-            active = [bit for bit in bits if bit != "z"]
-            if not active:
-                resolved.append("z")
-            elif any(bit == "x" for bit in active):
-                resolved.append("x")
-            elif all(bit == active[0] for bit in active):
-                resolved.append(active[0])
-            else:
-                resolved.append("x")
+            # Use the same scalar truth table as whole-net resolution.  An
+            # empty list is an undriven bit, whose resolved value is high-z.
+            scalar = _resolve_literal_driver_bits(bits, resolution)
+            resolved.append("z" if scalar is None else scalar)
         literal = dict(entries[0][2])
         literal["width"] = base_width
         literal["bits"] = "".join(reversed(resolved))

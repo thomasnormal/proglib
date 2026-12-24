@@ -252,6 +252,24 @@ class ContinuousLiteralDrivers(unittest.TestCase):
                    if p.get("continuous_static_resolution")]
         self.assertEqual(initial[0]["body"]["value"]["bits"], "1")
 
+    def test_wand_literal_bit_select_drivers_use_wired_and_resolution(self):
+        design = extract_source(
+            "module top; wand [1:0] bus; assign bus[0] = 1'b1; "
+            "assign bus[0] = 1'b0; endmodule")
+        module = design["modules"][0]
+        initial = [p for p in module["processes"]
+                   if p.get("continuous_selected_static_resolution")]
+        self.assertEqual(initial[0]["body"]["value"]["bits"], "z0")
+
+    def test_wor_literal_bit_select_drivers_use_wired_or_resolution(self):
+        design = extract_source(
+            "module top; wor [1:0] bus; assign bus[0] = 1'b0; "
+            "assign bus[0] = 1'b1; endmodule")
+        module = design["modules"][0]
+        initial = [p for p in module["processes"]
+                   if p.get("continuous_selected_static_resolution")]
+        self.assertEqual(initial[0]["body"]["value"]["bits"], "z1")
+
     def test_wand_dynamic_driver_stays_loud(self):
         design = extract_source(
             "module top; wand bus; logic source; assign bus = source; "
