@@ -16574,26 +16574,68 @@ def _sym_bits_query_exact(node):
         if type(argument).__name__ != "NamedValueExpression":
             return False
         symbol = argument.symbol
-        if (str(symbol.kind).split(".")[-1] not in ("Variable", "Net")
-                or symbol.name in _SYM.genvars):
-            return False
-        canonical = symbol.type.canonicalType
-        cname = type(canonical).__name__
-        if cname in ("ScalarType", "EnumType"):
-            return True
-        if cname in ("PackedStructType", "PackedUnionType"):
-            return not _sym_aggregate_point_dependent(canonical)
-        if cname != "PackedArrayType":
-            return False
-        type_syntax = _decl_type_syntax(symbol)
-        if (type_syntax is not None
-                and type_syntax.kind in (SyntaxKind.LogicType, SyntaxKind.RegType)
-                and _syntax_packed_dims(_SYM.sm, type_syntax) is not None):
-            return True
-        return not (_sym_family_point_dependent() and _sym_syntax_point_dependent(
-            type_syntax, getattr(symbol, "parentScope", None) or _SYM.scope))
+        return _sym_bits_symbol_exact(symbol)
     except Exception:
         return False
+
+
+def _sym_bits_symbol_exact(symbol):
+    """Whether ``$bits`` may query this declared signal at every point.
+
+    This is shared by the bound-expression and syntax-expression paths.  The
+    result only admits declaration metadata and never reads a signal value.
+    """
+    if symbol is None:
+        return False
+    if (str(getattr(symbol, "kind", "")).split(".")[-1]
+            not in ("Variable", "Net", "Port")
+            or getattr(symbol, "name", None) in getattr(_SYM, "genvars", ())):
+        return False
+    canonical = getattr(getattr(symbol, "type", None), "canonicalType", None)
+    if canonical is None:
+        return False
+    cname = type(canonical).__name__
+    if cname in ("ScalarType", "EnumType"):
+        return True
+    if cname in ("PackedStructType", "PackedUnionType"):
+        return not _sym_aggregate_point_dependent(canonical)
+    if cname != "PackedArrayType":
+        return False
+    type_syntax = _decl_type_syntax(symbol)
+    if (type_syntax is not None
+            and type_syntax.kind in (SyntaxKind.LogicType, SyntaxKind.RegType)
+            and _syntax_packed_dims(_SYM.sm, type_syntax) is not None):
+        return True
+    return not (_sym_family_point_dependent() and _sym_syntax_point_dependent(
+        type_syntax, getattr(symbol, "parentScope", None) or _SYM.scope))
+
+
+def _syntax_bits_declared_signal(sm, sn, scope):
+    """Convert one syntax argument of ``$bits`` when it names a declaration.
+
+    The returned ``Ident`` is consumed by the existing ``SysCall`` evaluator,
+    which looks up the declaration width in the instantiated environment.
+    Expressions, types, parameters, and unresolved names remain unsupported.
+    """
+    try:
+        while getattr(sn, "kind", None) == SyntaxKind.ParenthesizedExpression:
+            children = _syntax_children(sn)
+            if len(children) != 1:
+                return None
+            sn = children[0]
+        if getattr(sn, "kind", None) != SyntaxKind.IdentifierName:
+            return None
+        name = str(sn).strip()
+        symbol = scope.lookupName(name)
+        if not _sym_bits_symbol_exact(symbol):
+            return None
+        width = getattr(getattr(symbol, "type", None), "bitWidth", None)
+        if not isinstance(width, int) or width <= 0:
+            return None
+        return {"kind": "Ident", "span": _syntax_span(sm, sn),
+                "width": width, "name": name}
+    except Exception:
+        return None
 
 
 def _sym_inexact_bits_label(expression):
@@ -35206,6 +35248,18 @@ def _syntax_expr_inner(sm, sn, scope=None):
                                 SyntaxKind.SimpleSequenceExpr):
                             sub = _syntax_children(sub[0])
                         if len(sub) == 1:
+                            # `$bits` of a declared signal is an elaboration
+                            # query, not a value read.  Retain the source
+                            # shaped identifier so the existing constant
+                            # evaluator can resolve its instantiated width.
+                            # Other `$bits` arguments stay on the syntax
+                            # refusal path below.
+                            if name == "$bits":
+                                declared = _syntax_bits_declared_signal(
+                                    sm, sub[0], scope)
+                                if declared is not None:
+                                    args.append(declared)
+                                    continue
                             args.append(_syntax_expr(sm, sub[0], scope))
                         else:
                             args.append(_syntax_unsupported(sm, a))
