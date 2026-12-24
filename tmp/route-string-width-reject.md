@@ -1,1 +1,0 @@
-ROUTED REJECT: sv-audit2 rejected string-width public recut6, packet SHA 2064e476042a71c8088297120b0cfe8dd049ee2f10afaa833738c8aba32c1b37. LeanModels/Sv/Param.lean:5847 fails because evalInt_slt cannot reduce evalStringBinary for integer operands. Audit report and verdict are in /var/tmp/thomas-ahle/fleet2/audits/sv2-string-width-param-recut6-2064e476-audit/.

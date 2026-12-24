@@ -1,2 +1,0 @@
-## 2026-12-23T18:46:00Z — BLOCKED GEMM public fast
-[M] Public fast 51408304063 for 61888756e1b failed only in infrastructure tool-self-tests: new red check_run2_ratchet.sh and check_sv_chain.sh. Local reproduction says Run2ParamEq.lean adds 23 run-layer mentions, 1340 vs baseline 1317. Other fast phases passed and Lean smoke stayed known-red SeqCycleObl. Sent defect to lead and gemm-proof; C++ packets remain prepared but not pushed pending green fast result or ruling.
