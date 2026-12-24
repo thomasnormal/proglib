@@ -214,15 +214,183 @@
               "name": "out"
             },
             "value": {
-              "kind": "Unsupported",
+              "kind": "Ternary",
               "span": {
                 "line": 13,
                 "col": 16,
                 "end_line": 13,
                 "end_col": 34
               },
-              "sv_kind": "RangeSelectExpression:member-indexed",
-              "text": "value.hi[idx +: 2]"
+              "width": 2,
+              "cond": {
+                "kind": "Binary",
+                "span": {
+                  "line": 13,
+                  "col": 25,
+                  "end_line": 13,
+                  "end_col": 28
+                },
+                "width": 1,
+                "op": "===",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 13,
+                    "col": 25,
+                    "end_line": 13,
+                    "end_col": 28
+                  },
+                  "width": 1,
+                  "name": "idx"
+                },
+                "right": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 13,
+                    "col": 25,
+                    "end_line": 13,
+                    "end_col": 28
+                  },
+                  "width": 1,
+                  "bits": "0"
+                }
+              },
+              "then": {
+                "kind": "PartSel",
+                "span": {
+                  "line": 13,
+                  "col": 16,
+                  "end_line": 13,
+                  "end_col": 34
+                },
+                "width": 2,
+                "value": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 21
+                  },
+                  "width": 8,
+                  "name": "value"
+                },
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "value": 5
+                },
+                "lsb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "value": 4
+                }
+              },
+              "else": {
+                "kind": "Ternary",
+                "span": {
+                  "line": 13,
+                  "col": 16,
+                  "end_line": 13,
+                  "end_col": 34
+                },
+                "width": 2,
+                "cond": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 13,
+                    "col": 25,
+                    "end_line": 13,
+                    "end_col": 28
+                  },
+                  "width": 1,
+                  "op": "===",
+                  "left": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 13,
+                      "col": 25,
+                      "end_line": 13,
+                      "end_col": 28
+                    },
+                    "width": 1,
+                    "name": "idx"
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 13,
+                      "col": 25,
+                      "end_line": 13,
+                      "end_col": 28
+                    },
+                    "width": 1,
+                    "bits": "1"
+                  }
+                },
+                "then": {
+                  "kind": "PartSel",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "width": 2,
+                  "value": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 13,
+                      "col": 16,
+                      "end_line": 13,
+                      "end_col": 21
+                    },
+                    "width": 8,
+                    "name": "value"
+                  },
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 16,
+                      "end_line": 13,
+                      "end_col": 34
+                    },
+                    "value": 6
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 13,
+                      "col": 16,
+                      "end_line": 13,
+                      "end_col": 34
+                    },
+                    "value": 5
+                  }
+                },
+                "else": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 13,
+                    "col": 16,
+                    "end_line": 13,
+                    "end_col": 34
+                  },
+                  "width": 2,
+                  "bits": "xx"
+                }
+              }
             }
           }
         ],

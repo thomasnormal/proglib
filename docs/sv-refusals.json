@@ -3220,7 +3220,7 @@
         "extractor"
       ],
       "trigger": "typedef struct packed {logic [7:0] f; logic [7:0] g;} s_t; s.f[a[0]]  /  s.f[a[1:0] +: 4]  /  s.f[9:6]  /  s.bytes[i] (run-time label)  /  s.bytes[1 +: 2] (multi-dimensional member)",
-      "why": "Selects into a packed-struct or packed-union member are admitted only with literal in-range labels. Element and range labels count ELEMENTS of the packed array they select from, so a select through a multi-dimensional member (`s.bytes[2]` over `logic [3:0][7:0] bytes`) is the flat multi-bit window of the selected elements (WP-E1, 2026-10-30; it was a one-bit window, silently wrong). An indexed part select over a member whose elements are wider than one bit stays `member-indexed`.",
+      "why": "Selects into a packed-struct or packed-union member are admitted with literal in-range labels, and one-dimensional member indexed ranges use the existing guarded window path. Element and range labels count ELEMENTS of the packed array they select from, so a select through a multi-dimensional member (`s.bytes[2]` over `logic [3:0][7:0] bytes`) is the flat multi-bit window of the selected elements (WP-E1, 2026-10-30; it was a one-bit window, silently wrong). Multidimensional member indexed ranges, and indexed parts whose elements are wider than one bit, stay `member-indexed`.",
       "category": "later",
       "proposed": false,
       "prerequisite": "none recorded; proposed prerequisite: member selects with run-time or out-of-range labels",

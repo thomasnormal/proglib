@@ -429,7 +429,7 @@ class SymbolicMemberSelects(unittest.TestCase):
         self.assertEqual(value["lsb"]["kind"], "GenvarRef")
         self.assertEqual(value["lsb"]["name"], "i")
 
-    def test_member_range_signal_and_parameter_bounds_stay_loud(self):
+    def test_member_range_signal_is_guarded_parameter_range_stays_loud(self):
         module = self.extract(
             "module top #(parameter int K = 1) (input logic [7:0] i, "
             "output logic [1:0] dynamic, parameterized);"
@@ -437,10 +437,33 @@ class SymbolicMemberSelects(unittest.TestCase):
             "assign dynamic = state.value[i +: 2];"
             "assign parameterized = state.value[K+1:K]; endmodule")
         values = assigns(module)
-        self.assertEqual(sv_kinds(values["dynamic"]),
-                         ["RangeSelectExpression:member-indexed"])
+        dynamic = values["dynamic"]
+        self.assertEqual(sv_kinds(dynamic), [])
+        self.assertEqual(dynamic["kind"], "Ternary")
+        self.assertEqual(dynamic["then"]["kind"], "PartSel")
+        self.assertEqual(dynamic["then"]["msb"]["value"], 1)
+        self.assertEqual(dynamic["then"]["lsb"]["value"], 0)
         self.assertEqual(sv_kinds(values["parameterized"]),
                          ["RangeSelectExpression:member-range"])
+
+    def test_member_indexed_range_respects_signed_index(self):
+        module = self.extract(
+            "module top(input logic [7:0] source,"
+            " input logic signed [1:0] idx, output logic [1:0] out);"
+            "typedef struct packed { logic [3:0] hi; logic [3:0] lo; } pair_t;"
+            "pair_t value; assign value = source;"
+            "assign out = value.hi[idx +: 2]; endmodule")
+        value = assigns(module)["out"]
+        self.assertEqual(sv_kinds(value), [])
+        self.assertEqual(value["kind"], "Ternary")
+        arms = []
+        node = value
+        while node["kind"] == "Ternary":
+            arms.append(node["then"])
+            node = node["else"]
+        self.assertEqual(node["kind"], "Literal")
+        self.assertEqual([(arm["msb"]["value"], arm["lsb"]["value"])
+                          for arm in arms], [(5, 4), (6, 5)])
 
 
 class SelectGuard(unittest.TestCase):

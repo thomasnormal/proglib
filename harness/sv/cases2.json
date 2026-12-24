@@ -229,15 +229,35 @@
       "name": "select_chain_member_dynamic_refuse",
       "example": "sem2/select_chain_member_dynamic_refuse",
       "top": "select_chain_member_dynamic_refuse",
-      "refusal": "RangeSelectExpression:member-indexed",
+      "xrun_only": true,
       "signals": [
+        "source",
+        "idx",
         "out"
       ],
       "stimulus": [
-        {},
-        {}
+        {
+          "source": "10100101",
+          "idx": "00"
+        },
+        {
+          "source": "10100101",
+          "idx": "01"
+        },
+        {
+          "source": "x010x001",
+          "idx": "00"
+        },
+        {
+          "source": "10100101",
+          "idx": "xx"
+        },
+        {
+          "source": "10100101",
+          "idx": "zz"
+        }
       ],
-      "measured": "2026-12-10: a run-time indexed part-select after a packed-struct member remains loud; no oracle value is claimed."
+      "measured": "2026-12-24: one-dimensional packed-struct member indexed ranges (`value.hi[idx +: 2]`) agree with Xcelium 24.03-s004 for in-range, x/z index, and source x bits; Icarus 13.0 cannot elaborate this packed-unpacked member shape and is skipped by the row."
     },
     {
       "name": "select_chain_array_member_const",

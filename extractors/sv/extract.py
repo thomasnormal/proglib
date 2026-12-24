@@ -12872,6 +12872,11 @@ def _packed_array_dynamic_member_read(sm, expression):
             return None
         span = node_span(sm, expression)
         mask = (1 << index_width) - 1
+        index_signed = bool(getattr(selected.selector.type, "isSigned", False))
+        representable_low = (-(1 << (index_width - 1))
+                             if index_signed else 0)
+        representable_high = ((1 << (index_width - 1)) - 1
+                              if index_signed else mask)
         result = {
             "kind": "Literal",
             "span": span,
@@ -12879,6 +12884,8 @@ def _packed_array_dynamic_member_read(sm, expression):
             "bits": ("0" if two_state else "x") * width,
         }
         for label in reversed(range(low, high + 1)):
+            if label < representable_low or label > representable_high:
+                continue
             index = {
                 "kind": "Int",
                 "span": node_span(sm, selected.selector),
@@ -12936,6 +12943,9 @@ def _packed_array_dynamic_member_range_read(sm, expression):
         member_expression = expression.value
         guarded = _packed_array_dynamic_member_read(sm, member_expression)
         if guarded is None:
+            guarded = _packed_struct_dynamic_member_range_read(sm, expression)
+            if guarded is not None:
+                return guarded
             return None
         source_type = member_expression.type.canonicalType
         if type(source_type).__name__ != "PackedArrayType":
@@ -13005,6 +13015,118 @@ def _packed_array_dynamic_member_range_read(sm, expression):
             return None
 
         return rewrite(guarded)
+    except Exception:
+        return None
+
+
+def _packed_struct_dynamic_member_range_read(sm, expression):
+    """Guard a run-time indexed range of a packed struct member.
+
+    The member window is fixed by the declaration, while the indexed base is
+    a run-time label in that member's own packed range.  Enumerating the
+    in-range bases keeps each arm as the existing static ``PartSel`` shape and
+    gives x or out-of-range bases the member's x default.  This is the same
+    case-equality construction used by packed-array member reads, with no
+    second evaluator for member ranges.
+    """
+    try:
+        if type(expression).__name__ != "RangeSelectExpression":
+            return None
+        selection = str(expression.selectionKind).split(".")[-1]
+        if selection not in ("IndexedUp", "IndexedDown"):
+            return None
+        member_expression = expression.value
+        if type(member_expression).__name__ != "MemberAccessExpression":
+            return None
+        base, member_width, member_offset, two_state = _packed_struct_member(
+            sm, member_expression)
+        if base is None or member_width is None:
+            return None
+        member_type = getattr(getattr(member_expression, "type", None),
+                              "canonicalType", None)
+        if (type(member_type).__name__ != "PackedArrayType"
+                or type(member_type.elementType.canonicalType).__name__
+                == "PackedArrayType"):
+            return None
+        base_expr = expression.left
+        if _constant_dimension_selector(base_expr) is not None:
+            return None
+        width = _safe_width(expression)
+        if width is None or width <= 0 or width > member_width:
+            return None
+        index_width, _index_two_state, index_reason = type_width_2s(
+            base_expr.type)
+        if (index_width is None or index_reason is not None
+                or not _case_source_expression_ok(base_expr)):
+            return None
+        converted_index = _convert_expr(sm, base_expr)
+        if (converted_index is None or converted_index.get("kind") == "Unsupported"
+                or not _case_expression_ok(converted_index)
+                or width_of(converted_index) != index_width):
+            return None
+        left_bound = int(member_type.range.left)
+        right_bound = int(member_type.range.right)
+        low, high = min(left_bound, right_bound), max(left_bound, right_bound)
+        if high - low + 1 > 1024:
+            return None
+        span = node_span(sm, expression)
+        mask = (1 << index_width) - 1
+        index_signed = bool(getattr(base_expr.type, "isSigned", False))
+        representable_low = (-(1 << (index_width - 1))
+                             if index_signed else 0)
+        representable_high = ((1 << (index_width - 1)) - 1
+                              if index_signed else mask)
+        result = {
+            "kind": "Literal",
+            "span": span,
+            "width": width,
+            "bits": ("0" if two_state else "x") * width,
+        }
+        for label in reversed(range(low, high + 1)):
+            if selection == "IndexedUp":
+                end = label + width - 1
+            else:
+                end = label - width + 1
+            if label < low or label > high or end < low or end > high:
+                continue
+            if label < representable_low or label > representable_high:
+                continue
+            def local(value):
+                return (value - right_bound if left_bound > right_bound
+                        else right_bound - value)
+            first, last = local(label), local(end)
+            part = {
+                "kind": "PartSel",
+                "span": span,
+                "width": width,
+                "value": _convert_expr(sm, base),
+                "msb": {"kind": "Int", "span": span,
+                        "value": member_offset + max(first, last)},
+                "lsb": {"kind": "Int", "span": span,
+                        "value": member_offset + min(first, last)},
+            }
+            literal = {
+                "kind": "Literal",
+                "span": node_span(sm, base_expr),
+                "width": index_width,
+                "bits": format(label & mask, f"0{index_width}b"),
+            }
+            result = {
+                "kind": "Ternary",
+                "span": span,
+                "width": width,
+                "cond": {
+                    "kind": "Binary",
+                    "span": node_span(sm, base_expr),
+                    "width": 1,
+                    "op": "===",
+                    "left": converted_index,
+                    "right": literal,
+                },
+                "then": part,
+                "else": result,
+            }
+        return result
     except Exception:
         return None
 
@@ -16336,6 +16458,16 @@ def _convert_sym_select_expr(sm, e, cname):
             # A failed source-shaped conversion must remain loud through the
             # normal select path; never fabricate a packed slice.
             pass
+    # A runtime packed-array element followed by a member can itself carry a
+    # constant packed range, for example ``value[idx].f[1 +: 2]``. Let the
+    # existing guarded dynamic-member route compose that range before the
+    # general member-window walker sees the dynamic base and reports its
+    # literal-only boundary. This keeps one evaluator path for the index and
+    # preserves the x/out-of-range default arms.
+    if _SYM is not None and cname == "RangeSelectExpression":
+        dynamic_member_range = _packed_array_dynamic_member_range_read(sm, e)
+        if dynamic_member_range is not None:
+            return dynamic_member_range
     if cname != "ReplicationExpression":
         window = _sym_member_select_window(sm, e, cname)
         if window is not None:
@@ -16381,10 +16513,6 @@ def _convert_sym_select_expr(sm, e, cname):
             "index": index,
         }
     if cname == "RangeSelectExpression":
-        if _SYM is not None:
-            dynamic_member_range = _packed_array_dynamic_member_range_read(sm, e)
-            if dynamic_member_range is not None:
-                return dynamic_member_range
         selection = str(e.selectionKind).split(".")[-1]
         if selection == "Simple":
             source_type = e.value.type.canonicalType
