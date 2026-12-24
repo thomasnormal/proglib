@@ -1185,8 +1185,10 @@ def selfWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Option Na
   | .arrayElem n is => arraySelWidth env (.arrayElem n is)
   | .arrayPart n is mode a b => arraySelWidth env (.arrayPart n is mode a b)
   | .aggregateMember .. => none
-  | .packageAggElem pkg name _ =>
-      (env.packageAgg? pkg name).bind (fun a => a.elements.head?.map (·.width))
+  | .packageAggElem pkg name index =>
+      match evalInt env index with
+      | .ok i => (env.packageAggElementWidth pkg name i).toOption
+      | .error _ => none
   | .unsupported .. => none
 
 def selfWidthSum2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → Option Nat
@@ -1207,8 +1209,10 @@ def divOperandWidth2 (env : IEnv) (elems : List (String × Nat)) : PExpr → Opt
   | .enumRef name _ pkg => env.enumWidth name pkg
   | .functionCall .. => none
   | .aggregateMember .. => none
-  | .packageAggElem pkg name _ =>
-      (env.packageAgg? pkg name).bind (fun a => a.elements.head?.map (·.width))
+  | .packageAggElem pkg name index =>
+      match evalInt env index with
+      | .ok i => (env.packageAggElementWidth pkg name i).toOption
+      | .error _ => none
   | .fill _ => none
   | .unary (.m0 .lnot) _ => some 1
   | .unary (.m0 _) operand | .unary .plus operand => divOperandWidth2 env elems operand
@@ -1306,6 +1310,15 @@ def fitDivOperand2 (signed : Bool) (context sourceWidth : Option Nat) (operand :
 
 private def intLit2 (ctx : Option Nat) (v : Int) : Expr2 :=
   .lit (LVec.ofInt (ctx.getD 32) v)
+
+/-- Put a source-shaped aggregate scalar into the expression tier while
+    preserving its declared signedness at a context-determined width. -/
+private def valLit2 (ctx : Option Nat) (value : LeanModels.Sv.Kernel.Val) : Expr2 :=
+  match ctx with
+  | none => .lit value.bits
+  | some target =>
+      if value.ty.signed then .resizeSigned target (.lit value.bits)
+      else .resize target (.lit value.bits)
 
 theorem intLit2_eq (ctx : Option Nat) (v : Int) :
     intLit2 ctx v = .lit (LVec.ofInt (ctx.getD 32) v) := rfl
@@ -1595,7 +1608,7 @@ def expandFunctionProcess (env : IEnv) : PProcess → PProcess
   | .initial b => .initial (expandFunctionStmt env b)
   | .unsupported k t => .unsupported k t
 
-private def packageAggIndices (msb lsb : Int) : List Int :=
+private def packageAggLabels2 (msb lsb : Int) : List Int :=
   if msb ≤ lsb then
     (List.range ((lsb - msb + 1).toNat)).map (fun n => msb + Int.ofNat n)
   else
@@ -1606,26 +1619,33 @@ private def packageAggReadAt (env : IEnv) (elems : List (String × Nat))
   match env.packageAgg? pkg name with
   | none => .unsupported "ParamRef:package-aggregate" s!"{pkg}::{name}"
   | some agg =>
-      let labels := packageAggIndices agg.msb agg.lsb
-      let values := labels.zip agg.elements
-      match evalInt env index with
-      | .ok selected =>
-          match values.find? (fun (label, _) => label == selected) with
-          | some (_, value) => .lit value
-          | none => .lit (LVec.xVec (agg.elements.head?.map (·.width) |>.getD 0))
-      | .error _ =>
-          let idxExpr := match index with
-            | .ident n => some (.ident n : Expr2)
-            | .lit v => some (.lit v : Expr2)
-            | _ => none
-          match idxExpr with
-          | none => .unsupported "ParamRef:package-aggregate" "dynamic package aggregate index"
-          | some idx =>
-              let indexWidth := (selfWidth2 env elems index).getD 32
-              values.foldr (fun (label, value) rest =>
-                .ternary (.binary .caseEq idx (.lit (LVec.ofInt indexWidth label)))
-                  (.lit value) rest)
-                (.lit (LVec.xVec (agg.elements.head?.map (·.width) |>.getD 0)))
+      match agg.value with
+      | none => .unsupported "ParamRef:package-aggregate"
+          s!"package aggregate '{pkg}::{name}' has no source-shaped value"
+      | some root =>
+          let labels : List Int := packageAggLabels2 agg.msb agg.lsb
+          let values : List (Int × LeanModels.Sv.Kernel.Val) := List.filterMap (fun label =>
+            (root.read? [.index label]).map (fun value => (label, value))
+            ) labels
+          match evalInt env index with
+          | .ok selected =>
+              match values.find? (fun (label, _) => label == selected) with
+              | some (_, value) => valLit2 ctx value
+              | none =>
+                  .lit (LVec.xVec (values.head?.map (fun (_, value) => value.bits.width) |>.getD 0))
+          | .error _ =>
+              let idxExpr := match index with
+                | .ident n => some (.ident n : Expr2)
+                | .lit v => some (.lit v : Expr2)
+                | _ => none
+              match idxExpr with
+              | none => .unsupported "ParamRef:package-aggregate" "dynamic package aggregate index"
+              | some idx =>
+                  let indexWidth := (selfWidth2 env elems index).getD 32
+                  values.foldr (fun (label, value) rest =>
+                    .ternary (.binary .caseEq idx (.lit (LVec.ofInt indexWidth label)))
+                      (valLit2 ctx value) rest)
+                    (.lit (LVec.xVec (values.head?.map (fun (_, value) => value.bits.width) |>.getD 0)))
 
 mutual
 /-- Lower a value-position expression to `Expr2` at context width `ctx`.
@@ -1664,9 +1684,11 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
   | .functionCall name _ =>
       .unsupported "CallExpression:user-function"
         s!"source-shaped function '{name}' awaits the E function-body evaluator"
-  | .aggregateMember .. =>
-      .unsupported "MemberAccessExpression:aggregate"
-        "source-shaped aggregate member path requires the E aggregate store"
+  | .aggregateMember base path =>
+      match packageAggValueAt env base path with
+      | .ok value => valLit2 ctx value
+      | .error message =>
+          .unsupported "MemberAccessExpression:aggregate" message
   | .packageAggElem pkg name index => packageAggReadAt env elems ctx pkg name index
   | .int v => intLit2 ctx v
   | .typeBits _ width => intLit2 ctx width

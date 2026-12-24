@@ -23,7 +23,16 @@ inductive AggType where
   | scalar (ty : VType)
   | struct (fields : List (String × AggType))
   | array (msb lsb : Int) (elem : AggType)
-deriving Repr, Inhabited
+deriving Repr, BEq, Inhabited
+
+/-! `Val` predates the aggregate relation and has no generated instances in
+    the core module.  These structural instances are needed by `AggValue`'s
+    recursive derivation below. -/
+instance aggVTypeBEq : BEq VType := ⟨fun a b => decide (a = b)⟩
+instance aggValBEq : BEq Val where
+  beq a b := a.ty == b.ty && a.bits == b.bits
+instance aggValRepr : Repr Val where
+  reprPrec _ _ := Std.Format.text "Val"
 
 inductive AggStep where
   | field (name : String)
@@ -87,6 +96,33 @@ inductive AggValue where
   read return the exact-width four-state x value without flattening cells. -/
   | unknown (ty : AggType)
 deriving Inhabited
+
+instance aggValueRepr : Repr AggValue where
+  reprPrec _ _ := Std.Format.text "AggValue"
+
+/-! A packed aggregate expression has a scalar bit representation at a
+    completed path.  This is the value conversion used by the same aggregate
+    walker as scalar leaf reads.  Unpacked containers are still traversed by
+    their index or field step before this conversion. -/
+private def AggValue.packedBitsFuel : Nat → AggValue → Option LVec
+  | 0, _ => none
+  | _ + 1, .scalar value => some value.bits
+  | fuel + 1, .struct fields => do
+      let bits ← fields.mapM (fun (_, value) => AggValue.packedBitsFuel fuel value)
+      some (LVec.concatMany bits.toArray)
+  | fuel + 1, .array cells => do
+      let bits ← cells.mapM (fun (_, value) => AggValue.packedBitsFuel fuel value)
+      some (LVec.concatMany bits.toArray)
+  | _ + 1, .unknown ty => do
+      let width ← ty.bitWidth?
+      some (LVec.xVec width)
+
+def AggValue.packedBits? (value : AggValue) : Option LVec :=
+  AggValue.packedBitsFuel 4096 value
+
+def AggValue.packed? (value : AggValue) : Option Val := do
+  let bits ← value.packedBits?
+  some (Val.ofLVec { width := bits.width, signed := false, fourState := true } bits)
 
 /-! An assignment pattern is kept as a value-level node until its destination
 type is known.  This is the correspondence rule of IEEE 1800-2023 §10.9.
@@ -284,11 +320,11 @@ def AggValue.read? : AggValue → AggPath → Option Val
   | .struct fields, .field name :: rest =>
       (fields.find? (fun p => p.1 == name)).bind fun p => p.2.read? rest
   | .struct _, .index _ :: _ => none
-  | .struct _, [] => none
+  | .struct fields, [] => AggValue.packed? (.struct fields)
   | .array cells, .index value :: rest =>
       (cells.find? (fun p => p.1 == value)).bind fun p => p.2.read? rest
   | .array _, .field _ :: _ => none
-  | .array _, [] => none
+  | .array cells, [] => AggValue.packed? (.array cells)
 
 def AggValue.replaceField (name : String) (value : AggValue) :
     List (String × AggValue) → Option (List (String × AggValue))

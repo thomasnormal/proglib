@@ -88,6 +88,68 @@ deriving instance Lean.ToExpr for PLhs
 deriving instance Lean.ToExpr for PDim
 deriving instance Lean.ToExpr for PType
 deriving instance Lean.ToExpr for PAggType
+deriving instance Lean.ToExpr for Kernel.VType
+deriving instance Lean.ToExpr for Kernel.AggType
+deriving instance Lean.ToExpr for Kernel.AggStep
+
+/-! `Kernel.Val` carries a width equality proof.  The generated `ToExpr`
+    derivation cannot quote proof fields, so quote values through the canonical
+    constructor that rebuilds the proof from the type and bit vector.  This is
+    source-shaped and preserves the value's observable fields. -/
+instance : Lean.ToExpr Kernel.Val where
+  toExpr value :=
+    Lean.mkApp2 (Lean.mkConst ``Kernel.Val.ofLVec)
+      (Lean.toExpr value.ty) (Lean.toExpr value.bits)
+  toTypeExpr := Lean.mkConst ``Kernel.Val
+
+private def quoteVal (value : Kernel.Val) : Lean.Expr :=
+  Lean.mkApp2 (Lean.mkConst ``Kernel.Val.ofLVec)
+    (Lean.toExpr value.ty) (Lean.toExpr value.bits)
+
+mutual
+  private def quoteAggValue : Kernel.AggValue → Lean.Expr
+    | .scalar value => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.scalar) (quoteVal value)
+    | .struct fields => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.struct) (quoteFields fields)
+    | .array cells => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.array) (quoteCells cells)
+    | .unknown ty => Lean.mkApp (Lean.mkConst ``Kernel.AggValue.unknown) (Lean.toExpr ty)
+    termination_by value => sizeOf value
+
+  private def quoteFields : List (String × Kernel.AggValue) → Lean.Expr
+    | [] => Lean.mkApp (Lean.mkConst ``List.nil [.zero])
+        (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero])
+          (Lean.mkConst ``String) (Lean.mkConst ``Kernel.AggValue))
+    | (name, value) :: rest =>
+        let stringTy := Lean.mkConst ``String
+        let valueTy := Lean.mkConst ``Kernel.AggValue
+        let pairTy := Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) stringTy valueTy
+        let pair := Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero])
+          stringTy valueTy
+          (Lean.toExpr name) (quoteAggValue value)
+        Lean.mkApp3 (Lean.mkConst ``List.cons [.zero])
+          pairTy
+          pair (quoteFields rest)
+    termination_by fields => sizeOf fields
+
+  private def quoteCells : List (Int × Kernel.AggValue) → Lean.Expr
+    | [] => Lean.mkApp (Lean.mkConst ``List.nil [.zero])
+        (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero])
+          (Lean.mkConst ``Int) (Lean.mkConst ``Kernel.AggValue))
+    | (index, value) :: rest =>
+        let indexTy := Lean.mkConst ``Int
+        let valueTy := Lean.mkConst ``Kernel.AggValue
+        let pairTy := Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) indexTy valueTy
+        let pair := Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero])
+          indexTy valueTy
+          (Lean.toExpr index) (quoteAggValue value)
+        Lean.mkApp3 (Lean.mkConst ``List.cons [.zero])
+          pairTy
+          pair (quoteCells rest)
+    termination_by cells => sizeOf cells
+end
+
+instance : Lean.ToExpr Kernel.AggValue where
+  toExpr := quoteAggValue
+  toTypeExpr := Lean.mkConst ``Kernel.AggValue
 deriving instance Lean.ToExpr for PParam
 deriving instance Lean.ToExpr for PackageAggValue
 deriving instance Lean.ToExpr for PLocalParam

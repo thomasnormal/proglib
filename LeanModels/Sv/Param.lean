@@ -1,5 +1,6 @@
 import LeanModels.Sv.Obs
 import LeanModels.Sv.Sem2
+import LeanModels.Sv.Kernel.Aggregate
 
 /-!
 # SV parametric design layer (`LeanModels.Sv` — schema sv-0.2, phase 2)
@@ -424,13 +425,21 @@ structure PackageAggValue where
   msb : Int
   lsb : Int
   elements : List LVec
+  /-- True when this entry came from a declared aggregate package parameter.
+  Scalar package constants also have an `AggValue` view for source-shaped
+  element evaluation, so the marker keeps aggregate-default detection from
+  mistaking those scalar views for aggregate defaults. -/
+  isAggregate : Bool := false
   /-- Signedness of a scalar array element.  Struct and nested aggregate
   elements are unsigned packed values at this tier. -/
   signed : Bool := false
   /-- Widths of direct packed-struct fields, retained for source-shaped
   member queries such as ``$bits(package_value.field)``. -/
   fieldWidths : List (String × Nat) := []
-deriving Repr, BEq, Inhabited
+  /-- The source-shaped value when the aggregate has been bound through the
+  constant tier.  The legacy cell list remains only for old unpacked rows. -/
+  value : Option LeanModels.Sv.Kernel.AggValue := none
+deriving Repr, Inhabited
 
 /-- A `localparam` (evaluated from the bound parameters at
 instantiation, in declaration order). `type?`/`signed?` as on `PParam`. -/
@@ -1084,16 +1093,23 @@ private def packageAggLabels (msb lsb : Int) : List Int :=
   else
     (List.range ((msb - lsb + 1).toNat)).map (fun n => msb - Int.ofNat n)
 
-def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Except String Nat :=
+def IEnv.packageAggElementType (env : IEnv) (pkg n : String) (index : Int) :
+    Except String (Nat × Bool) :=
   match env.packageAgg? pkg n with
   | none => .error s!"package aggregate '{pkg}::{n}' is not bound"
   | some agg =>
-      if !(packageAggLabels agg.msb agg.lsb).contains index then
-        .error s!"package aggregate '{pkg}::{n}' index {index} is out of range"
-      else
-        match agg.elements.head? with
-        | some value => .ok value.width
-        | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
+      match agg.value with
+      | some value =>
+          match value.read? [.index index] with
+          | some selected => .ok (selected.ty.width, selected.ty.signed)
+          | none => .error s!"package aggregate '{pkg}::{n}' index {index} is out of range"
+      | none =>
+          match agg.elements.head? with
+          | some element => .ok (element.width, agg.signed)
+          | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
+
+def IEnv.packageAggElementWidth (env : IEnv) (pkg n : String) (index : Int) : Except String Nat :=
+  (env.packageAggElementType pkg n index).map Prod.fst
 
 def IEnv.packageAggMemberWidth (env : IEnv) (base field : String) : Except String Nat :=
   match env.packageAggByName? base with
@@ -1111,7 +1127,10 @@ value store is threaded through the module environment (IEEE 1800-2023
 §6.20.2). -/
 @[simp] def PParam.hasAggregateDefault (env : IEnv) (p : PParam) : Bool :=
   match p.default? with
-  | some (.paramRef n (some pkg)) => (env.packageAgg? pkg n).isSome
+  | some (.paramRef n (some pkg)) =>
+      match env.packageAgg? pkg n with
+      | some agg => agg.isAggregate
+      | none => false
   | _ => false
 
 /-- Self-determined type of a retained package parameter. -/
@@ -1721,14 +1740,10 @@ def ctype (env : IEnv) : PExpr → Except String (Nat × Bool)
       let lv ← evalAt env (← ctype env l) l
       if lv ≤ mv then .ok ((mv - lv).toNat + 1, false) else .error "bad part-select bounds"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
-  | .packageAggElem pkg n _ =>
-      match env.packageAgg? pkg n with
-      | some agg =>
-          match agg.elements.head? with
-          | some v => .ok (v.width, agg.signed)
-          | none => .error s!"package aggregate '{pkg}::{n}' has no elements"
-      | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
+  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
+  | .packageAggElem pkg n index => do
+      let i ← evalAt env (← ctype env index) index
+      env.packageAggElementType pkg n i
   | .concat ps => do
       let tys ← ctypeList env ps
       let w := tys.foldl (fun total ty => total + ty.1) 0
@@ -1988,19 +2003,21 @@ def evalAt (env : IEnv) (ty : Nat × Bool) : PExpr → Except String Int
           (Int.ofNat (((bv.emod ((2 : Int) ^ wb)).toNat >>> lv.toNat) % 2 ^ fw)))
   | .functionCall n _ => .error s!"function '{n}' in a constant context"
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
+  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
   | .packageAggElem pkg n index =>
       match env.packageAgg? pkg n with
       | none => .error s!"package aggregate '{pkg}::{n}' in a constant context"
       | some agg => do
           let i ← evalAt env (← ctype env index) index
-          match (packageAggLabels agg.msb agg.lsb).zip agg.elements |>.find?
-              (fun (label, _) => label == i) with
-          | some (_, v) =>
-              match v.toNat? with
-              | some k => .ok (convertConst v.width ty.1 ty.2 k)
-              | none => .error s!"package aggregate '{pkg}::{n}' contains x/z bits in a constant context"
-          | none => .error s!"package aggregate '{pkg}::{n}' index {i} is out of range"
+          match agg.value with
+          | none => .error s!"package aggregate '{pkg}::{n}' has no source-shaped value"
+          | some value =>
+              match value.read? [.index i] with
+              | some selected =>
+                  match selected.bits.toNat? with
+                  | some k => .ok (convertConst selected.bits.width ty.1 ty.2 k)
+                  | none => .error s!"package aggregate '{pkg}::{n}' contains x/z bits in a constant context"
+              | none => .error s!"package aggregate '{pkg}::{n}' index {i} is out of range"
   | .concat ps => do
       let parts ← evalAtList env ps
       let (w, v) := parts.foldl (fun (total, value) (pw, pv) =>
@@ -2311,6 +2328,9 @@ structure CVar where
   v : LVec
   signed : Bool
   dims : List (Int × Int) := []
+  /-- Source-shaped aggregate value when this formal carries an aggregate
+      actual.  The packed bits remain in `v` for the ordinary scalar rules. -/
+  agg? : Option LeanModels.Sv.Kernel.AggValue := none
 
 /-- The local variables of one constant-function activation.  The first
 match wins, so an inner declaration shadows an outer one. -/
@@ -2372,6 +2392,44 @@ def localBase (σ : CLocals) : PExpr → Option CVar
   | .ident n => σ.lookup n
   | .cast _ (.ident n) => σ.lookup n
   | _ => none
+
+private def aggPathSteps (env : IEnv)
+    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.AggPath :=
+  path.mapM fun (field, index) =>
+    match field, index with
+    | some name, none => .ok (.field name)
+    | none, some e => do
+        let ty ← ctype env e
+        let i ← evalAt env ty e
+        .ok (.index i)
+    | _, _ => .error "aggregate member path step is malformed"
+
+private def readAggPath (env : IEnv) (value : LeanModels.Sv.Kernel.AggValue)
+    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
+  let steps ← aggPathSteps env path
+  match value.read? steps with
+  | some value => .ok value
+  | none => .error "aggregate member path is missing or out of range"
+
+def packageAggValueAtQualified (env : IEnv) (pkg base : String)
+    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
+  let pair ← match env.packageAgg? pkg base with
+    | some agg => .ok (pkg, agg)
+    | none => .error s!"package aggregate '{pkg}::{base}' is not bound"
+  let value ← match pair.2.value with
+    | some value => .ok value
+    | none => .error s!"package aggregate '{pkg}::{base}' has no source-shaped value"
+  readAggPath env value path
+
+def packageAggValueAt (env : IEnv) (base : String)
+    (path : List (Option String × Option PExpr)) : Except String LeanModels.Sv.Kernel.Val := do
+  let pair ← match env.packageAggByName? base with
+    | some pair => .ok pair
+    | none => .error s!"package aggregate '{base}' is not uniquely bound"
+  let value ← match pair.2.value with
+    | some value => .ok value
+    | none => .error s!"package aggregate '{base}' has no source-shaped value"
+  readAggPath env value path
 
 /-- Bits of a value at the propagated type `ty` (§11.8.2), the four-state
 twin of `convertConst`: extended with the sign bit only when the propagated
@@ -2463,6 +2521,12 @@ def evalVecM (env : IEnv) (exact : Bool) (mode : Option (Nat × Bool)) (e : PExp
       else do
         let v ← evalVecM env exact (some (max w wa, sa)) a
         .ok (v.resizeU w).toTwoState
+  | some ty, .aggregateMember base path => do
+      let value ← packageAggValueAt env base path
+      .ok (convertVec ty value.bits)
+  | none, .aggregateMember base path => do
+      let value ← packageAggValueAt env base path
+      .ok value.bits
   | mode, e => do
       let ty ← match mode with
         | some ty => pure ty
@@ -2745,7 +2809,20 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
                 .error "indexed part select has non-positive width"
               else localSelect x false av (av - bv + 1)
       | _, _ => .ok (.arrayPart n is' mode a' b')
-  | .aggregateMember n path => .ok (.aggregateMember n path)
+  | .aggregateMember n path =>
+      match σ.lookup n with
+      | some x =>
+          match x.agg? with
+          | some value => do
+              let value ← readAggPath env value path
+              .ok (.cast value.ty.signed (.lit value.bits))
+          | none => .error s!"aggregate formal '{n}' has no source-shaped value"
+      | none =>
+          match env.packageAggByName? n with
+          | some (_, _) => do
+              let value ← packageAggValueAt env n path
+              .ok (.cast value.ty.signed (.lit value.bits))
+          | none => .ok (.aggregateMember n path)
   | .packageAggElem pkg n i => do .ok (.packageAggElem pkg n (← i.elabConst env exact stub call σ))
   | .unsupported k t => .ok (.unsupported k t)
 
@@ -3031,8 +3108,18 @@ def bindFormals (denv env : IEnv) (exact : Bool) : List PDecl → List PExpr →
       let w ← constTypeWidth denv f.type
       let dims ← constTypeDims denv f.type
       let v ← assignVec env exact w a
+      let agg? := match a with
+        | .paramRef n (some pkg) =>
+            match env.packageAgg? pkg n with
+            | some agg => agg.value
+            | none => none
+        | .paramRef n none | .ident n =>
+            match env.packageAggByName? n with
+            | some (_, agg) => agg.value
+            | none => none
+        | _ => none
       let rest ← bindFormals denv env exact fs as
-      .ok ((f.name, { v := v, signed := f.isSigned, dims := dims }) :: rest)
+      .ok ((f.name, { v := v, signed := f.isSigned, dims := dims, agg? := agg? }) :: rest)
   | _, _ => .ok []
 
 /-- The module constants a function reads, directly or through the functions
@@ -3360,7 +3447,7 @@ def evalInt (env : IEnv) : PExpr → Except String Int
   | .reduce op a => evalSized env (.reduce op a)
   | .cast s a => if s && a.isInt env then evalInt env a else evalSized env (.cast s a)
   | .arrayElem n _ | .arrayPart n .. => .error s!"signal '{n}' in a constant context"
-  | .aggregateMember n _ => .error s!"signal '{n}' in a constant context"
+  | .aggregateMember n _ => .error s!"aggregate '{n}' in a constant context"
   | .packageAggElem pkg n _ => .error s!"package aggregate '{pkg}::{n}' in a constant context"
   | .unsupported k _ => .error s!"unsupported node '{k}' in a constant context"
 
@@ -3761,6 +3848,138 @@ private def packageAggFieldWidths (env : IEnv) : PAggType → Except String (Lis
         .ok (name, w)
   | _ => .ok []
 
+/-! The package binder keeps the parser's aggregate shape and materializes its
+    bits into the shared `AggValue` relation.  Field values are sliced from the
+    low end according to packed-struct source order. -/
+mutual
+  private def packageAggType (env : IEnv) : PAggType → Except String LeanModels.Sv.Kernel.AggType
+    | .scalar ty signed twoState => do
+        let w ← ty.width env
+        .ok (.scalar { width := w, signed := signed, fourState := !twoState })
+    | .struct fields => do
+        let fs ← packageAggFieldsType env fields
+        .ok (.struct fs)
+    | .array msb lsb elem => do
+        let m ← evalInt env msb
+        let l ← evalInt env lsb
+        .ok (.array m l (← packageAggType env elem))
+
+  private def packageAggFieldsType (env : IEnv) : List (String × PAggType) →
+      Except String (List (String × LeanModels.Sv.Kernel.AggType))
+    | [] => .ok []
+    | (name, ty) :: rest => do
+        let field ← packageAggType env ty
+        let tail ← packageAggFieldsType env rest
+        .ok ((name, field) :: tail)
+end
+
+mutual
+  private def packageAggValueFromBits :
+      LeanModels.Sv.Kernel.AggType → LVec → Except String LeanModels.Sv.Kernel.AggValue
+    | .scalar scalarTy, bits =>
+      .ok (.scalar (LeanModels.Sv.Kernel.Val.ofLVec scalarTy
+        (bits.extract 0 scalarTy.width)))
+    | .struct fields, bits => do
+        -- `bits` is LSB-first while packed struct fields are listed MSB-first.
+        let total ← match LeanModels.Sv.Kernel.AggType.bitWidthFields? fields with
+          | some w => .ok w
+          | none => .error "aggregate struct has no fixed width"
+        let built ← packageAggStructValues fields bits total
+        .ok (LeanModels.Sv.Kernel.AggValue.struct built)
+    | .array msb lsb elem, bits => do
+      let ew ← match elem.bitWidth? with
+        | some w => .ok w
+        | none => .error "aggregate element has no fixed width"
+      let labels := packageAggLabels msb lsb
+      let rec indexedFrom (labels : List Int) (offset : Nat) : List (Int × Nat) :=
+        match labels with
+        | [] => []
+        | label :: rest => (label, offset * ew) :: indexedFrom rest (offset + 1)
+      -- `labels` is source order, from the declared most-significant label
+      -- towards the least-significant one. The LVec is LSB-first, so offsets
+      -- are assigned by the reversed labels, while cells remain in source
+      -- order for `AggValue.packedBits?` to reconstruct the vector.
+      let offsets := indexedFrom labels.reverse 0
+      let cells ← labels.mapM fun label => do
+        let offset ← match offsets.find? (fun p => p.1 == label) with
+          | some (_, off) => .ok off
+          | none => .error "aggregate label offset missing"
+        let value ← packageAggValueFromBits elem (bits.extract offset ew)
+        .ok (label, value)
+      .ok (LeanModels.Sv.Kernel.AggValue.array cells)
+  termination_by structural ty => ty
+
+  private def packageAggStructValues :
+      List (String × LeanModels.Sv.Kernel.AggType) → LVec → Nat →
+        Except String (List (String × LeanModels.Sv.Kernel.AggValue))
+    | [], _, _ => .ok []
+    | (name, fty) :: rest, bits, remaining => do
+        let fw ← match fty.bitWidth? with
+          | some w => .ok w
+          | none => .error "aggregate field has no fixed width"
+        if fw > remaining then .error "aggregate field width exceeds struct width"
+        else
+          let offset := remaining - fw
+          let value ← packageAggValueFromBits fty (bits.extract offset fw)
+          let tail ← packageAggStructValues rest bits offset
+          .ok ((name, value) :: tail)
+  termination_by structural fields => fields
+end
+
+private def bindPackageAggregateBits (env : IEnv) (pkg name : String)
+    (shape : PAggType) (bits : LVec) : Except String IEnv := do
+  let ty ← packageAggType env shape
+  let value ← packageAggValueFromBits ty bits
+  let fields ← packageAggFieldWidths env shape
+  .ok (env.bindPackageAgg pkg name
+    { msb := 0, lsb := 0, elements := [bits], isAggregate := true,
+      fieldWidths := fields, value := some value })
+
+private def packageAggValueFromElements (env : IEnv) (shape : PAggType)
+    (values : List LVec) : Except String LeanModels.Sv.Kernel.AggValue := do
+  let ty ← packageAggType env shape
+  match ty with
+  | .array msb lsb elem =>
+      let labels := packageAggLabels msb lsb
+      if labels.length != values.length then
+        .error "package aggregate element count mismatch"
+      else
+        let cells ← (labels.zip values).mapM fun (label, bits) => do
+          let value ← packageAggValueFromBits elem bits
+          .ok (label, value)
+        .ok (.array cells)
+  | _ => .error "package aggregate assignment pattern requires an array type"
+
+/-! Every package value is also entered in the aggregate store.  A packed
+    vector uses the same source-shaped array relation as an unpacked one, so
+    `PackageAggElem` and aggregate-member reads share `AggValue.read?` even
+    when the parser did not attach explicit aggregate metadata. -/
+private def packageAggPackedShape (env : IEnv) (type? : Option PType) (w : Nat) :
+    Except String ((Int × Int) × LeanModels.Sv.Kernel.AggType) := do
+  let bitTy : LeanModels.Sv.Kernel.VType :=
+    { width := 1, signed := false, fourState := true }
+  let rec fromDims : List PDim → Except String LeanModels.Sv.Kernel.AggType
+    | [] => .ok (.scalar bitTy)
+    | dim :: rest => do
+        let m ← evalInt env dim.msb
+        let l ← evalInt env dim.lsb
+        .ok (.array m l (← fromDims rest))
+  match type? with
+  | some (.packed (dim :: rest) _) => do
+      let m ← evalInt env dim.msb
+      let l ← evalInt env dim.lsb
+      .ok ((m, l), .array m l (← fromDims rest))
+  | _ =>
+      if w == 0 then .error "package scalar has zero width"
+      else .ok ((Int.ofNat w - 1, 0), .array (Int.ofNat w - 1) 0 (.scalar bitTy))
+
+private def bindPackageScalarAgg (env : IEnv) (pkg name : String)
+    (bits : LVec) (w : Nat) (signed : Bool) (type? : Option PType) : Except String IEnv := do
+  let ((msb, lsb), shape) ← packageAggPackedShape env type? w
+  let value ← packageAggValueFromBits shape bits
+  .ok (env.bindPackageAgg pkg name
+    { msb, lsb, elements := [bits], signed, value := some value })
+
 private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Except String IEnv :=
   match p.aggregate?, p.aggregateDefault? with
   | some (.array msb lsb elem), some rows => do
@@ -3771,16 +3990,22 @@ private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Exce
         .error "assignment pattern array count mismatch"
       else do
         let values ← rows.mapM (packageAggElement env)
-        .ok (env.bindPackageAgg pkg p.name { msb := m, lsb := l, elements := values })
+        let value ← packageAggValueFromElements env (.array msb lsb elem) values
+        .ok (env.bindPackageAgg pkg p.name
+    { msb := m, lsb := l, elements := values, isAggregate := true,
+      value := some value })
   | some shape, none =>
       match p.default? with
       | some (.fill bit) => do
           let w ← packageAggTypeWidth env shape
           let fieldWidths ← packageAggFieldWidths env shape
           let value := LVec.replicate w bit
+          let aggValue ← packageAggValueFromBits (← packageAggType env shape) value
           let env' := env.bindPackageFVal pkg p.name value w false
           .ok (env'.bindPackageAgg pkg p.name
-            { msb := 0, lsb := 0, elements := [value], fieldWidths := fieldWidths })
+            { msb := 0, lsb := 0, elements := [value], isAggregate := true,
+              fieldWidths := fieldWidths,
+              value := some aggValue })
       | _ => .error "aggregate default shape is unsupported"
   | some _, _ => .error "aggregate default shape is unsupported"
   | none, _ => .error "aggregate metadata is missing"
@@ -3837,8 +4062,16 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
                 | some (.typeRef _ _ (some _)) =>
                     match packageConstValue st.env p with
                     | .ok (v, w, s) =>
-                        some { st with env := st.env.bindPackageConst pkg p.name v w s,
-                                       done := key :: st.done }
+                        let env' := st.env.bindPackageConst pkg p.name v w s
+                        match p.aggregate? with
+                        | some shape =>
+                            match bindPackageAggregateBits env' pkg p.name shape v with
+                            | .ok env'' => some { st with env := env'', done := key :: st.done }
+                            | .error msg => some (refuse msg)
+                        | none =>
+                            match bindPackageScalarAgg env' pkg p.name v w s p.type? with
+                            | .ok env'' => some { st with env := env'', done := key :: st.done }
+                            | .error msg => some (refuse msg)
                     | .error msg => some (refuse msg)
                 | _ =>
                     match bindPackageAggregate st.env pkg p with
@@ -3847,8 +4080,10 @@ def PkgState.step (known : List (String × String)) (st : PkgState) (pkg : Strin
               else
                 match packageConstValue st.env p with
                 | .ok (v, w, s) =>
-                    some { st with env := st.env.bindPackageConst pkg p.name v w s,
-                                   done := key :: st.done }
+                    let env' := st.env.bindPackageConst pkg p.name v w s
+                    match bindPackageScalarAgg env' pkg p.name v w s p.type? with
+                    | .ok env'' => some { st with env := env'', done := key :: st.done }
+                    | .error msg => some (refuse msg)
                 | .error msg => some (refuse msg)
 
 /-- One pass in declaration order; the environment grows within the pass. -/
@@ -6432,10 +6667,18 @@ private def pkgWide : List (String × PParam) :=
 #guard pkgVal pkgWide "U" == some ("".pushn '1' 32, 32, true)
 #guard ((bindPackageParamsState {} pkgWide).env.packageVal "p" "U") == some (-1)
 
+private def pkgArrayElemTy : LeanModels.Sv.Kernel.VType :=
+  { width := 2, signed := false, fourState := true }
+
+private def pkgArrayValue : LeanModels.Sv.Kernel.AggValue :=
+  .array [
+    (1, .scalar (LeanModels.Sv.Kernel.Val.ofLVec pkgArrayElemTy (LVec.ofInt 2 1))),
+    (0, .scalar (LeanModels.Sv.Kernel.Val.ofLVec pkgArrayElemTy (LVec.ofInt 2 2)))]
+
 private def pkgArrayEnv : IEnv :=
   ({} : IEnv).bindPackageAgg "p" "ROM"
     { msb := 1, lsb := 0, signed := false,
-      elements := [LVec.ofInt 2 1, LVec.ofInt 2 2] }
+      elements := [LVec.ofInt 2 1, LVec.ofInt 2 2], value := some pkgArrayValue }
 
 -- An unqualified ArraySel for a package aggregate is normalized to the
 -- parser-owned package aggregate node before constant evaluation.  Keeping

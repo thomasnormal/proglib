@@ -1,0 +1,274 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "package_aggregate_bitselect_signed_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/package_aggregate_bitselect_signed_e/package_aggregate_bitselect_signed_e.sv",
+      "sha256": "23fbff8054c85b961e523c516ec488bce7ec4f08188a53d749bb666257f5b6b5"
+    }
+  ],
+  "packages": [
+    "package_aggregate_bitselect_signed_e_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 9,
+          "end_col": 10
+        },
+        "name": "package_aggregate_bitselect_signed_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 6,
+              "col": 26,
+              "end_line": 7,
+              "end_col": 64
+            },
+            "name": "VALUE",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 21,
+                      "end_line": 6,
+                      "end_col": 22
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 23,
+                      "end_line": 6,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "expr": {
+              "kind": "Binary",
+              "span": {
+                "line": 7,
+                "col": 5,
+                "end_line": 7,
+                "end_col": 64
+              },
+              "width": 4,
+              "op": "+",
+              "left": {
+                "kind": "Resize",
+                "span": {
+                  "line": 7,
+                  "col": 5,
+                  "end_line": 7,
+                  "end_col": 54
+                },
+                "width": 4,
+                "operand": {
+                  "kind": "PackageAggElem",
+                  "span": {
+                    "line": 7,
+                    "col": 5,
+                    "end_line": 7,
+                    "end_col": 54
+                  },
+                  "width": 1,
+                  "package": "package_aggregate_bitselect_signed_e_pkg",
+                  "name": "MASK",
+                  "index": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 52,
+                      "end_line": 7,
+                      "end_col": 53
+                    },
+                    "value": 1,
+                    "resolved_width": 32
+                  }
+                }
+              },
+              "right": {
+                "kind": "Literal",
+                "span": {
+                  "line": 7,
+                  "col": 57,
+                  "end_line": 7,
+                  "end_col": 64
+                },
+                "width": 4,
+                "bits": "0000"
+              }
+            },
+            "resolved": 1,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 33,
+              "end_line": 2,
+              "end_col": 47
+            },
+            "name": "MASK",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 28,
+                      "end_line": 2,
+                      "end_col": 29
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 30,
+                      "end_line": 2,
+                      "end_col": 31
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "resolved": -6,
+            "string": false,
+            "signed": true,
+            "default": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 40,
+                "end_line": 2,
+                "end_col": 47
+              },
+              "width": 4,
+              "bits": "1010"
+            },
+            "package": "package_aggregate_bitselect_signed_e_pkg",
+            "resolved_bits": "1010",
+            "resolved_signed": true
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 64,
+              "end_line": 5,
+              "end_col": 65
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 59,
+                      "end_line": 5,
+                      "end_col": 60
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 61,
+                      "end_line": 5,
+                      "end_col": 62
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 8,
+              "col": 10,
+              "end_line": 8,
+              "end_col": 19
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 8,
+                "col": 10,
+                "end_line": 8,
+                "end_col": 11
+              },
+              "width": 4,
+              "name": "y"
+            },
+            "value": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 8,
+                "col": 14,
+                "end_line": 8,
+                "end_col": 19
+              },
+              "name": "VALUE"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

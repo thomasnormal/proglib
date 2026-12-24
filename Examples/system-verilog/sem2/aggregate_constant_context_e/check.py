@@ -89,7 +89,7 @@ def main():
         print("Xcelium Verilog 24.03-s004: unavailable, no oracle result claimed")
 
     print("extractor: envelope regenerates byte-identically")
-    print("canonical E: package aggregate in constant context refuses exactly")
+    print("canonical E: package aggregate in constant context evaluates exactly")
     print("Icarus Verilog 13.0: 1 row MATCH, y=1111")
 
 

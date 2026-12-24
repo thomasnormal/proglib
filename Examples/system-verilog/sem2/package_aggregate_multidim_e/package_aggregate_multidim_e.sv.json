@@ -1,0 +1,525 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "package_aggregate_multidim_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/package_aggregate_multidim_e/package_aggregate_multidim_e.sv",
+      "sha256": "b5616113dc2dc6ede786e3086cfcec337dcda12ea8efb8447f75acf30e10638a"
+    }
+  ],
+  "packages": [
+    "package_aggregate_multidim_e_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 5,
+          "col": 1,
+          "end_line": 12,
+          "end_col": 10
+        },
+        "name": "package_aggregate_multidim_e",
+        "imports": [],
+        "params": [
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 9,
+              "col": 26,
+              "end_line": 9,
+              "end_col": 44
+            },
+            "name": "A0",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 21,
+                      "end_line": 9,
+                      "end_col": 22
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 9,
+                      "col": 23,
+                      "end_line": 9,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "expr": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 9,
+                "col": 31,
+                "end_line": 9,
+                "end_col": 44
+              },
+              "name": "select_arr",
+              "args": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 9,
+                    "col": 42,
+                    "end_line": 9,
+                    "end_col": 43
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "width": 4
+            },
+            "resolved": 5,
+            "string": false
+          },
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 10,
+              "col": 26,
+              "end_line": 10,
+              "end_col": 44
+            },
+            "name": "A1",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 10,
+                      "col": 21,
+                      "end_line": 10,
+                      "end_col": 22
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 10,
+                      "col": 23,
+                      "end_line": 10,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "expr": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 10,
+                "col": 31,
+                "end_line": 10,
+                "end_col": 44
+              },
+              "name": "select_arr",
+              "args": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 10,
+                    "col": 42,
+                    "end_line": 10,
+                    "end_col": 43
+                  },
+                  "value": 1,
+                  "resolved_width": 32
+                }
+              ],
+              "width": 4
+            },
+            "resolved": 10,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 31,
+              "end_line": 2,
+              "end_col": 48
+            },
+            "name": "ARR",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 21,
+                      "end_line": 2,
+                      "end_col": 22
+                    },
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 23,
+                      "end_line": 2,
+                      "end_col": 24
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                },
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 26,
+                      "end_line": 2,
+                      "end_col": 27
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 28,
+                      "end_line": 2,
+                      "end_col": 29
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 8
+            },
+            "resolved": 165,
+            "string": false,
+            "default": {
+              "kind": "Literal",
+              "span": {
+                "line": 2,
+                "col": 37,
+                "end_line": 2,
+                "end_col": 48
+              },
+              "width": 8,
+              "bits": "10100101"
+            },
+            "package": "package_aggregate_multidim_e_pkg",
+            "resolved_bits": "10100101",
+            "resolved_signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 5,
+              "col": 57,
+              "end_line": 5,
+              "end_col": 58
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 51,
+                      "end_line": 5,
+                      "end_col": 53
+                    },
+                    "value": 11,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 54,
+                      "end_line": 5,
+                      "end_col": 55
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 12
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 8,
+              "end_col": 14
+            },
+            "name": "select_arr",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 29,
+                      "end_line": 6,
+                      "end_col": 30
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 31,
+                      "end_line": 6,
+                      "end_col": 32
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 6,
+                  "col": 55,
+                  "end_line": 6,
+                  "end_col": 56
+                },
+                "name": "i",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 31,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 32
+                },
+                "dir": "in",
+                "init": null,
+                "signed": true
+              }
+            ],
+            "body": {
+              "kind": "PackageAggElem",
+              "span": {
+                "line": 7,
+                "col": 18,
+                "end_line": 7,
+                "end_col": 58
+              },
+              "width": 4,
+              "package": "package_aggregate_multidim_e_pkg",
+              "name": "ARR",
+              "index": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 55,
+                  "end_line": 6,
+                  "end_col": 56
+                },
+                "width": 32,
+                "name": "i"
+              }
+            },
+            "stmts": [
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 7,
+                  "col": 5,
+                  "end_line": 7,
+                  "end_col": 59
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 3,
+                    "end_line": 8,
+                    "end_col": 14
+                  },
+                  "width": 4,
+                  "name": "select_arr"
+                },
+                "value": {
+                  "kind": "PackageAggElem",
+                  "span": {
+                    "line": 7,
+                    "col": 18,
+                    "end_line": 7,
+                    "end_col": 58
+                  },
+                  "width": 4,
+                  "package": "package_aggregate_multidim_e_pkg",
+                  "name": "ARR",
+                  "index": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 6,
+                      "col": 55,
+                      "end_line": 6,
+                      "end_col": 56
+                    },
+                    "width": 32,
+                    "name": "i"
+                  }
+                }
+              }
+            ],
+            "return_two_state": false
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 11,
+              "col": 10,
+              "end_line": 11,
+              "end_col": 64
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 11,
+                "col": 10,
+                "end_line": 11,
+                "end_col": 11
+              },
+              "width": 12,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Concat",
+              "span": {
+                "line": 11,
+                "col": 14,
+                "end_line": 11,
+                "end_col": 64
+              },
+              "width": 12,
+              "parts": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 11,
+                    "col": 15,
+                    "end_line": 11,
+                    "end_col": 17
+                  },
+                  "name": "A0"
+                },
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 11,
+                    "col": 19,
+                    "end_line": 11,
+                    "end_col": 21
+                  },
+                  "name": "A1"
+                },
+                {
+                  "kind": "PackageAggElem",
+                  "span": {
+                    "line": 11,
+                    "col": 23,
+                    "end_line": 11,
+                    "end_col": 63
+                  },
+                  "width": 4,
+                  "package": "package_aggregate_multidim_e_pkg",
+                  "name": "ARR",
+                  "index": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 11,
+                      "col": 61,
+                      "end_line": 11,
+                      "end_col": 62
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}
