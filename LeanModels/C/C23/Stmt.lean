@@ -1481,7 +1481,12 @@ def declare : Nat → Ctx → List Decl → ExecM Ctx
                   { ctx with vlaPointeeNestedBounds :=
                       (declaration, extents) :: ctx.vlaPointeeNestedBounds }
             | _, _ => ctx
-          let size? ← if vaList then pure (some 1) else if variableLength then
+          let size? ← if vaList then pure (some 1) else if pointerToVla then
+            -- A pointer-to-VLA has a fixed-size pointer object. Its VLA
+            -- extent is the pointee stride recorded above, not the storage
+            -- size of the pointer variable itself (C17 §6.7.6.2p5).
+            pure (ctx.layout.sizeAtStructured id ty structuredType)
+          else if variableLength then
             match boundValue with
             | some value => do
                 let (_, count) ← asInt value
