@@ -5618,29 +5618,36 @@ private def checkDecls (env : IEnv) : List PDecl → List String
       -- in the loader's defaults cross-check rather than making every
       -- source-shaped memory look like a differential disagreement.
       if pd.unpackedDims.length == 1 then
-        match (if env.int32 then pd.type.widthExact env else pd.type.width env) with
+        match closeTypeCalls env pd.type with
         | .error e => [s!"decl '{pd.name}': {e}"]
-        | .ok w =>
-            let tail := checkDecls
-              { env with widths := (pd.name, w) :: env.widths } rest
-            match pd.type.resolved? with
-            | some r => if r == w then tail
-                        else s!"decl '{pd.name}': our width {w} ≠ resolved {r}" :: tail
-            | none => tail
-      else match (if env.int32 then pd.type.widthExact env else pd.type.width env) with
-      | .error e => [s!"decl '{pd.name}': {e}"]
-      | .ok w =>
-          -- A runtime declaration initializer is source-shaped state at
-          -- time zero, not defaults metadata. Keep the width differential
-          -- check here; flat M0 instantiation remains loud, while the
-          -- source-shaped memory route evaluates the retained expression.
-          let tail := checkDecls
-            { env with widths := (pd.name, w) :: env.widths } rest
-          match pd.type.resolved? with
-          | some r =>
-              if r == w then tail
-              else s!"decl '{pd.name}': our width {w} ≠ resolved {r}" :: tail
-          | none => tail
+        | .ok ty =>
+          match (if env.int32 then ty.widthExact env else ty.width env) with
+          | .error e => [s!"decl '{pd.name}': {e}"]
+          | .ok w =>
+              let tail := checkDecls
+                { env with widths := (pd.name, w) :: env.widths } rest
+              match pd.type.resolved? with
+              | some r => if r == w then tail
+                          else s!"decl '{pd.name}': our width {w} ≠ resolved {r}" :: tail
+              | none => tail
+      else
+        match closeTypeCalls env pd.type with
+        | .error e => [s!"decl '{pd.name}': {e}"]
+        | .ok ty =>
+          match (if env.int32 then ty.widthExact env else ty.width env) with
+          | .error e => [s!"decl '{pd.name}': {e}"]
+          | .ok w =>
+              -- A runtime declaration initializer is source-shaped state at
+              -- time zero, not defaults metadata. Keep the width differential
+              -- check here; flat M0 instantiation remains loud, while the
+              -- source-shaped memory route evaluates the retained expression.
+              let tail := checkDecls
+                { env with widths := (pd.name, w) :: env.widths } rest
+              match pd.type.resolved? with
+              | some r =>
+                  if r == w then tail
+                  else s!"decl '{pd.name}': our width {w} ≠ resolved {r}" :: tail
+              | none => tail
 
 private def checkGenerateLocals (env : IEnv) (iterFuel : Nat) : Nat → List GenItem → List String
   | 0, _ => []

@@ -17,14 +17,20 @@ namespace LeanModels.Sv
 open Kernel
 
 def evalMemDim (env : IEnv) (d : PDim) : Except String (Int × Int) := do
-  return (← evalInt env d.msb, ← evalInt env d.lsb)
+  return (← evalConstInt env d.msb, ← evalConstInt env d.lsb)
 
 def PDecl.memShapeWithId? (env : IEnv) (pd : PDecl) (id : MemId) :
     Except String (Option MemShape) :=
   match pd.unpackedDims with
   | [] => .ok none
   | [d] => do
-      let w ← pd.type.width env
+      -- Declaration types may contain constant-function calls in their
+      -- packed bounds (§13.4.3).  Close those calls through the existing
+      -- evaluator before reading the memory element width, just as the
+      -- scalar declaration route does.  `widthExact` is the corresponding
+      -- exact-int path used by the executable loop tier.
+      let ty ← closeTypeCalls env pd.type
+      let w ← if env.exactLoops then ty.widthExact env else ty.width env
       let (msb, lsb) ← evalMemDim env d
       if w == 0 then
         .error s!"decl '{pd.name}': zero-width unpacked element"
