@@ -674,7 +674,7 @@
     {
       "name": "profile_comb_self_refused",
       "example": "profile_comb_self",
-      "refusal": "Schedule:preemptive",
+      "refusal": "AlwaysComb:self-read",
       "signals": [
         "a",
         "comb",

@@ -280,13 +280,100 @@ def Process.preemptSummary (wd : String → Option Nat) : Process → PreemptSum
         plainBlocking := false }
   | .unsupported _ _ => { reactive := false, writes := [], reads := [], plainBlocking := false }
 
+/-! The legacy `sv-0.1` route predates `Stmt2` and therefore cannot call the
+    canonical bit-window guard directly.  Keep the same conservative
+    read-before-write rule on its source-shaped AST.  This walk has no
+    lowering step and deliberately has no environment shortcut: the M0
+    envelope contains neither loops nor indexed targets, so every path in
+    this AST is checked. -/
+
+def legacySelfReadNames (wd : String → Option Nat) (e : Expr) : List String :=
+  (e.preemptReads wd).map (fun w => w.1)
+
+def legacySelfReadViolation (M A R : List String) : Option String :=
+  R.find? (fun name => A.contains name && !M.contains name)
+
+mutual
+  def Stmt.legacySelfMayW : Stmt → List String
+    | .blockingAssign target _ | .nbaAssign target _ => [target]
+    | .ifStmt _ yes no => yes.legacySelfMayW ++ Stmt.optLegacySelfMayW no
+    | .block body => Stmt.listLegacySelfMayW body.toList
+    | .unsupported _ _ => []
+    termination_by structural s => s
+
+  def Stmt.optLegacySelfMayW : Option Stmt → List String
+    | none => []
+    | some s => s.legacySelfMayW
+    termination_by structural o => o
+
+  def Stmt.listLegacySelfMayW : List Stmt → List String
+    | [] => []
+    | s :: rest => s.legacySelfMayW ++ Stmt.listLegacySelfMayW rest
+    termination_by structural ss => ss
+
+  def Stmt.legacySelfMustW : Stmt → List String
+    | .blockingAssign target _ => [target]
+    | .nbaAssign _ _ => []
+    | .ifStmt _ yes no =>
+        match no with
+        | none => []
+        | some s => (yes.legacySelfMustW.filter (fun n => s.legacySelfMustW.contains n))
+    | .block body => Stmt.listLegacySelfMustW body.toList
+    | .unsupported _ _ => []
+    termination_by structural s => s
+
+  def Stmt.listLegacySelfMustW : List Stmt → List String
+    | [] => []
+    | s :: rest => s.legacySelfMustW ++ Stmt.listLegacySelfMustW rest
+    termination_by structural ss => ss
+end
+
+mutual
+  def Stmt.legacySelfViol (wd : String → Option Nat) (M A : List String) : Stmt → Option String
+    | .blockingAssign target value =>
+        legacySelfReadViolation M (target :: A) (legacySelfReadNames wd value)
+    | .nbaAssign _ value => legacySelfReadViolation M A (legacySelfReadNames wd value)
+    | .ifStmt cond yes no =>
+        legacySelfReadViolation M (yes.legacySelfMayW ++ Stmt.optLegacySelfMayW no ++ A)
+            (legacySelfReadNames wd cond) <|>
+          yes.legacySelfViol wd M A <|> Stmt.optLegacySelfViol wd M A no
+    | .block body => Stmt.listLegacySelfViol wd M A body.toList
+    | .unsupported _ _ => none
+    termination_by structural s => s
+
+  def Stmt.optLegacySelfViol (wd : String → Option Nat) (M A : List String) : Option Stmt → Option String
+    | none => none
+    | some s => s.legacySelfViol wd M A
+    termination_by structural o => o
+
+  def Stmt.listLegacySelfViol (wd : String → Option Nat) (M A : List String) :
+      List Stmt → Option String
+    | [] => none
+    | s :: rest =>
+        s.legacySelfViol wd M (Stmt.listLegacySelfMayW rest ++ A) <|>
+          Stmt.listLegacySelfViol wd (M ++ s.legacySelfMustW) A rest
+    termination_by structural ss => ss
+end
+
+def Design.legacySelfReadReport (d : Design) : Option String :=
+  let wd := d.preemptWd
+  d.processes.toList.findSome? fun p =>
+    match p with
+    | .alwaysComb body => body.legacySelfViol wd [] []
+    | _ => none
+
 def Design.preemptionReport (d : Design) : Option (String × String) :=
   let wd := d.preemptWd
-  match firstPreemptUnsafeSummary (d.processes.toList.map (Process.preemptSummary wd)) 0 with
-  | none => none
-  | some (i, j) =>
-      some ("Schedule:preemptive",
-        s!"processes {i} and {j} may observe an intermediate write under IEEE 1800-2023 §4.7; the default route requires disjoint partial-write windows")
+  match d.legacySelfReadReport with
+  | some name =>
+      some ("AlwaysComb:self-read",
+        s!"always_comb reads '{name}' before writing it on a path through its body; IEEE 1800-2023 §9.2.2.2.1 excludes written variables from the implicit sensitivity list, so the legacy route refuses the simulator-dependent value")
+  | none =>
+      match firstPreemptUnsafeSummary (d.processes.toList.map (Process.preemptSummary wd)) 0 with
+      | none => none
+      | some (i, j) =>
+          some ("Schedule:preemptive",
+            s!"processes {i} and {j} may observe an intermediate write under IEEE 1800-2023 §4.7; the default route requires disjoint partial-write windows")
 
 def Design.preemptionAdmits (d : Design) : Bool := d.preemptionReport.isNone
 
@@ -355,6 +442,29 @@ private def plainRace : Design :=
   match p with | .unsupported "Schedule:preemptive" _ => true | _ => false
 #guard safeCombRead.preemptionReport == none
 #guard safeCombEdge.preemptionReport == none
+#guard match ({ safeCombRead with
+    processes := #[.alwaysComb (.blockingAssign "r" (.binary .xor (.ident "r") (.ident "a")))] }).preemptionReport with
+  | some ("AlwaysComb:self-read", _) => true
+  | _ => false
+#guard match ({ safeCombRead with
+    processes := #[.alwaysComb (.ifStmt (.ident "a")
+      (.blockingAssign "r" (.ident "a"))
+      (some (.blockingAssign "r" (.ident "a"))))] }).preemptionReport with
+  | none => true
+  | _ => false
+#guard match ({ safeCombRead with
+    processes := #[.alwaysComb (.block #[(.ifStmt (.ident "a")
+      (.blockingAssign "r" (.ident "a"))
+      (some (.blockingAssign "r" (.ident "a")))),
+      (.blockingAssign "y" (.ident "r"))])] }).preemptionReport with
+  | none => true
+  | _ => false
+#guard match ({ safeCombRead with
+    processes := #[.alwaysComb (.ifStmt (.ident "a")
+      (.blockingAssign "r" (.binary .xor (.ident "r") (.ident "a")))
+      (some (.blockingAssign "r" (.ident "a"))))] }).preemptionReport with
+  | some ("AlwaysComb:self-read", _) => true
+  | _ => false
 #guard plainRace.preemptionAdmits == false
 #guard match plainRace.preemptionReport with
   | some ("Schedule:preemptive", _) => true
