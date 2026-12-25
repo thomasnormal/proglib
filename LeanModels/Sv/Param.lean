@@ -4008,7 +4008,18 @@ private def bindPackageAggregate (env : IEnv) (pkg : String) (p : PParam) : Exce
             { msb := 0, lsb := 0, elements := [value], isAggregate := true,
               fieldWidths := fieldWidths,
               value := some aggValue })
-      | _ => .error "aggregate default shape is unsupported"
+      | _ =>
+          -- A packed struct typedef is retained as aggregate metadata even
+          -- when its initializer is a concat or a constant-function call.
+          -- It still has the ordinary four-state value semantics of its
+          -- initializer, so evaluate that value and materialize the shared
+          -- aggregate view.  Unpacked aggregates continue to refuse here.
+          match shape with
+          | .struct _ => do
+              let (bits, w, signed) ← packageConstValue env p
+              let env' := env.bindPackageConst pkg p.name bits w signed
+              bindPackageAggregateBits env' pkg p.name shape bits
+          | _ => .error "aggregate default shape is unsupported"
   | some _, _ => .error "aggregate default shape is unsupported"
   | none, _ => .error "aggregate metadata is missing"
 
@@ -5793,7 +5804,12 @@ def PDesign.crossCheckFull (d : PDesign) : List String × Nat :=
     match bindPackageEnums { int32 := true, functions := d.functions } d.enums with
     | .ok e =>
         match bindPackageParams e d.packageParams with
-        | .ok envP => comparablePackageParams envP d.packageParams + comparablePackageAggs envP d.packageParams
+        | .ok envP =>
+            -- Aggregate metadata carries the same resolved bit string as the
+            -- package constant.  `checkPackageAggs` validates its source
+            -- shape, while `checkPackageParams` counts the unique resolved
+            -- package value once.
+            comparablePackageParams envP d.packageParams
         | .unsupported _ | .timeout => 0
     | .unsupported _ | .timeout => 0)
 

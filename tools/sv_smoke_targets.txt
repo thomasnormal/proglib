@@ -16,3 +16,4 @@ Examples/system-verilog/sem2/derived_clock_w8/agree.lean
 # a core wall probe (darkriscv)
 Examples/system-verilog/cores/darkriscv/walls/unary_initializer_probe.lean
 Examples/system-verilog/sem2/w6_param_target/agree.lean
+Examples/system-verilog/sem2/package_const_eval/agree.lean
