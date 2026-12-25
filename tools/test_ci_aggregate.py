@@ -2,8 +2,10 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import ci_aggregate
+import ci_known_red
 import ci_scheduled_issue
 
 
@@ -26,8 +28,11 @@ class AggregateTests(unittest.TestCase):
             for name in ci_aggregate.expected_phases("fast"):
                 phase(fast, name)
             phase(fast, "lean-smoke-build", status="fail", rc=1,
-                  items=["Examples/system-verilog/seq_cycle/cnt_proof.lean"])
-            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+                  items=["LeanModels/Sv/Listed.lean"])
+            # The ledger's own rows change; the rule under test does not.
+            listed = [{"phase": "lean-smoke-build", "item": "LeanModels/Sv/Listed.lean"}]
+            with mock.patch.object(ci_known_red, "read_known", return_value=listed):
+                report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
             self.assertEqual(report["status"], "success")
             self.assertFalse(report["failures"])
 

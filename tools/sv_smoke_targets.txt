@@ -5,7 +5,7 @@
 # minutes instead of hours.  Each must be green: tools/ci_known_red.py validate
 # refuses a smoke target that is also a known red.  One path per line.
 #
-# clocked proofs (the 17 lean-smoke-build rows of tools/ci_known_red.tsv
+# clocked proofs (the 17 lake-build rows of tools/ci_known_red.tsv
 # belong here too: move each back in the commit that repairs it)
 Examples/system-verilog/counter/proof.lean
 # combinational proof
