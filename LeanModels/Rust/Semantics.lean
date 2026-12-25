@@ -40,6 +40,10 @@ structure State where
   placements : List (Nat × Nat) := []
   types : List TypeLayout := []
   allocations : List Allocation := []
+  /-- Semantic values written to heap allocations.  Bytes remain the canonical
+  representation for scalar reads, while this side table preserves pointer and
+  aggregate provenance that cannot be reconstructed from raw bytes. -/
+  allocationCells : List (Nat × Nat × Cell) := []
   provenance : List (Nat × Nat) := []
 deriving Repr, Inhabited, BEq
 
@@ -131,12 +135,18 @@ deriving Repr, Inhabited, BEq, DecidableEq
 
 inductive ForeignSpec where
   | allocator (zeroed : Bool) (argumentCount : Nat)
+  | noop
 deriving Repr, Inhabited, BEq, DecidableEq
 
 abbrev ForeignRegistry := String → Option ForeignSpec
 
+def isNoAllocShim (callee : String) : Bool :=
+  callee.endsWith "__rust_no_alloc_shim_is_unstable_v2"
+
 def allocatorForeignSpec (callee : String) : Option ForeignSpec :=
-  if callee.contains "__rust_alloc_zeroed" then
+  if isNoAllocShim callee then
+    some .noop
+  else if callee.contains "__rust_alloc_zeroed" then
     some (.allocator true 2)
   else if callee.contains "__rust_alloc" then
     some (.allocator false 2)
@@ -157,6 +167,32 @@ def allocationChoiceValid (s : State) (size align : Nat)
   ∀ allocation, allocation ∈ s.allocations →
     ∀ base, allocation.address = some base →
       allocationDisjoint choice.address size base allocation.bytes.length
+
+
+def allocationDisjointBool (base size otherBase otherSize : Nat) : Bool :=
+  base + size ≤ otherBase || otherBase + otherSize ≤ base
+
+def allocationChoiceValidBool (s : State) (size align : Nat)
+    (choice : AllocationChoice) : Bool :=
+  0 < size &&
+  0 < align &&
+  choice.address % align == 0 &&
+  s.allocations.all (fun allocation =>
+    match allocation.address with
+    | none => true
+    | some base => allocationDisjointBool choice.address size base allocation.bytes.length)
+
+def allocationHighWaterMark (s : State) (index : Nat) : List Allocation → Nat
+  | [] => 0
+  | allocation :: rest =>
+      let base := allocation.address.getD (placementOf s index)
+      max (base + allocation.bytes.length) (allocationHighWaterMark s (index + 1) rest)
+
+def alignUp (address align : Nat) : Nat :=
+  if align == 0 then address else ((address + align - 1) / align) * align
+
+def nextAllocationAddress (s : State) (align : Nat) : Nat :=
+  alignUp (allocationHighWaterMark s 0 s.allocations) align
 
 def allocatorStep (s : State) (size align : Nat) (zeroed : Bool)
     (choice : AllocationChoice) : State × Cell :=
@@ -244,6 +280,11 @@ def localType (s : State) (localId : Nat) : Option Nat :=
 
 def sharedSlot (s : State) (frameId localId : Nat) : Option Slot :=
   s.sharedLocals.find? (fun item => item.1 == frameId && item.2.1 == localId) |>.map (·.2.2)
+
+def setSharedSlot (s : State) (frameId localId : Nat) (slot : Slot) : State :=
+  { s with
+    sharedLocals := (frameId, localId, slot) ::
+      s.sharedLocals.filter (fun item => !(item.1 == frameId && item.2.1 == localId)) }
 
 /-- A caller's slot as its callee sees it: pointers to the caller's own locals inside the slot
 are tagged with the caller's frame, so a callee never resolves them against its own locals. -/
@@ -357,6 +398,9 @@ def typedBytesEnum (s : State) (ty : Nat) (bytes : List Nat) : Option Cell :=
   | none => none
 
 def allocationCell (s : State) (provenance : Nat) (pointeeType : Option Nat) : Option Cell :=
+  match s.allocationCells.find? (fun item => item.1 == provenance && item.2.1 == 0) with
+  | some item => some item.2.2
+  | none =>
   match s.allocations.drop provenance |>.head? with
   | some allocation =>
       match pointeeType with
@@ -364,12 +408,29 @@ def allocationCell (s : State) (provenance : Nat) (pointeeType : Option Nat) : O
           match typedBytesEnum s ty allocation.bytes with
           | some value => some value
           | none =>
-              if allocation.bytesValid then
-                (typedBytesAggregate s ty allocation.bytes).orElse fun _ =>
-                  typedBytesValue s ty allocation.bytes |>.map Cell.int
-              else none
+              match findTypeLayout s ty with
+              | some info =>
+                  if info.kind.contains "MaybeUninit" then
+                    some (.bytes allocation.bytes)
+                  else if allocation.bytesValid then
+                    (typedBytesAggregate s ty allocation.bytes).orElse fun _ =>
+                      typedBytesValue s ty allocation.bytes |>.map Cell.int
+                  else none
+              | none =>
+                  if allocation.bytesValid then
+                    (typedBytesAggregate s ty allocation.bytes).orElse fun _ =>
+                      typedBytesValue s ty allocation.bytes |>.map Cell.int
+                  else none
       | none => none
   | none => none
+
+def setAllocationCell (s : State) (provenance offset : Nat) (value : Cell) : State :=
+  { s with
+    allocationCells := (provenance, offset, value) ::
+      s.allocationCells.filter (fun item => !(item.1 == provenance && item.2.1 == offset)) }
+
+def clearAllocationCells (s : State) (provenance : Nat) : State :=
+  { s with allocationCells := s.allocationCells.filter (fun item => item.1 != provenance) }
 
 def resolveProvenance (s : State) (raw : Nat) : Nat :=
   (s.provenance.find? (fun item => item.1 == raw)).map (·.2) |>.getD raw
@@ -461,15 +522,18 @@ def projectCell (s : State) (cell : Cell) : List Projection → Option Cell
   | .field index _ :: rest =>
       match cell with
       | .pointer pointer =>
-          let target :=
-            if pointer.isLocal then ((localSlot s pointer.provenance).orElse (fun _ => sharedSlot s s.frameId pointer.provenance)).bind slotCell
-            else match pointer.targetFrame with
-              | some frameId =>
-                  (sharedSlot s frameId pointer.provenance).bind slotCell |>.map (shareCell frameId)
-              | none => match pointer.pointeeType with
-                | some ty => allocationCell s pointer.provenance (some ty)
-                | none => allocationCell s pointer.provenance none
-          target.bind (projectFields s · (.field index 0 :: rest))
+          if index == 0 && pointer.projection.isEmpty then
+            projectCell s cell rest
+          else
+            let target :=
+              if pointer.isLocal then ((localSlot s pointer.provenance).orElse (fun _ => sharedSlot s s.frameId pointer.provenance)).bind slotCell
+              else match pointer.targetFrame with
+                | some frameId =>
+                    (sharedSlot s frameId pointer.provenance).bind slotCell |>.map (shareCell frameId)
+                | none => match pointer.pointeeType with
+                  | some ty => allocationCell s pointer.provenance (some ty)
+                  | none => allocationCell s pointer.provenance none
+            target.bind (projectFields s · (.field index 0 :: rest))
       | .aggregate fields =>
           fields.drop index |>.head? |>.bind (projectCell s · rest)
       | .enum _ fields =>
@@ -482,7 +546,17 @@ def projectCell (s : State) (cell : Cell) : List Projection → Option Cell
   | .unsupported _ :: _ => none
 
 def readCell (s : State) (place : Place) : Option Cell :=
-  localSlot s place.localId |>.bind slotCell |>.bind (projectCell s · place.projection)
+  localSlot s place.localId |>.bind slotCell |>.bind fun cell =>
+    match projectCell s cell place.projection with
+    | some value => some value
+    | none =>
+        -- ABI arguments may arrive as their exact bytes even when MIR immediately
+        -- projects a field. Decode the local's typed aggregate before applying the
+        -- projection, preserving the layout-defined field offsets and widths.
+        match cell, localType s place.localId with
+        | .bytes bytes, some ty =>
+            typedBytesAggregate s ty bytes |>.bind (projectCell s · place.projection)
+        | _, _ => none
 
 def updateCellProjection : Cell → List Projection → Cell → Option Cell
   | cell, [], value => some value
@@ -499,6 +573,150 @@ def updateCellProjection : Cell → List Projection → Cell → Option Cell
   | _, .field _ _ :: _, _ | _, .downcast _ :: _, _ => none
   | _, .deref :: _ , _ | _, .unsupported _ :: _, _ => none
 
+def writeSharedProjection (s : State) (frameId localId : Nat) :
+    List Projection → Cell → Option State
+  | [], value =>
+      if (sharedSlot s frameId localId).isSome then
+        some (setSharedSlot s frameId localId (cellSlot value))
+      else none
+  | projections, value => do
+      let cell ← sharedSlot s frameId localId |>.bind slotCell
+      let updated ← updateCellProjection cell projections value
+      pure (setSharedSlot s frameId localId (cellSlot updated))
+
+def natLittleEndian : Nat → Nat → List Nat
+  | 0, _ => []
+  | count + 1, value => value % 256 :: natLittleEndian count (value / 256)
+
+def encodeCellBytes (s : State) (ty : Nat) : Cell → Option (List Nat)
+  | .aggregate [inner] => encodeCellBytes s ty inner
+  | .int value => do
+      let info ← findTypeLayout s ty
+      let width ← info.sizeBits
+      let signed ← info.signed
+      if width == 0 || width % 8 != 0 then none else
+        let modulus := (2 : Int) ^ width
+        let raw := value % modulus
+        let normalized := if signed && raw ≥ 2 ^ (width - 1) then raw - modulus else raw
+        let unsigned := if normalized < 0 then normalized + modulus else normalized
+        some (natLittleEndian (width / 8) unsigned.toNat)
+  | .bytes values => if values.all (· ≤ 255) then some values else none
+  | .unit => some []
+  | _ => none
+
+def updateAllocationBytes (index : Nat) (bytes : List Nat) (valid : Bool) :
+    List Allocation → Option (List Allocation)
+  | [] => none
+  | allocation :: rest =>
+      match index with
+      | 0 => some ({ allocation with bytes := bytes, bytesValid := valid } :: rest)
+      | index + 1 => updateAllocationBytes index bytes valid rest |>.map (allocation :: ·)
+
+def writeAllocationCell (s : State) (pointer : Pointer) (valueType : Option Nat)
+    (value : Cell) : Option State := do
+  if pointer.projection != [] then none else
+  let allocation ← s.allocations.drop pointer.provenance |>.head?
+  let base ← allocation.address
+  if pointer.address < base then none else
+  let offset := pointer.address - base
+  let ty ← pointer.pointeeType.orElse (fun _ => valueType)
+  let payload ← encodeCellBytes s ty value
+  if offset + payload.length > allocation.bytes.length then none else
+  let bytes := allocation.bytes.take offset ++ payload ++
+    allocation.bytes.drop (offset + payload.length)
+  let valid := allocation.bytesValid || (offset == 0 && payload.length == allocation.bytes.length)
+  let allocations ← updateAllocationBytes pointer.provenance bytes valid s.allocations
+  let state := clearAllocationCells { s with allocations := allocations } pointer.provenance
+  some (setAllocationCell state pointer.provenance offset value)
+
+/-- MIR writes preserve the semantic value even when its byte representation
+cannot be decoded by this evaluator.  This is the memory-interface write case
+for pointer-bearing aggregates.  Scalar writes still take the byte path above.
+The whole-allocation check prevents a value from being cached outside the
+allocation it denotes. -/
+def writeAllocationSemanticCell (s : State) (pointer : Pointer) (valueType : Option Nat)
+    (value : Cell) : Option State := do
+  if pointer.projection != [] then none else
+  let allocation ← s.allocations.drop pointer.provenance |>.head?
+  let base ← allocation.address
+  if pointer.address < base then none else
+  let offset := pointer.address - base
+  if offset != 0 then none else
+  let ty ← pointer.pointeeType.orElse (fun _ => valueType)
+  let info ← findTypeLayout s ty
+  let bits ← info.sizeBits
+  if bits % 8 != 0 || bits / 8 != allocation.bytes.length then none else
+  some (setAllocationCell (clearAllocationCells s pointer.provenance)
+    pointer.provenance offset value)
+
+def encodeUntypedInt (width : Nat) (value : Int) : Option (List Nat) :=
+  if width == 0 || width > 8 then none else
+    let bits := width * 8
+    let modulus := (2 : Int) ^ bits
+    let raw := value % modulus
+    let unsigned := if raw < 0 then raw + modulus else raw
+    some (natLittleEndian width unsigned.toNat)
+
+def flattenUntypedAggregate : Cell → Option (List Int)
+  | .int value => some [value]
+  | .aggregate fields => fields.mapM flattenUntypedAggregate |>.map List.flatten
+  | _ => none
+
+def writeUntypedAllocationAggregate (s : State) (pointer : Pointer) (value : Cell) : Option State := do
+  if pointer.projection != [] then none else
+  let allocation ← s.allocations.drop pointer.provenance |>.head?
+  let base ← allocation.address
+  if pointer.address < base then none else
+  let offset := pointer.address - base
+  let values ← flattenUntypedAggregate value
+  if values.isEmpty then none else
+  let available := allocation.bytes.length - offset
+  if available % values.length != 0 then none else
+  let width := available / values.length
+  let payload ← values.mapM (encodeUntypedInt width)
+  let payload := payload.flatten
+  if offset + payload.length > allocation.bytes.length then none else
+  let bytes := allocation.bytes.take offset ++ payload ++
+    allocation.bytes.drop (offset + payload.length)
+  let valid := allocation.bytesValid || (offset == 0 && payload.length == allocation.bytes.length)
+  let allocations ← updateAllocationBytes pointer.provenance bytes valid s.allocations
+  let state := clearAllocationCells { s with allocations := allocations } pointer.provenance
+  some (setAllocationCell state pointer.provenance offset value)
+
+def projectedFieldTypes : List Projection → Option (List Nat)
+  | [] => some []
+  | .field _ width :: rest => projectedFieldTypes rest |>.map (width :: ·)
+  | _ :: _ => none
+
+def fieldTypesFillAllocation (s : State) (available : Nat) : List Nat → Bool
+  | [] => true
+  | ty :: rest =>
+      match findTypeLayout s ty with
+      | some info =>
+          match info.sizeBits with
+          | some bits => bits % 8 == 0 && bits / 8 == available && fieldTypesFillAllocation s available rest
+          | none => false
+      | none => false
+
+def writeProjectedAllocationCell (s : State) (pointer : Pointer)
+    (projections : List Projection) (value : Cell) : Option State := do
+  if projections == [] then none
+  let fieldTypes ← projectedFieldTypes projections
+  let finalType ← fieldTypes.reverse.head?
+  let allocation ← s.allocations.drop pointer.provenance |>.head?
+  let base ← allocation.address
+  if pointer.address < base then none
+  let offset := pointer.address - base
+  if offset > allocation.bytes.length then none
+  let available := allocation.bytes.length - offset
+  if !fieldTypesFillAllocation s available fieldTypes then none
+  let targetInfo ← findTypeLayout s finalType
+  let targetBits ← targetInfo.sizeBits
+  if targetBits % 8 != 0 || targetBits / 8 != available then none
+  let target := { pointer with projection := [] }
+  (writeAllocationCell s target (some finalType) value).orElse fun _ =>
+    writeUntypedAllocationAggregate s target value
+
 def writeLocalProjection (s : State) (localId : Nat) : List Projection → Cell → Option State
   | [], value => some (setSlot s localId (cellSlot value))
   | projections, value => do
@@ -506,25 +724,71 @@ def writeLocalProjection (s : State) (localId : Nat) : List Projection → Cell 
       let updated ← updateCellProjection cell projections value
       pure (setSlot s localId (cellSlot updated))
 
-def writeCell (s : State) (place : Place) (value : Cell) : Option State :=
+/-! A MIR place may dereference a pointer whose own place already carries a
+projection.  Follow that chain before applying the remaining field projection.
+Each terminal case delegates to the existing storage-specific writer, so byte
+encoding, semantic allocation cells, and caller-frame propagation keep their
+current checks. -/
+def writePointerTerminal (s : State) (pointer : Pointer) (projections : List Projection)
+    (valueType : Option Nat) (value : Cell) : Option State :=
+  match projections with
+  | [] =>
+      if pointer.isLocal then
+        writeLocalProjection s pointer.provenance [] value
+      else
+        match pointer.targetFrame with
+        | some frameId => writeSharedProjection s frameId pointer.provenance [] value
+        | none =>
+          (writeAllocationCell s { pointer with projection := [] } valueType value).orElse fun _ =>
+            (writeUntypedAllocationAggregate s { pointer with projection := [] } value).orElse fun _ =>
+              writeAllocationSemanticCell s { pointer with projection := [] } valueType value
+  | (.field _ _) :: _ | (.downcast _) :: _ | (.unsupported _) :: _ =>
+      if pointer.isLocal then
+        writeLocalProjection s pointer.provenance projections value
+      else
+        match pointer.targetFrame with
+        | some frameId => writeSharedProjection s frameId pointer.provenance projections value
+        | none => writeProjectedAllocationCell s { pointer with projection := [] } projections value
+  | .deref :: _ => none
+
+def writePointerProjection (s : State) (pointer : Pointer) (projections : List Projection)
+    (valueType : Option Nat) (value : Cell) : Option State :=
+  match projections with
+  | [] | (.field _ _) :: _ | (.downcast _) :: _ | (.unsupported _) :: _ =>
+      writePointerTerminal s pointer projections valueType value
+  | .deref :: rest =>
+      let base := { pointer with projection := [] }
+      match directPointerTarget s base with
+      | some (.pointer nested) =>
+          match nested.projection with
+          | [] => writePointerProjection s nested rest valueType value
+          | .field _ _ :: _ =>
+              writePointerTerminal s nested (nested.projection ++ rest) valueType value
+          | .deref :: _ | .downcast _ :: _ | .unsupported _ :: _ => none
+      | some _ => writePointerProjection s base rest valueType value
+      | none => none
+termination_by projections
+
+def writeCellTyped (s : State) (place : Place) (valueType : Option Nat) (value : Cell) : Option State :=
   match place.projection with
   | [] => some (setSlot s place.localId (cellSlot value))
   | .deref :: rest =>
       localSlot s place.localId |>.bind slotCell |>.bind fun cell =>
         match cell with
         | .pointer pointer =>
-            if pointer.isLocal then
-              if pointer.projection.isEmpty then
-                writeLocalProjection s pointer.provenance rest value
-              else none
-            else
-              -- A write into another frame's local.  The callee holds a snapshot of its callers'
-              -- locals that is never written back on return, so the write would be silently
-              -- lost: refuse it.
-              none
+            writePointerProjection s pointer (pointer.projection ++ rest) valueType value
         | _ => none
   | .field index _ :: rest => writeLocalProjection s place.localId (.field index 0 :: rest) value
   | .downcast _ :: _ | .unsupported _ :: _ => none
+
+def writeCell (s : State) (place : Place) (value : Cell) : Option State :=
+  writeCellTyped s place none value
+
+@[simp] theorem writeCellTyped_no_projection (s : State) (localId : Nat)
+    (valueType : Option Nat) (value : Cell) :
+    writeCellTyped s { localId := localId, projection := [] } valueType value =
+      some (setSlot s localId (cellSlot value)) := by
+  rfl
 
 /-- Width and signedness of an integer type (`Int`/`Uint` kinds of 1 to 64 bits) from the
 layout table. -/
@@ -548,6 +812,27 @@ def wrapInt (width : Nat) (signed : Bool) (value : Int) : Int :=
 def castInt (s : State) (target : Nat) (value : Int) : Option Int := do
   let (width, signed) ← intShape s target
   pure (wrapInt width signed value)
+
+def unaryIntegerNot (s : State) (ty : Nat) (value : Int) : Option Int := do
+  let (width, signed) ← intShape s ty
+  pure (wrapInt width signed (-value - 1))
+
+def unaryIntegerNeg (s : State) (ty : Nat) (value : Int) : Option Int := do
+  let (width, signed) ← intShape s ty
+  if !signed then none else
+    let wrapped := wrapInt width signed (-value)
+    if wrapped == -value then some wrapped else none
+
+def pointerMetadata (s : State) (pointer : Pointer) : Option Cell := do
+  let pointee ← pointer.pointeeType
+  let info ← findTypeLayout s pointee
+  if info.kind.contains "Slice" || info.kind.contains "Dyn" || info.kind.contains "Str" then none
+  else some (.int 0)
+
+def pointerMetadataCell (s : State) : Cell → Option Cell
+  | .pointer pointer => pointerMetadata s pointer
+  | .aggregate fields => fields.drop 1 |>.head?
+  | _ => none
 
 /-- The type of a place: the local's declared type, followed through `Deref` by the layout
 table's pointee.  Field and downcast projections have no recorded field type: `none`. -/
@@ -587,6 +872,31 @@ def rawPointerType (s : State) (target : Nat) : Bool :=
   | some info => info.kind.startsWith "RigidTy(RawPtr"
   | none => false
 
+def scalarPointerRepresentationType (s : State) (target : Nat) : Bool :=
+  match findTypeLayout s target with
+  | some info => info.pointerRepresentation
+  | none => false
+
+/-- A transmute of an aggregate preserves its initialized machine words.  The envelope does not
+record the field types of arbitrary aggregates, so this case is deliberately limited to a target
+with a known aggregate representation and an equal-sized source layout.  Keeping the cells
+structural preserves pointer provenance and the second word of a fat pointer without inventing a
+field type or decoding an unrelated scalar. -/
+def aggregateRepresentationType (s : State) (ty : Nat) : Bool :=
+  match findTypeLayout s ty with
+  | some info =>
+      info.sizeBits.isSome &&
+        (!info.fieldOffsets.isEmpty || info.kind.contains "Tuple" ||
+          info.kind.contains "Adt(" || info.kind.contains "RawPtr(")
+  | none => false
+
+def transmuteAggregate (s : State) (source target : Nat) (fields : List Cell) : Option Cell := do
+  let sourceInfo ← findTypeLayout s source
+  let targetInfo ← findTypeLayout s target
+  if sourceInfo.sizeBits == targetInfo.sizeBits && aggregateRepresentationType s target then
+    pure (.aggregate fields)
+  else none
+
 /-- A pointer cast to the pointer type `target`: a dereference reads at `target`'s pointee.  A
 pointer into envelope or allocator bytes takes the new pointee type (the bytes are decoded at it);
 a pointer to a local or to a caller's local keeps its pointee type, because those targets are typed
@@ -597,6 +907,22 @@ def retypePointer (s : State) (pointer : Pointer) (target : Nat) : Option Cell :
   else if !pointer.isLocal && pointer.targetFrame.isNone then
     some (.pointer { pointer with pointeeType := pointee })
   else none
+
+def ptrCastAggregate (s : State) (source target : Nat) (fields : List Cell) : Option Cell := do
+  let sourceInfo ← findTypeLayout s source
+  let targetInfo ← findTypeLayout s target
+  match fields with
+  | .pointer pointer :: rest =>
+      let retyped ← retypePointer s pointer target
+      match retyped with
+      | .pointer pointer =>
+          if sourceInfo.sizeBits == targetInfo.sizeBits && aggregateRepresentationType s target then
+            pure (.aggregate (.pointer pointer :: rest))
+          else if targetInfo.sizeBits == some 64 then
+            pure (.pointer pointer)
+          else none
+      | _ => none
+  | _ => none
 
 def referencePointeeType (s : State) (localId : Nat) : Option Nat :=
   match localType s localId with
@@ -653,6 +979,7 @@ def foreignAllocatorStep (s : State) (spec : ForeignSpec) (args : List Operand)
       else do
         let (size, align) ← allocatorArguments s args
         pure (allocatorStep s size align zeroed choice)
+  | .noop => none
 
 def foreignAllocatorRun (registry : ForeignRegistry) (s : State) (callee : String)
     (args : List Operand) (choice : AllocationChoice) : Option (State × Cell) :=
@@ -708,6 +1035,9 @@ def rvalueCell (s : State) : Rvalue → Option Cell
       if !pointerType s target then none else
         match ← operandCell s operand with
         | .pointer pointer => retypePointer s pointer target
+        | .aggregate fields =>
+            let source ← operandType s operand
+            ptrCastAggregate s source target fields
         | _ => none
   -- A transmute keeps its bits, which the cells represent exactly only here: an integer into
   -- an integer type (the same-size bits reinterpreted at the target's signedness), an integer
@@ -719,7 +1049,16 @@ def rvalueCell (s : State) : Rvalue → Option Cell
       | .int value =>
           if rawPointerType s target then pure (.int value)
           else (castInt s target value).map Cell.int
-      | .pointer pointer => if pointerType s target then retypePointer s pointer target else none
+      | .pointer pointer =>
+          if pointerType s target || scalarPointerRepresentationType s target then
+            retypePointer s pointer target
+          else
+            -- A pointer-to-integer transmute preserves the address bits while discarding
+            -- provenance.  The target integer's width and signedness determine the result.
+            (castInt s target (Int.ofNat pointer.address)).map Cell.int
+      | .aggregate fields =>
+          let source ← operandType s operand
+          transmuteAggregate s source target fields
       | _ => none
   -- `MutToConstPointer` only retypes; `Unsize` keeps the data pointer (the slice length or
   -- vtable it adds is not represented, and reading it refuses).  Function-pointer and
@@ -733,6 +1072,34 @@ def rvalueCell (s : State) : Rvalue → Option Cell
         match ← operandCell s operand with
         | .int value => pure (.int value)
         | _ => none
+  | .unary .not operand => do
+      let ty ← operandType s operand
+      let value ← operandValue s operand
+      let info ← findTypeLayout s ty
+      if info.kind.startsWith "RigidTy(Bool)" then
+        if value == 0 then pure (.int 1)
+        else if value == 1 then pure (.int 0)
+        else none
+      else (unaryIntegerNot s ty value).map Cell.int
+  | .unary .neg operand => do
+      let ty ← operandType s operand
+      let value ← operandValue s operand
+      (unaryIntegerNeg s ty value).map Cell.int
+  | .unary .ptrMetadata operand => do
+      pointerMetadataCell s (← operandCell s operand)
+  | .cast .boxDerefTransmute operand target => do
+      match ← operandCell s operand with
+      | .pointer pointer =>
+          let retyped ← retypePointer s pointer target
+          match retyped with
+          | .pointer retypedPointer =>
+              -- The cast changes the pointee type of the owning pointer.  It does not
+              -- dereference the allocation, so an uninitialised or opaque allocation
+              -- remains a valid cast result and is checked only if a later MIR place
+              -- actually reads through the pointer.
+              pure (.pointer retypedPointer)
+          | _ => none
+      | _ => none
   | .cast _ _ _ => none
   | .checkedBinary op left right => do
       let leftValue ← operandValue s left
@@ -795,6 +1162,12 @@ def statementStep (s : State) (statement : Statement) : Option (State × Event) 
   | .storageDead localId => some (setSlot s localId .uninit, .storageDead localId)
   | .placeMention place =>
       if readCell s place |>.isSome then some (s, .placeMention place.localId) else none
+  | .assign place (.use operand) =>
+      match rvalueCell s (.use operand) with
+      | some cell =>
+          writeCellTyped s place (operandType s operand) cell |>.map
+            fun state => (state, eventForCell place.localId cell)
+      | none => none
   | .assign place value =>
       match rvalueCell s value with
       | some cell => writeCell s place cell |>.map fun state => (state, eventForCell place.localId cell)
@@ -931,8 +1304,8 @@ def statementFailure : State → List Statement → Outcome
                     | .pointer pointer => pointerTarget state pointer
                     | _ => none))))
               | some cell =>
-                  if (writeCell state place cell).isNone then
-                    .refused (.unsupported ("use destination local " ++ toString place.localId))
+                  if (writeCellTyped state place (operandType state operand) cell).isNone then
+                    .refused (.unsupported "use destination local")
                   else .refused (.unsupported "use assignment")
           | .assign _ (.binaryNe _ _) => .refused (.unsupported "inequality assignment")
           | .assign _ (.binaryLe _ _) => .refused (.unsupported "less-equal assignment")
@@ -957,6 +1330,7 @@ def statementFailure : State → List Statement → Outcome
                 toString (repr (readCell state target)) ++ " target=" ++
                 toString (repr target) ++ " slot=" ++
                 toString (repr (localSlot state target.localId))))
+          | .assign _ (.unary _ _) => .refused (.unsupported "assignment UnaryOp")
           | .assign _ (.unsupported kind) => .refused (.unsupported ("assignment " ++ kind))
           | .placeMention _ => .refused (.unsupported "place mention")
           | .storageLive _ | .storageDead _ | .unsupported _ =>
@@ -1006,7 +1380,8 @@ def lookupCallBody (program : Envelope) (caller : Body) (block : Nat) : Option (
   let edge ← program.calls.find? (fun edge => edge.caller == caller.instanceId ∧ edge.block == block)
   let calleeId ← edge.callee
   let callee ← (program.bodies.find? (fun body => body.instanceId == calleeId)).orElse fun _ =>
-    if calleeId.contains "atomic_load" then
+    if calleeId.contains "atomic_load" || calleeId.contains "__rust_alloc" ||
+        isNoAllocShim calleeId then
       some { instanceId := calleeId, blocks := [] }
     else none
   pure (edge, callee)
@@ -1019,7 +1394,7 @@ def callMissingBodyReason (program : Envelope) (caller : Body) (block : Nat)
       match edge.callee with
       | none => defaultReason ++ " without callee"
       | some calleeId =>
-          if calleeId.contains "__rust_alloc" || calleeId.contains "__rust_no_alloc_shim" then
+          if calleeId.contains "__rust_alloc" || isNoAllocShim calleeId then
             "allocator foreign registry unavailable: " ++ calleeId
           else "call target has no MIR body: " ++ calleeId
 
@@ -1092,6 +1467,41 @@ def returnValue (trace : Trace) : Option Int :=
 def returnCell (trace : Trace) : Option Cell :=
   (trace.state.locals.find? (fun item => item.1 == 0)).bind fun item => slotCell item.2
 
+def unshareCell (frameId : Nat) : Cell → Cell
+  | .pointer pointer =>
+      if !pointer.isLocal && pointer.targetFrame == some frameId then
+        .pointer { pointer with isLocal := true, targetFrame := none }
+      else .pointer pointer
+  | .aggregate fields => .aggregate (fields.map (unshareCell frameId))
+  | .enum variant fields => .enum variant (fields.map (unshareCell frameId))
+  | value => value
+
+def unshareSlot (frameId : Nat) : Slot → Slot
+  | .cell value => .cell (unshareCell frameId value)
+  | slot => slot
+
+def inheritSharedLocals (caller : State) (callee : State) : List (Nat × Slot) :=
+  callee.sharedLocals.foldl (fun locals item =>
+    if item.1 == caller.frameId then
+      (item.2.1, unshareSlot caller.frameId item.2.2) ::
+        locals.filter (fun existing => existing.1 != item.2.1)
+    else locals) caller.locals
+
+def inheritAncestorSharedLocals (caller : State) (callee : State) : List (Nat × Nat × Slot) :=
+  callee.sharedLocals.foldl (fun shared item =>
+    if item.1 == caller.frameId then shared
+    else
+      (item.1, item.2.1, unshareSlot caller.frameId item.2.2) ::
+        shared.filter (fun existing => !(existing.1 == item.1 && existing.2.1 == item.2.1)))
+    caller.sharedLocals
+
+def inheritCalleeMemory (caller callee : State) : State :=
+  { caller with
+    locals := inheritSharedLocals caller callee
+    sharedLocals := inheritAncestorSharedLocals caller callee
+    allocations := callee.allocations
+    allocationCells := callee.allocationCells }
+
 def cfgRunProgram : Nat → Envelope → Body → Nat → State → Option Trace
   | 0, _, _, _, _ => none
   | fuel + 1, program, body, blockId, state => do
@@ -1101,11 +1511,14 @@ def cfgRunProgram : Nat → Envelope → Body → Nat → State → Option Trace
       | .call _ args destination (some target) _cleanup => do
           let (edge, callee) ← lookupCallBody program body blockId
           let calleeState ← bindCallArgs
-            { placements := firstTrace.state.placements, types := firstTrace.state.types } args 1
+            { placements := firstTrace.state.placements, types := firstTrace.state.types,
+              allocations := firstTrace.state.allocations,
+              allocationCells := firstTrace.state.allocationCells } args 1
           let calleeTrace ← cfgRun fuel callee 0 calleeState
           let value ← returnValue calleeTrace
           let suffix ← cfgRunProgram fuel program body target
-            (setSlot firstTrace.state destination.localId (.value value))
+            (setSlot (inheritCalleeMemory firstTrace.state calleeTrace.state)
+              destination.localId (.value value))
           let calleeId ← edge.callee
           let events := firstTrace.events ++ (Event.call calleeId :: calleeTrace.events)
           pure { state := suffix.state, events := events ++ suffix.events }
@@ -1122,9 +1535,9 @@ def cfgRunProgram : Nat → Envelope → Body → Nat → State → Option Trace
               let suffix ← cfgRunProgram fuel program body target dropState'
               pure { state := suffix.state, events := firstTrace.events ++ event :: suffix.events }
 
-def cfgRunProgramOutcome : Nat → Envelope → Body → Nat → State → Outcome
-  | 0, _, _, _, _ => .outOfFuel
-  | fuel + 1, program, body, blockId, state =>
+def cfgRunProgramOutcomeWithRegistry : Nat → Envelope → ForeignRegistry → Body → Nat → State → Outcome
+  | 0, _, _, _, _, _ => .outOfFuel
+  | fuel + 1, program, registry, body, blockId, state =>
       match blockAt body.blocks blockId with
       | none => .refused (.malformed "missing block")
       | some block =>
@@ -1147,11 +1560,41 @@ def cfgRunProgramOutcome : Nat → Envelope → Body → Nat → State → Outco
                                 | some value =>
                                     match writeCell firstTrace.state destination value with
                                     | some callerState =>
-                                        cfgRunProgramOutcome fuel program body target callerState
+                                        cfgRunProgramOutcomeWithRegistry fuel program registry body target callerState
                                     | none => .refused (.unsupported "atomic load destination")
                                 | none => .refused (.unsupported ("atomic load target=" ++ toString (repr (operandCell firstTrace.state operand))))
                             | _ => .refused (.unsupported "atomic load arguments")
                           else
+                          -- A registry entry is only a model for a call whose MIR body is
+                          -- absent (the lookup above supplies an empty synthetic body for
+                          -- known foreign symbols).  Defined bodies must execute through
+                          -- the ordinary call path even when their symbol name contains a
+                          -- foreign-runtime marker such as `__rust_no_alloc_shim`.
+                          match if callee.blocks.isEmpty then registry calleeId else none with
+                          | some .noop =>
+                              match writeCell firstTrace.state destination .unit with
+                              | some callerState =>
+                                  cfgRunProgramOutcomeWithRegistry fuel program registry body target callerState
+                              | none => .refused (.unsupported ("foreign no-op destination for " ++ calleeId))
+                          | some (.allocator zeroed argumentCount) =>
+                              if argumentCount != 2 then
+                                .refused (.unsupported ("allocator argument count for " ++ calleeId))
+                              else
+                                match allocatorArguments firstTrace.state args with
+                                | none => .refused (.unsupported ("allocator arguments for " ++ calleeId))
+                                | some (size, align) =>
+                                    let choice : AllocationChoice :=
+                                      { address := nextAllocationAddress firstTrace.state align }
+                                    if allocationChoiceValidBool firstTrace.state size align choice then
+                                      let (foreignState, value) :=
+                                        allocatorStep firstTrace.state size align zeroed choice
+                                      match writeCell foreignState destination value with
+                                      | none => .refused (.unsupported ("allocator destination for " ++ calleeId))
+                                      | some callerState =>
+                                          cfgRunProgramOutcomeWithRegistry fuel program registry body target callerState
+                                    else
+                                      .refused (.unsupported ("allocator choice for " ++ calleeId))
+                          | none =>
                           let callState : State :=
                             { locals := freshLocalSlots callee.locals,
                               placements := firstTrace.state.placements,
@@ -1159,20 +1602,22 @@ def cfgRunProgramOutcome : Nat → Envelope → Body → Nat → State → Outco
                               sharedLocals := firstTrace.state.sharedLocals,
                               types := firstTrace.state.types,
                               allocations := firstTrace.state.allocations,
+                              allocationCells := firstTrace.state.allocationCells,
                               provenance := firstTrace.state.provenance,
                               localTypes := callee.locals.map (fun loc => (loc.localId, loc.ty)) }
                            match bindCallCellsFresh firstTrace.state callState callee.argCount args 1 with
                           | none => .refused (.unsupported ("call arguments for " ++ calleeId))
                           | some calleeState =>
-                              match cfgRunProgramOutcome fuel program callee 0 calleeState with
+                              match cfgRunProgramOutcomeWithRegistry fuel program registry callee 0 calleeState with
                               | .returned calleeTrace =>
                                   match returnCell calleeTrace with
                                   | none => .refused (.unsupported "callee return value")
                                   | some value =>
-                                      match writeCell firstTrace.state destination value with
+                                      match writeCell (inheritCalleeMemory firstTrace.state calleeTrace.state)
+                                          destination value with
                                       | none => .refused (.unsupported "call destination")
                                       | some callerState =>
-                                          match cfgRunProgramOutcome fuel program body target callerState with
+                                          match cfgRunProgramOutcomeWithRegistry fuel program registry body target callerState with
                                           | .returned suffixTrace =>
                                               let combined : Trace :=
                                                 { state := suffixTrace.state,
@@ -1184,7 +1629,7 @@ def cfgRunProgramOutcome : Nat → Envelope → Body → Nat → State → Outco
                               | .panicked =>
                                   match cleanup with
                                   | some cleanupTarget =>
-                                      cfgRunProgramOutcome fuel program body cleanupTarget firstTrace.state
+                                      cfgRunProgramOutcomeWithRegistry fuel program registry body cleanupTarget firstTrace.state
                                   | none => .panicked
                               | outcome => outcome
               | .call _ args _ none _cleanup =>
@@ -1202,37 +1647,43 @@ def cfgRunProgramOutcome : Nat → Envelope → Body → Nat → State → Outco
                               sharedLocals := firstTrace.state.sharedLocals,
                               types := firstTrace.state.types,
                               allocations := firstTrace.state.allocations,
+                              allocationCells := firstTrace.state.allocationCells,
                               provenance := firstTrace.state.provenance,
                               localTypes := callee.locals.map (fun loc => (loc.localId, loc.ty)) }
                           match bindCallCellsFresh firstTrace.state callState callee.argCount args 1 with
                           | none => .refused (.unsupported ("diverging call arguments for " ++ calleeId))
                           | some calleeState =>
-                              match cfgRunProgramOutcome fuel program callee 0 calleeState with
+                              match cfgRunProgramOutcomeWithRegistry fuel program registry callee 0 calleeState with
                               | .returned _ => .refused (.malformed "diverging call returned")
                               | outcome => outcome
               | .ret => .returned firstTrace
-              | .goto target => cfgRunProgramOutcome fuel program body target firstTrace.state
+              | .goto target => cfgRunProgramOutcomeWithRegistry fuel program registry body target firstTrace.state
               | .switchInt _ _ _ =>
                   match terminatorStep firstTrace.state block.terminator with
-                  | some (.jump target) => cfgRunProgramOutcome fuel program body target firstTrace.state
+                  | some (.jump target) => cfgRunProgramOutcomeWithRegistry fuel program registry body target firstTrace.state
                   | _ => .refused (.unsupported "switch operand")
               | .assert cond expected target cleanup =>
                   match operandValue firstTrace.state cond with
                   | none => .refused (.unsupported "assert condition")
                   | some value =>
                       if value == (if expected then 1 else 0) then
-                        cfgRunProgramOutcome fuel program body target firstTrace.state
+                        cfgRunProgramOutcomeWithRegistry fuel program registry body target firstTrace.state
                       else match cleanup with
                         | some cleanupTarget =>
-                            cfgRunProgramOutcome fuel program body cleanupTarget firstTrace.state
+                            cfgRunProgramOutcomeWithRegistry fuel program registry body cleanupTarget firstTrace.state
                         | none => .panicked
               | .drop place target _ =>
                   match dropState firstTrace.state place with
                   | none => .refused (.unsupported "drop projection")
-                  | some (dropState', _) => cfgRunProgramOutcome fuel program body target dropState'
+                  | some (dropState', _) => cfgRunProgramOutcomeWithRegistry fuel program registry body target dropState'
               | .resume => .panicked
               | .unreachable => .ub "unreachable"
               | .unsupported _ => .refused (.unsupported "terminator")
+
+
+def cfgRunProgramOutcome (fuel : Nat) (program : Envelope) (body : Body)
+    (blockId : Nat) (state : State) : Outcome :=
+  cfgRunProgramOutcomeWithRegistry fuel program emptyForeignRegistry body blockId state
 
 section ForeignRunner
 
@@ -1251,10 +1702,17 @@ def cfgRunProgramForeign : Nat → Envelope → ForeignRegistry → Body → Nat
             candidate.caller == body.instanceId ∧ candidate.block == blockId)
           let calleeId ← edge.callee
           match registry calleeId with
+          | some .noop =>
+              let callerState ← writeCell firstTrace.state destination .unit
+              let suffix ← cfgRunProgramForeign fuel program registry body target callerState
+              let trace : Trace :=
+                { state := suffix.state
+                  events := firstTrace.events ++ (Event.call calleeId :: suffix.events) }
+              pure trace
           | some (.allocator zeroed 2) =>
-              let choice : AllocationChoice :=
-                { address := placementOf firstTrace.state firstTrace.state.allocations.length }
               let (size, align) ← allocatorArguments firstTrace.state args
+              let choice : AllocationChoice :=
+                { address := nextAllocationAddress firstTrace.state align }
               if h : allocationChoiceValid firstTrace.state size align choice then
                 let (foreignState, value) := allocatorStep firstTrace.state size align zeroed choice
                 let callerState ← writeCell foreignState destination value
@@ -1273,13 +1731,15 @@ def cfgRunProgramForeign : Nat → Envelope → ForeignRegistry → Body → Nat
                   frameId := firstTrace.state.frameId
                   sharedLocals := firstTrace.state.sharedLocals
                   allocations := firstTrace.state.allocations
+                  allocationCells := firstTrace.state.allocationCells
                   provenance := firstTrace.state.provenance
                   types := firstTrace.state.types
                   localTypes := callee.locals.map (fun loc => (loc.localId, loc.ty)) }
               let calleeState ← bindCallCellsFresh firstTrace.state callState callee.argCount args 1
               let calleeTrace ← cfgRunProgramForeign fuel program registry callee 0 calleeState
               let value ← returnCell calleeTrace
-              let callerState ← writeCell firstTrace.state destination value
+              let callerState ← writeCell (inheritCalleeMemory firstTrace.state calleeTrace.state)
+                destination value
               let suffix ← cfgRunProgramForeign fuel program registry body target callerState
               let trace : Trace :=
                 { state := suffix.state
@@ -1335,11 +1795,14 @@ inductive ProgramSteps (program : Envelope) : Body → Nat → State → Trace �
       (hl : lookupCallBody program body blockId = some (edge, callee))
       (he : edge.callee = some calleeId)
       (ha : bindCallArgs
-        { placements := first.state.placements, types := first.state.types } args 1 = some calleeState)
+        { placements := first.state.placements, types := first.state.types,
+          allocations := first.state.allocations,
+          allocationCells := first.state.allocationCells } args 1 = some calleeState)
       (hc : CfgSteps callee 0 calleeState calleeTrace)
       (hv : returnValue calleeTrace = some value)
       (rest : ProgramSteps program body target
-        (setSlot first.state destination.localId (.value value)) suffix) :
+        (setSlot (inheritCalleeMemory first.state calleeTrace.state)
+          destination.localId (.value value)) suffix) :
       ProgramSteps program body blockId state
         { state := suffix.state,
           events := first.events ++ (Event.call calleeId :: (calleeTrace.events ++ suffix.events)) }
@@ -1496,7 +1959,7 @@ def runWithPlacement (placement : Nat → Nat) (program : Envelope) : Option Tra
 
 def runOutcome (program : Envelope) : Outcome :=
   match program.bodies.find? (·.instanceId == program.entry) with
-  | some body => cfgRunProgramOutcome 4096 program body 0
+  | some body => cfgRunProgramOutcomeWithRegistry 4096 program allocatorForeignRegistry body 0
       { (initialState (fun n => n) program.types program.allocations program.provenance) with
         localTypes := body.locals.map (fun loc => (loc.localId, loc.ty)) }
   | none => .refused (.malformed "missing entry body")
@@ -1538,7 +2001,9 @@ theorem cfgRunProgram_in_steps {fuel : Nat} {program : Envelope} {body : Body}
                           | some calleeId =>
                               generalize ha : bindCallArgs
                                 { placements := firstTrace.state.placements,
-                                  types := firstTrace.state.types } args 1 = calleeState at h
+                                  types := firstTrace.state.types,
+                                  allocations := firstTrace.state.allocations,
+                                  allocationCells := firstTrace.state.allocationCells } args 1 = calleeState at h
                               cases calleeState with
                               | none => simp_all
                               | some calleeState =>
@@ -1551,14 +2016,16 @@ theorem cfgRunProgram_in_steps {fuel : Nat} {program : Envelope} {body : Body}
                                       | none => simp_all
                                       | some value =>
                                           generalize hr : cfgRunProgram fuel program body target
-                                              (setSlot firstTrace.state destination.localId (.value value)) = suffix at h
+                                              (setSlot (inheritCalleeMemory firstTrace.state calleeTrace.state)
+                                                destination.localId (.value value)) = suffix at h
                                           cases suffix with
                                           | none => simp_all
                                           | some suffixTrace =>
                                               have hcallee := cfgRun_in_steps hc
                                               have hcalleeSteps := cfgInSteps_to_cfgSteps hcallee
                                               have hrest := ih (blockId := target)
-                                                (state := setSlot firstTrace.state destination.localId (.value value)) hr
+                                                (state := setSlot (inheritCalleeMemory firstTrace.state calleeTrace.state)
+                                                  destination.localId (.value value)) hr
                                               have htrace :
                                                   { state := suffixTrace.state,
                                                     events := firstTrace.events ++

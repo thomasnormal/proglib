@@ -30,9 +30,16 @@ inductive CastKind where
   | intToInt
   | ptrToPtr
   | transmute
+  | boxDerefTransmute
   | pointerCoercion (name : String)
   | pointerWithExposedProvenance
   | unsupported (name : String)
+deriving Repr, Inhabited, BEq, DecidableEq, Lean.ToExpr
+
+inductive UnaryOp where
+  | not
+  | neg
+  | ptrMetadata
 deriving Repr, Inhabited, BEq, DecidableEq, Lean.ToExpr
 
 inductive Rvalue where
@@ -46,6 +53,7 @@ inductive Rvalue where
   | binaryDiv (left right : Operand)
   | binaryRem (left right : Operand)
   | cast (kind : CastKind) (operand : Operand) (target : Nat)
+  | unary (op : UnaryOp) (operand : Operand)
   | checkedBinary (op : String) (left right : Operand)
   | ref (place : Place)
   | addressOf (mutable : Bool) (place : Place)
@@ -113,6 +121,7 @@ structure TypeLayout where
   enumTagBytes : Option Nat := none
   enumVariantCount : Option Nat := none
   enumDirect : Bool := false
+  pointerRepresentation : Bool := false
   sizeBits : Option Nat
   align : Option Nat
   signed : Option Bool := none

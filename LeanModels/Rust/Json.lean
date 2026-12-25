@@ -133,6 +133,7 @@ private def castKind (j : Json) : Except String CastKind :=
   | .str "IntToInt" => pure .intToInt
   | .str "PtrToPtr" => pure .ptrToPtr
   | .str "Transmute" => pure .transmute
+  | .str "BoxDerefTransmute" => pure .boxDerefTransmute
   | .str "PointerWithExposedProvenance" => pure .pointerWithExposedProvenance
   | .str name => pure (.unsupported name)
   | .obj _ => do
@@ -245,6 +246,20 @@ private def rvalue (j : Json) : Except String Rvalue := do
       | [kind, operandJson, target] =>
           pure (.cast (← castKind kind) (← operand operandJson) (← nat target))
       | _ => .error "MIR Cast has malformed operands"
+  | "UnaryOp" => do
+      let values ← array value
+      match values with
+      | [op, operandJson] => do
+          let opName ← string op
+          let unary ← match opName with
+            | "Not" => pure .not
+            | "Neg" => pure .neg
+            | "PtrMetadata" => pure .ptrMetadata
+            | _ => pure (.not)
+          if opName == "Not" || opName == "Neg" || opName == "PtrMetadata" then
+            pure (.unary unary (← operand operandJson))
+          else pure (.unsupported ("UnaryOp::" ++ opName))
+      | _ => .error "MIR UnaryOp has malformed operands"
   | "Discriminant" => .map Rvalue.discriminant (place value)
   | other => pure (.unsupported other)
 
@@ -366,6 +381,20 @@ private def signedField (shape : Json) : Option Bool :=
       | _ => none
   | _ => none
 
+private def pointerRepresentationField (shape : Json) : Bool :=
+  match shape.getObjVal? "value_repr" with
+  | .ok repr =>
+      match variant repr with
+      | .ok ("Scalar", scalar) =>
+          match scalar.getObjVal? "Initialized" with
+          | .ok initialized =>
+              match initialized.getObjVal? "value" with
+              | .ok value => (value.getObjVal? "Pointer").isOk
+              | _ => false
+          | _ => false
+      | _ => false
+  | _ => false
+
 private def intWidthBytes : Json → Option Nat
   | .str "I8" => some 1
   | .str "I16" => some 2
@@ -437,11 +466,12 @@ private def typeLayout (j : Json) : Except String TypeLayout := do
                       | .error _ => []
                   | .error _ => []
               | .error _ => []
-            pure (some (sizeBits, align, signedField shape, fieldOffsets, directEnumInfo shape))
+            pure (some (sizeBits, align, signedField shape, fieldOffsets, directEnumInfo shape,
+              pointerRepresentationField shape))
         | .error _ => pure none
   match layout with
-  | some (sizeBits, align, signed, fieldOffsets, enumInfo) =>
-      pure { id := id, sourceId := sourceId, kind := kind, pointee := pointee, typeArgs := typeArgs, fieldOffsets := fieldOffsets, enumTagOffsetBits := enumInfo.map (·.1), enumTagBytes := enumInfo.map (·.2.1), enumVariantCount := enumInfo.map (·.2.2), enumDirect := enumInfo.isSome, sizeBits := sizeBits, align := align, signed := signed }
+  | some (sizeBits, align, signed, fieldOffsets, enumInfo, pointerRepresentation) =>
+      pure { id := id, sourceId := sourceId, kind := kind, pointee := pointee, typeArgs := typeArgs, fieldOffsets := fieldOffsets, enumTagOffsetBits := enumInfo.map (·.1), enumTagBytes := enumInfo.map (·.2.1), enumVariantCount := enumInfo.map (·.2.2), enumDirect := enumInfo.isSome, pointerRepresentation := pointerRepresentation, sizeBits := sizeBits, align := align, signed := signed }
   | none => pure { id, sourceId, kind, pointee, typeArgs, fieldOffsets := [], sizeBits := none, align := none, signed := none }
 
 private def allocation (j : Json) : Except String Allocation := do
