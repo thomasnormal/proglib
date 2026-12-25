@@ -16644,6 +16644,20 @@ def _sym_array_select_depth1(sm, e, symbol, part, selectors):
                     and not _sym_reads_signal(part[1])
                     and _sym_label_static(part[2])):
                 return True
+            # A package-qualified parameter is still an elaboration-time
+            # constant, but Slang binds it as a NamedValueExpression whose
+            # declaration is outside the typedef syntax.  Keep the indexed
+            # select source-shaped so the semantic indexed-select case can
+            # evaluate the package binding and apply the declared range.
+            if (type(source_type).__name__ == "PackedArrayType"
+                    and type(source_type.elementType.canonicalType).__name__
+                    == "ScalarType"
+                    and int(source_type.range.left) >= 0
+                    and int(source_type.range.right) == 0
+                    and _sym_label_static(part[1])
+                    and _sym_label_static(part[2])
+                    and _pkg_of(getattr(part[1], "symbol", None)) is not None):
+                return True
         # The implicit function-result variable has no declaration syntax in
         # Slang, although its packed range is fully present on the symbol
         # type.  In a constant function (§13.4.3), retain its indexed
@@ -17062,12 +17076,9 @@ def _sym_dynamic_part_select(sm, e, cname, symbol, part, part_node, indices, dim
             or not _sym_tree_static(part_node["right"])):
         return None
     source_type = e.value.type.canonicalType
-    # Ascending vectors are admitted only for the canonical [0:c-1] shape.
-    # Their run-time base is mapped by the value tier to the flat descending
-    # storage positions.  Other ascending labels remain a loud family row.
-    if int(source_type.range.left) < int(source_type.range.right):
-        if int(source_type.range.left) != 0:
-            return None
+    # Ascending vectors use the declared range labels in the value tier.  Do
+    # not shift a non-zero lower label here: the retained ArraySel node must
+    # remain source-shaped so the semantics can give x to each overhang bit.
     if part[1].type.isSigned and _SYM_CONST_CTX == 0:
         return unsupported(sm, e, cname + ":dynamic-signed-base")
     if int(part[1].type.bitWidth) > 32:

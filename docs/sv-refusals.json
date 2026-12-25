@@ -3155,11 +3155,11 @@
       "layers": [
         "extractor"
       ],
-      "trigger": "input logic [0:7] a; assign y = a[k +: 2];  (ascending range, multi-dim, after an element select, parameter root)",
-      "why": "Run-time bases are covered only for descending 1-D variable roots through ArraySel.",
+      "trigger": "input logic [0:7] a; assign y = a[k +: 2];  (multi-dim, after an element select, parameter root)",
+      "why": "One-dimensional packed variable roots use the declared-range ArraySel path for both ascending and descending indexed reads. The remaining multi-dimensional, post-element-select and parameter-root forms still need their own geometry.",
       "category": "later",
       "proposed": false,
-      "prerequisite": "none recorded; proposed prerequisite: extend ArraySel run-time bases",
+      "prerequisite": "extend ArraySel geometry to multi-dimensional, post-element-select and parameter-root indexed reads",
       "plan": "SELFEAT",
       "kinds": {
         "extractor": [

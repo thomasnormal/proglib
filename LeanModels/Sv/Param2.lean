@@ -851,8 +851,8 @@ decides, unchanged. `some (.ok (w, q, c))` = the read plan: part width `w`,
 x pad `q` below the vector (`r` for `+:`, `r + w - 1` for `-:` over a range
 `[l:r]` — chosen so the shift amount in `dynPartRead` IS the base value),
 vector width `c`. `some (.error _)` = dynamic but outside the tier (loud):
-the tier is a 1-D vector with a DESCENDING declared range, no element path
-in front, and a non-negative pad. How the base VALUE is read (unsigned,
+the tier is a 1-D vector with a declared range, no element path in front, and
+a non-negative pad for descending ranges. How the base VALUE is read (unsigned,
 or 32-bit two's complement) is `dynBaseRead`'s choice, by the base's width;
 a base whose type is signed is refused by the extractor
 (`RangeSelectExpression:dynamic-signed-base`). -/
@@ -870,12 +870,11 @@ def dynPartPlan (env : IEnv) (n : String) (is : List PExpr) (mode : PartMode)
         match ← arrayDims env n with
         | [(l, r)] =>
             if l < r then
-              if l != 0 then
-                throw "dynamic part-select over an ascending range whose lower label is not 0"
-              else
-                -- The ascending [0:c-1] read is remapped in
-                -- `dynPartReadAsc`; q is unused by that lowering.
-                pure (w.toNat, 0, dimCount l r)
+              -- Ascending reads are remapped in `dynPartReadAscRange`;
+              -- q is unused by that lowering.  Keep the declared lower
+              -- label in the range lookup below rather than shifting it
+              -- in the extractor.
+              pure (w.toNat, 0, dimCount l r)
             else
               let q := r + (if mode == .down then w - 1 else 0)
               if q < 0 then throw "dynamic part-select over a range reaching below label 0"
@@ -987,42 +986,57 @@ def dynPartRead32 (n : String) (w q c : Nat) (e : Expr2) : Expr2 :=
           ++ (if q + w - 1 = 0 then #[] else #[.lit (LVec.xVec (q + w - 1))]))) t) 0 w)
     (.lit (LVec.xVec w))
 
-/-- Ascending `[0:c-1]` indexed reads.  Each selected label is mapped to
-its flat descending storage position and read independently.  This preserves
-IEEE 1800-2023 §11.5.1's per-bit x result for either overhang and lets an x/z
-base poison every selected bit through the existing dynamic index rule. -/
-def dynPartReadAsc (n : String) (w c bw : Nat) (mode : PartMode) (e : Expr2) : Expr2 :=
+/-- Ascending indexed reads over a declared `[l:r]` range.  Each selected
+label is mapped to its flat descending storage position and read independently.
+The bounds are formed from the declaration labels, so both non-zero and
+negative lower labels keep the source-shaped range.  IEEE 1800-2023 §11.5.1
+gives x independently to every selected label outside the declared range. -/
+def dynPartReadAscRange (n : String) (w c bw : Nat) (mode : PartMode) (l : Int)
+    (e : Expr2) : Expr2 :=
   -- Keep the arithmetic wider than both the run-time base and the vector
   -- geometry.  The old Nat subtraction wrapped before it reached Expr2, so
   -- an index such as 31 on an 8-bit vector became an in-range storage index.
-  let iw := max bw (Nat.log2 (c + w + 2) + 2)
+  let iw := max bw (Nat.log2 (Int.natAbs l + c + w + 2) + 2)
   let ee := .resize iw e
-  -- `concat` lists its first element at the result MSB.  In a canonical
-  -- ascending declaration, +: selects e+j and -: selects e-j.  The guard is
-  -- per selected label, so every out-of-range bit is x independently.
+  let boolLit := fun b : Bool => .lit (LVec.ofNat 1 (if b then 1 else 0))
+  let geBound := fun bound : Int =>
+    if bound ≤ 0 then boolLit true
+    else .binary .ge ee (.lit (LVec.ofInt iw bound))
+  let ltBound := fun bound : Int =>
+    if bound ≤ 0 then boolLit false
+    else .binary .lt ee (.lit (LVec.ofInt iw bound))
+  let r := l + (c : Int) - 1
+  -- `concat` lists its first element at the result MSB.  The formulas retain
+  -- the existing indexed-select orientation and add the declared lower label
+  -- through `l`/`r`, rather than shifting the base in the extractor.
   let bits := (List.range w).map fun j =>
+    let k := w - 1 - j
     let idx := match mode with
-      | .up => .binary .sub (.lit (LVec.ofInt iw ((c : Int) - 1 - j))) ee
-      | .down => .binary .sub
-          (.lit (LVec.ofInt iw ((c : Int) + w - 2 - j))) ee
+      | .up => .binary .sub (.lit (LVec.ofInt iw (r - j))) ee
+      | .down => .binary .sub (.lit (LVec.ofInt iw (r + k))) ee
       | .range => .lit (LVec.xVec iw)
     let inRange := match mode with
-      | .up => .binary .lt ee (.lit (LVec.ofInt iw ((c : Int) - j)))
-      | .down =>
-          let k := w - 1 - j
-          .binary .land
-            (.binary .ge ee (.lit (LVec.ofInt iw k)))
-            (.binary .lt ee (.lit (LVec.ofInt iw ((c : Int) + k))))
-      | .range => .binary .lt ee (.lit (LVec.ofInt iw (c : Int)))
+      | .up => .binary .land (geBound (l - j)) (ltBound (l + (c : Int) - j))
+      | .down => .binary .land (geBound (l + k)) (ltBound (l + (c : Int) + k))
+      | .range => ltBound (l + c)
     .ternary inRange (.index (.ident n) idx 1) (.lit (LVec.xVec 1))
   .concat bits.toArray
 
+/-- Compatibility wrapper for the canonical `[0:c-1]` geometry used by
+existing theorem rows. -/
+def dynPartReadAsc (n : String) (w c bw : Nat) (mode : PartMode) (e : Expr2) : Expr2 :=
+  dynPartReadAscRange n w c bw mode 0 e
+
 /-- The ascending dynamic read keeps the same width gate as the descending
 route. -/
-def dynBaseReadAsc (n : String) (w c bw : Nat) (mode : PartMode) (e : Expr2) : Expr2 :=
-  if bw ≤ 32 then dynPartReadAsc n w c bw mode e
+def dynBaseReadAscRange (n : String) (w c bw : Nat) (mode : PartMode) (l : Int)
+    (e : Expr2) : Expr2 :=
+  if bw ≤ 32 then dynPartReadAscRange n w c bw mode l e
   else .unsupported "ArraySel:dynamic"
     s!"run-time part-select base of {bw} bits (wider than 32: Icarus truncates it, Yosys does not)"
+
+def dynBaseReadAsc (n : String) (w c bw : Nat) (mode : PartMode) (e : Expr2) : Expr2 :=
+  dynBaseReadAscRange n w c bw mode 0 e
 
 /-- The reading of a run-time part-select base by its self-determined width
 `bw` (the base lowered to `e` at that width): unsigned below and at 32 bits
@@ -1959,7 +1973,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
           match selfWidth2 env elems a, arrayDims env n with
           | some bw, .ok [(l, r)] =>
               let lowered := instExpr2 env elems (some bw) a
-              if l < r then dynBaseReadAsc n w c bw mode lowered
+              if l < r then dynBaseReadAscRange n w c bw mode l lowered
               else dynBaseRead n w q c bw lowered
           | none, _ => .unsupported "ArraySel:dynamic" "run-time part-select base of unknown width"
           | _, _ => .unsupported "ArraySel:dynamic" "run-time part-select range unavailable"
@@ -3878,8 +3892,10 @@ checks, partial part selects (`arrayElemWindow`/`arrayPartGeom`) -/
 outer, non-zero-based inner, 16 bits). -/
 private def arrEnv : IEnv :=
   { dims := [("m", [(1, 0), (2, 0), (3, 0)]), ("q", [(0, 3), (7, 4)]),
-             ("v", [(7, 0)]), ("r", [(7, 4)]), ("u", [(0, 7)])]
-    widths := [("m", 24), ("q", 16), ("v", 8), ("r", 4), ("u", 8), ("sel", 3), ("s32", 32),
+             ("v", [(7, 0)]), ("r", [(7, 4)]), ("u", [(0, 7)]),
+             ("u2", [(2, 9)])]
+    widths := [("m", 24), ("q", 16), ("v", 8), ("r", 4), ("u", 8), ("u2", 8),
+               ("sel", 3), ("s32", 32),
                ("s40", 40)] }
 
 private def lhsIs (r : Except String (Lhs2 × Nat)) (l : Lhs2) (w : Nat) : Bool :=
@@ -4106,6 +4122,16 @@ private def dynPlanLoud (r : Option (Except String (Nat × Nat × Nat))) : Bool 
     (dynPartReadAsc "u" 12 8 3 .up (.ident "sel")) == .ok (LVec.lit "10110010xxxx")
 #guard evalPure2 [("u", LVec.lit "10110010"), ("sel", LVec.lit "111")]
     (dynPartReadAsc "u" 12 8 3 .down (.ident "sel")) == .ok (LVec.lit "xxxx10110010")
+
+-- Non-zero ascending labels use the declaration's `[2:9]` range directly.
+#guard evalPure2 [("u2", LVec.lit "10110010"), ("sel", LVec.lit "010")]
+    (dynPartReadAscRange "u2" 4 8 3 .up 2 (.ident "sel")) == .ok (LVec.lit "1011")
+#guard evalPure2 [("u2", LVec.lit "10110010"), ("sel", LVec.lit "001")]
+    (dynPartReadAscRange "u2" 4 8 3 .up 2 (.ident "sel")) == .ok (LVec.lit "x101")
+#guard evalPure2 [("u2", LVec.lit "10110010"), ("sel", LVec.lit "1000")]
+    (dynPartReadAscRange "u2" 4 8 4 .up 2 (.ident "sel")) == .ok (LVec.lit "10xx")
+#guard evalPure2 [("u2", LVec.lit "10110010"), ("sel", LVec.lit "x01")]
+    (dynPartReadAscRange "u2" 4 8 3 .up 2 (.ident "sel")) == .ok (LVec.lit "xxxx")
 #guard (arrayPartTarget arrEnv "v" [] .up (.ident "sel") (.int 4)).toOption.isNone
 #guard selfWidth2 arrEnv [] (.arrayPart "v" [] .down (.ident "sel") (.int 4)) == some 4
 -- The base's width picks the reading: a 32-bit base is unsigned

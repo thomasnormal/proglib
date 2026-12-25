@@ -435,6 +435,15 @@ rows, so in a default (Icarus-only) run they are verified matches that name the
 declared Xcelium departure on their line, and `diff_test2.py --golden` reports
 `XREF-DECLARED`; with a live `xrun` the row is a declared disagreement.
 
+The same probe on a nonzero ascending declaration, `logic [2:9] a`, records the
+label-mapped case. With `a = 8'b10110010`, `sel = 1`, the LRM/Icarus value is
+`x101` while Xcelium returns `xxxx`; with `sel = 8`, the LRM/Icarus value is
+`10xx` while Xcelium again returns `xxxx`. The in-range `sel = 2` value is
+`1011` in both. The package-qualified constant `a[range_pkg::BASE +:
+range_pkg::W]` (`BASE = 2`, `W = 4`) is `1011` in both simulators. This is a
+declared Xcelium departure for the partly-overhanging dynamic reads, not a
+reason to reject the source-shaped ascending `ArraySel`.
+
 Why a declaration and not "follow Xcelium": following it would put the model against
 the LRM text, Icarus, Yosys and slang, and a consumer turns the all-x into defined
 values (`if (|a[B+:4])`, `$countones`, `case`, `===` all take the other branch). Why

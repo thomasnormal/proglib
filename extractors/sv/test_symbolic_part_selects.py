@@ -4,9 +4,9 @@
 elaboration-time constants over parameters and genvars are `ArraySel` nodes
 with symbolic labels (Lean resolves them per parameter point, out-of-range
 bits included). A RUN-TIME base (one that reads a signal, IEEE 1800-2023
-11.5.1) is an `ArraySel` too, on a 1-D vector with a descending range, in
-READ positions only; its base is an ordinary value expression. A signed
-run-time base is refused with its own kind.
+11.5.1) is an `ArraySel` too, on a 1-D vector with either declared range
+direction, in READ positions only; its base is an ordinary value expression.
+A signed run-time base is refused with its own kind.
 """
 import json
 import tempfile
@@ -117,12 +117,48 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(down["kind"], "ArraySel")
         self.assertEqual(down["part"]["mode"], "down")
 
-    def test_runtime_base_on_nonzero_ascending_range_stays_refused(self):
+    def test_package_qualified_constant_base_stays_source_shaped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = {
+                "range_pkg.sv": (
+                    "package range_const_pkg; localparam int BASE = 2; "
+                    "localparam int WIDTH = 4; endpackage\n"),
+                "data_pkg.sv": (
+                    "package range_data_pkg; typedef logic [7:0] data_t; "
+                    "endpackage\n"),
+                "top.sv": (
+                    "module top (input range_data_pkg::data_t a, "
+                    "output logic [range_const_pkg::WIDTH-1:0] y); "
+                    "assign y = a[range_const_pkg::BASE +: "
+                    "range_const_pkg::WIDTH]; endmodule\n"),
+            }
+            paths = []
+            for name, text in sources.items():
+                path = root / name
+                path.write_text(text)
+                paths.append(str(path))
+            out = root / "top.json"
+            extract.process_symbolic("top", paths, [], str(out))
+            module = json.loads(out.read_text())["design"]["modules"][0]
+        value = module["processes"][0]["value"]
+        self.assertNotIn("Unsupported", kinds(module))
+        self.assertEqual(value["kind"], "ArraySel")
+        self.assertEqual(value["part"]["mode"], "up")
+        self.assertEqual(value["part"]["left"]["kind"], "ParamRef")
+        self.assertEqual(value["part"]["left"]["from_package"],
+                         "range_const_pkg")
+        self.assertEqual(value["part"]["right"]["kind"], "ParamRef")
+        self.assertEqual(value["part"]["right"]["from_package"],
+                         "range_const_pkg")
+
+    def test_runtime_base_on_nonzero_ascending_range_stays_source_shaped(self):
         module = self.extract(
             "module top (input logic [2:9] q, input logic [3:0] sel,"
             " output logic [1:0] y); assign y = q[sel +: 2]; endmodule")
-        self.assertEqual(sv_kinds(module),
-                         ["RangeSelectExpression:dynamic-indexed"])
+        self.assertNotIn("Unsupported", kinds(module))
+        self.assertEqual(module["processes"][0]["value"]["kind"], "ArraySel")
+        self.assertEqual(module["processes"][0]["value"]["part"]["mode"], "up")
 
     def test_signed_runtime_base_is_loud(self):
         module = self.extract(

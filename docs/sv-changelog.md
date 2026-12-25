@@ -1,5 +1,16 @@
 # [unreleased] — 2026-11-04 (an Sv landing builds the comb chain above it)
 
+## Ascending dynamic packed reads keep declared labels — 2026-12-24
+
+Dynamic indexed reads on one-dimensional ascending packed ranges now retain the
+source-shaped `ArraySel` and map each run-time label through the declaration's
+`[l:r]` range in `dynPartReadAscRange`. The selected bits outside that declared
+range read `x` independently, as required by IEEE 1800-2023 §11.5.1. The rows
+cover in-range reads, lower and upper overhangs, x/z bases, and a
+package-qualified constant base such as `a[pkg::BASE +: W]`. Xcelium's whole-
+select result on partly out-of-range reads is recorded as a simulator
+disagreement and does not widen the refusal boundary.
+
 ## Duplicate keys in assignment patterns remain refused — 2026-12-24
 
 IEEE 1800-2017 §7.9.11 (array assignment patterns) and §10.9 (assignment
