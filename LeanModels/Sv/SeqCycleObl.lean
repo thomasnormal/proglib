@@ -1151,8 +1151,17 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
                     unfold CoreMemDesign.evalV
                     simp [hbeq]
               | cons x xs => simp [CoreMemDesign.evalV]
-  | ctx, .aggregateMember _ _, _ => by
-      simp [CoreMemDesign.evalV, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf, instExpr2]
+  | ctx, .aggregateMember base path, h => by
+      unfold CoreMemDesign.evalV CoreMemDesign.evalScalarV
+      cases hpa : packageAggValueAt env base path with
+      | ok a =>
+        simp only [instExpr2, hpa]
+        apply evalPure2_congr
+        intro x hx
+        rw [valLit2_idents] at hx
+        simp at hx
+      | error message =>
+        simp [instExpr2, hpa, Expr2.idents]
   | ctx, .packageAggElem _ _ _, h => by
       simp only [CoreMemDesign.readsV] at h
       simp only [CoreMemDesign.evalV]
@@ -5093,10 +5102,10 @@ theorem CoreMemDesign.execV_memory_leaf {E : CoreMemDesign} {v : SvState} {mv : 
       refine ⟨rfl, rfl, ?_⟩
       have hsource := (CoreMemDesign.memDecl?_some hx).2
       simp only [CoreMemDecl.issueV, memIss]
-      generalize hs : index.signedCast = sg
+      generalize hs : PExpr.indexSigned env index = sg
       cases hk : md.shape.index? sg iv
-      · intro u hu; simp [hk] at hu
-      · intro u hu; simp at hu; simpa [hu, hsource]
+      · simp [hs, hk]
+      · simp [hs, hk, hsource]
 
 /-! The leaf receipt in the parser's write-set shape.  This is the adapter used
     by the edge diamond, while `execV_memory_leaf` above keeps the stronger

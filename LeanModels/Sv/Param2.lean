@@ -1334,6 +1334,14 @@ private def valLit2 (ctx : Option Nat) (value : LeanModels.Sv.Kernel.Val) : Expr
       if value.ty.signed then .resizeSigned target (.lit value.bits)
       else .resize target (.lit value.bits)
 
+@[simp] theorem valLit2_idents (ctx : Option Nat) (value : LeanModels.Sv.Kernel.Val) :
+    (valLit2 ctx value).idents = [] := by
+  cases ctx with
+  | none => simp [valLit2, Expr2.idents]
+  | some target =>
+      simp [valLit2]
+      split <;> simp [Expr2.idents]
+
 theorem intLit2_eq (ctx : Option Nat) (v : Int) :
     intLit2 ctx v = .lit (LVec.ofInt (ctx.getD 32) v) := rfl
 
