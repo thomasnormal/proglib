@@ -13,9 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTRACT = ROOT / "extractors" / "c" / "extract.py"
 RUNNER = ROOT / ".lake" / "build" / "bin" / "c-torture-run"
 CASES = [
-    ("reference-parameter", "int inc(int &x){ return ++x; } int main(){ int x=2; return inc(x)==3 ? 0 : 1; }"),
-    ("reference-local", "int main(){ int x=2; int &r=x; r++; return x==3 ? 0 : 1; }"),
-    ("reference-return", "int &pick(int &x){ return x; } int main(){ int x=2; pick(x)=3; return x==3 ? 0 : 1; }"),
+    ("reference-parameter", "int inc(int &x){ return ++x; } int main(){ int x=2; return inc(x)==3 ? 0 : 1; }", "REFUSE"),
+    ("reference-local", "int main(){ int x=2; int &r=x; r++; return x==3 ? 0 : 1; }", "MATCH"),
+    ("reference-return", "int &pick(int &x){ return x; } int main(){ int x=2; pick(x)=3; return x==3 ? 0 : 1; }", "REFUSE"),
+    ("reference-global-return", "int g=2; int &pick(){ return g; } int main(){ return g==2 ? 0 : 1; }", "REFUSE"),
 ]
 
 
@@ -32,7 +33,7 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix="cpp-reference-") as directory:
         work = Path(directory)
-        for index, (name, source) in enumerate(CASES):
+        for index, (name, source, expected) in enumerate(CASES):
             path = work / (str(index) + ".cpp")
             path.write_text(source, encoding="utf-8")
             native = []
@@ -54,13 +55,16 @@ def main():
             if extracted.returncode != 0:
                 raise SystemExit(name + ": extraction failed\n" + extracted.stderr)
             model = run([str(RUNNER), "--single", str(envelope), "4096"])
-            if "unsupported\t" not in (model.stdout + model.stderr):
-                raise SystemExit(name + ": reference was silently admitted: " + model.stdout + model.stderr)
+            model_text = model.stdout + model.stderr
+            if expected == "MATCH":
+                if "ok\t0" not in model_text:
+                    raise SystemExit(name + ": expected model MATCH value 0, got " + model_text)
+            elif "unsupported\t" not in model_text:
+                raise SystemExit(name + ": expected loud REFUSE, got " + model_text)
             if native[0].returncode != native[1].returncode or native[2].returncode != 0:
                 raise SystemExit(name + ": native C++23 O0/O2/sanitizer disagreement")
             results.append(name)
-    print("C++ reference rows: %d/%d loud REFUSE, native O0/O2/UBSan+ASan agree" %
-          (len(results), len(CASES)))
+    print("C++ reference rows: local MATCH, parameter/return/global-return REFUSE; native O0/O2/UBSan+ASan agree")
     print("source-derived rows: " + ", ".join(results))
     return 0
 

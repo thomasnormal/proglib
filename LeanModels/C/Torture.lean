@@ -1049,6 +1049,11 @@ def cppReferenceDecl : Decl → Bool
   | .var _ _ _ _ _ _ _ _ structuredType .. => structuredType.any cppReferenceType
   | _ => false
 
+def cppReferenceReturnFunction (function : FunctionDefn) : Bool :=
+  match function.structuredType with
+  | some (.function result _ _) => cppReferenceType result
+  | _ => false
+
 private def cppScalarUpdateOperand : Expr → Bool
   | .paren sub .. => cppScalarUpdateOperand sub
   | .declRef (some _) _ kind _ _ (some (.cBuiltinKind type)) =>
@@ -1442,7 +1447,18 @@ mutual
     | 0, _, _, _ => some "C++ recursive admission check exhausted"
     | fuel + 1, envl, functions, declaration =>
         match declaration with
-        | .var _ _ _ _ init _ _ _ _ _ => init.bind (cppRecursiveExprReason fuel envl functions)
+        | .var _ _ _ storage init _ _ _ structuredType _ =>
+            let isReference := structuredType.any cppReferenceType
+            if isReference then
+              if storage == some "static" then
+                some "C++ static reference object semantics are not converted"
+              else
+                match init with
+                | some (.implicitCast "LValueToRValue" (.declRef (some _) ..) ..)
+                | some (.cast "LValueToRValue" (.declRef (some _) ..) ..)
+                | some (.declRef (some _) ..) => none
+                | _ => some "C++ reference initializer requires a named lvalue"
+            else init.bind (cppRecursiveExprReason fuel envl functions)
         | .param _ _ _ _ _ structuredType =>
             if structuredType.any cppReferenceType then
               some "C++ reference parameter semantics are not converted"
@@ -1454,7 +1470,11 @@ mutual
               some "C++ base-subobject declaration is not converted"
             else cppRecursiveDeclList fuel envl functions fields
         | .enum _ constants _ _ => cppRecursiveDeclList fuel envl functions constants
-        | .field .. | .typedef .. | .enumConst .. | .empty .. => none
+        | .field _ _ _ _ _ _ structuredType =>
+            if structuredType.any cppReferenceType then
+              some "C++ reference data member semantics are not converted"
+            else none
+        | .typedef .. | .enumConst .. | .empty .. => none
         | .unsupported kind _ _ => some s!"C++ declaration node '{kind}' is not converted"
 
   private def cppRecursiveDeclList : Nat → Envelope → List FunctionDefn → List Decl → Option String
@@ -1534,9 +1554,13 @@ def cppDoorReason (envl : Envelope) : Option String :=
     match cppRecursiveStmtList 64 envl functions bodies with
     | some reason => some reason
     | none =>
-        if functions.any (fun f => f.params.any cppReferenceDecl) ||
-            (allDecls envl).any cppReferenceDecl then
+        if functions.any (fun f => f.params.any cppReferenceDecl) then
           some "C++ reference parameter semantics are not converted"
+        else if functions.any cppReferenceReturnFunction then
+          some "C++ reference return semantics are not converted"
+        else if
+            envl.unit.fileScopeObjects.any cppReferenceDecl then
+          some "C++ reference object semantics are not converted"
         else cppRecursiveDeclList 64 envl functions (envl.unit.fileScopeObjects ++ allDecls envl)
 
 /-- The one execution path shared by the batch scorer and single-file CLI. -/
