@@ -8,7 +8,12 @@ EXTRACT=ROOT/'extractors/c/extract.py'; RUNNER=ROOT/'.lake/build/bin/c-torture-r
 CASES=[
  ('volatile-read','int main(){ volatile int x=3; return x==3?0:1; }'),
  ('volatile-write','int main(){ volatile int x=3; x=7; return x==7?0:1; }'),
+ ('volatile-array-write','int main(){ volatile int a[1]={0}; a[0]=4; return a[0]==4?0:1; }'),
+ ('volatile-increment','int main(){ volatile int x=3; x++; return x==4?0:1; }'),
  ('volatile-pointer','int main(){ volatile int x=3; volatile int *p=&x; return *p==3?0:1; }'),
+ ('volatile-reference-binding','int main(){ volatile int x=3; volatile int &r=x; return r==3?0:1; }'),
+ ('static-reference','int main(){ static int x=2; int &r=x; r++; return x==3?0:1; }'),
+ ('parameter-reference','int use(int value){ int &r=value; return r; } int main(){ return use(4)==4?0:1; }'),
 ]
 def run(c,t=180): return subprocess.run(c,cwd=str(ROOT),capture_output=True,text=True,timeout=t)
 def main():
@@ -28,7 +33,10 @@ def main():
    e=w/f'{i}.json'; x=run(['python3',str(EXTRACT),'--lang','c++','-o',str(e),str(p)])
    if x.returncode: raise SystemExit(name+': extraction failed\n'+x.stderr)
    m=run([str(RUNNER),'--single',str(e),'4096']); print(name,m.returncode,m.stdout.strip(),m.stderr.strip())
-   if name in ('volatile-read','volatile-pointer') and m.returncode != 0: raise SystemExit(name+': expected MATCH')
-   if name == 'volatile-write' and 'unsupported\t' not in m.stdout+m.stderr: raise SystemExit(name+': expected loud refusal')
- print('C++ volatile wall: 2 MATCH, 1 loud REFUSE; native O0/O2/ASan+UBSan agree')
+   if name in ('volatile-read','volatile-write','volatile-array-write','volatile-increment',
+               'volatile-pointer','volatile-reference-binding','static-reference') and \
+      'unsupported\t' not in m.stdout+m.stderr: raise SystemExit(name+': expected loud refusal')
+   if name == 'parameter-reference' and 'ok\t0' not in m.stdout+m.stderr:
+    raise SystemExit(name+': expected MATCH')
+ print('C++ lvalue wall: 7 loud REFUSE, 1 parameter-reference MATCH; native O0/O2/ASan+UBSan agree')
 if __name__=='__main__': raise SystemExit(main())

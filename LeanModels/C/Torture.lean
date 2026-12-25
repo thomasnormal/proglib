@@ -1095,6 +1095,12 @@ private def cppIntegralType : LeanModels.Clang.QualType → Bool
   | .builtin _ => true
   | _ => false
 
+private def cppVolatileType : LeanModels.Clang.QualType → Bool
+  | .qualified _ isVolatile _ => isVolatile
+  | .restrictQualified base => cppVolatileType base
+  | .lvalueReference referent | .rvalueReference referent => cppVolatileType referent
+  | _ => false
+
 /-! C++23 [expr.sub] retains an array-element assignment as an ordinary
 `BinaryOperator` whose left child is an `ArraySubscriptExpr`.  The shared C
 evaluator already evaluates that parser node through `evalLValue`, `indexAddr`
@@ -1118,6 +1124,60 @@ private def cppArrayElementType (base : Expr) : Option LeanModels.Clang.QualType
         match type.unqualified with
         | .array element (some _) => some element
         | _ => none
+
+/- C++ volatile access is a property of the lvalue designated by the
+   parser node.  The outer expression type is not sufficient for an array
+   subscript, whose element qualifier is retained on the decayed array base.
+   Keep this one parser-native check ahead of the specialized assignment
+   doors so fields, elements, direct objects and dereferences share the same
+   refusal boundary. -/
+private def cppVolatileLValue : Expr → Bool
+  | .member _ _ _ _ _ _ _ (some fieldType) => cppVolatileType fieldType
+  | .index base _ _ _ structuredType =>
+      (cppArrayElementType base).any cppVolatileType || structuredType.any cppVolatileType
+  | .unop "*" _ _ _ _ structuredType => structuredType.any cppVolatileType
+  | .paren sub _ _ structuredType
+  | .implicitCast _ sub _ _ structuredType
+  | .cast _ sub _ _ structuredType
+  | .exprWithCleanups sub _ _ structuredType
+  | .materializeTemporary sub _ _ structuredType =>
+      cppVolatileLValue sub || structuredType.any cppVolatileType
+  | expression => expression.structuredType?.any cppVolatileType
+
+/- Reference initializers retain the parser declaration identity of their
+   named lvalue under the ordinary conversion wrappers.  Follow that identity
+   into the declaration tree so storage and qualifiers come from Clang's
+   declaration, never from a spelling or an inferred type. -/
+private def cppReferenceTargetId : Expr → Option DeclarationId
+  | .declRef (some id) .. => some id
+  | .paren sub .. | .implicitCast _ sub .. | .cast _ sub ..
+  | .exprWithCleanups sub .. | .materializeTemporary sub .. =>
+      cppReferenceTargetId sub
+  | _ => none
+
+private def cppReferenceTargetReason (envl : Envelope) (init : Expr) : Option String :=
+  match cppReferenceTargetId init with
+  | none => some "C++ reference initializer target identity is not converted"
+  | some targetId =>
+      let declarations :=
+        allDecls envl ++
+          (envl.unit.functionDefns ++ envl.definitionRegistry).flatMap (·.params)
+      match declarations.find? (fun declaration => match declaration with
+        | .var (some id) .. => id == targetId
+        | .param (some id) .. => id == targetId
+        | _ => false) with
+      | some (.var _ _ _ storage _ _ _ _ structuredType _) =>
+          if storage == some "static" then
+            some "C++ reference to a static object is not converted"
+          else if structuredType.any cppVolatileType then
+            some "C++ reference to a volatile object is not converted"
+          else none
+      | some (.param _ _ _ _ _ structuredType) =>
+          if structuredType.any cppVolatileType then
+            some "C++ reference to a volatile object is not converted"
+          else none
+      | some _ => some "C++ reference initializer target is not a variable"
+      | none => some "C++ reference initializer target declaration is not converted"
 
 /- A computed subscript is admitted only when its parser expression is free of
    calls and side effects.  This is a structural parser walk, so the door does
@@ -1273,21 +1333,30 @@ private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) :
       | _ => none
   | .binop op lhs rhs _ _ .. =>
       if op == "=" then
-        if cppArrayElementAssignment lhs rhs || cppFieldAssignment lhs rhs then none
+        if cppVolatileLValue lhs then
+          some "C++ volatile lvalue semantics are not converted"
+        else if cppArrayElementAssignment lhs rhs || cppFieldAssignment lhs rhs then none
         else some "C++ assignment or shift semantics are not converted"
       else if op == "<<" || op == ">>" then
         some "C++ assignment or shift semantics are not converted"
       else none
   | .compoundAssign op lhs _ .. =>
-      if cppScalarCompoundOperand lhs &&
+      if cppVolatileLValue lhs then
+        some "C++ volatile lvalue semantics are not converted"
+      else if cppScalarCompoundOperand lhs &&
           ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="].contains op then none
       else some "C++ compound assignment semantics are not converted"
   | .unop op operand _ _ _ .. =>
-      if (op == "++" || op == "--") && !cppScalarUpdateOperand operand then
+      if cppVolatileLValue operand then
+        some "C++ volatile lvalue semantics are not converted"
+      else if (op == "++" || op == "--") && !cppScalarUpdateOperand operand then
         some "C++ increment semantics are not converted"
       else none
   | .unsupported kind _ _ => some s!"C++ expression node '{kind}' is not converted"
-  | _ => none
+  | expression =>
+      if cppVolatileLValue expression then
+        some "C++ volatile lvalue semantics are not converted"
+      else none
 
 /-! The local check above is one-node wide.  This recursive admission walk
 follows every child in the parser tree and handles the one C++ cycle,
@@ -1450,14 +1519,17 @@ mutual
         | .var _ _ _ storage init _ _ _ structuredType _ =>
             let isReference := structuredType.any cppReferenceType
             if isReference then
-              if storage == some "static" then
+              if structuredType.any cppVolatileType then
+                some "C++ volatile reference binding semantics are not converted"
+              else if storage == some "static" then
                 some "C++ static reference object semantics are not converted"
               else
                 match init with
-                | some (.implicitCast "LValueToRValue" (.declRef (some _) ..) ..)
-                | some (.cast "LValueToRValue" (.declRef (some _) ..) ..)
-                | some (.declRef (some _) ..) => none
-                | _ => some "C++ reference initializer requires a named lvalue"
+                | some expression =>
+                    match cppReferenceTargetId expression with
+                    | some _ => cppReferenceTargetReason envl expression
+                    | none => some "C++ reference initializer requires a named lvalue"
+                | none => some "C++ reference initializer requires a named lvalue"
             else init.bind (cppRecursiveExprReason fuel envl functions)
         | .param _ _ _ _ _ structuredType =>
             if structuredType.any cppReferenceType then
