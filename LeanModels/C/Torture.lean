@@ -1213,6 +1213,21 @@ private def cppObjectReceiver : Expr → Bool
   | .cast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
   | expression => (expression.structuredType?).any fun type => match type.unqualified with | .record _ => true | _ => false
 
+/- C++23 [expr.ass] admits a direct assignment to a scalar data member through
+   the shared C lvalue/store route.  This predicate only recognizes parser
+   evidence.  Record identity, checked layout, and the declared field are
+   validated by the recursive door below. -/
+private def cppFieldAssignment (lhs rhs : Expr) : Bool :=
+  match lhs with
+  | .member base field arrow _ _ (some _) (some _) (some fieldType) =>
+      !arrow && !field.isEmpty && cppObjectReceiver base &&
+        cppIntegralType fieldType && rhs.structuredType?.any cppIntegralType &&
+        match fieldType with
+        | .qualified true _ _ => false
+        | .restrictQualified (.qualified true _ _) => false
+        | _ => true
+  | _ => false
+
 private def cppMemberFunctionProfile (function : FunctionDefn) : Bool :=
   function.method && !function.variadic && function.params.length == 1 &&
     (function.params.all fun parameter => match parameter with | .param _ _ _ _ _ structuredType => structuredType.any cppExactIntType | _ => false) &&
@@ -1253,7 +1268,7 @@ private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) :
       | _ => none
   | .binop op lhs rhs _ _ .. =>
       if op == "=" then
-        if cppArrayElementAssignment lhs rhs then none
+        if cppArrayElementAssignment lhs rhs || cppFieldAssignment lhs rhs then none
         else some "C++ assignment or shift semantics are not converted"
       else if op == "<<" || op == ">>" then
         some "C++ assignment or shift semantics are not converted"
@@ -1276,6 +1291,29 @@ private def cppRecordDecl? (envl : Envelope) (owner : DeclarationId) : Option De
   (allDecls envl).find? fun declaration => match declaration with
     | .record (some id) _ _ _ _ _ _ => id == owner
     | _ => false
+
+private def cppFieldAssignmentReason (envl : Envelope) (lhs rhs : Expr) : Option String :=
+  match lhs with
+  | .member base _ arrow _ _ (some memberId) (some recordId) (some fieldType) =>
+      if arrow then some "C++ field assignment through a pointer is not converted"
+      else if !cppObjectReceiver base then some "C++ field assignment receiver is not an object lvalue"
+      else if !cppIntegralType fieldType || !rhs.structuredType?.any cppIntegralType then
+        some "C++ field assignment requires integral parser types"
+      else match cppRecordDecl? envl recordId with
+        | some (.record _ _ fields bases (some layout) _ _) =>
+            if !bases.isEmpty then some "C++ field assignment with base subobjects is not converted"
+            else if layout.tagKind == "union" then some "C++ field assignment to a union is not converted"
+            else if (checkedRecordLayout? fields layout).isNone then
+              some "C++ field assignment record layout is not checked"
+            else match fields.find? (fun declaration => match declaration with
+              | .field _ _ bits (some fieldId) (some owner) _ _ =>
+                  fieldId == memberId && owner == recordId && bits.isNone
+              | _ => false) with
+              | some _ => none
+              | none => some "C++ field assignment field identity or bit-field shape is not converted"
+        | some (.record ..) => some "C++ field assignment record layout is not observed"
+        | _ => some "C++ field assignment owner is not a record declaration"
+  | _ => some "C++ field assignment lacks parser-native member identity"
 
 private def cppConstructorCandidates (functions : List FunctionDefn)
     (owner : DeclarationId) (ctorType : String) : List FunctionDefn :=
@@ -1328,6 +1366,13 @@ mutual
         | some reason => some reason
         | none =>
             match expression with
+            | .binop op lhs rhs _ _ .. =>
+                if op == "=" && cppFieldAssignment lhs rhs then
+                  match cppFieldAssignmentReason envl lhs rhs with
+                  | some reason => some reason
+                  | none => cppRecursiveExprList fuel envl functions (List.drop 1 (expression.subexprs true))
+                else
+                  cppRecursiveExprList fuel envl functions (List.drop 1 (expression.subexprs true))
             | .construct args ctorType _ _ structured =>
                 let owner? := structured.bind fun type =>
                   match type.unqualified with

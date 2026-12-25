@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
     ("field-read", "struct C { unsigned x; }; int main(){ C c{4}; return c.x==4?0:1; }", "MATCH"),
-    ("field-write", "struct C { unsigned x; }; int main(){ C c{1}; c.x=4; return c.x==4?0:1; }", "REFUSE"),
+    ("field-write", "struct C { unsigned x; }; int main(){ C c{1}; c.x=4; return c.x==4?0:1; }", "MATCH"),
     ("field-array", "struct C { unsigned x[2]; }; int main(){ C c{{1,2}}; return c.x[0]+c.x[1]==3?0:1; }", "MATCH"),
     ("field-pointer", "struct C { unsigned x; }; int main(){ C c{4}; C* p=&c; return p->x==4?0:1; }", "MATCH"),
 ]
@@ -44,7 +44,7 @@ def main():
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
             if any(item.returncode != 0 for item in native):
                 raise SystemExit(name + ": native O0/O2/sanitizer disagreement")
-    print("C++ class-field wall: 3 MATCH, 1 loud REFUSE, native O0/O2/ASan+UBSan agree")
+    print("C++ class-field wall: 4 MATCH, native O0/O2/ASan+UBSan agree")
 
 if __name__ == "__main__":
     raise SystemExit(main())
