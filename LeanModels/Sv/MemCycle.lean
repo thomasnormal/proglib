@@ -37,6 +37,9 @@ structure MemDesign2 where
   /-- Runtime declaration initializers, evaluated in source order before the
       first input sample. Literal initializers remain on `Decl`. -/
   initializers : List (String × Expr2)
+  /-- Source-shaped initializers for unpacked memories.  They stay as PExpr
+      until the memory element context is known (§6.21, §10.9.1). -/
+  memoryInitializers : List (PDecl × PExpr) := []
   /-- The exact unsized x/z conversion marker retained by the extractor. -/
   xzUnsized : Bool
   /-- Structured literal-file tasks retained by the symbolic frontend. -/
@@ -387,6 +390,8 @@ def instantiateMem2 (d : PDesign) (args : List Int)
   if d.others.any fun entry => !memAllowedOther entry then
     .unsupported "memory cycle route does not yet admit unsupported module members"
   let (scalarDecls, initializers) ← scalarDeclsMem env d.decls
+  let memoryInitializers := d.decls.filterMap fun pd =>
+    if pd.unpackedDims.isEmpty then none else pd.init.map (pd, ·)
   let decls := scalarDecls ++ memOtherDecls d.others
   let generated ← memExpandList env iterFuel [] d.generates
   -- The retained constructor must not fall through the legacy scheduler's
@@ -398,7 +403,7 @@ def instantiateMem2 (d : PDesign) (args : List Int)
   let envP := { env with widths := decls.map fun dc => (dc.name, dc.width) }
   let base : MemDesign2 :=
     { name := d.name, env := envP, decls, flatDecls := d.decls,
-      memDecls, initializers,
+      memDecls, initializers, memoryInitializers,
       xzUnsized := d.others.any fun (k, t) =>
         k == "ConversionExpression:xz-literal-parametric" && t == "'bx",
       readmemh := d.readmemh, cellRefs := d.cellRefs, processes := [] }
@@ -423,7 +428,80 @@ def MemDesign2.initState (d : MemDesign2) : MemCycleState :=
       | .ok (some shape) => shape
       | _ => { name := pd.name, elemWidth := 0, msb := 0, lsb := 0 })) }
 
+def evalMemoryInitializer (d : MemDesign2) (pd : PDecl) (expr : PExpr) :
+    Except String LVec :=
+  match pd.memShape? d.env with
+  | .error msg => .error msg
+  | .ok none => .error s!"initializer target '{pd.name}' is not an unpacked memory"
+  | .ok (some shape) =>
+      let count := Int.natAbs (shape.msb - shape.lsb) + 1
+      let totalWidth := count * shape.elemWidth
+      match expr with
+      | .repl countExpr arg =>
+          match evalConstInt d.env countExpr with
+          | .error msg => .error msg
+          | .ok n =>
+              if n < 0 then
+                .error "assignment-pattern replication count is negative"
+              else if n.toNat != count then
+                .error s!"assignment-pattern replication count {n} does not match memory cell count {count}"
+              else do
+                let member ← assignVec d.env true shape.elemWidth arg
+                .ok (replVec count member)
+      | .concat parts =>
+          let rec evalParts : List PExpr → Except String (List LVec)
+            | [] => .ok []
+            | part :: rest => do
+                let value ← assignVec d.env true shape.elemWidth part
+                let tail ← evalParts rest
+                .ok (value :: tail)
+          match evalParts parts with
+          | .error msg => .error msg
+          | .ok values =>
+              let full := LVec.concatMany values.toArray
+              if full.width != totalWidth then
+                .error s!"assignment-pattern aggregate has width {full.width}, expected {totalWidth}"
+              else .ok full
+      | _ => assignVec d.env true totalWidth expr
+
+def applyMemoryInitializer (d : MemDesign2) (st : MemCycleState)
+    (pd : PDecl) (expr : PExpr) : Res MemCycleState :=
+  match pd.memShape? d.env with
+  | .error msg => .unsupported msg
+  | .ok none => .unsupported s!"initializer target '{pd.name}' is not an unpacked memory"
+  | .ok (some shape) =>
+      let count := Int.natAbs (shape.msb - shape.lsb) + 1
+      let totalWidth := count * shape.elemWidth
+      match evalMemoryInitializer d pd expr with
+      | .error msg => .unsupported s!"6.21/10.9.1: initializer for memory '{pd.name}': {msg}"
+      | .ok full =>
+          if full.width != totalWidth then
+            .unsupported s!"6.21/10.9.1: initializer for memory '{pd.name}' has width {full.width}, expected {totalWidth}"
+          else
+            let step : Int := if shape.lsb >= shape.msb then 1 else -1
+            let rec writeCells (k : Nat) (memory : MemState) : Res MemState :=
+              if k >= count then
+                .ok memory
+              else
+                let offset := (count - 1 - k) * shape.elemWidth
+                let value := full.extract offset shape.elemWidth
+                let index := shape.msb + step * (k : Int)
+                let target := PLhs.arrayElem shape.name [.int index]
+                match MemState.writeTarget d.env pd target value memory with
+                | .error msg => .unsupported s!"6.21/10.9.1: initializer for memory '{pd.name}' cell {index}: {msg}"
+                | .ok none => .unsupported s!"6.21/10.9.1: initializer for memory '{pd.name}' did not write cell {index}"
+                | .ok (some memory') => writeCells (k + 1) memory'
+            match writeCells 0 st.memory with
+            | .ok memory => .ok { st with memory }
+            | .timeout => .timeout
+            | .unsupported msg => .unsupported msg
+
 def MemDesign2.initStateRes (d : MemDesign2) : Res MemCycleState :=
+  let rec goMemory (st : MemCycleState) : List (PDecl × PExpr) → Res MemCycleState
+    | [] => .ok st
+    | (pd, expr) :: rest => do
+        let st' ← applyMemoryInitializer d st pd expr
+        goMemory st' rest
   let rec go (st : MemCycleState) : List (String × Expr2) → Res MemCycleState
     | [] => .ok st
     | (name, expr) :: rest =>
@@ -433,7 +511,9 @@ def MemDesign2.initStateRes (d : MemDesign2) : Res MemCycleState :=
             let v ← evalPure2 st.scalar expr
             let value := if dc.twoState then v.toTwoState else v.resizeU dc.width
             go { st with scalar := SvState.set st.scalar name value } rest
-  go d.initState d.initializers
+  do
+    let memory ← goMemory d.initState d.memoryInitializers
+    go memory d.initializers
 
 def MemDesign2.applyInputs (d : MemDesign2) (inputs : SvState)
     (st : MemCycleState) : MemCycleState :=

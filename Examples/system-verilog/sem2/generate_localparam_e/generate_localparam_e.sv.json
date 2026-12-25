@@ -408,15 +408,14 @@
                       "width": null,
                       "op": "-",
                       "left": {
-                        "kind": "Unsupported",
+                        "kind": "ParamRef",
                         "span": {
                           "line": 12,
                           "col": 31,
                           "end_line": 12,
                           "end_col": 36
                         },
-                        "sv_kind": "Syntax:Identifier:unresolved",
-                        "text": "DEPTH"
+                        "name": "DEPTH"
                       },
                       "right": {
                         "kind": "Int",

@@ -37136,8 +37136,9 @@ def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
     The old symbolic path read slang's default-point array cells and then
     rejected the declaration.  That shape is not stable across parameter
     points.  Keep the packed leaf type and each source dimension in one
-    explicit node; the flat E store still refuses the node until its
-    array-valued state is implemented.
+    explicit node.  A pure assignment-pattern initializer is retained as a
+    source-shaped expression so the E memory route can evaluate it at the
+    instantiated bounds (§6.21, §10.9.1).
     """
     symbol = isym or m
     try:
@@ -37178,12 +37179,17 @@ def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
             scope=getattr(symbol, "parentScope", None) or _SYM.scope)
         if dtype is None or reason is not None:
             return None
-        unpacked = _syntax_unpacked_dims(sm, getattr(m, "syntax", None))
+        decl_scope = (getattr(symbol, "parentScope", None)
+                      or getattr(m, "parentScope", None) or _SYM.scope)
+        unpacked = _syntax_unpacked_dims(sm, getattr(m, "syntax", None),
+                                         scope=decl_scope)
         if unpacked is None:
-            unpacked = _syntax_unpacked_dims(sm, getattr(symbol, "syntax", None))
+            unpacked = _syntax_unpacked_dims(sm, getattr(symbol, "syntax", None),
+                                             scope=decl_scope)
         if unpacked is None:
             unpacked = _syntax_unpacked_dims(
-                sm, getattr(getattr(symbol, "type", None), "typeSyntax", None))
+                sm, getattr(getattr(symbol, "type", None), "typeSyntax", None),
+                scope=decl_scope)
         if not unpacked:
             return None
         result = {
@@ -37202,10 +37208,92 @@ def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
             result["signed"] = True
         if not m.type.isFourState:
             result["two_state"] = True
-        # An aggregate initializer has no source-shaped value slot here; keep
-        # it loud rather than silently dropping it.
-        if getattr(m, "initializer", None) is not None or getattr(symbol, "initializer", None) is not None:
-            return None
+        initializer = (getattr(m, "initializer", None)
+                       or getattr(symbol, "initializer", None))
+        if initializer is not None:
+            node = initializer
+            while type(node).__name__ == "ConversionExpression":
+                node = getattr(node, "operand", None)
+                if node is None:
+                    return None
+            pattern_kind = type(node).__name__
+            if pattern_kind not in (
+                    "SimpleAssignmentPatternExpression",
+                    "StructuredAssignmentPatternExpression",
+                    "ReplicatedAssignmentPatternExpression"):
+                return None
+            if getattr(node, "bad", False) or len(_dimensions) != 1:
+                return None
+
+            def int_node(value):
+                return {"kind": "Int", "span": node_span(sm, node),
+                        "value": int(value), "resolved_width": None}
+
+            # A count expression is needed only for a default arm whose
+            # number of elements varies with a module parameter.  The common
+            # shorthand ``a[D]`` arrives as [0:D-1], so preserve D as
+            # ``(D-1)+1`` instead of sampling Slang's default point.
+            left, right = unpacked[0]["msb"], unpacked[0]["lsb"]
+            count = None
+            if left.get("kind") == "Int" and right.get("kind") == "Int":
+                count = int_node(abs(int(left["value"]) - int(right["value"])) + 1)
+            elif left.get("kind") == "Int" and int(left.get("value", 1)) == 0:
+                count = {"kind": "Binary", "span": node_span(sm, node),
+                         "width": None, "op": "+", "left": right,
+                         "right": int_node(1)}
+            elif right.get("kind") == "Int" and int(right.get("value", 1)) == 0:
+                count = {"kind": "Binary", "span": node_span(sm, node),
+                         "width": None, "op": "+", "left": left,
+                         "right": int_node(1)}
+
+            default = getattr(node, "defaultSetter", None)
+            setters = (getattr(node, "typeSetters", [])
+                       or getattr(node, "indexSetters", [])
+                       or getattr(node, "memberSetters", []))
+            if (pattern_kind == "StructuredAssignmentPatternExpression"
+                    and default is not None and not setters and count is not None):
+                operand = convert_expr(sm, default)
+                if (operand is None or operand.get("kind") == "Unsupported"
+                        or not _case_source_expression_ok(default)
+                        or (width_of(operand) is None
+                            and operand.get("resolved_width") is None)):
+                    return None
+                result["init"] = {
+                    "kind": "Repl", "span": node_span(sm, initializer),
+                    "width": int(initializer.type.bitWidth), "count": count,
+                    "operand": operand, "assignment_pattern_lowered": True,
+                    "source_pattern": pattern_kind,
+                }
+            else:
+                # Positional and fully elaborated keyed patterns are safe
+                # only when the declaration has a fixed number of cells.
+                # For a parameter-dependent shape, retaining Slang's
+                # default-point inventory would silently change the family.
+                if count is None or pattern_kind == "ReplicatedAssignmentPatternExpression":
+                    return None
+                elements = _pattern_source_elements(node)
+                try:
+                    expected = abs(int(array_type.range.left)
+                                   - int(array_type.range.right)) + 1
+                except Exception:
+                    return None
+                if len(elements) != expected:
+                    return None
+                parts = []
+                for element in elements:
+                    if not _case_source_expression_ok(element, packed_members=True):
+                        return None
+                    value = convert_expr(sm, element)
+                    if (value is None or value.get("kind") == "Unsupported"
+                            or width_of(value) is None):
+                        return None
+                    parts.append(value)
+                result["init"] = {
+                    "kind": "Concat", "span": node_span(sm, initializer),
+                    "width": int(initializer.type.bitWidth), "parts": parts,
+                    "assignment_pattern_lowered": True,
+                    "source_pattern": pattern_kind,
+                }
         return result
     except Exception:
         return None

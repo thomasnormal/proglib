@@ -4183,6 +4183,42 @@
       "_edge_inputs": []
     },
     {
+      "name": "assignment_pattern_decl_initializer",
+      "example": "sem2/assignment_pattern_decl_initializer",
+      "top": "assignment_pattern_decl_initializer",
+      "memory": true,
+      "params": {
+        "D": 3
+      },
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-25: IEEE 1800-2017 §§6.21 and 10.9.1 context-size the 1'b1 default assignment-pattern member to each logic [7:0] cell before the declaration initializer takes effect at time zero. Xcelium 24.03-s004 prints CYCLE 0 y=00000001. Icarus Verilog 13.0 rejects this assignment-pattern syntax, so no Icarus value is claimed. The canonical CoreMem probe matches y=00000001.",
+      "icarus_unavailable": {
+        "id": "iverilog-assignment-pattern-decl-initializer-syntax",
+        "declared": "2026-12-25",
+        "reference": "docs/sv-oracle-disagreements.md#unavailable-oracles",
+        "observed": "Icarus Verilog 13.0 rejects the accepted declaration assignment-pattern source with a compile-time syntax error at the initializer. Xcelium 24.03-s004 and canonical CoreMem produce y=00000001.",
+        "retirement_condition": "Successful Icarus simulation must fail this declaration until the unavailable-oracle result is retired after review.",
+        "source_sha256": "147d3b2aca9787d5ab14947af3d81550b73e897ab3a84c8ece0b02fc01e9420c",
+        "envelope_sha256": "fa1bd0bec65ee1c1cc26101779ca8b86a0ebee7036b105faf818883e332f8061",
+        "case_sha256": "893819f7abaaec9c47e88178bb85df9a47a2408e525b81de9e7fcbeed62a467a",
+        "testbench_sha256": "2c5b5bf759e73c5f6921de651aee6ecbbc7ea159beed696d63e32b04f44e3e6b",
+        "failures": [
+          {
+            "stage": "compile",
+            "returncode": 2,
+            "stdout": "",
+            "stderr": "<source>:4: syntax error\n<source>:1: error: Syntax error in variable list.\n"
+          }
+        ]
+      },
+      "_edge_inputs": []
+    },
+    {
       "name": "typedef_fixed_array_element",
       "example": "sem2/typedef_fixed_array_element",
       "top": "typedef_fixed_array_element",

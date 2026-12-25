@@ -521,7 +521,13 @@ def coreMemDeclInitializers (env : IEnv) : List PDecl → Res (List (String × P
       match pd.init, coreMemTypeWidth env pd.type with
       | some init, .ok width =>
           match instExpr env (some width) init with
-          | .lit _ => .ok tail
+          | .lit _ =>
+              -- A memory initializer is a whole aggregate.  Keep even a
+              -- literal here so the native MemState route can split it into
+              -- cells at time zero (§6.21, §10.9.1).  Scalar declarations keep
+              -- the old literal-in-Decl path.
+              if pd.unpackedDims.isEmpty then .ok tail
+              else .ok ((pd.name, init, width) :: tail)
           | _ => .ok ((pd.name, init, width) :: tail)
       | _, _ => .ok tail
 
@@ -8663,13 +8669,87 @@ def initialRuntimeTaskCases : List (List PExpr × PStmt) → Option String
 
 end
 
+def CoreMemDesign.evalMemoryDeclInitializer (E : CoreMemDesign)
+    (shape : MemShape) (expr : PExpr) : Except String LVec :=
+  let count := Int.natAbs (shape.msb - shape.lsb) + 1
+  let totalWidth := count * shape.elemWidth
+  match expr with
+  | .repl countExpr arg =>
+      -- Assignment-pattern members are context-sized by the unpacked
+      -- element type (§10.9.1).  Evaluating the operand self-determined
+      -- first would turn 1'b1 into one bit and zero-extend the aggregate.
+      -- Check the retained replication count against the instantiated
+      -- memory shape, then evaluate one member at its declared width.
+      do
+        let n ← evalConstInt E.env countExpr
+        if n < 0 then
+          .error "assignment-pattern replication count is negative"
+        else if n.toNat != count then
+          .error s!"assignment-pattern replication count {n} does not match memory cell count {count}"
+        else do
+          let member ← assignVec E.env true shape.elemWidth arg
+          .ok (replVec count member)
+  | .concat parts =>
+      -- Positional assignment-pattern members receive the same element
+      -- context individually before their aggregate is concatenated.
+      let rec evalParts : List PExpr → Except String (List LVec)
+        | [] => .ok []
+        | part :: rest => do
+            let value ← assignVec E.env true shape.elemWidth part
+            let tail ← evalParts rest
+            .ok (value :: tail)
+      do
+        let values ← evalParts parts
+        let full := LVec.concatMany values.toArray
+        if full.width != totalWidth then
+          .error s!"assignment-pattern aggregate has width {full.width}, expected {totalWidth}"
+        else
+          .ok full
+  | _ => assignVec E.env true totalWidth expr
+
+def CoreMemDesign.execMemoryDeclInitializer (E : CoreMemDesign)
+    (st : CoreMemState) (md : CoreMemDecl) (expr : PExpr) : Res CoreMemState :=
+  let shape := md.shape
+  let count := Int.natAbs (shape.msb - shape.lsb) + 1
+  let totalWidth := count * shape.elemWidth
+  match E.evalMemoryDeclInitializer shape expr with
+  | .error msg =>
+      .unsupported s!"6.21/10.9.1: initializer for memory '{shape.name}': {msg}"
+  | .ok full =>
+      if full.width != totalWidth then
+        .unsupported s!"6.21/10.9.1: initializer for memory '{shape.name}' has width {full.width}, expected {totalWidth}"
+      else
+        let step : Int := if shape.lsb >= shape.msb then 1 else -1
+        let rec writeCells (k : Nat) (memory : MemState) : Res MemState :=
+          if k >= count then
+            .ok memory
+          else
+            let offset := (count - 1 - k) * shape.elemWidth
+            let value : LVec := full.extract offset shape.elemWidth
+            let index := shape.msb + step * (k : Int)
+            let target := PLhs.arrayElem shape.name [.int index]
+            match MemState.writeTarget E.env md.source target value memory with
+            | .error msg => .unsupported s!"6.21/10.9.1: initializer for memory '{shape.name}' cell {index}: {msg}"
+            | .ok none => .unsupported s!"6.21/10.9.1: initializer for memory '{shape.name}' did not write cell {index}"
+            | .ok (some memory') => writeCells (k + 1) memory'
+        match writeCells 0 st.memory with
+        | .ok memory => .ok { st with memory }
+        | .timeout => .timeout
+        | .unsupported msg => .unsupported msg
+
+
 def CoreMemDesign.execDeclInitializers (E : CoreMemDesign) (st : CoreMemState) :
     List (String × PExpr × Nat) → Res CoreMemState
   | [] => .ok st
-  | (name, expr, width) :: rest => do
-      let value ← E.evalExpr E.env E.elems st (some width) expr
-      let st' := E.setScalarState st name value
-      E.execDeclInitializers st' rest
+  | (name, expr, width) :: rest =>
+      match E.memDecl? name with
+      | some md => do
+          let st' ← E.execMemoryDeclInitializer st md expr
+          E.execDeclInitializers st' rest
+      | none => do
+          let value ← E.evalExpr E.env E.elems st (some width) expr
+          let st' := E.setScalarState st name value
+          E.execDeclInitializers st' rest
 
 /-- The time-zero active region run to quiescence (IEEE 1800-2023 §§4.4-4.5,
 9.2.2.2, 9.2.2.2.2, 9.4.2.2, 10.3), like any later time slot: every always_comb
