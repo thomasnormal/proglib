@@ -26,7 +26,7 @@ class AggregateTests(unittest.TestCase):
             for name in ci_aggregate.expected_phases("fast"):
                 phase(fast, name)
             phase(fast, "lean-smoke-build", status="fail", rc=1,
-                  items=["LeanModels/Sv/SeqCycleObl.lean"])
+                  items=["Examples/system-verilog/seq_cycle/cnt_proof.lean"])
             report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
             self.assertEqual(report["status"], "success")
             self.assertFalse(report["failures"])
