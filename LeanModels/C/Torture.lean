@@ -204,7 +204,7 @@ its child declarations so the identity-backed layout table can index nested
 named and anonymous records without reconstructing a type spelling. -/
 mutual
 def declTree : Decl → List Decl
-  | d@(.record _ _ fields _ _ _) => d :: declsTree fields
+  | d@(.record _ _ fields _ _ _ _) => d :: declsTree fields
   | d => [d]
 
 def declsTree : List Decl → List Decl
@@ -240,7 +240,7 @@ def observedRecordLayouts (envl : Envelope) :
     List (DeclarationId × RecordLayout) :=
   let ds := allDecls envl
   ds.filterMap fun d => match d with
-    | .record (some id) _ _ (some layout) _ _ => some (id, layout)
+    | .record (some id) _ _ _ (some layout) _ _ => some (id, layout)
     | _ => none
 
 def observedRecordLayout? (envl : Envelope) (id : DeclarationId) :
@@ -270,7 +270,7 @@ def recordFieldSize (layout : RecordLayout) (field : String) : Option Nat :=
 
 def recordLayoutMatchesFields : List Decl → List RecordLayoutField → Bool
   | [], [] => true
-  | .record _ _ _ _ _ _ :: .field none _ _ _ _ _ _ :: ds, field :: fs =>
+  | .record _ _ _ _ _ _ _ :: .field none _ _ _ _ _ _ :: ds, field :: fs =>
       -- An anonymous aggregate is represented twice by Clang's tree: the
       -- child RecordDecl and its nameless FieldDecl.  The layout dump has
       -- one blank slot for that aggregate, so consume both parser nodes.
@@ -286,7 +286,7 @@ def recordLayoutMatchesFields : List Decl → List RecordLayoutField → Bool
        | none, none => true
        | _, _ => false) &&
       recordLayoutMatchesFields ds fs
-  | .record _ _ _ _ _ _ :: ds, field :: fs =>
+  | .record _ _ _ _ _ _ _ :: ds, field :: fs =>
       -- Clang emits one blank layout entry for an anonymous aggregate
       -- member.  The child RecordDecl and its nameless FieldDecl are two
       -- parser nodes for that one entry.  Drop only the child and leave the
@@ -303,7 +303,7 @@ def checkedRecordLayout? (fields : List Decl) (layout : RecordLayout) :
   if recordLayoutWellFormed layout &&
       recordLayoutMatchesFields fields layout.fields then some layout else none
 
-#guard recordLayoutMatchesFields [.field (some "a") "int" none none none default none, .record none none [] none default none, .field (some "b") "int" none none none default none] [{ name := "a", offsetBits := 0, bitfield := false }, { name := "b", offsetBits := 32, bitfield := false }]
+#guard recordLayoutMatchesFields [.field (some "a") "int" none none none default none, .record none none [] [] none default none, .field (some "b") "int" none none none default none] [{ name := "a", offsetBits := 0, bitfield := false }, { name := "b", offsetBits := 32, bitfield := false }]
 #guard ("union (unnamed at x)".startsWith "union (unnamed")
 #guard ("struct (unnamed struct at x:41:17)".startsWith "struct (unnamed")
 #guard ("union (unnamed union at x:27:9)".startsWith "union (unnamed")
@@ -318,7 +318,7 @@ def observedRecordFacts (envl : Envelope) :
   let ds := allDecls envl
   let nestedFacts := fun fields : List Decl =>
     fields.flatMap fun child => match child with
-      | .record (some childRecordId) none nested (some layout) childSpan _ =>
+      | .record (some childRecordId) none nested _ (some layout) childSpan _ =>
           match fields.find? (fun f => match f with
             | .field _ _ty _ _ (some rid) fspan _ =>
                 rid == childRecordId ||
@@ -339,10 +339,10 @@ def observedRecordFacts (envl : Envelope) :
       | _ => []
   let nestedFacts2 := fun fields : List Decl =>
     nestedFacts fields ++ fields.flatMap (fun child => match child with
-      | .record _ _ nested _ _ _ => nestedFacts nested
+      | .record _ _ nested _ _ _ _ => nestedFacts nested
       | _ => [])
   let facts := ds.filterMap fun d => match d with
-    | .record (some recordId) (some nm) fields (some _) _ _ =>
+    | .record (some recordId) (some nm) fields _ (some _) _ _ =>
         match observedRecordLayout? envl recordId |>.bind (checkedRecordLayout? fields) with
         | none => none
         | some checked =>
@@ -353,7 +353,7 @@ def observedRecordFacts (envl : Envelope) :
                 | .field name ty _ _ _ _ .. => some (name.getD "", ty)
                 | _ => none
               some (tag ++ nm, members, checked)
-    | .record (some recordId) none fields (some layout) sp .. =>
+    | .record (some recordId) none fields _ (some layout) sp .. =>
         -- Clang gives an anonymous record its declaration identity and
         -- parser-native layout, while the typedef on the same source line
         -- supplies the language-visible type name.  Join those two AST
@@ -395,7 +395,7 @@ def observedRecordFacts (envl : Envelope) :
         | none => none
     | _ => none
   facts ++ ds.flatMap (fun d => match d with
-    | .record _ _ fields _ _ _ => nestedFacts2 fields
+    | .record _ _ fields _ _ _ _ => nestedFacts2 fields
     | _ => [])
 
 
@@ -446,7 +446,7 @@ def layoutFor (envl : Envelope) : Layout :=
       | _ => structuredRecordIdFor did
   let observedParentRecordFor := fun did =>
     (parentRecordIdFor did).bind (fun rid => ds.find? (fun q => match q with
-      | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+      | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
       | _ => false))
   let memberRecordDeclFor := fun (did : DeclarationId) (fieldName : String) =>
     match parentRecordIdFor did with
@@ -494,7 +494,7 @@ def layoutFor (envl : Envelope) : Layout :=
     | none => none
   let fieldDeclForRecord := fun (rid : DeclarationId) (f : String) =>
     match ds.find? (fun q : Decl => match q with
-      | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+    | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
       | _ => false) with
     | some (.record _ _ fields _ ..) =>
         fields.find? (fun q : Decl => match q with
@@ -510,20 +510,20 @@ def layoutFor (envl : Envelope) : Layout :=
           (observedRecordLayout? envl { value := handle.value }).map (·.sizeBytes))))
   let observedFieldSizeDeclFor := fun (did : DeclarationId) (f : String) =>
     match ds.find? (fun q => match q with
-      | .record (some rrid) _ _ (some _) _ _ => rrid == did
+    | .record (some rrid) _ _ _ (some _) _ _ => rrid == did
       | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did &&
           ds.any (fun r => match r with
-            | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+    | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
             | _ => false)
       | _ => false) with
-    | some (.record _ _ _ (some layout) ..) =>
+    | some (.record _ _ _ _ (some layout) ..) =>
         fieldTypeSizeFor did f |>.orElse (fun _ =>
           if layout.tagKind == "union" then none else recordFieldSize layout f)
     | some (.var _ _ _ _ _ (some rid) _ _ _ ..) =>
         match ds.find? (fun q => match q with
-          | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+          | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
           | _ => false) with
-        | some (.record _ _ _ (some layout) ..) =>
+        | some (.record _ _ _ _ (some layout) ..) =>
             fieldTypeSizeFor rid f |>.orElse (fun _ =>
               if layout.tagKind == "union" then none else recordFieldSize layout f)
         | _ => none
@@ -531,7 +531,7 @@ def layoutFor (envl : Envelope) : Layout :=
   let observedFieldDeclFor := fun (did : DeclarationId) (f : String) =>
     let fromRecord := fun (rid : DeclarationId) =>
       match ds.find? (fun q => match q with
-        | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+        | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
         | _ => false) with
       | some (.record _ _ fields _ ..) =>
           fields.find? (fun q : Decl => match q with
@@ -559,7 +559,7 @@ def layoutFor (envl : Envelope) : Layout :=
     | _ => none
   let observedFieldBitsDeclFor := fun (did : DeclarationId) (f : String) =>
     match observedParentRecordFor did with
-    | some (.record _ _ fields (some layout) ..) =>
+    | some (.record _ _ fields _ (some layout) ..) =>
         (checkedRecordLayout? fields layout).bind fun checked =>
           checked.fields.find? (fun field => field.name == f)
             |>.filter (·.bitfield)
@@ -585,7 +585,7 @@ def layoutFor (envl : Envelope) : Layout :=
     | _ => false
   let observedTerminalDeclFor := fun (did : DeclarationId) (name : String) =>
     match observedParentRecordFor did with
-    | some (.record _ _ fields (some layout) ..) =>
+    | some (.record _ _ fields _ (some layout) ..) =>
         match checkedRecordLayout? fields layout with
         | some checked =>
             if checked.tagKind == "union" then checked.fields.any (·.name == name)
@@ -606,14 +606,14 @@ def layoutFor (envl : Envelope) : Layout :=
     match ds.find? (fun q => match q with
       | .var (some vid) _ _ _ _ (some rid) _ _ _ .. => vid == did &&
           ds.any (fun r => match r with
-            | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+            | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
             | _ => false)
       | _ => false) with
     | some (.var _ _ _ _ _ (some rid) _ _ _ ..) =>
         match ds.find? (fun q => match q with
-          | .record (some rrid) _ fields (some layout) _ _ .. => rrid == rid
+          | .record (some rrid) _ fields _ (some layout) _ _ .. => rrid == rid
           | _ => false) with
-        | some (.record (some rrid) _ fields (some _) ..) =>
+        | some (.record (some rrid) _ fields _ (some _) ..) =>
             match observedRecordLayout? envl rrid |>.bind (checkedRecordLayout? fields ·) with
             | some layout =>
                 let members := fields.filterMap fun field => match field with
@@ -632,9 +632,9 @@ def layoutFor (envl : Envelope) : Layout :=
     fun (did : DeclarationId) (memberType : LeanModels.Clang.QualType) =>
       let fromRecord := fun (rid : DeclarationId) =>
         match ds.find? (fun q : Decl => match q with
-          | .record (some rrid) _ _ (some _) _ _ => rrid == rid
+          | .record (some rrid) _ _ _ (some _) _ _ => rrid == rid
           | _ => false) with
-        | some (.record (some rrid) _ fields (some layout) ..) =>
+        | some (.record (some rrid) _ fields _ (some layout) ..) =>
             match observedRecordLayout? envl rrid |>.bind (checkedRecordLayout? fields) with
             | some checked =>
                 let rec seekStructured : List Decl → List RecordLayoutField → Option Nat
@@ -643,7 +643,7 @@ def layoutFor (envl : Envelope) : Layout :=
                       if structured.map LeanModels.Clang.QualType.unqualified ==
                           some memberType.unqualified then some (field.offsetBits / 8)
                       else seekStructured rest layoutRest
-                  | .record _ _ _ _ _ _ :: rest, field :: layoutRest =>
+                  | .record _ _ _ _ _ _ _ :: rest, field :: layoutRest =>
                       seekStructured rest (field :: layoutRest)
                   | .unsupported _ _ _ :: rest, layoutFields => seekStructured rest layoutFields
                   | _ :: rest, layoutFields => seekStructured rest layoutFields
@@ -694,7 +694,7 @@ def layoutFor (envl : Envelope) : Layout :=
     | _ => none
   let observedUnionDeclFor := fun (did : DeclarationId) =>
     match observedParentRecordFor did with
-    | some (.record _ _ fields (some layout) ..) =>
+    | some (.record _ _ fields _ (some layout) ..) =>
         (checkedRecordLayout? fields layout).map (·.tagKind == "union") |>.getD false
     | _ => false
   let flexibleExtraFor := fun (did : DeclarationId) =>
@@ -1001,7 +1001,7 @@ feature while this shape check keeps the classification tied to the ingested
 AST instead of to a filename alone. -/
 def hasScalarStorageOrderCompilerShape (envl : Envelope) : Bool :=
   let hasBitfieldRecord := (allDecls envl).any fun d => match d with
-    | .record _ _ _ (some layout) _ _ => layout.fields.any (·.bitfield)
+    | .record _ _ _ _ (some layout) _ _ => layout.fields.any (·.bitfield)
     | _ => false
   let hasAbort := envl.unit.exprs.any fun e => match e with
     | .call callee _ _ _ .. =>
@@ -1022,7 +1022,7 @@ def cppStaticInitConstant : Expr → Bool
 
 def hasCppStaticMember (envl : Envelope) : Bool :=
   (allDecls envl).any fun decl => match decl with
-    | .record _ _ fields _ _ _ => fields.any fun field =>
+    | .record _ _ fields _ _ _ _ => fields.any fun field =>
         match field with
         | .var _ _ _ (some "static") _ .. => true
         | _ => false
@@ -1232,7 +1232,7 @@ private def cppDirectIntegerMemberCall (functions : List FunctionDefn) (callee :
         | _ => false
   | _ => false
 
-def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
+private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
   | .call callee _ .. =>
       if cppDirectCallSupported callee &&
           (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
@@ -1240,7 +1240,7 @@ def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Opt
   | .memberCall callee args .. =>
       if cppDirectIntegerMemberCall directFunctions callee args then none
       else some "C++ member call has no sequencing rule"
-  | .construct .. => some "C++ construction semantics are not converted"
+  | .construct .. => none
   | .defaultInit .. => some "C++ default member initialization is not converted"
   | .cppCast _ sub _ _ structured _ =>
       if cppIntegralToIntegralCast sub structured || cppEnumToIntegralCast sub structured then none
@@ -1266,21 +1266,233 @@ def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Opt
       if (op == "++" || op == "--") && !cppScalarUpdateOperand operand then
         some "C++ increment semantics are not converted"
       else none
+  | .unsupported kind _ _ => some s!"C++ expression node '{kind}' is not converted"
   | _ => none
+
+/-! The local check above is one-node wide.  This recursive admission walk
+follows every child in the parser tree and handles the one C++ cycle,
+construction dispatch into a constructor body, with an explicit fuel bound. -/
+private def cppRecordDecl? (envl : Envelope) (owner : DeclarationId) : Option Decl :=
+  (allDecls envl).find? fun declaration => match declaration with
+    | .record (some id) _ _ _ _ _ _ => id == owner
+    | _ => false
+
+private def cppConstructorCandidates (functions : List FunctionDefn)
+    (owner : DeclarationId) (ctorType : String) : List FunctionDefn :=
+  functions.filter fun function =>
+    function.constructor && function.owner == some owner && function.ty == ctorType
+
+private def cppRecordTypeId : LeanModels.Clang.QualType → Option DeclarationId
+  | .qualified _ _ base | .restrictQualified base => cppRecordTypeId base
+  | .record handle => some ({ value := handle.value } : DeclarationId)
+  | _ => none
+
+private def cppCopyParamFor (owner : DeclarationId) : Decl → Bool
+  | .param _ _ _ _ _ (some type) =>
+      match type.unqualified with
+      | .lvalueReference referent | .rvalueReference referent =>
+          (cppRecordTypeId referent).any (· == owner)
+      | _ => false
+  | _ => false
+
+private def cppHasUserCopyConstructor (functions : List FunctionDefn)
+    (owner : DeclarationId) : Bool :=
+  functions.any fun function =>
+    function.constructor && function.owner == some owner && function.params.length == 1 &&
+      function.params.any (cppCopyParamFor owner)
+
+private def cppImplicitCopyChildrenReason : Nat → Envelope → List FunctionDefn →
+    DeclarationId → Option String
+  | 0, _, _, _ => some "C++ recursive admission check exhausted"
+  | fuel + 1, envl, functions, owner =>
+      match cppRecordDecl? envl owner with
+      | some (.record _ _ fields bases _ _ _) =>
+          if !bases.isEmpty then
+            some "C++ base-subobject copy construction is not converted"
+          else fields.findSome? fun declaration => match declaration with
+            | .field _ _ _ _ _ _ (some type) =>
+                match cppRecordTypeId type with
+                | some child =>
+                    if cppHasUserCopyConstructor functions child then
+                      some "C++ implicit copy has a nontrivial member copy constructor"
+                    else cppImplicitCopyChildrenReason fuel envl functions child
+                | none => none
+            | _ => none
+      | _ => some "C++ constructor owner is not a record declaration"
+
+mutual
+  private def cppRecursiveExprReason : Nat → Envelope → List FunctionDefn → Expr → Option String
+    | 0, _, _, _ => some "C++ recursive admission check exhausted"
+    | fuel + 1, envl, functions, expression =>
+        match cppDoorLocalExpressionReason functions expression with
+        | some reason => some reason
+        | none =>
+            match expression with
+            | .construct args ctorType _ _ structured =>
+                let owner? := structured.bind fun type =>
+                  match type.unqualified with
+                  | .record handle => some ({ value := handle.value } : DeclarationId)
+                  | _ => none
+                match owner? with
+                | none => some "C++ constructor lacks record identity"
+                | some owner =>
+                    match cppRecordDecl? envl owner with
+                    | some (.record _ _ fields bases (some layout) _ _) =>
+                        if !bases.isEmpty then
+                          some "C++ base-subobject construction is not converted"
+                        else if (checkedRecordLayout? fields layout).isNone then
+                          some "C++ constructor record layout is not checked"
+                        else
+                          match cppConstructorCandidates functions owner ctorType with
+                          | [constructor] =>
+                              match cppRecursiveExprList fuel envl functions args with
+                              | some reason => some reason
+                              | none =>
+                                  match cppRecursiveDeclList fuel envl functions constructor.params with
+                                  | some reason => some reason
+                                  | none =>
+                                      match cppRecursiveInitializerList fuel envl functions fields
+                                          constructor.ctorInitializers with
+                                      | some reason => some reason
+                                      | none =>
+                                          match constructor.body with
+                                          | some body => cppRecursiveStmtReason fuel envl functions body
+                                          | none => some "C++ constructor has no body"
+                          | [] =>
+                              /- No parser constructor means the standard's
+                                 implicitly-defined copy/aggregate path.  The
+                                 initializer semantics validates the source
+                                 object and performs memberwise recursion. -/
+                              match cppImplicitCopyChildrenReason fuel envl functions owner with
+                              | some reason => some reason
+                              | none => cppRecursiveExprList fuel envl functions args
+                          | _ => some "C++ constructor identity is ambiguous"
+                    | some (.record ..) => some "C++ constructor record layout is not observed"
+                    | _ => some "C++ constructor owner is not a record declaration"
+            | .genericSelection _ _ associations .. =>
+                cppRecursiveExprList fuel envl functions (associations.map (·.2))
+            | _ => cppRecursiveExprList fuel envl functions (List.drop 1 (expression.subexprs true))
+
+  private def cppRecursiveExprList : Nat → Envelope → List FunctionDefn → List Expr → Option String
+    | _, _, _, [] => none
+    | fuel, envl, functions, expression :: rest =>
+        match cppRecursiveExprReason fuel envl functions expression with
+        | some reason => some reason
+        | none => cppRecursiveExprList fuel envl functions rest
+
+  private def cppRecursiveInitializerList : Nat → Envelope → List FunctionDefn → List Decl →
+      List (String × Expr) → Option String
+    | _, _, _, _, [] => none
+    | fuel, envl, functions, fields, (field, expression) :: rest =>
+        let hasField := fields.any fun declaration => match declaration with
+          | .field (some name) _ _ _ _ _ _ => name == field
+          | _ => false
+        if !hasField then some "C++ construction semantics are not converted"
+        else
+          match cppRecursiveExprReason fuel envl functions expression with
+          | some reason => some reason
+          | none => cppRecursiveInitializerList fuel envl functions fields rest
+
+  private def cppRecursiveDeclReason : Nat → Envelope → List FunctionDefn → Decl → Option String
+    | 0, _, _, _ => some "C++ recursive admission check exhausted"
+    | fuel + 1, envl, functions, declaration =>
+        match declaration with
+        | .var _ _ _ _ init _ _ _ _ _ => init.bind (cppRecursiveExprReason fuel envl functions)
+        | .param _ _ _ _ _ structuredType =>
+            if structuredType.any cppReferenceType then
+              some "C++ reference parameter semantics are not converted"
+            else if structuredType.any cppIntegralType then none
+            else some "C++ constructor parameter type is not converted"
+        | .functionProto _ _ _ params _ _ => cppRecursiveDeclList fuel envl functions params
+        | .record _ _ fields bases _ _ _ =>
+            if !bases.isEmpty then
+              some "C++ base-subobject declaration is not converted"
+            else cppRecursiveDeclList fuel envl functions fields
+        | .enum _ constants _ _ => cppRecursiveDeclList fuel envl functions constants
+        | .field .. | .typedef .. | .enumConst .. | .empty .. => none
+        | .unsupported kind _ _ => some s!"C++ declaration node '{kind}' is not converted"
+
+  private def cppRecursiveDeclList : Nat → Envelope → List FunctionDefn → List Decl → Option String
+    | _, _, _, [] => none
+    | fuel, envl, functions, declaration :: rest =>
+        match cppRecursiveDeclReason fuel envl functions declaration with
+        | some reason => some reason
+        | none => cppRecursiveDeclList fuel envl functions rest
+
+  private def cppRecursiveStmtReason : Nat → Envelope → List FunctionDefn → Stmt → Option String
+    | 0, _, _, _ => some "C++ recursive admission check exhausted"
+    | fuel + 1, envl, functions, statement =>
+        match statement with
+        | .compound body _ => cppRecursiveStmtList fuel envl functions body
+        | .decl declarations _ => cppRecursiveDeclList fuel envl functions declarations
+        | .ifS condition thenS elseS _ =>
+            match cppRecursiveExprReason fuel envl functions condition with
+            | some reason => some reason
+            | none =>
+                match cppRecursiveStmtReason fuel envl functions thenS with
+                | some reason => some reason
+                | none => elseS.bind (cppRecursiveStmtReason fuel envl functions)
+        | .forS init condition increment body _ =>
+            match init.bind (cppRecursiveStmtReason fuel envl functions) with
+            | some reason => some reason
+            | none => match condition.bind (cppRecursiveExprReason fuel envl functions) with
+                | some reason => some reason
+                | none => match increment.bind (cppRecursiveExprReason fuel envl functions) with
+                    | some reason => some reason
+                    | none => cppRecursiveStmtReason fuel envl functions body
+        | .whileS condition body _ =>
+            match cppRecursiveExprReason fuel envl functions condition with
+            | some reason => some reason
+            | none => cppRecursiveStmtReason fuel envl functions body
+        | .doS body condition _ =>
+            match cppRecursiveStmtReason fuel envl functions body with
+            | some reason => some reason
+            | none => cppRecursiveExprReason fuel envl functions condition
+        | .ret value _ => value.bind (cppRecursiveExprReason fuel envl functions)
+        | .switchS condition body _ =>
+            match cppRecursiveExprReason fuel envl functions condition with
+            | some reason => some reason
+            | none => cppRecursiveStmtReason fuel envl functions body
+        | .caseS value body _ =>
+            match cppRecursiveExprReason fuel envl functions value with
+            | some reason => some reason
+            | none => cppRecursiveStmtReason fuel envl functions body
+        | .caseRange lo hi body _ =>
+            match cppRecursiveExprReason fuel envl functions lo with
+            | some reason => some reason
+            | none => match cppRecursiveExprReason fuel envl functions hi with
+                | some reason => some reason
+                | none => cppRecursiveStmtReason fuel envl functions body
+        | .defaultS body _ | .label _ body _ | .attributed _ body _ =>
+            cppRecursiveStmtReason fuel envl functions body
+        | .expr expression _ => cppRecursiveExprReason fuel envl functions expression
+        | .breakS _ | .continueS _ | .nullStmt _ => none
+        | .goto _ _ => some "C++ goto semantics are not converted"
+        | .unsupported kind _ _ => some s!"C++ statement node '{kind}' is not converted"
+
+  private def cppRecursiveStmtList : Nat → Envelope → List FunctionDefn → List Stmt → Option String
+    | _, _, _, [] => none
+    | fuel, envl, functions, statement :: rest =>
+        match cppRecursiveStmtReason fuel envl functions statement with
+        | some reason => some reason
+        | none => cppRecursiveStmtList fuel envl functions rest
+end
+
+def cppDoorExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String :=
+  cppDoorLocalExpressionReason directFunctions
 
 def cppDoorReason (envl : Envelope) : Option String :=
   if envl.language != "cpp" then none
   else
-    let directFunctions := envl.unit.functionDefns ++ envl.definitionRegistry
-    match envl.unit.exprs.findSome? fun expression =>
-        (expression.subexprs true).findSome? (cppDoorExpressionReason directFunctions) with
+    let functions := envl.unit.functionDefns ++ envl.definitionRegistry
+    let bodies := functions.filterMap (·.body)
+    match cppRecursiveStmtList 64 envl functions bodies with
     | some reason => some reason
     | none =>
-        let functions := envl.unit.functionDefns ++ envl.definitionRegistry
         if functions.any (fun f => f.params.any cppReferenceDecl) ||
             (allDecls envl).any cppReferenceDecl then
           some "C++ reference parameter semantics are not converted"
-        else none
+        else cppRecursiveDeclList 64 envl functions (envl.unit.fileScopeObjects ++ allDecls envl)
 
 /-- The one execution path shared by the batch scorer and single-file CLI. -/
 def runEnvelope (fuel : Nat) (envl : Envelope) : ExecM CVal :=

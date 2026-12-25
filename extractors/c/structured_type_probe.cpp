@@ -7,6 +7,7 @@
 // layer.
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/Expr.h"
+#include "clang/AST/DeclCXX.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/Type.h"
@@ -40,6 +41,16 @@ namespace {
 using Json = llvm::json::Value;
 
 std::string nodeId(const void *node);
+
+std::string accessName(clang::AccessSpecifier access) {
+  switch (access) {
+  case clang::AS_public: return "public";
+  case clang::AS_protected: return "protected";
+  case clang::AS_private: return "private";
+  case clang::AS_none: return "none";
+  }
+  return "unknown";
+}
 
 std::optional<Json> boundExprJson(const clang::Expr *expression,
                                   const clang::SourceManager &sources) {
@@ -633,6 +644,24 @@ public:
       return filename.str();
     }();
     if (const auto *record = llvm::dyn_cast<clang::RecordDecl>(decl)) {
+      if (const auto *cppRecord = llvm::dyn_cast<clang::CXXRecordDecl>(record)) {
+        // Clang's bases() accessor requires a complete definition. Forward
+        // declarations are still parser nodes, but have no direct-base list.
+        if (cppRecord->isCompleteDefinition()) {
+          for (const auto &base : cppRecord->bases()) {
+            llvm::json::Object row{{"kind", "StructuredBase"},
+                                   {"record_id", nodeId(record)},
+                                   {"type", base.getType().getAsString()},
+                                   {"access", accessName(base.getAccessSpecifier())},
+                                   {"written_access", accessName(base.getAccessSpecifierAsWritten())},
+                                   {"virtual", base.isVirtual()}};
+            const auto canonical = base.getType().getCanonicalType();
+            if (const auto *baseType = canonical->getAs<clang::RecordType>())
+              row["base_decl_id"] = nodeId(baseType->getDecl());
+            rows.push_back(std::move(row));
+          }
+        }
+      }
       if (record->isCompleteDefinition() && sourceFile &&
           !hasDependentLayout(clang::QualType(record->getTypeForDecl(), 0))) {
         const auto endLoc = clang::Lexer::getLocForEndOfToken(

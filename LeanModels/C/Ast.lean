@@ -160,6 +160,16 @@ structure RecordLayout where
   fields : List RecordLayoutField
 deriving Repr, Inhabited, BEq, Lean.ToExpr
 
+/-! A direct C++ base observation.  The declaration identity is supplied by
+the parser/plugin and is never recovered from the printed `qualType`. -/
+structure DirectBase where
+  declaration : Option DeclarationId := none
+  ty : String
+  access : String
+  writtenAccess : String
+  virtual : Bool
+deriving Repr, Inhabited, BEq, Lean.ToExpr
+
 /-- A parser-native size/alignment observation for a declared object type.
 This supplements record layouts for declarator-shaped objects such as nested
 function-pointer objects whose size is a frontend fact but has no record node. -/
@@ -416,6 +426,7 @@ inductive Decl where
       (fieldId : Option DeclarationId) (recordId : Option DeclarationId) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   | record (id : Option DeclarationId) (name : Option String) (fields : List Decl)
+      (bases : List DirectBase)
       (layout : Option RecordLayout) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   | typedef (id : Option DeclarationId) (name : String) (ty : String)

@@ -448,7 +448,72 @@ end
 
 /-! ### The initializer proper -/
 
+private def copyRecordType (_layout : Layout) (type : LeanModels.Clang.QualType) :
+    Option DeclarationId :=
+  match type with
+  | .qualified _ _ base | .restrictQualified base => copyRecordType _layout base
+  | .record handle => some ({ value := handle.value } : DeclarationId)
+  | _ => none
+
+private def copyRejectType (type : LeanModels.Clang.QualType) : Option String :=
+  match type.unqualified with
+  | .pointer _ => some "aggregate copy construction of pointer members is not converted"
+  | .lvalueReference _ | .rvalueReference _ =>
+      some "aggregate copy construction of reference members is not converted"
+  | .array _ _ => some "aggregate copy construction of array members is not converted"
+  | _ => none
+
 mutual
+
+/- C++23 [class.copy.ctor]: an implicitly-defined copy constructor performs
+   memberwise construction of the complete object.  This walker deliberately
+   never stores an outer aggregate representation.  Record members recurse,
+   scalar members load and store through their parser-native types, and every
+   unsupported subobject shape remains a loud refusal. -/
+def copyRecordMembers : Nat → Ctx → Ptr → Ptr → DeclarationId → List (String × String) → ExecM Unit
+  | 0, _, _, _, _, _ => exhausted
+  | _, _, _, _, _, [] => pure ()
+  | fuel + 1, ctx, destination, source, owner, (name, memberTy) :: rest => do
+      if name.isEmpty then
+        refuseUnsupported "aggregate copy construction has an unnamed member"
+      if (ctx.layout.fieldBitsDecl owner name).isSome then
+        refuseUnsupported "aggregate copy construction of bit-fields is not converted"
+      if ctx.layout.flexibleFieldDecl owner name then
+        refuseUnsupported "aggregate copy construction of flexible members is not converted"
+      let some (offset, fieldType, fieldId) := initializerField ctx.layout owner name
+        | refuseUnsupported s!"aggregate copy construction lacks layout for member '{name}'"
+      let some width := ctx.layout.fieldSizeDecl owner name |>.orElse (fun _ =>
+          initializationSize ctx.layout fieldType)
+        | refuseUnsupported s!"aggregate copy construction lacks extent for member '{name}'"
+      match copyRejectType fieldType with
+      | some reason => refuseUnsupported reason
+      | none =>
+          let destinationField := Mem.memberRange destination offset width
+          let sourceField := Mem.memberRange source offset width
+          match copyRecordType ctx.layout fieldType with
+          | some nestedOwner =>
+              let some nestedMembers := ctx.layout.membersDecl nestedOwner
+                | refuseUnsupported "aggregate copy construction lacks nested record layout"
+              if ctx.layout.isUnionDecl nestedOwner then
+                refuseUnsupported "aggregate copy construction of union members is not converted"
+              else
+                copyRecordMembers fuel ctx destinationField sourceField nestedOwner nestedMembers
+          | none => do
+              let value ← ctx.loadAt sourceField memberTy (some width) (some fieldType)
+              liftEval (storeAtCtx ctx destinationField memberTy value (some fieldType))
+      copyRecordMembers fuel ctx destination source owner rest
+
+def copyRecordObject : Nat → Ctx → Ptr → Ptr → LeanModels.Clang.QualType → ExecM Unit
+  | 0, _, _, _, _ => exhausted
+  | fuel + 1, ctx, destination, source, type => do
+      let some owner := copyRecordType ctx.layout type
+        | refuseUnsupported "aggregate copy construction lacks record identity"
+      let some members := ctx.layout.membersDecl owner
+        | refuseUnsupported "aggregate copy construction lacks record layout"
+      if ctx.layout.isUnionDecl owner then
+        refuseUnsupported "aggregate copy construction of unions is not converted"
+      else
+        copyRecordMembers fuel ctx destination source owner members
 
 /-- N3220 §6.7.11. Clang's initializer nodes already identify the current
 subobject, including omitted and designated elements. Each recursive call
@@ -469,12 +534,38 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
             | .record handle => some ({ value := handle.value } : DeclarationId)
             | _ => none
           let values ← evalArgs ctx args
-          let actual := args.zipWith (fun e v =>
-            { value := v, promotedType := e.structuredType?, sourceExpr := some e }) values
+            let actual := args.zipWith (fun e v =>
+              { value := v, promotedType := e.structuredType?, sourceExpr := some e,
+                sourceObj := directSourceObject ctx e }) values
           let receiver : CallArgument :=
             { value := .ptr p, promotedType := structured, sourceExpr := none }
-          let _ ← ctx.construct owner ctorType receiver actual
-          pure ()
+            let runConstructor := ctx.construct owner ctorType receiver actual
+            let copySource := args.head?.bind fun argument => do
+              let sourceObject ← directSourceObject ctx argument
+              let sourceType ← argument.structuredType?
+              let sourceOwner ← copyRecordType ctx.layout sourceType
+              let targetOwner ← structured.bind (copyRecordType ctx.layout)
+              if sourceOwner == targetOwner then
+                pure (sourceObject, sourceType, sourceOwner)
+              else none
+            match copySource with
+            | some (sourceObject, sourceType, sourceOwner) =>
+                if ctx.constructResolved owner ctorType then
+                  let _ ← runConstructor
+                  pure ()
+                else
+                  let some sourceSize := ctx.layout.recordSizeDecl sourceOwner
+                    | refuseUnsupported "aggregate copy construction lacks source extent"
+                  copyRecordObject fuel ctx p (Ptr.toObjectBound sourceObject sourceSize) sourceType
+            | none =>
+                if ctx.constructResolved owner ctorType then
+                  let _ ← runConstructor
+                  pure ()
+                else if structured.any (fun type => (copyRecordType ctx.layout type).isSome) then
+                  refuseUnsupported "aggregate copy source shape unavailable"
+                else
+                  let _ ← runConstructor
+                  pure ()
     | .constExpr _ (some sub@(.initList ..)) _ _ ..
     | .constExpr _ (some sub@(.arrayInitList ..)) _ _ .. =>
         initObject fuel ctx p ty sub structured declaration
@@ -535,6 +626,18 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
                   members.all (fun (name, _) => (ctx.layout.fieldBitsDecl owner name).isSome) &&
                   inits.all independentBitFieldInitializer then
                 initBitFieldRecord ctx p ty owner members inits
+              else if inits.all (fun expression =>
+                  match expression with
+                  | .implicitValueInit .. => true
+                  | _ => false) then
+                -- Clang materializes C23's `{}` as one implicit initializer
+                -- per member.  The empty initializer zeroes the complete
+                -- object representation, including structure padding, before
+                -- recursively default-initializing its members (§6.7.11p11).
+                let some size := ctx.layout.recordSizeDecl owner
+                  | refuseUnsupported "empty initializer lacks record extent"
+                zeroStructurePadding ctx p owner size members
+                zeroMembers fuel ctx p ty members declaration
               else initMembers fuel ctx p ty members inits owner
           | some _ =>
               match inits with
@@ -3161,6 +3264,9 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
                    | some ctor => callFn fuel prog ctor (receiver :: arguments)
                    | none => refuseUnsupported "C++ constructor identity is not converted"
                | none => refuseUnsupported "C++ constructor lacks record identity",
+             constructResolved := fun owner ctorType =>
+               owner.any fun declaration =>
+                 (prog.findConstructor? declaration ctorType).isSome,
              callPure := fun callee =>
                match calleeId callee with
                | some declaration =>

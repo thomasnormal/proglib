@@ -446,6 +446,17 @@ def structured_type_records(records):
         die("structured type probe returned a non-array")
     semantic = []
     for record in records:
+        if isinstance(record, dict) and record.get("kind") == "StructuredBase":
+            if (not isinstance(record.get("record_id"), str) or
+                    (record.get("base_decl_id") is not None and
+                     not isinstance(record.get("base_decl_id"), str)) or
+                    not isinstance(record.get("type"), str) or
+                    not isinstance(record.get("access"), str) or
+                    not isinstance(record.get("written_access"), str) or
+                    type(record.get("virtual")) is not bool):
+                die("structured base observation is invalid")
+            semantic.append(record)
+            continue
         if isinstance(record, dict) and record.get("kind") in ("TypeLayout", "RecordLayout"):
             if record.get("kind") == "RecordLayout" and (
                     not isinstance(record.get("decl_id"), str) or
@@ -870,7 +881,8 @@ class Extractor:
         for member in members:
             if member.get("kind") == "FieldDecl" and record_id:
                 member["record_decl_id"] = record_id
-        out = {"decl_id": record_id, "name": n.get("name"), "fields": members}
+        out = {"decl_id": record_id, "name": n.get("name"), "fields": members,
+               "bases": n.get("bases", [])}
         if self.record_layouts is not None:
             # The declaration identity is the primary join. Offset is only a
             # compatibility fallback for old probe output and is unsafe when
@@ -932,6 +944,10 @@ class Extractor:
                         "extract.py: unsupported C++ field child '%s'" % extras[0])
         record = dict(n)
         record["inner"] = [child for child in kids(n) if child.get("kind") == "FieldDecl"]
+        # Direct bases are emitted by the structured probe and joined later by
+        # parser identity.  Keep an empty slot here so ordinary records retain
+        # the same schema and no base relationship is reconstructed from text.
+        record["bases"] = []
         return self.e_RecordDecl(record)
 
     def e_TypedefDecl(self, n):
@@ -1524,6 +1540,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
     collect_member_records(tu)
     target = os.path.basename(path)
     structured_types = structured_type_records(joined["structured"])
+    base_observations = [row for row in structured_types
+                         if row.get("kind") == "StructuredBase"]
     enum_decl_values = {
         row["decl_id"]: row["enum_value"]
         for row in structured_types
@@ -2131,6 +2149,8 @@ def extract(path, source_name=None, standard="c23", language="c"):
                 return [join_type(item) for item in value]
             return value
         for record in structured_types:
+            if record.get("kind") == "StructuredBase":
+                continue
             if record.get("kind") == "RecordLayout":
                 continue
             if record.get("unsupported_unsequenced_bound"):
@@ -2364,6 +2384,32 @@ def extract(path, source_name=None, standard="c23", language="c"):
         return value
     top = promote_record_layout(top)
     registry = promote_record_layout(registry)
+
+    # Attach direct-base observations by the parser's record identity.  The
+    # base type spelling is retained as metadata, while the relationship is
+    # keyed by the plugin's parser-native base declaration identity.
+    bases_by_record = {}
+    for row in base_observations:
+        bases_by_record.setdefault(row["record_id"], []).append({
+            "base_decl_id": row["base_decl_id"],
+            "type": row["type"],
+            "access": row["access"],
+            "written_access": row["written_access"],
+            "virtual": row["virtual"],
+        })
+    def attach_cpp_bases(value):
+        if isinstance(value, dict):
+            out = {key: attach_cpp_bases(item) for key, item in value.items()}
+            if value.get("kind") == "CXXRecordDecl":
+                record_id = value.get("decl_id")
+                if record_id in bases_by_record:
+                    out["bases"] = bases_by_record[record_id]
+            return out
+        if isinstance(value, list):
+            return [attach_cpp_bases(item) for item in value]
+        return value
+    top = attach_cpp_bases(top)
+    registry = attach_cpp_bases(registry)
 
     duplicate = duplicate_structured_decl(structured_rows)
     if duplicate is not None:

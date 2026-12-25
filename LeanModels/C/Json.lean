@@ -138,6 +138,20 @@ def getOptRecordLayout (j : Json) : Except String (Option RecordLayout) :=
   | none => .ok none
   | some value => some <$> getRecordLayout value
 
+def getDirectBase (j : Json) : Except String DirectBase := withCtx "direct base" do
+  return { declaration := (← getOptStr j "base_decl_id").map DeclarationId.mk
+           ty := ← getStr j "type"
+           access := ← getStr j "access"
+           writtenAccess := ← getStr j "written_access"
+           virtual := ← getBool j "virtual" }
+
+def getOptDirectBases (j : Json) : Except String (List DirectBase) :=
+  match getOptNode j "bases" with
+  | none => .ok []
+  | some value => do
+      let xs ← value.getArr?
+      xs.toList.mapM getDirectBase
+
 /-! ## Spans and types -/
 
 def parseSpan (j : Json) : Except String CSpan :=
@@ -499,7 +513,8 @@ partial def parseDecl (j : Json) : Except String Decl := do
           (← parseRequiredStructuredQualType j "structured_type")
     | "RecordDecl" | "CXXRecordDecl" =>
         return .record ((← getOptStr j "decl_id").map DeclarationId.mk) (← getOptStr j "name")
-          (← (← getArr j "fields").mapM parseDecl) (← getOptRecordLayout j) span
+          (← (← getArr j "fields").mapM parseDecl) (← getOptDirectBases j)
+          (← getOptRecordLayout j) span
           (← parseOptStructuredQualType j "structured_type")
     | "TypedefDecl" =>
         return .typedef ((← getOptStr j "decl_id").map DeclarationId.mk)

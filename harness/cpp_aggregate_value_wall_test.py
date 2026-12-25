@@ -9,9 +9,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
-    ("struct-copy", "struct R { unsigned x; }; int main(){ R a{3}; R b=a; return b.x==3?0:1; }", "REFUSE"),
+    ("struct-copy", "struct R { unsigned x; }; int main(){ R a{3}; R b=a; return b.x==3?0:1; }", "MATCH"),
+    ("nested-struct-copy", "struct I { unsigned x; }; struct O { I i; }; int main(){ I i{3}; O a{i}; O b=a; return b.i.x==3?0:1; }", "MATCH"),
     ("struct-return", "struct R { unsigned x; }; R f(){ return R{3}; } int main(){ return f().x==3?0:1; }", "REFUSE"),
     ("struct-parameter", "struct R { unsigned x; }; unsigned f(R r){ return r.x; } int main(){ return f(R{3})==3?0:1; }", "REFUSE"),
+    ("nested-user-copy-control", "struct I { unsigned x; I(unsigned v):x(v){} I(const I& other):x(other.x){} }; struct O { I i; }; int main(){ I i{3}; O a{i}; O b=a; return b.i.x==3?0:1; }", "REFUSE"),
+    ("struct-user-constructor-control", "struct R { unsigned x; R(unsigned v):x(v){} }; int main(){ R a(3); R b=a; return b.x==3?0:1; }", "MATCH"),
     ("union-copy", "union U { unsigned x; }; int main(){ U a{.x=3}; U b=a; return b.x==3?0:1; }", "EXTRACT"),
 ]
 
@@ -44,7 +47,7 @@ def main():
                 raise SystemExit(name + ": unexpected front-door verdict\n" + result.stdout + result.stderr)
             if any(item.returncode != 0 for item in native):
                 raise SystemExit(name + ": native O0/O2/sanitizer disagreement")
-    print("C++ aggregate-value wall: 3 loud REFUSE and 1 EXTRACT, native O0/O2/ASan+UBSan agree")
+    print("C++ aggregate-value wall: 3 MATCH, 2 loud REFUSE, 1 EXTRACT, native O0/O2/ASan+UBSan agree")
 
 if __name__ == "__main__":
     raise SystemExit(main())

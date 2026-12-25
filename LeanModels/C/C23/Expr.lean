@@ -886,6 +886,12 @@ structure Ctx where
   construct : Option LeanModels.C.DeclarationId → String → CallArgument →
       List CallArgument → EvalM CVal :=
     fun _ _ _ _ => refuseUnsupported "C++ constructor dispatch is unavailable"
+  /-- Whether the parser retained a constructor definition for this exact
+      owner/type pair.  Implicit copy construction has no FunctionDefn node,
+      so the initializer walker uses this bit to choose dispatch or the
+      memberwise rule. -/
+  constructResolved : Option LeanModels.C.DeclarationId → String → Bool :=
+    fun _ _ => false
   /-- Conservative effect summary for direct calls. `false` means the
   callee may write and must stay in the indeterminate-order refusal path. -/
   callPure : Expr → Bool := fun _ => false
