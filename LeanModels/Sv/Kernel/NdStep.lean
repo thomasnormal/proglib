@@ -377,19 +377,24 @@ def ndLeaf (E : CoreMemDesign) (st : CoreMemState) (locals : SvState) (o : Oracl
 /-! The choice-explicit relation does not yet open case-equality and wildcard
 observers as independent x-read choices.  Refuse those parser nodes before the
 four-state leaf evaluator can collapse them to one answer. -/
+
+def ndXObserverReason? : SymBinOp → Option String
+  | .ceq => some "12.4: case equality '===' is outside per-read x semantics"
+  | .cne => some "12.4: case inequality '!==' is outside per-read x semantics"
+  | .m0 .caseEq => some "12.4: case equality '===' is outside per-read x semantics"
+  | .m0 .caseNe => some "12.4: case inequality '!==' is outside per-read x semantics"
+  | .m0 .wildEq => some "12.5.4: wildcard equality '==?' is outside per-read x semantics"
+  | .m0 .wildNe => some "12.5.4: wildcard inequality '!=?' is outside per-read x semantics"
+  | .m0 .casez => some "12.5.4: casez is outside per-read x semantics"
+  | .m0 .casex => some "12.5.4: casex is outside per-read x semantics"
+  | _ => none
+
 mutual
 def ndXObserver? : PExpr → Option String
   | .binary op left right =>
-      match op with
-      | .ceq => some "12.4: case equality '===' is outside per-read x semantics"
-      | .cne => some "12.4: case inequality '!==' is outside per-read x semantics"
-      | .m0 .caseEq => some "12.4: case equality '===' is outside per-read x semantics"
-      | .m0 .caseNe => some "12.4: case inequality '!==' is outside per-read x semantics"
-      | .m0 .wildEq => some "12.5.4: wildcard equality '==?' is outside per-read x semantics"
-      | .m0 .wildNe => some "12.5.4: wildcard inequality '!=?' is outside per-read x semantics"
-      | .m0 .casez => some "12.5.4: casez is outside per-read x semantics"
-      | .m0 .casex => some "12.5.4: casex is outside per-read x semantics"
-      | _ => (ndXObserver? left).or (ndXObserver? right)
+      match ndXObserverReason? op with
+      | some msg => some msg
+      | none => (ndXObserver? left).or (ndXObserver? right)
   | .unary _ arg | .resize _ arg | .signedResize _ arg | .squash2 _ arg
   | .sysCall _ arg | .reduce _ arg | .cast _ arg => ndXObserver? arg
   | .ternary cond yes no => (ndXObserver? cond).or ((ndXObserver? yes).or (ndXObserver? no))
