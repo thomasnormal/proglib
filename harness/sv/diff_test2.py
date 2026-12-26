@@ -33,6 +33,10 @@ must REFUSE the design at the case's parameters — the runner exits nonzero —
 and the kind must appear in the runner's error or among the envelope's
 `Unsupported` kinds. No simulator runs; the row is counted as a refusal,
 never as a verified match, and a model that runs is a failure.
+Rows with `"canonical_e_default": true` select the existing canonical-E
+runner on the default backend, preserving admission for source-shaped rows
+that the retiring run2 route refuses. The marker is per-row so ordinary
+run2 refusal records remain unchanged.
 Exact documented simulator disagreements are checked against both complete
 traces and all bound inputs, and counted separately from verified matches.
 Changed or resolved disagreements require review and remain hard failures.
@@ -873,7 +877,14 @@ def main():
         elif args.backend == "ecanon":
             runner = RUNNER_ECANON
         else:
-            runner = RUNNER_MEM if case.get("memory") else RUNNER
+            # A small set of rows was admitted by canonical E before the
+            # retiring run2 route grew a source-shaped process refusal.  Keep
+            # that choice explicit per row so ordinary run2 refusal rows do
+            # not silently change meaning.
+            if case.get("canonical_e_default"):
+                runner = RUNNER_ECANON
+            else:
+                runner = RUNNER_MEM if case.get("memory") else RUNNER
         # Some rows are refusals on the retiring run2 route but are admitted
         # by canonical E (for example the negedge receipt).  Such a row opts
         # into the canonical backend explicitly and is then compared as a
@@ -884,9 +895,11 @@ def main():
         # `canonical_e_refusal` marker makes a containment check the selected
         # runner's loud error.  Issue-13 obligation rows are also executable
         # on canonical E and must report their named obligation.
+        canonical_execution = runner == RUNNER_ECANON
         is_refusal = "refusal" in case and not (
-            args.backend == "ecanon" and
-            (case.get("canonical_e") or case.get("ecanon_obligation"))
+            canonical_execution and
+            (case.get("canonical_e") or case.get("canonical_e_default")
+             or case.get("ecanon_obligation"))
             and not case.get("canonical_e_refusal"))
         if is_refusal:
             ok, detail = check_refusal(case, envelope, sigmas[0], xprobe, xout, runner)
@@ -928,13 +941,13 @@ def main():
                                         obligations if i == 0 else None,
                                         kernel_edges if i == 0 else None)
                 lean[sg] = lines
-            if args.backend == "ecanon":
+            if canonical_execution:
                 # One protocol: the testbench uses the kernel's edge-input list
                 # (names, start levels, preamble order), not a second walk of the
                 # envelope (issue 13 round 3, audit finding 5).
                 case["_edge_inputs"] = kernel_edges
                 case.pop("_edge_inputs_error", None)
-            want = case.get("ecanon_obligation") if args.backend == "ecanon" else None
+            want = case.get("ecanon_obligation") if canonical_execution else None
             if want and not any(ln.split()[1:2] == [want] for ln in obligations):
                 raise HarnessError("expected canonical-E schedule obligation %s, got %s"
                                    % (want, obligations or "none"))
@@ -1088,7 +1101,7 @@ def main():
                 # matching row is never verified: it is a MATCH of the
                 # executor's order.  Rows of a design on which a schedule
                 # obligation are counted separately as well.
-                ecanon_match = args.backend == "ecanon" and compared and not declared_case
+                ecanon_match = canonical_execution and compared and not declared_case
                 if declared_case:
                     disagreements += 1
                 elif race is not None:

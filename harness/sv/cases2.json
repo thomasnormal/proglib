@@ -2520,7 +2520,7 @@
     },
     {
       "name": "unpacked_memory_comb_read",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/unpacked_memory_comb",
       "top": "unpacked_memory_comb",
       "canonical_e": true,
@@ -21359,7 +21359,7 @@
     },
     {
       "name": "pi_nonansi_reg",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_nonansi_reg",
       "top": "pi_nonansi_reg",
       "clock": "clk",
@@ -21386,7 +21386,8 @@
         {
           "a": "1"
         }
-      ]
+      ],
+      "measured": "2026-12-26: canonical E admits the source-shaped plain always row. Icarus Verilog 13.0 and the canonical runner agree on y=11,10,11,11,10,11 for a=1,0,1,1,0,1; no Xcelium value is claimed for this fixture."
     },
     {
       "name": "pi_nonansi_hier",
@@ -23481,7 +23482,7 @@
     },
     {
       "name": "pi_ansi_forms",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_ansi_forms",
       "top": "pi_ansi_forms",
       "clock": "clk",
@@ -23512,7 +23513,7 @@
     },
     {
       "name": "pi_ansi_multi",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_ansi_multi",
       "top": "pi_ansi_multi",
       "clock": "clk",
@@ -23540,7 +23541,7 @@
     },
     {
       "name": "pi_nonansi_forms",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_nonansi_forms",
       "top": "pi_nonansi_forms",
       "clock": "clk",
@@ -23576,7 +23577,7 @@
     },
     {
       "name": "pi_width_forms",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_forms",
       "top": "pi_width_forms",
       "clock": "clk",
@@ -23609,7 +23610,7 @@
     },
     {
       "name": "pi_width_p",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "clock": "clk",
@@ -23637,7 +23638,7 @@
     },
     {
       "name": "pi_width_p_n1",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23668,7 +23669,7 @@
     },
     {
       "name": "pi_width_p_n2",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23699,7 +23700,7 @@
     },
     {
       "name": "pi_width_p_n8",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23730,7 +23731,7 @@
     },
     {
       "name": "pi_width_p_n40",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23761,7 +23762,7 @@
     },
     {
       "name": "pi_hier_plain",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_hier_plain",
       "top": "pi_hier_plain",
       "clock": "clk",
@@ -25212,7 +25213,7 @@
     },
     {
       "name": "pi_unsized_xz",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_unsized_xz",
       "top": "pi_unsized_xz",
       "clock": "clk",
@@ -25244,7 +25245,7 @@
     },
     {
       "name": "pi_unsized_xz_p",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "clock": "clk",
@@ -25273,7 +25274,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n1",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25305,7 +25306,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n8",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25337,7 +25338,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n40",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25369,7 +25370,7 @@
     },
     {
       "name": "pi_lit_p",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "clock": "clk",
@@ -25398,7 +25399,7 @@
     },
     {
       "name": "pi_lit_p_n1",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25430,7 +25431,7 @@
     },
     {
       "name": "pi_lit_p_n2",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25462,7 +25463,7 @@
     },
     {
       "name": "pi_lit_p_n8",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25494,7 +25495,7 @@
     },
     {
       "name": "pi_lit_p_n33",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25526,7 +25527,7 @@
     },
     {
       "name": "pi_lit_hier",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/pi_lit_hier",
       "top": "pi_lit_hier",
       "clock": "clk",
@@ -31545,7 +31546,7 @@
     },
     {
       "name": "label_kminus_p",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "signals": [
@@ -31573,7 +31574,7 @@
     },
     {
       "name": "label_kminus_p_w3",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "params": {
@@ -31604,7 +31605,7 @@
     },
     {
       "name": "label_kminus_p_w5",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "params": {
@@ -31635,7 +31636,7 @@
     },
     {
       "name": "label_kminus_q",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/label_kminus_q",
       "top": "label_kminus_q",
       "signals": [
@@ -33079,7 +33080,7 @@
     },
     {
       "name": "member_elem_union",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/member_elem_union",
       "top": "member_elem_union",
       "signals": [
@@ -74368,7 +74369,7 @@
     },
     {
       "name": "plain_always_posedge_step11",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/plain_always_posedge_step11",
       "top": "plain_always_posedge_step11",
       "clock": "clk",
@@ -75165,7 +75166,7 @@
     },
     {
       "name": "memory_edge_loop_e",
-      "refusal": "Schedule:preemptive",
+      "canonical_e_default": true,
       "example": "sem2/memory_edge_loop_e",
       "top": "memory_edge_loop",
       "file": "memory_edge_loop_e",
@@ -75508,7 +75509,7 @@
     },
     {
       "name": "always_star_timezero_e",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/always_star_timezero_e",
       "top": "always_star_timezero_e",
       "signals": [
@@ -75534,7 +75535,7 @@
     },
     {
       "name": "always_star_case_latch_e",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/always_star_case_latch_e",
       "top": "always_star_case_latch_e",
       "signals": [
@@ -75844,7 +75845,7 @@
     },
     {
       "name": "timed_event_loop_e",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "sem2/timed_event_loop_e",
       "top": "timed_event_loop_e",
       "signals": [
@@ -76020,7 +76021,7 @@
     },
     {
       "name": "always_latch_e",
-      "refusal": "AlwaysLatch",
+      "canonical_e_default": true,
       "example": "sem2/always_latch_e",
       "top": "always_latch_e",
       "canonical_e": true,
@@ -76327,7 +76328,7 @@
     },
     {
       "name": "event_control_repro_ecanon",
-      "refusal": "ProceduralBlockSymbol:Always",
+      "canonical_e_default": true,
       "example": "event_control_repro",
       "top": "top",
       "signals": [
@@ -77016,7 +77017,7 @@
     },
     {
       "name": "n1m_neg_pmix_ecanon",
-      "refusal": "AlwaysPosedge:edge",
+      "canonical_e_default": true,
       "example": "sem2/n1m_neg_pmix",
       "top": "n1m_neg_pmix",
       "signals": [
@@ -77247,7 +77248,7 @@
     },
     {
       "name": "n1m_neg_pmix_ecanon_posedge",
-      "refusal": "AlwaysPosedge:edge",
+      "canonical_e_default": true,
       "example": "sem2/n1m_neg_pmix",
       "top": "n1m_neg_pmix",
       "signals": [
@@ -80703,7 +80704,7 @@
     },
     {
       "name": "primitive_gate_w7_containment",
-      "refusal": "PortSymbol:net-z",
+      "canonical_e_default": true,
       "example": "sem2/primitive_gate_w7",
       "top": "primitive_gate_w7",
       "signals": [
