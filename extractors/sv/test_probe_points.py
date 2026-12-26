@@ -229,6 +229,47 @@ class ProbePoints(unittest.TestCase):
         self.assertEqual(target(envelope["design"]["modules"][0]), "m")
         self.assertEqual(target(side["points"][0]["module"]), "m")
 
+    def test_generate_if_invalid_default_range_is_checked_at_live_probe_point(self):
+        # A default point with NB = 1 still carries Slang's parser-native
+        # invalid range from the untaken branch.  At the live GEMM2 point
+        # LGE = 7, LGR = 5 the branch is live, AW is 14, and the same source
+        # expression is valid.  The
+        # existing multi-point sidecar is the cross-check for this case.
+        source = ("module buffer #(parameter int LGE = 2, parameter int LGR = 0) (); "
+                  "localparam int LGC = 2; "
+                  "localparam int E = 1 << LGE; "
+                  "localparam int AW = (LGE + LGC + 5 > 10) "
+                  "? LGE + LGC + 5 : 10; "
+                  "localparam int NB = ((E << LGC) > 32) "
+                  "? (E << LGC) / 32 : 1; "
+                  "logic [AW-1:0] addr; logic [NB-1:0] sel; "
+                  "for (genvar b = 0; b < NB; b++) begin : g_bank "
+                  "if (NB == 1) begin : g_one "
+                  "assign sel[b] = 1'b1; end else begin : g_many "
+                  "assign sel[b] = (addr[AW-1:10] == b); "
+                  "end end endmodule")
+        plain, _, side = self.run_extract(source, "buffer", "LGE=7,LGR=5")
+
+        def walls(value):
+            found = []
+            if isinstance(value, dict):
+                kind = value.get("sv_kind")
+                if isinstance(kind, str) and "Invalid" in kind:
+                    found.append(kind)
+                for child in value.values():
+                    found.extend(walls(child))
+            elif isinstance(value, list):
+                for child in value:
+                    found.extend(walls(child))
+            return found
+
+        default = json.loads(plain)
+        point = side["points"][0]
+        self.assertIn("ContinuousAssignSymbol:InvalidExpression", walls(default))
+        self.assertEqual(point["frontend_errors"], 0)
+        self.assertNotIn("ContinuousAssignSymbol:InvalidExpression",
+                         walls(point["module"]))
+
     def test_committed_sidecars_regenerate(self):
         sidecars = sorted(glob.glob(str(REPO / "Examples" / "system-verilog" / "**"
                                         / "*.sv.probes.json"), recursive=True))
