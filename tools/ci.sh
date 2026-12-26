@@ -1099,6 +1099,11 @@ step  "xcelium-golden-tests" python3 harness/sv/test_xcelium_golden.py
 step  "xcelium-compare-tests" python3 harness/sv/test_xcelium_compare.py
 step  "sv-refusals-tests" python3 tools/test_gen_sv_refusals.py
 step  "sv-refusals-register" python3 tools/gen_sv_refusals.py --check
+if [ -n "$CHANGED_FROM" ]; then
+  step  "sv-refusal-transition-gate" python3 tools/check_sv_refusal_transitions.py --base "$CHANGED_FROM"
+else
+  step  "sv-refusal-transition-gate" python3 tools/check_sv_refusal_transitions.py --self-test
+fi
 step  "sv-oracle-admission-tests" python3 harness/sv/test_oracle_admission.py
 step  "sv-oracle-disagreement-tests" python3 harness/sv/test_oracle_disagreements.py
 step  "sv-audit6-row-tests" python3 harness/sv/test_audit6_rows.py

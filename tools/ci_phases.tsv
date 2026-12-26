@@ -19,6 +19,7 @@ xcelium-golden-tests	fast	sv
 xcelium-compare-tests	fast	sv
 sv-refusals-tests	fast	sv
 sv-refusals-register	fast	sv
+sv-refusal-transition-gate	fast	sv
 sv-oracle-admission-tests	fast	sv
 sv-oracle-disagreement-tests	fast	sv
 sv-audit6-row-tests	fast	sv
