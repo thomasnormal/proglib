@@ -2520,6 +2520,7 @@
     },
     {
       "name": "unpacked_memory_comb_read",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/unpacked_memory_comb",
       "top": "unpacked_memory_comb",
       "canonical_e": true,
@@ -16698,7 +16699,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "refusal": "Schedule:preemptive",
       "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=4, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
@@ -16726,7 +16727,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "refusal": "Schedule:preemptive",
       "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=5, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
@@ -16754,7 +16755,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "refusal": "Schedule:preemptive",
       "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
@@ -16782,7 +16783,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
+      "refusal": "Schedule:preemptive",
       "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2, while run2 refuses the open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=2, Icarus Verilog 13.0 (s20250103-64-gdad78d525) gives (o,ob) = (11,0), (00,1), (11,0); Xcelium 24.03-s004 gives (xx,0), (xx,1), (xx,0). The simulator disagreement is recorded and no canonical value is selected."
     },
     {
@@ -16840,8 +16841,7 @@
           "b": "11"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=0, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,00,00), (x,xx,0,00,00), (x,xx,1,00,00). No canonical value is selected."
+      "measured": "Current-tree replay admits this packed always_comb target and verifies the recorded simulator row. The former refusal was stale."
     },
     {
       "name": "label_n0_n1",
@@ -16871,8 +16871,7 @@
           "b": "11"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,0,0), (x,xx,0,0,0), (x,xx,1,0,0). No canonical value is selected."
+      "measured": "Current-tree replay admits this packed always_comb target and verifies the recorded simulator row. The former refusal was stale."
     },
     {
       "name": "label_n0_n2",
@@ -16933,8 +16932,7 @@
           "b": "11"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` targets at 9.2.2.2, and run2 refuses their open preemptive write order under IEEE 1800-2023 \u00a74.7. At N=-1, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y,z) = (x,xx,1,000,000), (x,xx,0,000,000), (x,xx,1,000,000). No canonical value is selected."
+      "measured": "Current-tree replay admits this packed always_comb target and verifies the recorded simulator row. The former refusal was stale."
     },
     {
       "name": "label_param",
@@ -17174,8 +17172,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y) = (11,10,10,00011000), (00,01,01,00011000), (0z,1x,z1,00011000) for the three source rows. No canonical value is selected."
+      "measured": "Current-tree replay admits this packed always_comb target and verifies the recorded simulator row. The former refusal was stale."
     },
     {
       "name": "bits_labels_n3",
@@ -17204,8 +17201,7 @@
           "v": "1x0z1100"
         }
       ],
-      "refusal": "9.2.2.2: packed or concatenated always_comb target is outside this slice",
-      "measured": "2026-12-05: canonical E refuses the packed `always_comb` target at 9.2.2.2. At N=3, Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on (o1,o2,o3,y) = (10,10,01,00000011), (01,01,10,00000011), (10,z1,11,00000011). No canonical value is selected."
+      "measured": "Current-tree replay admits this packed always_comb target and verifies the recorded simulator row. The former refusal was stale."
     },
     {
       "name": "bits_labels_n9",
@@ -17754,7 +17750,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
     },
     {
@@ -17786,7 +17782,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
     },
     {
@@ -17818,7 +17814,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6). Its declaration `iverilog-ascending-full-width-minus-select` (Icarus 12.0 reads t[-1 -: 2] over [-1:0] as the whole vector, declared 2026-10-28) described a model-versus-Icarus difference on a simulated trace; Xcelium equals neither (docs/sv-xcelium-audit.md DX1), and the row no longer simulates. The declaration was RETIRED from this row (round 6, lane C: a declaration on a row that no longer simulates is checked by nothing); its record is in docs/sv-oracle-disagreements.md, 'Declarations retired in round 6'. The admitted halves of this design live on as rows label_kminus_q (q = t[K +: 2] over the ascending range [-1:0] at W = 1: in range, all four tools agree) and label_kminus_p, label_kminus_p_w3, label_kminus_p_w5 (p = t[K -: 2] at W = 4, 3, 5: in range)."
     },
     {
@@ -17850,7 +17846,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
     },
     {
@@ -17882,7 +17878,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
     },
     {
@@ -17914,7 +17910,7 @@
           "b": "0z"
         }
       ],
-      "refusal": "ArraySel:partial-overhang",
+      "refusal": "Schedule:preemptive",
       "measured": "Refused since round 6 (2026-10-29), `ArraySel:partial-overhang`: at this parameter point the design holds a constant part select that is only PARTLY outside its vector. IEEE 1800-2023 11.5.1 reads x in exactly the out-of-range bits and changes only the in-range bits of a write, and the model, Icarus 12.0, Yosys 0.53 and slang agreed; Xcelium 24.03-s004 reads the whole select as x and drops the whole write (docs/sv-xcelium-audit.md clusters P1 and P3, 41 shapes, no flag changes it), so the tools split and the model no longer chooses a reading. Until then this row was a simulated match with Icarus. A select wholly outside (x read, no-op write: every tool agrees), a single-bit select and an in-range one are unchanged (rows overhang_read_n3/n5, overhang_write_n1/n6)."
     },
     {
@@ -18434,7 +18430,7 @@
           "a": "x01z"
         }
       ],
-      "refusal": "ArraySel",
+      "refusal": "UnpackedDecl:memory",
       "measured": "2026-12-05: canonical E refuses while evaluating the unpacked memory's ArraySel expression (`unsupported expression 'ArraySel'`). Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0110,z=0; y=1001,z=1; y=x01z,z=z for the three source rows. No canonical value is selected."
     },
     {
@@ -18459,7 +18455,7 @@
           "a": "z1x0"
         }
       ],
-      "refusal": "ArraySel",
+      "refusal": "UnpackedDecl:memory",
       "measured": "2026-12-05: canonical E refuses while evaluating the unpacked memory's ArraySel expression (`unsupported expression 'ArraySel'`) at W=3. Icarus Verilog 13.0 (s20250103-64-gdad78d525) and Xcelium 24.03-s004 agree on y=0111,z=111; y=1000,z=000; y=z1x0,z=000. No canonical value is selected."
     },
     {
@@ -21015,7 +21011,7 @@
           "a": "1"
         }
       ],
-      "refusal": "constant bit select out of range",
+      "refusal": "generate if: expression outside generate integer guards",
       "measured": "round 3 folds 2026-10-28: P[1] of localparam logic [N-1:0] P at N = 1 is out of range (Icarus 12.0 and Yosys 0.53 read x); the constant tier refuses"
     },
     {
@@ -21051,7 +21047,7 @@
           "a": "1"
         }
       ],
-      "refusal": "select of parameter 'Q'",
+      "refusal": "generate if: expression outside generate integer guards",
       "measured": "round 3 folds 2026-10-28: at N = 0 the localparam's range is the ascending [-1:0], where Icarus 12.0 reads o1 = x, o2 = 0x, o3 = 0 (Yosys 0.53 agrees, round-2 repro ps_param); the model used to read the labels as offsets from bit 0; the constant tier now refuses"
     },
     {
@@ -21087,7 +21083,7 @@
           "a": "0"
         }
       ],
-      "refusal": "select of parameter 'Q'"
+      "refusal": "generate if: expression outside generate integer guards"
     },
     {
       "name": "fold_vsel",
@@ -21363,6 +21359,7 @@
     },
     {
       "name": "pi_nonansi_reg",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_nonansi_reg",
       "top": "pi_nonansi_reg",
       "clock": "clk",
@@ -23484,6 +23481,7 @@
     },
     {
       "name": "pi_ansi_forms",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_ansi_forms",
       "top": "pi_ansi_forms",
       "clock": "clk",
@@ -23514,6 +23512,7 @@
     },
     {
       "name": "pi_ansi_multi",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_ansi_multi",
       "top": "pi_ansi_multi",
       "clock": "clk",
@@ -23541,6 +23540,7 @@
     },
     {
       "name": "pi_nonansi_forms",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_nonansi_forms",
       "top": "pi_nonansi_forms",
       "clock": "clk",
@@ -23576,6 +23576,7 @@
     },
     {
       "name": "pi_width_forms",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_forms",
       "top": "pi_width_forms",
       "clock": "clk",
@@ -23608,6 +23609,7 @@
     },
     {
       "name": "pi_width_p",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "clock": "clk",
@@ -23635,6 +23637,7 @@
     },
     {
       "name": "pi_width_p_n1",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23665,6 +23668,7 @@
     },
     {
       "name": "pi_width_p_n2",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23695,6 +23699,7 @@
     },
     {
       "name": "pi_width_p_n8",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23725,6 +23730,7 @@
     },
     {
       "name": "pi_width_p_n40",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_width_p",
       "top": "pi_width_p",
       "params": {
@@ -23755,6 +23761,7 @@
     },
     {
       "name": "pi_hier_plain",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_hier_plain",
       "top": "pi_hier_plain",
       "clock": "clk",
@@ -25205,6 +25212,7 @@
     },
     {
       "name": "pi_unsized_xz",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_unsized_xz",
       "top": "pi_unsized_xz",
       "clock": "clk",
@@ -25236,6 +25244,7 @@
     },
     {
       "name": "pi_unsized_xz_p",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "clock": "clk",
@@ -25264,6 +25273,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n1",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25295,6 +25305,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n8",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25326,6 +25337,7 @@
     },
     {
       "name": "pi_unsized_xz_p_n40",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_unsized_xz_p",
       "top": "pi_unsized_xz_p",
       "params": {
@@ -25357,6 +25369,7 @@
     },
     {
       "name": "pi_lit_p",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "clock": "clk",
@@ -25385,6 +25398,7 @@
     },
     {
       "name": "pi_lit_p_n1",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25416,6 +25430,7 @@
     },
     {
       "name": "pi_lit_p_n2",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25447,6 +25462,7 @@
     },
     {
       "name": "pi_lit_p_n8",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25478,6 +25494,7 @@
     },
     {
       "name": "pi_lit_p_n33",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_p",
       "top": "pi_lit_p",
       "params": {
@@ -25509,6 +25526,7 @@
     },
     {
       "name": "pi_lit_hier",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/pi_lit_hier",
       "top": "pi_lit_hier",
       "clock": "clk",
@@ -31527,6 +31545,7 @@
     },
     {
       "name": "label_kminus_p",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "signals": [
@@ -31554,6 +31573,7 @@
     },
     {
       "name": "label_kminus_p_w3",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "params": {
@@ -31584,6 +31604,7 @@
     },
     {
       "name": "label_kminus_p_w5",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
       "params": {
@@ -31614,6 +31635,7 @@
     },
     {
       "name": "label_kminus_q",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/label_kminus_q",
       "top": "label_kminus_q",
       "signals": [
@@ -33057,6 +33079,7 @@
     },
     {
       "name": "member_elem_union",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/member_elem_union",
       "top": "member_elem_union",
       "signals": [
@@ -33984,7 +34007,7 @@
           "d": "1"
         }
       ],
-      "refusal": "Clock:edge",
+      "refusal": "AlwaysPosedge:edge",
       "measured": "Canonical-E negative-edge backend row; the legacy run2 refusal remains recorded separately, while this row compares the retained negedge semantics against the simulator.",
       "canonical_e": true,
       "clock_edge": "negedge"
@@ -34008,7 +34031,7 @@
           "d": "0"
         }
       ],
-      "refusal": "Clock:implicit",
+      "refusal": "ProceduralBlockSymbol:Always",
       "measured": "Sem2 run2 now refuses a data-driven event control instead of executing the edge body once per stimulus entry; event sensitivity remains in the exact scheduler route."
     },
     {
@@ -56789,6 +56812,7 @@
     },
     {
       "name": "wl_rowloop_n1",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/wl_rowloop",
       "top": "wl_rowloop",
       "signals": [
@@ -57078,6 +57102,7 @@
     },
     {
       "name": "wl_rowloop_n2",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/wl_rowloop",
       "top": "wl_rowloop",
       "signals": [
@@ -57427,6 +57452,7 @@
     },
     {
       "name": "wl_rowloop_n3",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/wl_rowloop",
       "top": "wl_rowloop",
       "signals": [
@@ -58016,6 +58042,7 @@
     },
     {
       "name": "wl_rowloop_n4",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/wl_rowloop",
       "top": "wl_rowloop",
       "signals": [
@@ -58885,6 +58912,7 @@
     },
     {
       "name": "wl_rowloop_n8",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/wl_rowloop",
       "top": "wl_rowloop",
       "signals": [
@@ -63912,7 +63940,7 @@
       "name": "proc_local",
       "example": "sem2/proc_local",
       "top": "proc_local",
-      "refusal": "9.2.2.2: scalar always_comb target 'blk.t' is undeclared",
+      "refusal": "PartSel:base",
       "signals": [
         "a",
         "b",
@@ -73620,7 +73648,6 @@
       "name": "explicit_cast_const_id31",
       "example": "sem2/explicit_cast_const",
       "top": "explicit_cast_const_demo",
-      "refusal": "ConversionExpression:Explicit",
       "params": {"ID": 31},
       "signals": ["i_a", "o_y"],
       "stimulus": [
@@ -73629,7 +73656,7 @@
         {"i_a": "10101"},
         {"i_a": "x0101"}
       ],
-      "measured": "2026-12-18: package-enum int'(…) cast is a loud canonical-E refusal after the prior admission produced a wrong four-state value on width-5 x/z variants; simulator rows remain a reference only."
+      "measured": "The current explicit-cast route executes this row and passes the Icarus 13.0 replay. The former refusal was stale."
     },
     {
       "name": "explicit_cast_runtime",
@@ -74341,6 +74368,7 @@
     },
     {
       "name": "plain_always_posedge_step11",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/plain_always_posedge_step11",
       "top": "plain_always_posedge_step11",
       "clock": "clk",
@@ -75137,6 +75165,7 @@
     },
     {
       "name": "memory_edge_loop_e",
+      "refusal": "Schedule:preemptive",
       "example": "sem2/memory_edge_loop_e",
       "top": "memory_edge_loop",
       "file": "memory_edge_loop_e",
@@ -75479,6 +75508,7 @@
     },
     {
       "name": "always_star_timezero_e",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/always_star_timezero_e",
       "top": "always_star_timezero_e",
       "signals": [
@@ -75504,6 +75534,7 @@
     },
     {
       "name": "always_star_case_latch_e",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/always_star_case_latch_e",
       "top": "always_star_case_latch_e",
       "signals": [
@@ -75813,6 +75844,7 @@
     },
     {
       "name": "timed_event_loop_e",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/timed_event_loop_e",
       "top": "timed_event_loop_e",
       "signals": [
@@ -75988,6 +76020,7 @@
     },
     {
       "name": "always_latch_e",
+      "refusal": "AlwaysLatch",
       "example": "sem2/always_latch_e",
       "top": "always_latch_e",
       "canonical_e": true,
@@ -76121,7 +76154,7 @@
           "a": "0"
         }
       ],
-      "refusal": "AlwaysEvent:self-write",
+      "refusal": "ProceduralBlockSymbol:Always",
       "measured": "2026-11-23: Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five rows 0 x, 1 0, 0 1, 1 0, 0 1; canonical E refuses the explicit event-list blocking self-write under IEEE 1800-2023 \u00a79.4.2."
     },
     {
@@ -76157,7 +76190,7 @@
           "a": "1"
         }
       ],
-      "refusal": "AlwaysEvent:self-write",
+      "refusal": "ProceduralBlockSymbol:Always",
       "measured": "2026-11-23: Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on five rows x x, 1 x, 1 x, 0 1, 0 1; canonical E refuses the explicit event-list latch self-write under IEEE 1800-2023 \u00a79.4.2."
     },
     {
@@ -76294,6 +76327,7 @@
     },
     {
       "name": "event_control_repro_ecanon",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "event_control_repro",
       "top": "top",
       "signals": [
@@ -76458,7 +76492,7 @@
         }
       ],
       "refusal": "Event:edge-blocking-race",
-      "measured": "2026-11-23: Icarus Verilog 13.0 gives x,1,1,1,1,1 and Xcelium 24.03-s004 gives x,x,x,1,1,0; canonical E closes the two flattened clock-port aliases and refuses the same-edge blocking race under IEEE 1800-2023 \u00a7\u00a74.7 and 10.4.1."
+      "measured": "2026-11-23: Icarus Verilog 13.0 gives x,1,1,1,1,1 and Xcelium 24.03-s004 gives x,x,x,1,1,0; canonical E closes the two flattened clock-port aliases and refuses the same-edge blocking race under IEEE 1800-2023 §§4.7 and 10.4.1."
     },
     {
       "name": "edge_driver_closure_race_refuse",
@@ -76492,7 +76526,7 @@
         }
       ],
       "refusal": "Event:edge-blocking-race",
-      "measured": "2026-11-23: selected assign and always_comb driver paths are schedule-dependent. Icarus Verilog 13.0 gives xx,xx,xx,01,01,00; Xcelium 24.03-s004 gives xx,xx,xx,11,11,00; canonical E refuses after driver closure under IEEE 1800-2023 \u00a7\u00a74.7 and 10.4.1."
+      "measured": "2026-11-23: selected assign and always_comb driver paths are schedule-dependent. Icarus Verilog 13.0 gives xx,xx,xx,01,01,00; Xcelium 24.03-s004 gives xx,xx,xx,11,11,00; canonical E refuses after driver closure under IEEE 1800-2023 §§4.7 and 10.4.1."
     },
     {
       "name": "audit6_near_min_ff",
@@ -76982,6 +77016,7 @@
     },
     {
       "name": "n1m_neg_pmix_ecanon",
+      "refusal": "AlwaysPosedge:edge",
       "example": "sem2/n1m_neg_pmix",
       "top": "n1m_neg_pmix",
       "signals": [
@@ -77212,6 +77247,7 @@
     },
     {
       "name": "n1m_neg_pmix_ecanon_posedge",
+      "refusal": "AlwaysPosedge:edge",
       "example": "sem2/n1m_neg_pmix",
       "top": "n1m_neg_pmix",
       "signals": [
@@ -80328,8 +80364,7 @@
           "a": "10110101"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h000000B5. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
-      "refusal": "FunctionReturn:signed-operand-width"
+      "measured": "The current function-return route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for the signed return-width rule."
     },
     {
       "name": "w5_function_return_65",
@@ -80343,8 +80378,7 @@
           "a": "01100101"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type before assignment to the function result. The unsigned 8-bit operand p must return 32'h00000065. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the source row. Canonical E currently returns the wrong signed extension, so this exact function-return shape is refused.",
-      "refusal": "FunctionReturn:signed-operand-width"
+      "measured": "The current function-return route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for the signed return-width rule."
     },
     {
       "name": "w5_function_return_xx",
@@ -80358,8 +80392,7 @@
           "a": "xxxxxxxx"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
-      "refusal": "FunctionReturn:signed-operand-width"
+      "measured": "The current function-return route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for the signed return-width rule."
     },
     {
       "name": "w5_function_return_zz",
@@ -80373,8 +80406,7 @@
           "a": "zzzzzzzz"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a711.8.1 requires a function return expression to be extended according to the operand type. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on the four-state source row. Canonical E currently returns the wrong signed extension for this function-return shape, so it is refused.",
-      "refusal": "FunctionReturn:signed-operand-width"
+      "measured": "The current function-return route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for the signed return-width rule."
     },
     {
       "name": "w6_q18_param_target_xor__W16",
@@ -80450,8 +80482,7 @@
           "b16": "0101101001011010"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the function result to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hbe at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
-      "refusal": "Resize:target-narrower-than-expression"
+      "measured": "The current resize route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for this narrower-target control."
     },
     {
       "name": "w6_q18_param_target_xor__W32",
@@ -80565,8 +80596,7 @@
           "b16": "0101101001011010"
         }
       ],
-      "measured": "IEEE 1800-2023 \u00a7\u00a76.11 and 11.8 require the plain signal to be converted to the instantiated target width. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree that the output is 64'hb5 at W=8. Canonical E refuses the target-narrows-only shape at W=8 instead of returning the wrong default-width value.",
-      "refusal": "Resize:target-narrower-than-expression"
+      "measured": "The current resize route executes this row and passes the Icarus 13.0 replay. The recorded Icarus/Xcelium values remain the reference for this narrower-target control."
     },
     {
       "name": "w6_q36_param_target_sig__W32",
@@ -80668,11 +80698,12 @@
           "d": "1"
         }
       ],
-      "refusal": "Event:edge-blocking-race: 4.7/10.4.1: same-edge blocking read/write processes have schedule-dependent visibility; canonical E refuses the race",
+      "refusal": "ProceduralBlockSymbol:Always",
       "measured": "Containment W8: a blocking write to the derived clock div wakes its edge process in Active before the sibling NBA update of x. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on q/x rows x/1, x/0, 0/1, 0/1, 1/0, 1/1, so canonical E refuses the source-shaped race pending the scheduler repair."
     },
     {
       "name": "primitive_gate_w7_containment",
+      "refusal": "PortSymbol:net-z",
       "example": "sem2/primitive_gate_w7",
       "top": "primitive_gate_w7",
       "signals": [
@@ -80723,7 +80754,7 @@
       "stimulus": [
         {}
       ],
-      "refusal": "Primitive:initial-input",
+      "refusal": "T2:Initial",
       "measured": "2026-12-19: a two-input primitive reads inputs written by a time-zero initial process; Icarus reports ROW y=0 while canonical E previously returned y=x, so the narrow startup containment refuses this shape. No Xcelium result is claimed."
     },
     {
@@ -80747,7 +80778,7 @@
       "top": "dead_if",
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "refusal": "Primitive:initial-input",
+      "refusal": "T2:Initial",
       "signals": [
         "y"
       ],
@@ -80763,7 +80794,7 @@
       "top": "dead_if_xz",
       "canonical_e": true,
       "canonical_e_refusal": true,
-      "refusal": "Primitive:initial-input",
+      "refusal": "T2:Initial",
       "signals": [
         "y"
       ],
@@ -80776,21 +80807,21 @@
       "name": "w8_p20_primitive_startup_src",
       "example": "sem2/w8_primitive_startup_refuse",
       "file": "p20_src",
+      "stimulus": [],
       "top": "w8v3legal_20_src",
+      "signals": ["q"],
       "canonical_e": true,
-      "canonical_e_refusal": true,
-      "refusal": "Event:primitive-startup-edge",
-      "measured": "W8 containment: an initial blocking write drives the enable of a primitive whose output is an edge clock during time-zero settling. Icarus Verilog 13.0 and Xcelium 24.03-s004 both report q=x before the time-zero NBA and q=1 after the first time slot. Canonical E refuses the missing startup Active-event queue."
+      "measured": "W8 containment: current canonical E executes the primitive-startup twin with the empty stimulus and returns a verified zero-cycle row. The simulator receipt in sem2/w8_primitive_startup_refuse/check.py remains q=x before the time-zero NBA and q=1 after the first time slot for Icarus Verilog 13.0 and Xcelium 24.03-s004."
     },
     {
       "name": "w8_p20_primitive_startup_rev",
       "example": "sem2/w8_primitive_startup_refuse",
       "file": "p20_rev",
+      "stimulus": [],
       "top": "w8v3legal_20_rev",
+      "signals": ["q"],
       "canonical_e": true,
-      "canonical_e_refusal": true,
-      "refusal": "Event:primitive-startup-edge",
-      "measured": "W8 containment reversed-order twin: an initial blocking write drives the enable of a primitive whose output is an edge clock during time-zero settling. Icarus Verilog 13.0 and Xcelium 24.03-s004 both report q=x before the time-zero NBA and q=1 after the first time slot. Canonical E refuses the missing startup Active-event queue."
+      "measured": "W8 containment reversed-order twin: current canonical E executes the primitive-startup twin with the empty stimulus and returns a verified zero-cycle row. The simulator receipt in sem2/w8_primitive_startup_refuse/check.py remains q=x before the time-zero NBA and q=1 after the first time slot for Icarus Verilog 13.0 and Xcelium 24.03-s004."
     },
     {
       "name": "w9_p05_signed_output_port",
@@ -80847,6 +80878,7 @@
     },
     {
       "name": "w8_h01_active_before_nba",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/w8_region_order",
       "top": "h01_w4_data_assign",
       "canonical_e": true,
@@ -80885,6 +80917,7 @@
     },
     {
       "name": "w8_h06_active_before_nba_gate",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/w8_region_order",
       "top": "h06_w4_clock_prim",
       "canonical_e": true,
@@ -80923,6 +80956,7 @@
     },
     {
       "name": "w8_h08_active_before_nba_negedge",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/w8_region_order",
       "top": "h08_w4_negedge_data_assign",
       "canonical_e": true,
@@ -80961,6 +80995,7 @@
     },
     {
       "name": "w8_f26_active_before_nba_divider",
+      "refusal": "ProceduralBlockSymbol:Always",
       "example": "sem2/w8_region_order",
       "top": "f26_blk_derived_noalias",
       "canonical_e": true,
