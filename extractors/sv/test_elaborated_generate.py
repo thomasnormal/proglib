@@ -93,6 +93,65 @@ class ElaboratedGenerate(unittest.TestCase):
         self.assertNotIn('ContinuousAssignSymbol:InvalidExpression', walls(d))
         self.assertTrue(any(n.get('kind') == 'GenerateIf' for n in nodes(d)))
 
+    def test_clocked_generate_uses_a_valid_procedural_template(self):
+        d = symbolic('module divider #(parameter int E=4) '
+                     '(input logic clk, input logic swap, '
+                     'input logic [63:0] x); genvar j; generate '
+                     'for (j=0; j<E; j++) begin : g_col '
+                     'logic [17*(j+1)-1:0] d; '
+                     'if (j==0) begin : g_first '
+                     'always_ff @(posedge clk) d <= {swap, x[15:0]}; '
+                     'end else begin : g_rest '
+                     'always_ff @(posedge clk) '
+                     'd <= {d[17*j-1:0], swap, x[16*j +: 16]}; '
+                     'end end endgenerate endmodule')
+        self.assertNotIn('ProceduralBlockSymbol:NoEventControl', walls(d))
+        generate_if = next(n for n in nodes(d) if n.get('kind') == 'GenerateIf')
+        self.assertEqual([n.get('kind') for n in generate_if['then']],
+                         ['AlwaysPosedge'])
+        self.assertEqual([n.get('kind') for n in generate_if['else']],
+                         ['AlwaysPosedge'])
+        generate_for = next(n for n in nodes(d) if n.get('kind') == 'GenerateFor')
+        self.assertEqual(generate_for.get('genvar'), 'j')
+        self.assertTrue(any(n.get('kind') == 'GenvarRef' and n.get('name') == 'j'
+                            for n in nodes(d)))
+
+    def test_invalid_procedural_template_stays_loud_when_no_valid_entry_exists(self):
+        d = symbolic('module divider #(parameter int E=1) '
+                     '(input logic clk, input logic swap, '
+                     'input logic [63:0] x); genvar j; generate '
+                     'for (j=0; j<E; j++) begin : g_col '
+                     'logic [17*(j+1)-1:0] d; '
+                     'if (j==0) begin : g_first '
+                     'always_ff @(posedge clk) d <= {swap, x[15:0]}; '
+                     'end else begin : g_rest '
+                     'always_ff @(posedge clk) '
+                     'd <= {d[17*j-1:0], swap, x[16*j +: 16]}; '
+                     'end end endgenerate endmodule')
+        self.assertIn('ProceduralBlockSymbol:NoEventControl', walls(d))
+
+    def test_invalid_nested_procedural_body_stays_loud(self):
+        d = symbolic('module divider #(parameter int E=1) '
+                     '(input logic clk, input logic swap, '
+                     'input logic [63:0] x); genvar j; generate '
+                     'for (j=0; j<E; j++) begin : g_col '
+                     'logic [17*(j+1)-1:0] d; '
+                     'always_ff @(posedge clk) begin '
+                     'd <= {d[17*j-1:0], swap, x[16*j +: 16]}; '
+                     'end end endgenerate endmodule')
+        self.assertIn('ProceduralBlockSymbol:NoEventControl', walls(d))
+
+    def test_nested_procedural_body_uses_a_later_valid_template(self):
+        d = symbolic('module divider #(parameter int E=2) '
+                     '(input logic clk, input logic swap, '
+                     'input logic [63:0] x); genvar j; generate '
+                     'for (j=0; j<E; j++) begin : g_col '
+                     'logic [17*(j+1)-1:0] d; '
+                     'always_ff @(posedge clk) begin '
+                     'd <= {d[17*j-1:0], swap, x[16*j +: 16]}; '
+                     'end end endgenerate endmodule')
+        self.assertNotIn('ProceduralBlockSymbol:NoEventControl', walls(d))
+
     def test_selected_invalid_generate_arm_stays_loud(self):
         d = symbolic('module divider #(parameter int N=1) '
                      '(input logic [3:0] a, output logic [3:0] y); '

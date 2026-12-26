@@ -38307,14 +38307,21 @@ def _generate_entry_has_live_member(symbol):
 def _generate_entry_has_invalid_expression(symbol):
     """Whether an elaborated entry contains a parser-validity barrier.
 
-    Slang may mark an expression invalid only at one generated index even
-    though the same parser node is valid at another index.  The symbolic
-    envelope retains the source-shaped loop, so a valid entry is a better
-    template when one exists.  A genuinely invalid source remains loud when
-    every live entry carries the barrier.
+    Slang may mark an expression or a procedural body invalid only at one
+    generated index even though the same parser node is valid at another
+    index.  The symbolic envelope retains the source-shaped loop, so a valid
+    entry is a better template when one exists.  A genuinely invalid source
+    remains loud when every live entry carries the barrier.
     """
     if str(getattr(symbol, "kind", "")).split(".")[-1] == "ContinuousAssign":
         return bool(getattr(getattr(symbol, "assignment", None), "bad", False))
+    if str(getattr(symbol, "kind", "")).split(".")[-1] == "ProceduralBlock":
+        # A generated branch can have a parser-native InvalidStatement at one
+        # index when an elaborated width or range is invalid there.  Do not
+        # choose that entry as the symbolic template when another elaborated
+        # index has the same source-shaped process with a valid body.  This is
+        # a Slang symbol property, never a source-text reconstruction.
+        return type(getattr(symbol, "body", None)).__name__ == "InvalidStatement"
     try:
         return any(_generate_entry_has_invalid_expression(child) for child in symbol)
     except Exception:
