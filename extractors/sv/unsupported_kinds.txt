@@ -334,6 +334,11 @@ PortSymbol:net-z
 PortSymbol:type
 Power:invalid-compilation
 PrimitiveInstanceSymbol:PrimitiveInstance
+PrimitiveInstanceSymbol:delay
+PrimitiveInstanceSymbol:strength
+PrimitiveInstanceSymbol:non-net-output
+PrimitiveInstanceSymbol:non-scalar-terminal
+PrimitiveInstanceSymbol:primitive-boundaries
 ProceduralAssignStatement
 ProceduralBlockSymbol:Final
 ProceduralBlockSymbol:ImplicitEventControl
