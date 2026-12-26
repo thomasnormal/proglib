@@ -7187,13 +7187,56 @@ def CoreMemProc.firesIn (a b : SvState) : CoreMemProc → Bool
   | .event events _ => coreMemEventsFire a b events
   | _ => false
 
-/-! IEEE 1800-2023 clause 28's two-input primitive truth tables reuse the
-four-state bitwise operators.  `nand` and `nor` are the complements of the
-corresponding `and` and `or` tables. -/
+/-! IEEE 1800-2023 clause 28 primitive truth tables reuse the four-state
+bitwise operators.  `buf` and `not` are the unary forms; `nand` and `nor` are
+the complements of the corresponding `and` and `or` tables. -/
 def CoreMemPrimitive.checkOp (op : String) : Res Unit :=
   match op with
-  | "and" | "or" | "xor" | "xnor" | "nand" | "nor" => .ok ()
+  | "buf" | "not" | "and" | "or" | "xor" | "xnor" | "nand" | "nor" => .ok ()
   | _ => .unsupported s!"28: primitive '{op}' truth table is not admitted"
+
+def CoreMemPrimitive.evalBuf (a : LVec) : LVec :=
+  -- IEEE 1800-2023 clause 28 gate tables treat a high-impedance input as
+  -- unknown.  A continuous assignment preserves z, but a built-in gate does
+  -- not, so keep this conversion local to the primitive truth-table case.
+  ⟨a.bits.map fun bit => match bit with
+    | .lz => .lx
+    | other => other⟩
+
+def CoreMemPrimitive.evalOp (op : String) (inputs : List LVec) : Res LVec :=
+  match op, inputs with
+  | "buf", [a] => .ok (CoreMemPrimitive.evalBuf a)
+  | "not", [a] => .ok (evalUnaryOp .bnot a)
+  | "and", [a, b] => .ok (evalBinOp .land a b)
+  | "or", [a, b] => .ok (evalBinOp .lor a b)
+  | "xor", [a, b] => .ok (evalBinOp .xor a b)
+  | "xnor", [a, b] => .ok (evalBinOp .xnor a b)
+  | "nand", [a, b] => .ok (evalUnaryOp .bnot (evalBinOp .and a b))
+  | "nor", [a, b] => .ok (evalUnaryOp .bnot (evalBinOp .or a b))
+  | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity"
+
+/-! A primitive terminal is scalar in clause 28.  Keep the check and the
+truth-table application in one helper so every active settle route has the
+same behavior.  The source-shaped symbolic extractor retains wider terminals
+for a loud runtime refusal rather than resizing them into a made-up gate. -/
+def CoreMemDesign.evalPrimitive (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (op : String) (target : PLhs) (inputs : List PExpr) :
+    Res (CoreMemState × SvState) :=
+  match target with
+  | .ident name => do
+      let width ← match E.scalarWidth? name with
+        | some w => .ok w
+        | none => .unsupported s!"28: primitive target '{name}' is undeclared"
+      if width != 1 then
+        .unsupported s!"28: primitive '{name}' has a non-scalar terminal"
+      let values ← inputs.mapM (fun input => E.evalExprLocals env elems st none view input)
+      if values.any (fun value => value.width != 1) then
+        .unsupported s!"28: primitive '{name}' has a non-scalar terminal"
+      let value ← CoreMemPrimitive.evalOp op values
+      let st' := E.setScalarState st name value
+      .ok (st', E.scalar.view st'.scalar)
+  | _ => .unsupported s!"28: primitive '{op}' target is not a scalar identifier"
 
 def CoreMemPrimitive.checkList : List CoreMemProc → Res Unit
   | [] => .ok ()
@@ -7208,24 +7251,9 @@ def CoreMemDesign.settleAssignAtBeforeArrayBitSel (E : CoreMemDesign) (env : IEn
     Res (CoreMemState × SvState)
   | [] => .ok (st, view)
   | .primitive op target inputs :: rest =>
-      match target, inputs with
-      | .ident name, [left, right] => do
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"28: primitive target '{name}' is undeclared"
-          let a ← E.evalExprLocals env elems st none view left
-          let b ← E.evalExprLocals env elems st none view right
-          let value := match op with
-            | "and" => evalBinOp .land a b
-            | "or" => evalBinOp .lor a b
-            | "xor" => evalBinOp .xor a b
-            | "xnor" => evalBinOp .xnor a b
-            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
-            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
-            | _ => LVec.xVec width
-          let st' := E.setScalarState st name (value.resizeU width)
-          E.settleAssignAtBeforeArrayBitSel env elems st' (E.scalar.view st'.scalar) (index + 1) rest
-      | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity or target"
+      do
+        let (st', view') ← E.evalPrimitive env elems st view op target inputs
+        E.settleAssignAtBeforeArrayBitSel env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
       match target with
       | .aggregateMember targetBase [] =>
@@ -7361,24 +7389,9 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
     Res (CoreMemState × SvState)
   | [] => .ok (st, view)
   | .primitive op target inputs :: rest =>
-      match target, inputs with
-      | .ident name, [left, right] => do
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"28: primitive target '{name}' is undeclared"
-          let a ← E.evalExprLocals env elems st none view left
-          let b ← E.evalExprLocals env elems st none view right
-          let value := match op with
-            | "and" => evalBinOp .land a b
-            | "or" => evalBinOp .lor a b
-            | "xor" => evalBinOp .xor a b
-            | "xnor" => evalBinOp .xnor a b
-            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
-            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
-            | _ => LVec.xVec width
-          let st' := E.setScalarState st name (value.resizeU width)
-          E.settleAssignAtAssign env elems st' (E.scalar.view st'.scalar) (index + 1) rest
-      | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity or target"
+      do
+        let (st', view') ← E.evalPrimitive env elems st view op target inputs
+        E.settleAssignAtAssign env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
       match target with
       | .aggregateMember targetBase [] =>
@@ -7534,24 +7547,9 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
     Res (CoreMemState × SvState)
   | [] => .ok (st, view)
   | .primitive op target inputs :: rest =>
-      match target, inputs with
-      | .ident name, [left, right] => do
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"28: primitive target '{name}' is undeclared"
-          let a ← E.evalExprLocals env elems st none view left
-          let b ← E.evalExprLocals env elems st none view right
-          let value := match op with
-            | "and" => evalBinOp .land a b
-            | "or" => evalBinOp .lor a b
-            | "xor" => evalBinOp .xor a b
-            | "xnor" => evalBinOp .xnor a b
-            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
-            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
-            | _ => LVec.xVec width
-          let st' := E.setScalarState st name (value.resizeU width)
-          E.settleAssignAt env elems st' (E.scalar.view st'.scalar) (index + 1) rest
-      | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity or target"
+      do
+        let (st', view') ← E.evalPrimitive env elems st view op target inputs
+        E.settleAssignAt env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
       match target with
       | .aggregateMember targetBase [] =>
@@ -7723,24 +7721,9 @@ def CoreMemDesign.settleAssignAtV0 (E : CoreMemDesign) (env : IEnv) (elems : Lis
     Res (CoreMemState × SvState)
   | [] => .ok (st, view)
   | .primitive op target inputs :: rest =>
-      match target, inputs with
-      | .ident name, [left, right] => do
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"28: primitive target '{name}' is undeclared"
-          let a ← E.evalExprLocals env elems st none view left
-          let b ← E.evalExprLocals env elems st none view right
-          let value := match op with
-            | "and" => evalBinOp .land a b
-            | "or" => evalBinOp .lor a b
-            | "xor" => evalBinOp .xor a b
-            | "xnor" => evalBinOp .xnor a b
-            | "nand" => evalUnaryOp .bnot (evalBinOp .and a b)
-            | "nor" => evalUnaryOp .bnot (evalBinOp .or a b)
-            | _ => LVec.xVec width
-          let st' := E.setScalarState st name (value.resizeU width)
-          E.settleAssignAtV0 env elems st' (E.scalar.view st'.scalar) (index + 1) rest
-      | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity or target"
+      do
+        let (st', view') ← E.evalPrimitive env elems st view op target inputs
+        E.settleAssignAtV0 env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
       match target with
       | .aggregateMember targetBase [] =>

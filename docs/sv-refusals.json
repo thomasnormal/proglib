@@ -8996,6 +8996,38 @@
       "evidence": "Examples/system-verilog/sem2/warning_assertion_action_refuse",
       "verified_by_run": true,
       "decided_by": "ls-sv 2026-12-15: narrow containment after the immediate-assertion warning divergence"
+    },
+    {
+      "id": "hi-primitive-boundaries",
+      "tag": "PrimitiveInstanceSymbol:primitive-boundaries",
+      "group": "hierarchy",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "a built-in buf/not instance with delay, strength, a non-scalar terminal, a variable output target, or more than one output terminal",
+      "why": "The admitted clause-28 rung has no delay or strength scheduler, carries one net target only, and is defined for scalar terminals.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "extend the primitive node and scheduler with output-list, strength, and delay publication while preserving clause-28 truth tables",
+      "plan": "HIERFEAT",
+      "kinds": {
+        "extractor": [
+          "PrimitiveInstanceSymbol:delay",
+          "PrimitiveInstanceSymbol:strength",
+          "PrimitiveInstanceSymbol:non-scalar-terminal",
+          "PrimitiveInstanceSymbol:non-net-output",
+          "PrimitiveInstanceSymbol:unary-output-arity:*"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_convert_primitive_sym"
+        }
+      ],
+      "evidence": "docs/sv-primitives.md",
+      "verified_by_run": true,
+      "decided_by": "Thomas 2026-12-25: scalar no-delay single-output buf/not with net targets are admitted; delays, strengths, variable targets and other boundaries remain loud"
     }
   ],
   "svgolf": {

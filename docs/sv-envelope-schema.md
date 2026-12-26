@@ -3539,10 +3539,11 @@ User function, task and DPI declarations remain explicit
 boundary](sv-subroutines.md). No callable frame or external ABI is encoded by
 the legacy module envelope.
 
-Gate, switch and pull primitive instances remain explicit
-`PrimitiveInstanceSymbol:PrimitiveInstance` unsupported members; see [the
-primitive boundary](sv-primitives.md). The envelope has no continuous-driver
-or net-resolution node.
+Scalar, no-delay `buf` and `not` primitive instances use the source-shaped
+`Primitive` node described by [the primitive boundary](sv-primitives.md).
+Other gate, switch and pull primitive instances remain explicit
+`PrimitiveInstanceSymbol:PrimitiveInstance` unsupported members. The envelope
+has no continuous-driver or net-resolution node.
 
 Plain, un-driven `trireg` scalar and packed-vector declarations use a
 declaration-initialized high-impedance `Net`, as described by [the

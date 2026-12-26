@@ -38998,15 +38998,77 @@ def _convert_member_sym(sm, m, k, path=()):
     return unsupported(sm, m, type(m).__name__ + ":" + k)
 
 
+def _primitive_terminal_width(expression):
+    """Return the source-shaped width before Slang inserts a conversion.
+
+    Primitive port connections are contextualized to the scalar terminal
+    before conversion.  Reading ``expression.type`` at that point therefore
+    sees one bit even when the connected wire or port was wider.  Walk only
+    parser-marked implicit conversions to their operand, then read the
+    parser's own type metadata from that source expression.
+    """
+    source = expression
+    seen = set()
+    while getattr(source, "isImplicit", False) and id(source) not in seen:
+        seen.add(id(source))
+        operand = getattr(source, "operand", None)
+        if operand is None:
+            break
+        source = operand
+    source_type = getattr(source, "type", None)
+    width = getattr(source_type, "bitWidth", None)
+    if width is None:
+        width = getattr(getattr(source_type, "canonicalType", None),
+                        "bitWidth", None)
+    return width
+
+
 def _convert_primitive_sym(sm, primitive):
     """Retain a built-in gate primitive as its own source-shaped node."""
     try:
+        # Clause 28's active truth-table rung has no scheduler metadata.  A
+        # primitive delay or drive strength therefore remains a loud refusal,
+        # just like the continuous-assignment route.
+        if getattr(primitive, "delay", None) is not None:
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:delay")
+        syntax_parent = getattr(getattr(primitive, "syntax", None), "parent", None)
+        if getattr(syntax_parent, "strength", None) is not None:
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:strength")
         conns = list(primitive.portConnections)
         if len(conns) < 2:
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        # Clause 28 permits a gate primitive to drive several output
+        # terminals.  The retained PPrimitive shape has one target and one
+        # input list, so do not silently reinterpret a second output as an
+        # input.  Refuse this source form with the instance name until the
+        # representation can carry the output list explicitly.
+        if (primitive.primitiveType.name in ("buf", "not")
+                and sum(type(conn).__name__ == "AssignmentExpression"
+                        for conn in conns) > 1):
+            return unsupported(sm, primitive,
+                               f"PrimitiveInstanceSymbol:unary-output-arity:{primitive.name}")
         first = conns[0]
         if type(first).__name__ != "AssignmentExpression":
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
+        # IEEE 1800 clause 28 publishes a primitive output as a continuous
+        # driver.  Such a driver requires a net target; a variable target
+        # (for example ``output logic y``) is rejected by the simulator and
+        # cannot be represented by the retained driver-free primitive node.
+        # Inspect the parser-resolved symbol before converting the expression
+        # so this boundary applies equally to scalar and n-input primitives.
+        target_symbol = getattr(first.left, "symbol", None)
+        if target_symbol is None or str(getattr(target_symbol, "kind", "")) != "SymbolKind.Net":
+            return unsupported(sm, primitive,
+                               "PrimitiveInstanceSymbol:non-net-output")
+        # Clause 28 defines these terminals as scalar. Check the parser's
+        # source connection type before expression conversion can insert an
+        # implicit Resize node and erase the original width.
+        if _primitive_terminal_width(first.left) != 1:
+            return unsupported(sm, primitive,
+                               "PrimitiveInstanceSymbol:non-scalar-terminal")
+        if any(_primitive_terminal_width(conn) != 1 for conn in conns[1:]):
+            return unsupported(sm, primitive,
+                               "PrimitiveInstanceSymbol:non-scalar-terminal")
         target = _convert_expr(sm, first.left)
         inputs = [_convert_expr(sm, conn) for conn in conns[1:]]
         if target.get("kind") == "Unsupported" or any(x.get("kind") == "Unsupported" for x in inputs):

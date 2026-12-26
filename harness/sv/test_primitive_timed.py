@@ -14,6 +14,108 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 class TimedPrimitiveBridge(unittest.TestCase):
+    def test_scalar_unary_buf_not_covers_four_state_inputs(self):
+        """Clause-28 unary gates preserve and complement every four-state bit."""
+        envelope = {
+            "schema_version": "sv-0.2",
+            "language": "systemverilog",
+            "frontend": {"name": "pyslang", "family": "pyslang-11"},
+            "mode": "symbolic", "top": "unary_bridge",
+            "source_files": [], "packages": [],
+            "design": {"kind": "Design", "modules": [{
+                "kind": "Module", "span": None, "name": "unary_bridge",
+                "imports": [], "params": [], "types": [],
+                "ports": [
+                    {"kind": "Port", "span": None, "name": "a", "dir": "in",
+                     "width": {"kind": "PackedType", "packed": [], "resolved": 1}},
+                    *[{"kind": "Port", "span": None, "name": name, "dir": "out",
+                       "width": ({"kind": "PackedType", "packed": [], "resolved": 1}
+                                 if width == 1 else
+                                 {"kind": "PackedType", "packed": [{
+                                     "msb": {"kind": "Int", "span": None, "value": 1,
+                                              "resolved_width": None},
+                                     "lsb": {"kind": "Int", "span": None, "value": 0,
+                                              "resolved_width": None}}], "resolved": 2})}
+                      for name, width in (("y_buf", 1), ("y_not", 1))],
+                ],
+                "decls": [], "processes": [],
+                "primitives": [
+                    {"kind": "Primitive", "name": "b0", "op": "buf",
+                     "target": {"kind": "Ident", "name": "y_buf"},
+                     "inputs": [{"kind": "Ident", "name": "a"}]},
+                    {"kind": "Primitive", "name": "n0", "op": "not",
+                     "target": {"kind": "Ident", "name": "y_not"},
+                     "inputs": [{"kind": "Ident", "name": "a"}]},
+                ],
+                "generates": [], "others": [],
+            }], "others": []}, "lean_blocks": [],
+        }
+        symbols = ("0", "1", "x", "z")
+        cases = {"fuel": 100, "cases": [{
+            "name": "unary_bridge_case", "example": "unary_bridge",
+            "signals": ["y_buf", "y_not"],
+            "stimulus": [{"a": value} for value in symbols],
+        }]}
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env_path, cases_path = root / "unary.sv.json", root / "cases.json"
+            env_path.write_text(json.dumps(envelope))
+            cases_path.write_text(json.dumps(cases))
+            result = subprocess.run(
+                [*lake_command(), "env", "lean", "--run", "harness/sv/runner_ecanon.lean",
+                 str(env_path), str(cases_path), "unary_bridge_case", "src"],
+                cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        got = [line.strip() for line in result.stdout.splitlines()
+               if line.strip().startswith("CYCLE ")]
+        self.assertEqual(got, [
+            "CYCLE 0 y_buf=0 y_not=1",
+            "CYCLE 1 y_buf=1 y_not=0",
+            "CYCLE 2 y_buf=x y_not=x",
+            "CYCLE 3 y_buf=x y_not=x",
+        ])
+
+    def test_scalar_unary_rejects_wide_terminal(self):
+        envelope = {
+            "schema_version": "sv-0.2", "language": "systemverilog",
+            "frontend": {"name": "pyslang", "family": "pyslang-11"},
+            "mode": "symbolic", "top": "wide_unary",
+            "source_files": [], "packages": [],
+            "design": {"kind": "Design", "modules": [{
+                "kind": "Module", "span": None, "name": "wide_unary",
+                "imports": [], "params": [], "types": [],
+                "ports": [
+                    {"kind": "Port", "span": None, "name": "a", "dir": "in",
+                     "width": {"kind": "PackedType", "packed": [], "resolved": 1}},
+                    {"kind": "Port", "span": None, "name": "y", "dir": "out",
+                     "width": {"kind": "PackedType", "packed": [{
+                         "msb": {"kind": "Int", "span": None, "value": 1,
+                                 "resolved_width": None},
+                         "lsb": {"kind": "Int", "span": None, "value": 0,
+                                 "resolved_width": None}}], "resolved": 2}},
+                ],
+                "decls": [], "processes": [],
+                "primitives": [{"kind": "Primitive", "name": "b", "op": "buf",
+                                "target": {"kind": "Ident", "name": "y"},
+                                "inputs": [{"kind": "Ident", "name": "a"}]}],
+                "generates": [], "others": [],
+            }], "others": []}, "lean_blocks": [],
+        }
+        cases = {"fuel": 100, "cases": [{"name": "wide_case", "example": "wide_unary",
+                 "signals": ["y"], "stimulus": [{"a": "0"}]}]}
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env_path, cases_path = root / "wide.sv.json", root / "cases.json"
+            env_path.write_text(json.dumps(envelope)); cases_path.write_text(json.dumps(cases))
+            result = subprocess.run(
+                [*lake_command(), "env", "lean", "--run", "harness/sv/runner_ecanon.lean",
+                 str(env_path), str(cases_path), "wide_case", "src"],
+                cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("non-scalar terminal", result.stdout + result.stderr)
+
     def test_scalar_logic_primitive_reaches_timed_semantics(self):
         ops = ("and", "or", "xor", "xnor", "nand", "nor")
         envelope = {

@@ -81,56 +81,20 @@
         ],
         "decls": [],
         "processes": [],
-        "primitives": [
+        "generates": [],
+        "others": [
           {
-            "kind": "Primitive",
+            "kind": "Unsupported",
             "span": {
               "line": 3,
               "col": 7,
               "end_line": 3,
               "end_col": 32
             },
-            "name": "gate",
-            "op": "and",
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 12,
-                "end_line": 3,
-                "end_col": 18
-              },
-              "width": 1,
-              "name": "result"
-            },
-            "inputs": [
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 20,
-                  "end_line": 3,
-                  "end_col": 24
-                },
-                "width": 1,
-                "name": "left"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 26,
-                  "end_line": 3,
-                  "end_col": 31
-                },
-                "width": 1,
-                "name": "right"
-              }
-            ]
+            "sv_kind": "PrimitiveInstanceSymbol:non-net-output",
+            "text": "gate(result, left, right)"
           }
-        ],
-        "generates": [],
-        "others": []
+        ]
       }
     ],
     "others": []

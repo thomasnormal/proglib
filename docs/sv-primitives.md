@@ -1,10 +1,16 @@
 # Primitive instances — repricing boundary
 
-The legacy envelope does not admit gate, switch, or pull primitive instances
-as ordinary expressions. A concrete primitive is retained as
-`PrimitiveInstanceSymbol:PrimitiveInstance`. The existing scalar and packed
-evaluators describe values and procedural stores; they do not describe a
-continuous primitive driver.
+The symbolic envelope admits scalar, no-delay `buf` and `not` gates through
+the source-shaped primitive case when their output target is a net. Other gate, switch, and pull primitive
+instances remain `PrimitiveInstanceSymbol:PrimitiveInstance`. The existing
+scalar and packed evaluators describe values and procedural stores; they do
+not describe a continuous primitive driver.
+
+The boundary follows IEEE 1800-2017 §28, **Gate-level primitives**, whose
+output-terminal rule requires a primitive output to drive a net, together with
+§6.5, **Nets and variables**, which separates net drivers from variable
+storage. The extractor therefore checks Slang's `SymbolKind.Net` on the
+source-shaped output target before any implicit scalar conversion.
 
 ## Why primitives remain a boundary
 
@@ -27,7 +33,13 @@ The current admission therefore stays explicit:
 
 * procedural scalar/packed assignments and the existing continuous-assignment
   boundaries retain their current contracts;
-* built-in primitive gates, conditional gates, switches, pull sources and
+* scalar, no-delay, single-output `buf` and `not` gates use the clause-28
+  truth tables when the output target is a net, as required for their
+  continuous primitive driver; variable targets such as `output logic y`
+  remain `PrimitiveInstanceSymbol:non-net-output`, and multiple outputs
+  remain a named refusal until the retained primitive node can represent the
+  output list;
+* other built-in primitive gates, conditional gates, switches, pull sources and
   primitive arrays remain `PrimitiveInstanceSymbol:PrimitiveInstance`; and
 * a future primitive rung must first supply driver storage, four-state
   resolution, strength and delay publication through the existing scheduler.
@@ -49,10 +61,11 @@ instances:
 | pull sources (`pullup/pulldown`) | 74 |
 
 The rows include **120** instances with a delay and **691** without, plus
-primitive arrays and generate-created instances. No primitive family is
+primitive arrays and generate-created instances. No primitive family beyond scalar, no-delay `buf` and `not` is
 independently safe in the current store: even a no-delay logic gate requires
-continuous publication and net resolution. All primitive instances therefore
-remain loud until a scheduler-facing driver representation exists. Reproduce
+continuous publication and net resolution. Delay, strength, and non-scalar
+terminals remain loud until a scheduler-facing driver representation exists.
+Reproduce
 the table with:
 
 ```text

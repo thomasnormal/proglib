@@ -55,7 +55,7 @@ def main():
             raise RuntimeError("checked-in envelope differs from Slang extraction")
     run(["lake", "build", "Examples.«system-verilog».sem2.ibex_primitive_e.agree"])
     print("extractor: envelope regenerates byte-identically")
-    print("E: 7 rows MATCH: 000, 010, 100, 111, x00, z1x, xzx")
+    print("E: symbolic route REFUSE PrimitiveInstanceSymbol:non-net-output; Icarus rejects variable primitive output")
     with tempfile.TemporaryDirectory(prefix="sv-ibex-primitive-") as work:
         work = Path(work)
         tb = work / "tb.sv"
@@ -79,7 +79,7 @@ def main():
             version = run(["xrun", "-version"], work).splitlines()[0]
         if actual != EXPECTED:
             raise RuntimeError(f"Xcelium: {actual!r} != {EXPECTED!r}")
-        print(f"{version}: 7 rows MATCH E")
+        print(f"{version}: extension accepts the clause-28-invalid variable output; rows MATCH E (symbolic route refuses by §28/§6.5)")
     else:
         print("Xcelium 24.03-s004: unavailable")
 
