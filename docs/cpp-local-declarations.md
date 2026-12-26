@@ -228,7 +228,10 @@ belong to the external receipt.
 The current compiler/Lean regression admits the ordinary integral copy,
 direct, list and default forms, including multiple declarators, `auto`, const
 objects, shadowing, self-initialization and a loop-local declaration. It keeps
-static/thread storage, volatile objects, arrays and type aliases loud.
+thread storage, volatile objects, arrays and type aliases loud. A local
+`static` declaration is admitted only for a parser-native defined constant
+initializer. Dynamic local-static initialization remains loud because its
+storage lifetime and initialization state are not converted.
 It checks Clang's distinct shadow handles, self-initializer binding and
 preceding-declarator references without executing an undefined
 self-initialization. The literal-fixture loader uses an explicit

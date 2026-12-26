@@ -472,8 +472,11 @@ corresponding frame scopes and allocates its validated integral objects.
 The object-backed callable path admits a `DeclStmt` containing validated
 automatic integral declarations. Initialization publishes the converted value
 in the active frame; later assignments and reads observe that same object, and
-leaving the block ends its lifetime. Non-integral, volatile, static, reference,
-array and unsupported initializer shapes remain loud.
+leaving the block ends its lifetime. Non-integral, volatile, reference, array
+and unsupported initializer shapes remain loud. A local `static` declaration
+is admitted only when its parser-native initializer is a defined constant
+expression. Dynamic local-static initialization remains loud because its
+storage lifetime and initialization state are not converted.
 
 Nested compound statements enter a fresh object-frame scope and close it on
 normal completion, transfer, return and typed failure. A local declared inside

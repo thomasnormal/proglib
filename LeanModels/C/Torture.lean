@@ -1014,10 +1014,64 @@ def hasCppDoorUnsupportedTop (items : List TopLevel) : Bool :=
     | .decl (.unsupported kind text ..) => kind == "LinkageSpecDecl" && !text.startsWith "__builtin_"
     | _ => false
 
+def cppStaticFloatingExpr : Expr → Bool
+  | .floatLit .. => true
+  | expression =>
+      (match expression.structuredType? with
+      | some type =>
+          match type.unqualified with
+          | .cBuiltinKind .float | .cBuiltinKind .double
+          | .cBuiltinKind .longDouble => true
+          | _ => false
+      | none => false) ||
+      (match expression with
+      | .paren sub .. | .implicitCast _ sub .. | .cast _ sub ..
+      | .constExpr _ (some sub) .. | .cppCast _ sub .. =>
+          cppStaticFloatingExpr sub
+      | _ => false)
+
+/- The static-local admission door asks the shared expression evaluator for
+   concrete facts.  This keeps integer conversion, overflow, comparisons and
+   conditional selection on the same rules as ordinary execution.  A context
+   with no bindings or layout is enough for parser-native constant expressions.
+   Anything the evaluator cannot establish remains a loud refusal. -/
+def cppStaticIntValue (expression : Expr) : Option Int :=
+  match EvalM.verdict Mem.empty (evalExpr { env := [] } expression) with
+  | .ok (.int _ value) => some value
+  | _ => none
+
+def cppStaticConditionValue (expression : Expr) : Option Bool :=
+  (cppStaticIntValue expression).map (· != 0)
+
+def cppStaticDivisionDefined (op : String) (lhs rhs : Expr) : Bool :=
+  match cppStaticIntValue lhs, cppStaticIntValue rhs with
+  | some left, some right =>
+      let ty := lhs.structuredType?.bind intTyOfStructured |>.getD IntTy.int_
+      match if op == "/" then divOp ty left right else modOp ty left right with
+      | .ok _ => true
+      | _ => false
+  | _, _ => false
+
 def cppStaticInitConstant : Expr → Bool
   | .intLit .. | .charLit .. | .floatLit .. | .boolLit .. | .nullPtrLit .. => true
   | .paren sub .. | .implicitCast _ sub .. | .cast _ sub .. => cppStaticInitConstant sub
   | .constExpr _ (some sub) .. => cppStaticInitConstant sub
+  | .cppCast _ sub .. => cppStaticInitConstant sub
+  | .unop op sub .. =>
+      ["+", "-", "!", "~"].contains op && cppStaticInitConstant sub
+  | .binop op lhs rhs .. =>
+      ["+", "-", "*", "/", "%", "&", "|", "^",
+        "<", ">", "<=", ">=", "==", "!=", "&&", "||", ","].contains op &&
+        (op != "/" ||
+          (!cppStaticFloatingExpr lhs && !cppStaticFloatingExpr rhs)) &&
+        cppStaticInitConstant lhs && cppStaticInitConstant rhs &&
+        (op != "/" && op != "%" || cppStaticDivisionDefined op lhs rhs)
+  | .cond condition thenBranch elseBranch .. =>
+      cppStaticInitConstant condition &&
+        match cppStaticConditionValue condition with
+        | some true => cppStaticInitConstant thenBranch
+        | some false => cppStaticInitConstant elseBranch
+        | none => cppStaticInitConstant thenBranch && cppStaticInitConstant elseBranch
   | _ => false
 
 def hasCppStaticMember (envl : Envelope) : Bool :=
@@ -1029,7 +1083,10 @@ def hasCppStaticMember (envl : Envelope) : Bool :=
     | _ => false
 
 def hasCppDynamicStatic (envl : Envelope) : Bool :=
-  (allDecls envl).any fun decl => match decl with
+  let functions := envl.unit.functionDefns ++ envl.definitionRegistry
+  let functionBodyDecls := functions.flatMap fun function =>
+    (function.body.map stmtDecls).getD []
+  (allDecls envl ++ functionBodyDecls).any fun decl => match decl with
     | .var _ _ _ (some "static") (some init) .. => !cppStaticInitConstant init
     | _ => false
 
