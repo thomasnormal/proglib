@@ -175,11 +175,17 @@ def selected(row, key, record_layout_plugin, structured_type_plugin=None,
     return row.get(key)
 
 
-def _classify_extraction_failure(expected_kind, expected_error, detail):
+def _classify_extraction_failure(expected_kind, expected_error, detail,
+                                 parser_refusal=False):
     """Classify a failed extraction without turning setup errors into refusals."""
     if expected_kind == "extract":
         if expected_error and expected_error not in detail:
             return "DIVERGE", "expected extraction refusal %r, got %r" % (
+                expected_error, detail)
+        return "REFUSE", detail
+    if parser_refusal and expected_error:
+        if expected_error not in detail:
+            return "DIVERGE", "expected parser refusal %r, got %r" % (
                 expected_error, detail)
         return "REFUSE", detail
     # Rows expecting a model refusal need a valid envelope before the model can
@@ -258,7 +264,8 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
         expected_error = selected(row, "error", record_layout_plugin,
                                   structured_type_plugin, floating_bits_plugin)
         detail = extracted.stderr[-800:]
-        return _classify_extraction_failure(expected_kind, expected_error, detail)
+        return _classify_extraction_failure(
+            expected_kind, expected_error, detail, row.get("parser_refusal", False))
     if expected_kind == "extract":
         return "DIVERGE", "extractor accepted a row expected to refuse"
     payload = json.loads(envelope.read_text(encoding="utf-8"))

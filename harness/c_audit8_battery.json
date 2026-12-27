@@ -6020,6 +6020,8 @@
     "expect": "refuse",
     "id": "c-audit/audit8/xv21_param_order_unspec.c",
     "must_refuse": true,
+    "error": "C23 §6.8p4 bound evaluation order is unspecified or unsequenced",
+    "parser_refusal": true,
     "oracle_clang": {
       "O0": {
         "exit": 7,

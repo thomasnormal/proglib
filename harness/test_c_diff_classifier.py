@@ -22,6 +22,19 @@ class ExtractionFailureClassificationTests(unittest.TestCase):
             "refuse", None, "record layout probe rejected plugin: crashed")
         self.assertEqual(kind, "EXTRACT")
 
+    def test_declared_parser_refusal_is_refuse_for_refusal_row(self):
+        kind, _ = MODULE._classify_extraction_failure(
+            "refuse", "C23 bound evaluation order is unspecified",
+            "extract.py: C23 bound evaluation order is unspecified",
+            parser_refusal=True)
+        self.assertEqual(kind, "REFUSE")
+
+    def test_declared_parser_refusal_mismatch_is_divergence(self):
+        kind, _ = MODULE._classify_extraction_failure(
+            "refuse", "C23 bound evaluation order is unspecified",
+            "extract.py: C23 different refusal", parser_refusal=True)
+        self.assertEqual(kind, "DIVERGE")
+
     def test_matching_parser_refusal_is_refuse_for_extract_row(self):
         kind, _ = MODULE._classify_extraction_failure(
             "extract", "C23 unsupported construct", "C23 unsupported construct")
