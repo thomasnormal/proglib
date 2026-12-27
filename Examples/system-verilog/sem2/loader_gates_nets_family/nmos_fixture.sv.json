@@ -115,54 +115,6 @@
             "continuous_net_target": true
           }
         ],
-        "primitives": [
-          {
-            "kind": "Primitive",
-            "span": {
-              "line": 3,
-              "col": 8,
-              "end_line": 3,
-              "end_col": 19
-            },
-            "name": "t",
-            "op": "nmos",
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 10,
-                "end_line": 3,
-                "end_col": 11
-              },
-              "width": 1,
-              "name": "w"
-            },
-            "inputs": [
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 13,
-                  "end_line": 3,
-                  "end_col": 14
-                },
-                "width": 1,
-                "name": "a"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 16,
-                  "end_line": 3,
-                  "end_col": 18
-                },
-                "width": 1,
-                "name": "en"
-              }
-            ]
-          }
-        ],
         "generates": [],
         "others": [
           {
@@ -200,6 +152,17 @@
                 }
               ]
             }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 8,
+              "end_line": 3,
+              "end_col": 19
+            },
+            "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
+            "text": "28: primitive 'nmos' truth table is not admitted"
           }
         ]
       }

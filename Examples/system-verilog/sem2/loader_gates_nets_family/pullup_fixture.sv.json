@@ -130,7 +130,7 @@
               "end_col": 14
             },
             "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
-            "text": "t(w)"
+            "text": "28: primitive 'pullup' truth table is not admitted"
           }
         ]
       }

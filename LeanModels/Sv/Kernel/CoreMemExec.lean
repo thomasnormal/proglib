@@ -7449,10 +7449,14 @@ def CoreMemProc.firesIn (a b : SvState) : CoreMemProc → Bool
 /-! IEEE 1800-2023 clause 28 primitive truth tables reuse the four-state
 bitwise operators.  `buf` and `not` are the unary forms; `nand` and `nor` are
 the complements of the corresponding `and` and `or` tables. -/
+def CoreMemPrimitive.admittedOps : List String :=
+  ["and", "or", "xor", "xnor", "nand", "nor", "buf", "not"]
+
 def CoreMemPrimitive.checkOp (op : String) : Res Unit :=
-  match op with
-  | "buf" | "not" | "and" | "or" | "xor" | "xnor" | "nand" | "nor" => .ok ()
-  | _ => .unsupported s!"28: primitive '{op}' truth table is not admitted"
+  if CoreMemPrimitive.admittedOps.contains op then
+    .ok ()
+  else
+    .unsupported s!"28: primitive '{op}' truth table is not admitted"
 
 def CoreMemPrimitive.evalBuf (a : LVec) : LVec :=
   -- IEEE 1800-2023 clause 28 gate tables treat a high-impedance input as
@@ -7462,17 +7466,30 @@ def CoreMemPrimitive.evalBuf (a : LVec) : LVec :=
     | .lz => .lx
     | other => other⟩
 
+def CoreMemPrimitive.evalMany (op : BinOp) (inputs : List LVec) : Res LVec :=
+  match inputs.map CoreMemPrimitive.evalBuf with
+  | [] => .unsupported "28: primitive gate requires at least one input"
+  | first :: rest => .ok (rest.foldl (fun acc input => evalBinOp op acc input) first)
+
 def CoreMemPrimitive.evalOp (op : String) (inputs : List LVec) : Res LVec :=
-  match op, inputs with
-  | "buf", [a] => .ok (CoreMemPrimitive.evalBuf a)
-  | "not", [a] => .ok (evalUnaryOp .bnot a)
-  | "and", [a, b] => .ok (evalBinOp .land a b)
-  | "or", [a, b] => .ok (evalBinOp .lor a b)
-  | "xor", [a, b] => .ok (evalBinOp .xor a b)
-  | "xnor", [a, b] => .ok (evalBinOp .xnor a b)
-  | "nand", [a, b] => .ok (evalUnaryOp .bnot (evalBinOp .and a b))
-  | "nor", [a, b] => .ok (evalUnaryOp .bnot (evalBinOp .or a b))
-  | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity"
+  do
+    let _ ← CoreMemPrimitive.checkOp op
+    match op, inputs with
+    | "buf", [a] => .ok (CoreMemPrimitive.evalBuf a)
+    | "not", [a] => .ok (evalUnaryOp .bnot a)
+    | "and", _ => CoreMemPrimitive.evalMany .land inputs
+    | "or", _ => CoreMemPrimitive.evalMany .lor inputs
+    | "xor", _ => CoreMemPrimitive.evalMany .xor inputs
+    | "xnor", _ => do
+        let value ← CoreMemPrimitive.evalMany .xor inputs
+        .ok (evalUnaryOp .bnot value)
+    | "nand", _ => do
+        let value ← CoreMemPrimitive.evalMany .land inputs
+        .ok (evalUnaryOp .bnot value)
+    | "nor", _ => do
+        let value ← CoreMemPrimitive.evalMany .lor inputs
+        .ok (evalUnaryOp .bnot value)
+    | _, _ => .unsupported s!"28: unsupported primitive '{op}' arity"
 
 /-! A primitive terminal is scalar in clause 28.  Keep the check and the
 truth-table application in one helper so every active settle route has the

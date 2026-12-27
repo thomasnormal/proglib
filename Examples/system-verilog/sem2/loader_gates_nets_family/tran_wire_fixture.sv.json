@@ -146,7 +146,7 @@
               "end_col": 15
             },
             "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
-            "text": "t(w, a)"
+            "text": "28: primitive 'tran' truth table is not admitted"
           }
         ]
       }

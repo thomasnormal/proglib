@@ -630,11 +630,11 @@
       "layers": [
         "lean-model"
       ],
-      "trigger": "a two-input nand or nor gate primitive reaches the canonical E settle evaluator",
-      "why": "The existing primitive evaluator handled and/or/xor/xnor and silently returned all-x for other two-input primitive names. IEEE 1800-2023 §§28.4–28.6 define nand and nor tables, so the shape is refused until those tables are implemented.",
+      "trigger": "a primitive family outside and/or/xor/xnor/nand/nor/buf/not reaches the canonical E settle evaluator",
+      "why": "The canonical route has one closed clause-28 truth-table set. Its eight admitted families use four-state tables with scalar terminals and arbitrary legal input count for binary gates. Conditional gates, switches, pull sources, arrays, delays, strengths and non-scalar terminals remain named refusals.",
       "category": "later",
       "proposed": false,
-      "prerequisite": "clause-28 truth-table evaluator with differential rows for every built-in gate primitive",
+      "prerequisite": "scheduler-facing driver state for the remaining primitive families",
       "where": [
         {
           "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",

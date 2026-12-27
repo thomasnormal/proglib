@@ -131,65 +131,6 @@
             "continuous_net_target": true
           }
         ],
-        "primitives": [
-          {
-            "kind": "Primitive",
-            "span": {
-              "line": 3,
-              "col": 9,
-              "end_line": 3,
-              "end_col": 22
-            },
-            "name": "t",
-            "op": "rcmos",
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 11,
-                "end_line": 3,
-                "end_col": 12
-              },
-              "width": 1,
-              "name": "w"
-            },
-            "inputs": [
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 14,
-                  "end_line": 3,
-                  "end_col": 15
-                },
-                "width": 1,
-                "name": "a"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 17,
-                  "end_line": 3,
-                  "end_col": 18
-                },
-                "width": 1,
-                "name": "n"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 20,
-                  "end_line": 3,
-                  "end_col": 21
-                },
-                "width": 1,
-                "name": "p"
-              }
-            ]
-          }
-        ],
         "generates": [],
         "others": [
           {
@@ -227,6 +168,17 @@
                 }
               ]
             }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 22
+            },
+            "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
+            "text": "28: primitive 'rcmos' truth table is not admitted"
           }
         ]
       }

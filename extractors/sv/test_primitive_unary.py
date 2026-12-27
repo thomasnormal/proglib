@@ -36,6 +36,43 @@ def primitive_unsupported_kinds(value):
 
 
 class PrimitiveUnaryAdmission(unittest.TestCase):
+    def test_all_truth_table_gates_share_the_admitted_set(self):
+        for op in ("and", "or", "xor", "xnor", "nand", "nor", "buf", "not"):
+            arities = (1,) if op in ("buf", "not") else (1, 2, 3)
+            for arity in arities:
+                inputs = ",".join(("a", "b", "c")[:arity])
+                module = symbolic_module(
+                    f"module top(input logic a,b,c, output wire y); "
+                    f"{op} g(y, {inputs}); endmodule"
+                )
+                self.assertEqual(primitive_unsupported_kinds(module), [],
+                                 (op, arity))
+                self.assertEqual(module["primitives"][0]["op"], op)
+
+    def test_conditional_gate_stays_a_named_refusal(self):
+        module = symbolic_module(
+            "module top(input logic a,en, output wire y); "
+            "bufif1 g(y, a, en); endmodule"
+        )
+        self.assertEqual(module.get("primitives", []), [])
+        refusals = []
+
+        def collect(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "Unsupported":
+                    refusals.append(value)
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(module)
+        self.assertTrue(any(
+            item.get("sv_kind") == "PrimitiveInstanceSymbol:PrimitiveInstance"
+            and "bufif1" in item.get("text", "")
+            for item in refusals), refusals)
+
     def test_scalar_no_delay_unary_gate_is_retained(self):
         module = symbolic_module(
             "module top(input logic a, output wire y); buf g(y, a); endmodule"

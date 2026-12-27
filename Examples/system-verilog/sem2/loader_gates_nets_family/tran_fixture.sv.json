@@ -162,7 +162,7 @@
               "end_col": 22
             },
             "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
-            "text": "t(w, a, en)"
+            "text": "28: primitive 'tranif1' truth table is not admitted"
           }
         ]
       }

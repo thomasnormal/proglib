@@ -1,7 +1,9 @@
 # Primitive instances — repricing boundary
 
-The symbolic envelope admits scalar, no-delay `buf` and `not` gates through
-the source-shaped primitive case when their output target is a net. Other gate, switch, and pull primitive
+The symbolic envelope admits scalar, no-delay `and`, `or`, `xor`, `xnor`,
+`nand`, `nor`, `buf`, and `not` gates through the source-shaped primitive case
+when their output target is a net. Binary gates accept every legal number of
+scalar inputs. Other gate, switch, and pull primitive
 instances remain `PrimitiveInstanceSymbol:PrimitiveInstance`. The existing
 scalar and packed evaluators describe values and procedural stores; they do
 not describe a continuous primitive driver.
@@ -33,12 +35,12 @@ The current admission therefore stays explicit:
 
 * procedural scalar/packed assignments and the existing continuous-assignment
   boundaries retain their current contracts;
-* scalar, no-delay, single-output `buf` and `not` gates use the clause-28
-  truth tables when the output target is a net, as required for their
-  continuous primitive driver; variable targets such as `output logic y`
-  remain `PrimitiveInstanceSymbol:non-net-output`, and multiple outputs
-  remain a named refusal until the retained primitive node can represent the
-  output list;
+* scalar, no-delay, single-output truth-table gates use the clause-28 tables
+  when the output target is a net, as required for their continuous primitive
+  driver; binary gates fold any legal number of inputs. Variable targets such
+  as `output logic y` remain `PrimitiveInstanceSymbol:non-net-output`, and
+  multiple outputs remain a named refusal until the retained primitive node
+  can represent the output list;
 * other built-in primitive gates, conditional gates, switches, pull sources and
   primitive arrays remain `PrimitiveInstanceSymbol:PrimitiveInstance`; and
 * a future primitive rung must first supply driver storage, four-state
@@ -61,10 +63,11 @@ instances:
 | pull sources (`pullup/pulldown`) | 74 |
 
 The rows include **120** instances with a delay and **691** without, plus
-primitive arrays and generate-created instances. No primitive family beyond scalar, no-delay `buf` and `not` is
-independently safe in the current store: even a no-delay logic gate requires
-continuous publication and net resolution. Delay, strength, and non-scalar
-terminals remain loud until a scheduler-facing driver representation exists.
+primitive arrays and generate-created instances. The admitted scalar,
+no-delay truth-table gates are independently evaluable in the current store.
+Conditional gates, switches, pull sources, arrays, delays, strengths, and
+non-scalar terminals remain loud until a scheduler-facing driver representation
+exists.
 Reproduce
 the table with:
 

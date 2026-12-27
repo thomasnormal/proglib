@@ -130,7 +130,7 @@
               "end_col": 16
             },
             "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
-            "text": "t(w)"
+            "text": "28: primitive 'pulldown' truth table is not admitted"
           }
         ]
       }

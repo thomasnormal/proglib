@@ -115,54 +115,6 @@
             "continuous_net_target": true
           }
         ],
-        "primitives": [
-          {
-            "kind": "Primitive",
-            "span": {
-              "line": 3,
-              "col": 10,
-              "end_line": 3,
-              "end_col": 21
-            },
-            "name": "t",
-            "op": "notif0",
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 12,
-                "end_line": 3,
-                "end_col": 13
-              },
-              "width": 1,
-              "name": "w"
-            },
-            "inputs": [
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 15,
-                  "end_line": 3,
-                  "end_col": 16
-                },
-                "width": 1,
-                "name": "a"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 18,
-                  "end_line": 3,
-                  "end_col": 20
-                },
-                "width": 1,
-                "name": "en"
-              }
-            ]
-          }
-        ],
         "generates": [],
         "others": [
           {
@@ -200,6 +152,17 @@
                 }
               ]
             }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 10,
+              "end_line": 3,
+              "end_col": 21
+            },
+            "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
+            "text": "28: primitive 'notif0' truth table is not admitted"
           }
         ]
       }

@@ -39036,9 +39036,21 @@ def _primitive_terminal_width(expression):
     return width
 
 
+# Keep this list in one place for the source-shaped primitive admission.  The
+# evaluator has the same closed set, and every other clause-28 family remains
+# a named refusal instead of becoming an executable envelope node.
+_ADMITTED_PRIMITIVE_OPS = frozenset(
+    ("and", "or", "xor", "xnor", "nand", "nor", "buf", "not"))
+
+
 def _convert_primitive_sym(sm, primitive):
     """Retain a built-in gate primitive as its own source-shaped node."""
     try:
+        op = getattr(getattr(primitive, "primitiveType", None), "name", "")
+        if op not in _ADMITTED_PRIMITIVE_OPS:
+            return unsupported(
+                sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance",
+                f"28: primitive '{op}' truth table is not admitted")
         # Clause 28's active truth-table rung has no scheduler metadata.  A
         # primitive delay or drive strength therefore remains a loud refusal,
         # just like the continuous-assignment route.
@@ -39055,7 +39067,7 @@ def _convert_primitive_sym(sm, primitive):
         # input list, so do not silently reinterpret a second output as an
         # input.  Refuse this source form with the instance name until the
         # representation can carry the output list explicitly.
-        if (primitive.primitiveType.name in ("buf", "not")
+        if (op in ("buf", "not")
                 and sum(type(conn).__name__ == "AssignmentExpression"
                         for conn in conns) > 1):
             return unsupported(sm, primitive,
@@ -39088,7 +39100,7 @@ def _convert_primitive_sym(sm, primitive):
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
         return {"kind": "Primitive", "span": sym_span(sm, primitive),
                 "name": primitive.name,
-                "op": primitive.primitiveType.name,
+                "op": op,
                 "target": target, "inputs": inputs}
     except Exception:
         return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")

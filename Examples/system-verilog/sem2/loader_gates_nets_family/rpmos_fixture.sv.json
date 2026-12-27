@@ -115,54 +115,6 @@
             "continuous_net_target": true
           }
         ],
-        "primitives": [
-          {
-            "kind": "Primitive",
-            "span": {
-              "line": 3,
-              "col": 9,
-              "end_line": 3,
-              "end_col": 19
-            },
-            "name": "t",
-            "op": "rpmos",
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 11,
-                "end_line": 3,
-                "end_col": 12
-              },
-              "width": 1,
-              "name": "w"
-            },
-            "inputs": [
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 14,
-                  "end_line": 3,
-                  "end_col": 15
-                },
-                "width": 1,
-                "name": "a"
-              },
-              {
-                "kind": "Ident",
-                "span": {
-                  "line": 3,
-                  "col": 17,
-                  "end_line": 3,
-                  "end_col": 18
-                },
-                "width": 1,
-                "name": "p"
-              }
-            ]
-          }
-        ],
         "generates": [],
         "others": [
           {
@@ -200,6 +152,17 @@
                 }
               ]
             }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 19
+            },
+            "sv_kind": "PrimitiveInstanceSymbol:PrimitiveInstance",
+            "text": "28: primitive 'rpmos' truth table is not admitted"
           }
         ]
       }
