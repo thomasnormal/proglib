@@ -312,7 +312,7 @@
                     "signed": true
                   },
                   "value": {
-                    "kind": "Resize",
+                    "kind": "SignedResize",
                     "span": {
                       "line": 4,
                       "col": 9,

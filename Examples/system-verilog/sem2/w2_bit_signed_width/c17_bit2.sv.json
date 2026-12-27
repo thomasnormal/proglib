@@ -268,7 +268,7 @@
                 "span": null,
                 "width": 4,
                 "operand": {
-                  "kind": "Resize",
+                  "kind": "SignedResize",
                   "span": {
                     "line": 3,
                     "col": 19,

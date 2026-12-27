@@ -35388,7 +35388,13 @@ def _sym_runtime_signed_widening(sm, e, op, inner, tw):
         source_width = int(op.type.bitWidth)
     except Exception:
         return None
-    return {"kind": "SignedResize" if source_width < int(tw) else "Resize",
+    # The target width is parameter-dependent.  Choosing the node kind from
+    # the default point silently turns a signed widening at W=40/70 into an
+    # unsigned resize because the default W=4 happens to narrow.  Signed
+    # resize and unsigned resize agree on truncation, so retain the signed
+    # node for every point and let the instantiated width decide whether it
+    # extends or truncates (IEEE 1800-2023 §11.8.2).
+    return {"kind": "SignedResize",
             "span": node_span(sm, e), "width": tw, "operand": inner}
 
 
