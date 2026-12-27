@@ -685,6 +685,44 @@ theorem evaluateCallableExpression_binary_of_nonvalue (fuel : Nat) (profile : Ta
         hrightType, husual, hleftEffects, hrightEffects, Except.mapError, Except.map,
         Except.bind, Bind.bind, Pure.pure, Except.pure]
 
+/-- A binary expression propagates a non-value from its left operand after both
+operands have been evaluated.  The evaluator evaluates the right operand as
+well, but the result remains the left operand's non-value. -/
+theorem evaluateCallableExpression_binary_of_left_nonvalue (fuel : Nat) (profile : TargetProfile)
+    (parameters : List CallableParameter) (arguments : List IntegralValue)
+    (left right : TypedCallableExpression) (operator : String)
+    (sourceType resultType : CppTypeEvidence) (operation : IntegralBinary)
+    (leftType rightType : CppIntType)
+    (rightValue : IntegralValue) (result : IntegralResult IntegralValue)
+    (hleft : evaluateCallableExpression fuel profile parameters arguments left =
+      .ok (result, arguments))
+    (hright : evaluateCallableExpression fuel profile parameters arguments right =
+      .ok (.ok rightValue, arguments))
+    (hoperator : integralBinaryOfString operator = some operation)
+    (hleftType : integralTypeOfEvidence left.sourceType = some leftType)
+    (hrightType : integralTypeOfEvidence right.sourceType = some rightType)
+    (hnonvalue : ∀ v, result ≠ .ok v)
+    (hleftEffects : left.expression.hasEffects = false)
+    (hrightEffects : right.expression.hasEffects = false) :
+    evaluateCallableExpression (fuel + 1) profile parameters arguments
+      {expression := .binary operator left right, sourceType := sourceType, type := resultType} =
+      .ok (result, arguments) := by
+  simp only [evaluateCallableExpression] at hleft hright
+  cases result with
+  | ok value => exact False.elim (hnonvalue value rfl)
+  | invalid reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
+  | undefined reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
+  | unsupported reason =>
+      simp [evaluateCallableExpression, evaluateTyped, hleft, hright, hoperator, hleftType,
+        hrightType, hleftEffects, hrightEffects, Except.mapError, Except.map,
+        Except.bind, Bind.bind, Pure.pure, Except.pure]
+
 /-- A successful condition selects one branch after retaining its effects. -/
 theorem evaluateCallableExpression_conditional (fuel : Nat) (profile : TargetProfile)
     (parameters : List CallableParameter) (arguments afterCondition afterBranch : List IntegralValue)
