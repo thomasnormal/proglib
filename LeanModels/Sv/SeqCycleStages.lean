@@ -490,11 +490,27 @@ def runInst (stage : String) (r : Lean.Expr) : TacticM Unit := do
     evalTactic (← `(tactic| have $hI:ident : $rS:term = .ok $mS:term := by apply $(mkIdent mEq) <;> omega))
     evalTactic (← `(tactic| rw [$hI:ident, $(mkIdent mDef):ident]))
     return
-  evalTactic (← `(tactic| cases $hI:ident : $rS:term))
+  -- Generalize the route before splitting its result.  Direct `cases h : r`
+  -- asks Lean to eliminate a dependent `SeqPorts r` motive while the route
+  -- still contains the parameterized width-refusal match.  Generalization
+  -- keeps that match in the equality and makes the constructor split plain.
+  let rResult := mkIdent `seqInstResult
+  let hCase := mkIdent `seqInstCase
+  evalTactic (← `(tactic| generalize $hI:ident : $rS:term = $rResult:ident))
+  evalTactic (← `(tactic| cases $hCase:ident : $rResult:ident))
   let gs ← getGoals
   let [gOk, gTo, gUn] := gs | throwError "{stage}: internal error: the instantiation's three outcomes expected"
   for g in [gTo, gUn] do
     setGoals [g]
+    -- `cases hCase : seqInstResult` leaves the generalization equation as
+    -- `r = seqInstResult`; rewrite it with the case equation before the
+    -- branch normalizer inspects the route constructor.
+    evalTactic (← `(tactic| rw [$hCase:ident] at $hI:ident))
+    -- Keep a diagnostic copy.  The normalizer may consume `hSeqInst` while
+    -- closing a refusal branch, in which case looking it up afterwards would
+    -- turn the intended refusal message into an "unknown local" error.
+    let hDiag := mkIdent `hSeqInstDiag
+    evalTactic (← `(tactic| have $hDiag:ident := $hI:ident))
     try
       if concrete then
         evalTactic (← `(tactic| sv_seq_inst_fast [$eI:ident, $pI:ident] at $hI:ident))
@@ -502,7 +518,7 @@ def runInst (stage : String) (r : Lean.Expr) : TacticM Unit := do
         evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hI:ident))
     catch _ => pure ()
     unless (← getGoals).isEmpty do
-      let h ← (← getMainGoal).withContext do getLocalDeclFromUserName `hSeqInst
+      let h ← (← getMainGoal).withContext do getLocalDeclFromUserName `hSeqInstDiag
       let ht ← instantiateMVars h.type
       if let some why := stuckReason? ht then
         throwError "{stage}: the instantiation does not normalize at these parameters: {why}, refused"
@@ -511,6 +527,7 @@ def runInst (stage : String) (r : Lean.Expr) : TacticM Unit := do
         throwError "{stage}: the instantiation does not normalize at these parameters: the hypotheses in context do not decide `{c.getArg! 1}` (a conditional generate construct takes its arm from a hypothesis on the parameters, and an `int` parameter needs both of its bounds), refused"
       throwError "{stage}: the route does not instantiate this design at these parameters; its outcome: {ht}"
   setGoals [gOk]
+  evalTactic (← `(tactic| rw [$hCase:ident] at $hI:ident))
   try
     if concrete then
       evalTactic (← `(tactic| sv_seq_inst_fast [$eI:ident, $pI:ident] at $hI:ident))
@@ -518,7 +535,7 @@ def runInst (stage : String) (r : Lean.Expr) : TacticM Unit := do
       evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hI:ident))
   catch e =>
     throwError "{stage}: the instantiation does not normalize at these parameters (the clocked stages read the flat entry `X.e`; a module hierarchy is the later slice T9):\n{e.toMessageData}"
-  evalTactic (← `(tactic| subst $hI:ident))
+  evalTactic (← `(tactic| rw [← $hI:ident]))
 
 /-- `sv_structure` on `SeqDesign (X.e P…) clk` or `SeqDesignI (X.e P…)`. -/
 def runStructure (stx : Syntax) : TacticM Unit := do

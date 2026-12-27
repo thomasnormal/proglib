@@ -307,7 +307,8 @@ theorem commitNba2_agree_at (x : String) {q q' : NbaQueue2} {st st' : SvState}
 /-- The names a continuous assign at index `i` reads, as the route evaluates it (the compiled expression's identifiers,
 or for an assign that reads a memory the names `evalV` reads): `topoC`'s reading. -/
 def CoreMemDesign.assignReadsAt (E : CoreMemDesign) (i : Nat) (n : String) (e : PExpr) : List String :=
-  if LeanModels.Sv.PExpr.hasMemoryRead e || LeanModels.Sv.PExpr.hasFunctionCall e then
+  if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e ||
+      LeanModels.Sv.PExpr.hasFunctionCall e then
     match E.scalarWidth? n with
     | some w => E.readsV E.env E.elems (some w) e
     | none => []

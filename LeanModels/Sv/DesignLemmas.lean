@@ -634,7 +634,8 @@ theorem arrayElemTarget_of_evalInt_eq
     (h : ∀ e, e ∈ is → evalInt env e = evalInt env' e) :
     arrayElemTarget env n is = arrayElemTarget env' n is := by
   unfold arrayElemTarget
-  rw [arrayElemWindow_of_evalInt_eq env env' n is hdims h]
+  rw [selectGeomElementWindow_eq, selectGeomElementWindow_eq,
+    arrayElemWindow_of_evalInt_eq env env' n is hdims h]
 
 /-- Value-position element selects have the same environment-observational
 equation as their target geometry. -/
@@ -644,7 +645,8 @@ theorem arrayElemRead_of_evalInt_eq
     (h : ∀ e, e ∈ is → evalInt env e = evalInt env' e) :
     arrayElemRead env n is = arrayElemRead env' n is := by
   unfold arrayElemRead
-  rw [arrayElemWindow_of_evalInt_eq env env' n is hdims h]
+  rw [selectGeomElementWindow_eq, selectGeomElementWindow_eq,
+    arrayElemWindow_of_evalInt_eq env env' n is hdims h]
 
 /-- The self-width of an element select is stable under the same hypotheses.
 This is the width equation used by `fitExpr2` for a selected RHS. -/
@@ -654,13 +656,14 @@ theorem arraySelWidth_of_evalInt_eq
     (h : ∀ e, e ∈ is → evalInt env e = evalInt env' e) :
     arraySelWidth env (.arrayElem n is) = arraySelWidth env' (.arrayElem n is) := by
   unfold arraySelWidth
-  change (match arrayElemWindow env n is with
+  change (match selectGeomElementWindow env n is with
     | .ok (_, w, _) => some w
     | .error _ => none) =
-    (match arrayElemWindow env' n is with
+    (match selectGeomElementWindow env' n is with
     | .ok (_, w, _) => some w
     | .error _ => none)
-  rw [arrayElemWindow_of_evalInt_eq env env' n is hdims h]
+  rw [selectGeomElementWindow_eq, selectGeomElementWindow_eq,
+    arrayElemWindow_of_evalInt_eq env env' n is hdims h]
 
 /-- `fitExpr2` preserves the environment-observational equation for a packed
 element-select, including its context-width decision. -/

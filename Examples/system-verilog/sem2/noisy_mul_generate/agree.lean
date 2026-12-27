@@ -2898,14 +2898,23 @@ theorem noisy_and_conn_procWrites (env : IEnv) (elems : List (String × Nat))
   simp only [andDesign] at hdc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hdc
   rcases hdc with rfl | rfl | rfl | rfl
-  · simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "a", width := 1, isInput := true }
+        ((PExpr.ident "a").bitSel (PExpr.genvarRef "j")) <;>
+      simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [andInst, andDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "b", width := 1, isInput := true }
+        ((PExpr.ident "b").bitSel (PExpr.genvarRef "i")) <;>
+      simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [andInst, andDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "f", width := 1, isInput := true }
+        (PExpr.arrayElem "f" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [andInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [andInst, andDesign, portInOk, PExpr.portSafe, portOut]
   · cases hq : instLhs2 env elems (.arrayElem "pp" [.genvarRef "i", .genvarRef "j"]) with
     | error e =>
@@ -2927,14 +2936,29 @@ theorem noisy_xor_conn_procWrites (env : IEnv) (elems : List (String × Nat))
   simp only [xorDesign] at hdc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hdc
   rcases hdc with rfl | rfl | rfl | rfl
-  · simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "a", width := 1, isInput := true }
+        (PExpr.arrayElem "s"
+          [PExpr.binary (.m0 .sub) (.genvarRef "i") (.int 1),
+           PExpr.binary (.m0 .add) (.genvarRef "j") (.int 1)]) <;>
+      simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorInst, xorDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "b", width := 1, isInput := true }
+        (PExpr.arrayElem "pp" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorInst, xorDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "f", width := 1, isInput := true }
+        (PExpr.arrayElem "f"
+          [PExpr.binary (.m0 .sub)
+            (PExpr.binary (.m0 .add) (.paramRef "N" none)
+              (PExpr.binary .mul (.int 3) (.genvarRef "i"))) (.int 3),
+           PExpr.genvarRef "j"]) <;>
+      simp [xorInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorInst, xorDesign, portInOk, PExpr.portSafe, portOut]
   · cases hq : instLhs2 env elems (.arrayElem "t" [.genvarRef "i", .genvarRef "j"]) with
     | error e =>
@@ -2954,17 +2978,35 @@ theorem noisy_maj_conn_procWrites (env : IEnv) (elems : List (String × Nat))
   simp only [majDesign] at hdc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hdc
   rcases hdc with rfl | rfl | rfl | rfl | rfl
-  · simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "a", width := 1, isInput := true }
+        (PExpr.arrayElem "s"
+          [PExpr.binary (.m0 .sub) (.genvarRef "i") (.int 1),
+           PExpr.binary (.m0 .add) (.genvarRef "j") (.int 1)]) <;>
+      simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [majInst, majDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "b", width := 1, isInput := true }
+        (PExpr.arrayElem "pp" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [majInst, majDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "c", width := 1, isInput := true }
+        (PExpr.arrayElem "c" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [majInst, majDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "f", width := 1, isInput := true }
+        (PExpr.arrayElem "f"
+          [PExpr.binary (.m0 .sub)
+            (PExpr.binary (.m0 .add) (.paramRef "N" none)
+              (PExpr.binary .mul (.int 3) (.genvarRef "i"))) (.int 1),
+           PExpr.genvarRef "j"]) <;>
+      simp [majInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [majInst, majDesign, portInOk, PExpr.portSafe, portOut]
   · cases hq : instLhs2 env elems
         (.arrayElem "c" [.genvarRef "i", .binary (.m0 .add) (.genvarRef "j") (.int 1)]) with
@@ -3024,14 +3066,27 @@ theorem noisy_xorS_conn_procWrites (env : IEnv) (elems : List (String × Nat))
   simp only [xorDesign] at hdc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hdc
   rcases hdc with rfl | rfl | rfl | rfl
-  · simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "a", width := 1, isInput := true }
+        (PExpr.arrayElem "t" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorSInst, xorDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "b", width := 1, isInput := true }
+        (PExpr.arrayElem "c" [PExpr.genvarRef "i", PExpr.genvarRef "j"]) <;>
+      simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorSInst, xorDesign, portInOk, PExpr.portSafe, portOut]
-  · simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
-      portInOk, PExpr.portSafe, portOut]
+  · cases hsw : signedPortInputWidthViol env elems
+        { name := "f", width := 1, isInput := true }
+        (PExpr.arrayElem "f"
+          [PExpr.binary (.m0 .sub)
+            (PExpr.binary (.m0 .add) (.paramRef "N" none)
+              (PExpr.binary .mul (.int 3) (.genvarRef "i"))) (.int 2),
+           PExpr.genvarRef "j"]) <;>
+      simp [xorSInst, connProcs, PConn.port, List.find?, Process2.procWrites, Process2.procWins,
+        portInOk, PExpr.portSafe, portOut, hsw]
     try sv2_inst_simp [xorSInst, xorDesign, portInOk, PExpr.portSafe, portOut]
   · cases hq : instLhs2 env elems (.arrayElem "s" [.genvarRef "i", .genvarRef "j"]) with
     | error e =>
@@ -3144,31 +3199,38 @@ theorem test_noisy_and_conn_driverWins
   simp [driverWins, andDesign, andInst, connProcs, PConn.port, List.find?,
     Process2.drvWins, Lhs2.drvWins, portInOk, PExpr.portSafe, portOut,
     ha, hb, hf, hy, hp, hq]
-  have ha' : ¬ (pfx ++ "a") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [ha] at ht
-    cases ht
-  have hb' : ¬ (pfx ++ "b") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hb] at ht
-    cases ht
-  have hf' : ¬ (pfx ++ "f") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hf] at ht
-    cases ht
-  have hy' : ¬ (pfx ++ "y") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hy] at ht
-    cases ht
-  have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
-    apply List.filter_eq_self.mpr
-    intro x hx
-    simp [hl x hx]
-  simp [ha', hb', hf', hy', hlf]
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals
+    have ha' : ¬ (pfx ++ "a") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [ha] at ht
+      cases ht
+    have hb' : ¬ (pfx ++ "b") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hb] at ht
+      cases ht
+    have hf' : ¬ (pfx ++ "f") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hf] at ht
+      cases ht
+    have hy' : ¬ (pfx ++ "y") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hy] at ht
+      cases ht
+    have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
+      apply List.filter_eq_self.mpr
+      intro x hx
+      simp [hl x hx]
+    simp [Lhs2.drvWins, ha', hb', hf', hy', hlf]
 
 theorem noisy_xor_conn_driverWins
     (env : IEnv) (elems : List (String × Nat)) (pfx : String)
@@ -3185,31 +3247,38 @@ theorem noisy_xor_conn_driverWins
   simp [driverWins, xorDesign, xorInst, connProcs, PConn.port, List.find?,
     Process2.drvWins, Lhs2.drvWins, portInOk, PExpr.portSafe, portOut,
     ha, hb, hf, hy, hp, hq]
-  have ha' : ¬ (pfx ++ "a") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [ha] at ht
-    cases ht
-  have hb' : ¬ (pfx ++ "b") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hb] at ht
-    cases ht
-  have hf' : ¬ (pfx ++ "f") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hf] at ht
-    cases ht
-  have hy' : ¬ (pfx ++ "y") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hy] at ht
-    cases ht
-  have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
-    apply List.filter_eq_self.mpr
-    intro x hx
-    simp [hl x hx]
-  simp [ha', hb', hf', hy', hlf]
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals
+    have ha' : ¬ (pfx ++ "a") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [ha] at ht
+      cases ht
+    have hb' : ¬ (pfx ++ "b") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hb] at ht
+      cases ht
+    have hf' : ¬ (pfx ++ "f") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hf] at ht
+      cases ht
+    have hy' : ¬ (pfx ++ "y") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hy] at ht
+      cases ht
+    have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
+      apply List.filter_eq_self.mpr
+      intro x hx
+      simp [hl x hx]
+    simp [Lhs2.drvWins, ha', hb', hf', hy', hlf]
 
 theorem noisy_xorS_conn_driverWins
     (env : IEnv) (elems : List (String × Nat)) (pfx : String)
@@ -3226,31 +3295,38 @@ theorem noisy_xorS_conn_driverWins
   simp [driverWins, xorDesign, xorSInst, connProcs, PConn.port, List.find?,
     Process2.drvWins, Lhs2.drvWins, portInOk, PExpr.portSafe, portOut,
     ha, hb, hf, hy, hp, hq]
-  have ha' : ¬ (pfx ++ "a") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [ha] at ht
-    cases ht
-  have hb' : ¬ (pfx ++ "b") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hb] at ht
-    cases ht
-  have hf' : ¬ (pfx ++ "f") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hf] at ht
-    cases ht
-  have hy' : ¬ (pfx ++ "y") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hy] at ht
-    cases ht
-  have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
-    apply List.filter_eq_self.mpr
-    intro x hx
-    simp [hl x hx]
-  simp [ha', hb', hf', hy', hlf]
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals
+    have ha' : ¬ (pfx ++ "a") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [ha] at ht
+      cases ht
+    have hb' : ¬ (pfx ++ "b") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hb] at ht
+      cases ht
+    have hf' : ¬ (pfx ++ "f") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hf] at ht
+      cases ht
+    have hy' : ¬ (pfx ++ "y") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hy] at ht
+      cases ht
+    have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
+      apply List.filter_eq_self.mpr
+      intro x hx
+      simp [hl x hx]
+    simp [Lhs2.drvWins, ha', hb', hf', hy', hlf]
 
 theorem noisy_maj_conn_driverWins
     (env : IEnv) (elems : List (String × Nat)) (pfx : String)
@@ -3270,36 +3346,43 @@ theorem noisy_maj_conn_driverWins
   simp [driverWins, majDesign, majInst, connProcs, PConn.port, List.find?,
     Process2.drvWins, Lhs2.drvWins, portInOk, PExpr.portSafe, portOut,
     ha, hb, hc, hf, hy, hp, hq]
-  have ha' : ¬ (pfx ++ "a") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [ha] at ht
-    cases ht
-  have hb' : ¬ (pfx ++ "b") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hb] at ht
-    cases ht
-  have hf' : ¬ (pfx ++ "f") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hf] at ht
-    cases ht
-  have hc' : ¬ (pfx ++ "c") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hc] at ht
-    cases ht
-  have hy' : ¬ (pfx ++ "y") ∈ names := by
-    intro h
-    have ht := List.contains_iff.mpr h
-    rw [hy] at ht
-    cases ht
-  have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
-    apply List.filter_eq_self.mpr
-    intro x hx
-    simp [hl x hx]
-  simp [ha', hb', hc', hf', hy', hlf]
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals (try split)
+  all_goals
+    have ha' : ¬ (pfx ++ "a") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [ha] at ht
+      cases ht
+    have hb' : ¬ (pfx ++ "b") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hb] at ht
+      cases ht
+    have hf' : ¬ (pfx ++ "f") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hf] at ht
+      cases ht
+    have hc' : ¬ (pfx ++ "c") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hc] at ht
+      cases ht
+    have hy' : ¬ (pfx ++ "y") ∈ names := by
+      intro h
+      have ht := List.contains_iff.mpr h
+      rw [hy] at ht
+      cases ht
+    have hlf : List.filter (fun w => decide (w.fst ∈ names)) l.drvWins = l.drvWins := by
+      apply List.filter_eq_self.mpr
+      intro x hx
+      simp [hl x hx]
+    simp [Lhs2.drvWins, ha', hb', hc', hf', hy', hlf]
 
 theorem noisy_row_major_cell_windows_disjoint
     {N i₁ j₁ i₂ j₂ : Nat} (hN : 1 ≤ N)
