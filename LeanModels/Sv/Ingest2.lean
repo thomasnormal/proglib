@@ -1692,12 +1692,14 @@ compares it against the envelope's `resolved` metadata
 (`PDesign.crossCheck`); any mismatch **refuses the envelope** with the
 full message list — the ingestion-time differential test against slang.
 When the envelope has a probe sidecar (`x.sv.json` ↦ `x.sv.probes.json`,
-written by `extract.py --probe-points`), every entry of it must
-`agree` (`Probe2.lean`, the multi-point cross-check: the envelope and
-slang's own extraction AT each point instantiate to the same design there,
-and slang's metadata at the point matches the Lean elaboration); the first
-entry that does not refuses the envelope, naming the point, the entry and
-the first difference.
+written by `extract.py --probe-points`), a family is admitted when at least
+one listed point and all of its retained instances `agree` and no point
+fails (`Probe2.lean`, the multi-point cross-check). A frontend-rejected top
+is a named refusal at its own point and does not block another agreeing
+point. Any unconfirmed, unprobed, refused-child or differing point fails the
+family, naming the point, the entry and the first difference. If every point
+is frontend-rejected, loading refuses with the named no-admitting-point
+message.
 Missing files, malformed envelopes, and redeclarations are elaboration
 errors, never silent. Paths resolve against the cwd (the package root
 under `lake build`).
@@ -1828,15 +1830,17 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
             "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`{k}`, `PDesign.selectGuardReport`)"
     | .error _ => pure ()
     -- The multi-point cross-check (round 3 CX, `Probe2.lean`): when the
-    -- envelope has a probe sidecar (`extract.py --probe-points`), every
-    -- point's re-extraction must instantiate to exactly the design the
-    -- envelope gives there — a default-point fold differs, and refuses here.
+    -- envelope has a probe sidecar (`extract.py --probe-points`), at least
+    -- one listed point and all of its instances must agree.  Slang-rejected
+    -- points remain named refusals at their own values, while a point that
+    -- neither agrees nor carries a frontend rejection still refuses the
+    -- family at load.
     if let some pr := probes? then
-          match (envl.probeReport pr).find? (fun (_, v) => !v.ok) with
-          | some (l, v) =>
+          match pr.loadCheck envl.top envl.sourceFiles pd envl.lib with
+          | .error msg =>
               throwErrorAt path
-                "load_design_sv2: '{pathStr}' REFUSED — multi-point cross-check (probe sidecar '{sidePath}') at {l}: {v.render}\n({v.meaning} — `Probe2.lean`)"
-          | none => pure ()
+                "load_design_sv2: '{pathStr}' REFUSED — multi-point cross-check (probe sidecar '{sidePath}'): {msg}"
+          | .ok _ => pure ()
           -- The legacy-select range guard at every probed point (round 3
           -- folds): the svGolf checker always probes the task's probe,
           -- scoring and backstop points.

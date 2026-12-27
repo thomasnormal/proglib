@@ -3104,18 +3104,29 @@ point module's own `resolved` metadata is also replayed at the point
 against the envelope's library definition at the entry's overrides.
 Verdicts: `agree` (the only pass), `differ` (two VALUES differ — a silent
 fold), `unconfirmed` (equal except where one side is loud: the point
-extraction refuses a construct slang inserts only at the point, or the
-envelope refuses — nothing vouches for the envelope there), `metaDiffer`,
+extraction refuses a construct slang inserts only at the point, or both sides
+refuse), `metaDiffer`,
 `frontendRejects`, `refused` (either side fails to instantiate, or an
-instance could not be probed). Only `differ` is a default-point fold; the
+instance could not be probed). When the envelope alone is loud at a point and
+the point extraction has a value, the point extraction is the elaborated
+design for that point and the verdict is `agree`; this is the live-branch case
+where a default envelope retained a parser-native refusal. Only `differ` is a default-point fold; the
 refusal messages (`load_design_sv2`, `diff_test2.py`'s `XCHECK-FAIL`)
 print the verdict and its meaning (`ProbeVerdict.meaning`), never a
 generic "a fold leaked".
 
-**Consumers.** (1) `load_design_sv2` runs every entry of the sidecar when
-one exists and REFUSES the envelope at the first non-`agree` entry, naming
-the point, the entry and the first differing declaration or process (and
-the innermost differing node). (2) `harness/sv/diff_test2.py --xcheck`
+**Consumers.** (1) `load_design_sv2` evaluates every listed point and all of
+its instance entries when a sidecar exists.  A family is admitted when at
+least one listed point has `agree` for every entry and no point fails.  A point
+whose top extraction slang rejects (`frontend_errors > 0`) remains a named
+refusal when that parameter point is requested, including the default point,
+whatever its retained child entries report; it does not prevent another listed
+point from admitting the family.  An `unconfirmed` point or an
+  unprobed/refused instance is not an explicit frontend rejection and still
+  rejects the family, naming the point,
+the entry and the first differing declaration or process (and the innermost
+differing node).  If every listed point is refused, loading also fails with
+the named no-admitting-point error.  (2) `harness/sv/diff_test2.py --xcheck`
 (default on) re-extracts every row with parameter overrides at the row's
 point into its work dir (the committed envelope must be byte-identical to
 the fresh one, else `XCHECK-STALE`) and the runner prints the row point's

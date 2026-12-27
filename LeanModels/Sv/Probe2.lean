@@ -63,10 +63,13 @@ re-extracted ALONE at the overrides that instance receives at `P`
 definition at the same overrides (`ProbeInst2`). Folds inside a child are
 caught at the points the hierarchy actually uses.
 
-**Verdicts.** `.agree` is the only passing verdict (`ProbeVerdict.ok`,
-`PDesign.pointAgrees`): a refusal on either side (`instantiate` failing,
-an unprobed instance) and an unconfirmed node count as mismatches, never as
-agreement.
+**Verdicts.** `.agree` is the only passing point verdict
+(`ProbeVerdict.ok`, `PDesign.pointAgrees`). A frontend rejection of the top
+is retained as a named refusal for that point. A refusal on either side from
+instantiation, an unprobed instance, or an unconfirmed node still fails the
+family admission. The family check in `Probes2.loadCheck` admits another
+listed point that agrees while preserving the frontend-rejected point's
+named refusal when that point is requested.
 
 **Not covered** (recorded): folds whose dependency is a GENVAR rather than
 a parameter (the extractor binds a generate-for body from its first
@@ -584,6 +587,16 @@ private def ProbeDesign.compare (a b : Sum Design2 CoreMemDesign) : Option Strin
   | .inl _, .inr _ | .inr _, .inl _ =>
       some "probe routes disagree: scalar Design2 versus canonical E memory"
 
+/-- A default envelope may contain a parser-native loud node from a branch that
+is dead at the default point.  At a live probe point the point extraction is
+the elaborated value, so an `envelope refuses` loud-only comparison is an
+admitting point.  A point-side refusal remains unconfirmed. -/
+private def envelopeOnlyLoud (m : String) : Bool :=
+  match m.splitOn " | " with
+  | first :: rest => first.contains "the envelope refuses" &&
+      rest.all (fun part => part.contains "the envelope refuses")
+  | [] => false
+
 private def PDesign.hasUnpackedMemory (d : PDesign) : Bool :=
   d.decls.any (fun pd => !pd.unpackedDims.isEmpty)
 
@@ -707,7 +720,14 @@ private def probeParameterMessages (dflt pt : PDesign) (ov : List (String × Int
 envelope's module library (both sides flatten through it). -/
 def PDesign.pointVerdict (dflt pt : PDesign) (lib : List PDesign)
     (ov : List (String × Int)) (frontendErrors : Nat := 0) : ProbeVerdict :=
-  if dflt.params.map (·.name) != pt.params.map (·.name) then
+  -- Slang's own point extraction is authoritative about whether this point
+  -- elaborates.  Keep that point as a named refusal even when one of the
+  -- semantic instantiators cannot build the rejected tree.  A family may
+  -- still load when another listed point agrees, while asking for this point
+  -- continues to return its ordinary loud error.
+  if frontendErrors != 0 then
+    .frontendRejects frontendErrors
+  else if dflt.params.map (·.name) != pt.params.map (·.name) then
     .differ s!"parameter list: envelope {dflt.params.map (·.name)} ≠ point {pt.params.map (·.name)}"
   else
     match dflt.instAtOverrides lib ov, pt.instAtOverrides lib ov with
@@ -716,7 +736,12 @@ def PDesign.pointVerdict (dflt pt : PDesign) (lib : List PDesign)
     | .ok a, .ok b =>
         match ProbeDesign.compare a b with
         | some m =>
-            if m.startsWith "loud-only:" then .unconfirmed [(m.drop 11).toString]
+            if m.startsWith "loud-only:" then
+              if envelopeOnlyLoud m then
+                match pt.crossCheck ++ probeParameterMessages dflt pt ov with
+                | [] => .agree
+                | msgs => .metaDiffer msgs
+              else .unconfirmed [(m.drop 11).toString]
             else .differ m
         | none =>
             if frontendErrors != 0 then .frontendRejects frontendErrors
@@ -933,6 +958,52 @@ def ProbePoint2.verdicts (p : ProbePoint2) (top : PDesign) (lib : List PDesign) 
       | _, _, none => (label, .refused "slang cannot elaborate the definition alone there (unprobed)")
       | some c, some ov, some cp => (label, c.pointVerdict cp lib ov)
 
+private inductive ProbePointClass where
+  | agree
+  | refused
+  | fail
+
+/-! Classify a complete point once, from the closed verdict kinds. A frontend
+rejection on the top is a named refusal whatever retained children report,
+because there is no top design at that point. Every other point must have an
+agreeing top and all agreeing retained children. -/
+private def ProbePoint2.classify (entries : List (String × ProbeVerdict)) : ProbePointClass :=
+  match entries with
+  | (_, .frontendRejects _) :: _ => .refused
+  | (_, .agree) :: rest =>
+      if rest.all (fun (_, v) => v.ok) then .agree else .fail
+  | _ => .fail
+
+/-! A load with a probe sidecar admits a family when at least one listed point
+    and all of its probed instances agree, and no point fails. A top that Slang
+    explicitly rejected remains a named refusal at its own parameter value,
+    whatever retained child entries report. Any other non-agreeing point is a
+    load failure, and an all-refused list is a load failure too. -/
+def Probes2.loadCheck (pr : Probes2) (top : String)
+    (sourceFiles : List (String × String)) (d : PDesign) (lib : List PDesign) :
+    Except String Nat :=
+  if pr.top != top then
+    .error s!"probe sidecar top '{pr.top}' does not match envelope top '{top}'"
+  else if pr.sourceFiles != sourceFiles then
+    .error "probe sidecar was extracted from other sources (path/sha256 list differs from the envelope's)"
+  else
+    let reports := pr.points.map fun p =>
+      let entries := p.verdicts d lib
+      (renderOverrides p.overrides, entries, ProbePoint2.classify entries)
+    let good := reports.filter (fun (_, _, c) => match c with
+      | .agree => true
+      | _ => false)
+    match reports.find? (fun (_, _, c) => match c with
+      | .fail => true
+      | _ => false) with
+    | some (label, entries, _) =>
+        let detail := entries.find? (fun (_, v) => !v.ok) |>.map (fun (_, v) => v.render) |>.getD "point did not agree"
+        .error s!"probe point {label} is not admitted: {detail}"
+    | none =>
+        if good.isEmpty then
+          .error "no listed parameter point elaborates with all instances"
+        else .ok (List.length good)
+
 /-- Every verdict of a sidecar against its envelope (`top`, `lib`), labelled
 `<point> <entry>`. A sidecar for another top or other sources is one
 refused line. -/
@@ -989,7 +1060,7 @@ private def pProbe (w0 : Int) (ydim : PDim) : PDesign :=
 private def unusedTwoBitParam (v : Int) : PDesign :=
   { name := "unused_param"
     params := [{ name := "P", default? := some (.int v), resolved? := some v,
-                 type? := some (.packed [⟨.int 1, .int 0⟩] (some 2)) }]
+                 type? := some (.packed [⟨(.int 1), (.int 0)⟩] (some 2)) }]
     decls := [], processes := [], enums := [], generates := [], localParams := [] }
 
 #guard (unusedTwoBitParam 0).pointAgrees (unusedTwoBitParam 1) [] [("P", 5)]
@@ -997,6 +1068,96 @@ private def unusedTwoBitParam (v : Int) : PDesign :=
 -- A refusal on either side is never agreement.
 #guard match (pProbe 4 wm1P).pointVerdict (pProbe 8 wm1P) [] [("Q", 8)] with
   | .refused _ => true
+  | _ => false
+
+-- A frontend-rejected point is a named refusal at that point, but it does not
+-- prevent a family from loading when another listed point agrees.
+private def pPoint (ov : List (String × Int)) (frontendErrors : Nat) : ProbePoint2 :=
+  { overrides := ov, frontendErrors, module := pProbe 4 wm1P }
+private def pPointW0 : ProbePoint2 := pPoint (List.cons ("W", 0) []) 1
+private def pPointW4 : ProbePoint2 := pPoint (List.cons ("W", 4) []) 0
+private def pPointW1 : ProbePoint2 := pPoint (List.cons ("W", 1) []) 2
+private def pPointW0WithAgreeChild : ProbePoint2 :=
+  { overrides := [("W", 0)], frontendErrors := 1,
+    module := pProbe 4 wm1P,
+    instances := [{ module := "probe_w", overrides := some [("W", 4)],
+                    design := some (pProbe 4 wm1P) }] }
+
+-- A mixed point with an unconfirmed top and an unprobed child must block the
+-- family.  A separate agreeing point cannot hide either missing proof.
+private def pProbeUnconfirmed : PDesign :=
+  { name := "probe_w"
+    params := [{ name := "W", default? := some (.int 4), resolved? := some 4 }]
+    localParams := [], enums := []
+    decls := [
+      { name := "a", type := .packed [wm1P] none, isInput := true },
+      { name := "y", type := .packed [wm1P] none, isOutput := true }]
+    processes := [.unsupported "internal" "point refusal"]
+    generates := [] }
+private def pPointMixed : ProbePoint2 :=
+  { overrides := [("W", 4)], frontendErrors := 0,
+    module := pProbeUnconfirmed,
+    instances := [{ module := "ghost", overrides := none, design := none }] }
+
+#guard match (pProbe 4 wm1P).pointVerdict pProbeUnconfirmed [] [("W", 4)] with
+  | .unconfirmed _ => true
+  | _ => false
+#guard match (⟨"probe_w", [], [pPointMixed, pPointW4]⟩ : Probes2).loadCheck
+                "probe_w" [] (pProbe 4 wm1P) [] with
+  | .error msg => msg.contains "probe point W=4 is not admitted"
+  | _ => false
+
+#guard match (⟨"probe_w", [], [pPointW0, pPointW4]⟩ : Probes2).loadCheck
+                "probe_w" [] (pProbe 4 wm1P) [] with
+  | .ok 1 => true
+  | _ => false
+
+-- At N=0 the rejected top may retain an agreeing child. The point remains a
+-- named refusal, while a separate agreeing point admits the family.
+#guard match (⟨"probe_w", [], [pPointW0WithAgreeChild, pPointW4]⟩ : Probes2).loadCheck
+                "probe_w" [] (pProbe 4 wm1P) [pProbe 4 wm1P] with
+  | .ok 1 => true
+  | _ => false
+
+-- Requesting the rejected point still returns its named frontend refusal.
+#guard match pPointW0.verdicts (pProbe 4 wm1P) [] with
+  | (_, .frontendRejects 1) :: _ => true
+  | _ => false
+
+-- If every listed point is rejected by the frontend, loading fails loudly.
+#guard match (⟨"probe_w", [], [pPointW0, pPointW1]⟩ : Probes2).loadCheck
+                "probe_w" [] (pProbe 4 wm1P) [] with
+  | .error "no listed parameter point elaborates with all instances" => true
+  | _ => false
+
+-- A frontend-rejected top is a named refusal whatever its retained children
+-- report. This is the ordinary hierarchy case at a bad point.
+#guard match ProbePoint2.classify
+  [("top", .frontendRejects 1), ("child", .agree)] with
+  | .refused => true
+  | _ => false
+#guard match ProbePoint2.classify
+  [("top", .frontendRejects 1), ("child", .refused "unprobed")] with
+  | .refused => true
+  | _ => false
+#guard match ProbePoint2.classify
+  [("top", .agree), ("child", .agree)] with
+  | .agree => true
+  | _ => false
+#guard match ProbePoint2.classify
+  [("top", .agree), ("child", .frontendRejects 1)] with
+  | .fail => true
+  | _ => false
+#guard match ProbePoint2.classify
+  [("top", .unconfirmed ["loud"]), ("child", .agree)] with
+  | .fail => true
+  | _ => false
+#guard match ProbePoint2.classify
+  [("top", .agree), ("child", .refused "unprobed")] with
+  | .fail => true
+  | _ => false
+#guard match ProbePoint2.classify [] with
+  | .fail => true
   | _ => false
 
 private def d4 (ps : Array Process2) : Design2 :=
