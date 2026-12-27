@@ -46,36 +46,6 @@ inductive IntegralObjectMethodBodyError where
 
 namespace IntegralObjectMethodBody
 
-mutual
-  private def rawSize : Raw → Nat
-    | .null => 1
-    | .bool _ => 1
-    | .number _ => 1
-    | .string _ => 1
-    | .array values => 1 + rawSizeList values
-    | .object fields => 1 + rawSizeFields fields
-
-  private def rawSizeList : List Raw → Nat
-    | [] => 0
-    | value :: rest => rawSize value + rawSizeList rest
-
-  private def rawSizeFields : List (String × Raw) → Nat
-    | [] => 0
-    | (_, value) :: rest => rawSize value + rawSizeFields rest
-end
-
-private def nodesById : Nat → String → Raw → List Raw
-  | 0, _, _ => []
-  | _fuel + 1, _, .null => []
-  | _fuel + 1, _, .bool _ => []
-  | _fuel + 1, _, .number _ => []
-  | _fuel + 1, _, .string _ => []
-  | fuel + 1, wanted, .array values =>
-      values.flatMap (nodesById fuel wanted)
-  | fuel + 1, wanted, node@(.object fields) =>
-      (if node.text "id" == some wanted then [node] else []) ++
-        fields.flatMap (fun (_, value) => nodesById fuel wanted value)
-
 private def children (raw : Raw) : Except IntegralObjectMethodBodyError (List Raw) :=
   match raw.field "inner" with
   | some (.array values) => .ok values
@@ -96,8 +66,12 @@ private def handleField (raw : Raw) (name : String) :
 
 private def definingMethodRaw (probe : DeclarationProbe) (definition : FrontendHandle) :
     Except IntegralObjectMethodBodyError Raw := do
-  let nodes := (nodesById (rawSize probe.ast) definition.value probe.ast).filter
-    (·.text "kind" == some "CXXMethodDecl")
+  let artifact : Artifact := {
+    sourceFile := "", sourceSha256 := "", frontend := .null,
+    dependencies := [], ast := probe.ast }
+  let nodes := (artifact.declarationsById definition.value).filterMap fun declaration => do
+    let raw ← artifact.ast.atPath declaration.path
+    if raw.text "kind" == some "CXXMethodDecl" then some raw else none
   let node :: rest := nodes | throw .missingMethodNode
   unless rest.all (· == node) do throw .missingMethodNode
   pure node

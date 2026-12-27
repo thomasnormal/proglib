@@ -235,8 +235,18 @@ frontend flag that would change dispatch, parameter count, or body ownership
 is checked explicitly; missing fields refuse rather than defaulting. -/
 def admit (probe : DeclarationProbe) (method : FrontendHandle) :
     Except IntegralMemberMethodProfileError IntegralMemberMethodProfile := do
-  let rows := probe.declarations.filter (fun row =>
-    row.id == method && row.kind == "CXXMethodDecl" && row.canonical == method)
+  let occurrences := probe.declarations.filter (fun row =>
+    row.id == method && row.kind == "CXXMethodDecl")
+  let some occurrence := occurrences.head? | throw .missingMethod
+  let canonical := occurrence.canonical
+  let canonicalRows := probe.declarations.filter (fun row =>
+    row.id == canonical && row.kind == "CXXMethodDecl" && row.canonical == canonical)
+  if canonicalRows.isEmpty then throw .missingMethod
+  let definitionRows := probe.declarations.filter (fun row =>
+    row.kind == "CXXMethodDecl" && row.canonical == canonical &&
+      row.raw.field "definition" == some (.bool true) &&
+      row.raw.field "body_present" == some (.bool true))
+  let rows := if definitionRows.isEmpty then canonicalRows else definitionRows
   let row :: rest := rows | throw .missingMethod
   unless rest.all (· == row) do throw .conflictingMethod
   let raw := row.raw
@@ -263,7 +273,7 @@ def admit (probe : DeclarationProbe) (method : FrontendHandle) :
   let some bodyOwner ← (evidenceNullableHandle raw "own_body_owner").mapError
       (fun _ => .malformedSignature)
     | throw .missingBody
-  unless bodyKind == "CompoundStmt" && bodyOwner == method do throw .unsupportedBody
+  unless bodyKind == "CompoundStmt" && bodyOwner == row.id do throw .unsupportedBody
   let isConst ← boolField raw "method_const"
   let isStatic ← boolField raw "method_static"
   let volatile ← boolField raw "method_volatile"
@@ -280,7 +290,7 @@ def admit (probe : DeclarationProbe) (method : FrontendHandle) :
         | .ok type => pure type
         | .error _ => throw .malformedSignature
     | none => throw .malformedSignature
-  pure {method, resultType, parameters, isConst, isStatic, bodyKind}
+  pure {method := canonical, resultType, parameters, isConst, isStatic, bodyKind}
 
 end IntegralMemberMethodProfile
 
