@@ -60,7 +60,39 @@ set_option maxRecDepth 100000
 theorem E_ok : cnt.e = .ok E := by rfl
 
 /-- **The design passes the design-level non-interference test.** -/
-theorem E_footprint : E.NdFootprint := { ok := by decide, edgeBase := by rfl }
+theorem E_footprint : E.NdFootprint := by
+  have ha : E.ndAdmitted = true := by rfl
+  have hmem : E.memories.toList = [] := by rfl
+  have hm : E.memories.toList.isEmpty = true := by simp [hmem]
+  have hdecls : ∃ d1 d2 d3 d4, E.scalar.decls.toList = [d1, d2, d3, d4] := by
+    exact ⟨_, _, _, _, rfl⟩
+  rcases hdecls with ⟨d1, d2, d3, d4, hdecls⟩
+  have hd1 : (!d1.twoState) = true := by rfl
+  have hd2 : (!d2.twoState) = true := by rfl
+  have hd3 : (!d3.twoState) = true := by rfl
+  have hd4 : (!d4.twoState) = true := by rfl
+  have hf : E.scalar.decls.toList.all (fun dc => !dc.twoState) = true := by
+    rw [hdecls]
+    simp only [List.all_cons, List.all_nil, hd1, hd2, hd3, hd4, Bool.true_and]
+  have hn : decide ((E.scalar.decls.toList.map Decl.name).Nodup) = true := by
+    rw [hdecls]
+    rfl
+  have hs : E.ndEventSources = ["clk"] := by rfl
+  have hps : ∃ p, E.processes.toList = [p] := by
+    exact ⟨_, rfl⟩
+  rcases hps with ⟨p, hproc⟩
+  have hp1 : CoreMemProc.footOk E.ndEventSources p = true := by
+    rw [hs]
+    rfl
+  have hp : E.processes.toList.all (CoreMemProc.footOk E.ndEventSources) = true := by
+    rw [hproc]
+    simp only [List.all_cons, List.all_nil, hp1, Bool.true_and]
+  have hd : footDisjoint (E.processes.toList.map CoreMemProc.footWrites) = true := by
+    rw [hproc]
+    rfl
+  have hok : E.ndFootprintOk = true := by
+    simp only [CoreMemDesign.ndFootprintOk, ha, hm, hf, hn, hp, hd]
+  exact { ok := hok, edgeBase := by rfl }
 
 /-! ## The abstract state and the obvious function -/
 

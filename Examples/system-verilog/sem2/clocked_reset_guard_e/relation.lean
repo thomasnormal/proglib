@@ -43,15 +43,50 @@ theorem E_sources : E.ndEventSources = ["clk", "rst_n"] := by decide
 /-- The design is in the fragment: each field is decided by the kernel. -/
 theorem E_nbaClocked : E.NbaClocked :=
   { admitted := by decide
-    bodies := by decide
-    fourState := by decide
+    bodies := by
+      have hs : E.ndEventSources = ["clk", "rst_n"] := by rfl
+      rw [hs]
+      rfl
+    fourState := by rfl
     edgeBase := by rfl
     regionOrderGuard := by rfl }
 
 /-- The design also passes the design-level non-interference test
 (`CoreMemDesign.NdFootprint`, `NdFootprint.lean`): a body with an `if` and an
 asynchronous reset.  The `Bool` test is decided by the kernel. -/
-theorem E_footprint : E.NdFootprint := { ok := by decide, edgeBase := by rfl }
+theorem E_footprint : E.NdFootprint := by
+  have ha : E.ndAdmitted = true := by rfl
+  have hmem : E.memories.toList = [] := by rfl
+  have hm : E.memories.toList.isEmpty = true := by simp [hmem]
+  have hdecls : ∃ d1 d2 d3 d4, E.scalar.decls.toList = [d1, d2, d3, d4] := by
+    exact ⟨_, _, _, _, rfl⟩
+  rcases hdecls with ⟨d1, d2, d3, d4, hdecls⟩
+  have hd1 : (!d1.twoState) = true := by rfl
+  have hd2 : (!d2.twoState) = true := by rfl
+  have hd3 : (!d3.twoState) = true := by rfl
+  have hd4 : (!d4.twoState) = true := by rfl
+  have hf : E.scalar.decls.toList.all (fun dc => !dc.twoState) = true := by
+    rw [hdecls]
+    simp only [List.all_cons, List.all_nil, hd1, hd2, hd3, hd4, Bool.true_and]
+  have hn : decide ((E.scalar.decls.toList.map Decl.name).Nodup) = true := by
+    rw [hdecls]
+    rfl
+  have hs : E.ndEventSources = ["clk", "rst_n"] := by rfl
+  have hps : ∃ p, E.processes.toList = [p] := by
+    exact ⟨_, rfl⟩
+  rcases hps with ⟨p, hproc⟩
+  have hp1 : CoreMemProc.footOk E.ndEventSources p = true := by
+    rw [hs]
+    rfl
+  have hp : E.processes.toList.all (CoreMemProc.footOk E.ndEventSources) = true := by
+    rw [hproc]
+    simp only [List.all_cons, List.all_nil, hp1, Bool.true_and]
+  have hd : footDisjoint (E.processes.toList.map CoreMemProc.footWrites) = true := by
+    rw [hproc]
+    rfl
+  have hok : E.ndFootprintOk = true := by
+    simp only [CoreMemDesign.ndFootprintOk, ha, hm, hf, hn, hp, hd]
+  exact { ok := hok, edgeBase := by rfl }
 
 /-- `step_sound` on this design: from a typed store with `clk` and `rst_n`
 known, an executor result with `clk` and `rst_n` known is the end of a settled
