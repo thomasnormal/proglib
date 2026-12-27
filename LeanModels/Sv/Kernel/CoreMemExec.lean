@@ -2345,13 +2345,187 @@ def coreMemCaseReadBeforeWritesFromEnv (env : IEnv) (written : List String) :
       (patternReads ++ bodyReads ++ restReads, coreMemCommonWrites [bodyWrites, restWrites])
 end
 
+/-! Window-aware read-before-write flow for the `always_comb` admission guard.
+   Root-name flow is still used by the scheduler's dependency checks, but the
+   self-read rule must distinguish disjoint cells of an unpacked memory or
+   packed array.  Concrete indices are compared by `coreMemLhsMayOverlap`; an
+   unknown index remains conservatively overlapping. -/
+mutual
+
+def coreMemExprReadLhss : PExpr → List PLhs
+  | .ident name => [.ident name]
+  | .arrayElem name indices =>
+      .arrayElem name indices :: coreMemExprReadLhssList indices
+  | .arrayPart name indices mode a b =>
+      .arrayPart name indices mode a b ::
+        (coreMemExprReadLhssList indices ++ coreMemExprReadLhss a ++
+          coreMemExprReadLhss b)
+  | .bitSel (.ident name) index =>
+      .bitSel name index :: coreMemExprReadLhss index
+  | .partSel (.ident name) msb lsb =>
+      .partSel name msb lsb :: (coreMemExprReadLhss msb ++ coreMemExprReadLhss lsb)
+  | .bitSel (.arrayElem name indices) bit =>
+      .arrayBitSel name indices bit ::
+        (coreMemExprReadLhssList indices ++ coreMemExprReadLhss bit)
+  | .bitSel a b => coreMemExprReadLhss a ++ coreMemExprReadLhss b
+  | .aggregateMember name path => [.aggregateMember name path]
+  | .packageAggElem _ _ _ => []
+  | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .sysCall _ a | .reduce _ a | .cast _ a => coreMemExprReadLhss a
+  | .binary _ a b | .repl a b => coreMemExprReadLhss a ++ coreMemExprReadLhss b
+  | .partSel a b c | .ternary a b c =>
+      coreMemExprReadLhss a ++ coreMemExprReadLhss b ++ coreMemExprReadLhss c
+  | .concat xs | .functionCall _ xs => coreMemExprReadLhssList xs
+  | .lit _ | .fill _ | .paramRef .. | .genvarRef _ | .enumRef ..
+  | .int _ | .typeBits .. | .unsupported .. => []
+
+def coreMemExprReadLhssList : List PExpr → List PLhs
+  | [] => []
+  | expr :: rest => coreMemExprReadLhss expr ++ coreMemExprReadLhssList rest
+
+def coreMemLhsIndexReadLhss : PLhs → List PLhs
+  | .ident _ => []
+  | .bitSel _ index => coreMemExprReadLhss index
+  | .partSel _ msb lsb => coreMemExprReadLhss msb ++ coreMemExprReadLhss lsb
+  | .concat parts => parts.flatMap coreMemLhsIndexReadLhss
+  | .arrayElem _ indices | .arrayPart _ indices .. =>
+      coreMemExprReadLhssList indices
+  | .arrayBitSel _ indices bit =>
+      coreMemExprReadLhssList indices ++ coreMemExprReadLhss bit
+  | .aggregateMember _ path =>
+      (path.filterMap (fun step => step.2)).flatMap coreMemExprReadLhss
+
+def coreMemLhsCommonWrites : List (List PLhs) → List PLhs
+  | [] => []
+  | writes :: rest =>
+      writes.filter (fun lhs => rest.all (fun branch =>
+        branch.any (coreMemLhsMayOverlap lhs)))
+
+def coreMemStmtReadBeforeWritesLhsFromEnv (env : IEnv) (written : List PLhs) :
+    PStmt → List PLhs × List PLhs
+  | .localDecl name _ init =>
+      ((init.toList.flatMap coreMemExprReadLhss).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs)), .ident name :: written)
+  | .automaticDecl _ _ init =>
+      ((init.toList.flatMap coreMemExprReadLhss).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs)), written)
+  | .blockingAssign name value | .nbaAssign name value =>
+      ((coreMemExprReadLhss value).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs)), .ident name :: written)
+  | .blockingAssignL target value | .nbaAssignL target value =>
+      let reads := coreMemLhsIndexReadLhss target ++ coreMemExprReadLhss value
+      (reads.filter (fun lhs => !written.any (coreMemLhsMayOverlap lhs)), target :: written)
+  | .ifStmt cond yes none =>
+      let condReads := (coreMemExprReadLhss cond).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let (yesReads, _) := coreMemStmtReadBeforeWritesLhsFromEnv env written yes
+      (condReads ++ yesReads, written)
+  | .ifStmt cond yes (some no) =>
+      let condReads := (coreMemExprReadLhss cond).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let (yesReads, yesWrites) := coreMemStmtReadBeforeWritesLhsFromEnv env written yes
+      let (noReads, noWrites) := coreMemStmtReadBeforeWritesLhsFromEnv env written no
+      (condReads ++ yesReads ++ noReads,
+        coreMemLhsCommonWrites [yesWrites, noWrites])
+  | .block body => coreMemStmtReadBeforeWritesLhsListFromEnv env written body
+  | .forLoop iterator initE condition step body =>
+      let initReads := (coreMemExprReadLhss initE).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let condReads := (coreMemExprReadLhss condition).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let stepReads := (coreMemExprReadLhss step).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let loopEnv := match evalInt env initE with
+        | .ok i => env.bindVal iterator i
+        | .error _ => env
+      let runsOnce := match procConditionInt loopEnv condition with
+        | .ok v => v != 0
+        | .error _ => false
+      let (bodyReads, bodyWrites) :=
+        coreMemStmtReadBeforeWritesLhsFromEnv loopEnv written body
+      (initReads ++ condReads ++ stepReads ++ bodyReads,
+        if runsOnce then bodyWrites else written)
+  | .caseStmt subject items none _ _ =>
+      let subjectReads := (coreMemExprReadLhss subject).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let itemReads := coreMemCaseReadBeforeWritesLhsFromEnv env written items
+      (subjectReads ++ itemReads.1, written)
+  | .caseStmt subject items (some defaultBody) _ _ =>
+      let subjectReads := (coreMemExprReadLhss subject).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let itemReads := coreMemCaseReadBeforeWritesLhsFromEnv env written items
+      let (defaultReads, defaultWrites) :=
+        coreMemStmtReadBeforeWritesLhsFromEnv env written defaultBody
+      let commonWrites := if items.isEmpty then defaultWrites
+        else coreMemLhsCommonWrites [defaultWrites, itemReads.2]
+      (subjectReads ++ itemReads.1 ++ defaultReads, commonWrites)
+  | .unsupported _ _ => ([], written)
+
+def coreMemStmtReadBeforeWritesLhsListFromEnv (env : IEnv) (written : List PLhs) :
+    List PStmt → List PLhs × List PLhs
+  | [] => ([], written)
+  | stmt :: rest =>
+      let (reads, written') := coreMemStmtReadBeforeWritesLhsFromEnv env written stmt
+      let (restReads, restWritten) :=
+        coreMemStmtReadBeforeWritesLhsListFromEnv env written' rest
+      (reads ++ restReads, restWritten)
+
+def coreMemCaseReadBeforeWritesLhsFromEnv (env : IEnv) (written : List PLhs) :
+    List (List PExpr × PStmt) → List PLhs × List PLhs
+  | [] => ([], [])
+  | item :: rest =>
+      let patternReads := (coreMemExprReadLhssList item.1).filter
+        (fun lhs => !written.any (coreMemLhsMayOverlap lhs))
+      let (bodyReads, bodyWrites) :=
+        coreMemStmtReadBeforeWritesLhsFromEnv env written item.2
+      let (restReads, restWrites) :=
+        coreMemCaseReadBeforeWritesLhsFromEnv env written rest
+      (patternReads ++ bodyReads ++ restReads,
+        if rest.isEmpty then bodyWrites
+        else coreMemLhsCommonWrites [bodyWrites, restWrites])
+
+end
+
+def coreMemResolveIndex (env : IEnv) (e : PExpr) : PExpr :=
+  match evalInt env e with
+  | .ok v => .int v
+  | .error _ => e
+
+def coreMemResolveLhsIndices (env : IEnv) : PLhs → PLhs
+  | .ident name => .ident name
+  | .bitSel name index => .bitSel name (coreMemResolveIndex env index)
+  | .partSel name msb lsb =>
+      .partSel name (coreMemResolveIndex env msb) (coreMemResolveIndex env lsb)
+  | .concat parts => .concat (parts.map (coreMemResolveLhsIndices env))
+  | .arrayElem name indices => .arrayElem name (indices.map (coreMemResolveIndex env))
+  | .arrayPart name indices mode a b =>
+      .arrayPart name (indices.map (coreMemResolveIndex env)) mode
+        (coreMemResolveIndex env a) (coreMemResolveIndex env b)
+  | .arrayBitSel name indices bit =>
+      .arrayBitSel name (indices.map (coreMemResolveIndex env)) (coreMemResolveIndex env bit)
+  | .aggregateMember name path =>
+      .aggregateMember name (path.map fun (field, index) =>
+        (field, index.map (coreMemResolveIndex env)))
+
+def coreMemLhsDebug (lhs : PLhs) : String :=
+  match lhs with
+  | .ident name => name
+  | .arrayElem name indices => s!"{name}[{repr indices}]"
+  | .arrayBitSel name indices bit => s!"{name}[{repr indices}][{repr bit}]"
+  | .arrayPart name indices _ _ _ => s!"{name}[{repr indices}]"
+  | .bitSel name index => s!"{name}[{repr index}]"
+  | .partSel name msb lsb => s!"{name}[{repr msb}:{repr lsb}]"
+  | .aggregateMember name _ => name
+  | .concat _ => "<concat>"
+
 def coreMemCombSelfReadViolEnv (env : IEnv) : List PProcess → Option String
   | [] => none
   | .alwaysComb body :: rest =>
-      let reads := (coreMemStmtReadBeforeWritesFromEnv env [] body).1
-      let writes := coreMemStmtWrites body
-      match reads.find? (fun name => writes.contains name) with
-      | some name => some name
+      let reads := (coreMemStmtReadBeforeWritesLhsFromEnv env [] body).1
+        |>.map (coreMemResolveLhsIndices env)
+      let writes := (coreMemStmtWriteLhss body).map (coreMemResolveLhsIndices env)
+      match reads.find? (fun read => writes.any (coreMemLhsMayOverlap read)) with
+      | some read => some (coreMemLhsDebug read)
       | none => coreMemCombSelfReadViolEnv env rest
   | _ :: rest => coreMemCombSelfReadViolEnv env rest
 
@@ -9387,16 +9561,23 @@ def CoreMemDesign.prepareStepRoute (E : CoreMemDesign) (st : CoreMemState) (entr
   let pre ← E.settleCanonicalMode true E.env E.elems pre E.processes.toList
   .ok (pre, E.scalar.view st.scalar, E.scalar.view pre.scalar)
 
-def CoreMemDesign.stepRoute (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) : Res CoreMemState := do
-  let (pre, before, after) ← E.prepareStepRoute st entry
-  match 4096 with
+def CoreMemDesign.edgeQuiesceRoute (E : CoreMemDesign) (limit : Nat)
+    (st : CoreMemState) (before after : SvState) (combBefore : CoreMemState) : Res CoreMemState :=
+  match limit with
   | 0 => .unsupported "4.5: event slot did not quiesce within the canonical E bound"
-  | n + 1 =>
-      let next ← E.edgePassRoute pre before after pre
+  | n + 1 => do
+      let next ← E.edgePassRoute st before after combBefore
       let nextView := E.scalar.view next.scalar
       let caused := E.processes.toList.any (CoreMemProc.firesIn after nextView)
-      if caused then .unsupported "4.5: event slot did not quiesce within the canonical E bound"
+      if caused then E.edgeQuiesceRoute n next after nextView next
       else .ok next
+
+def CoreMemDesign.stepRoute (E : CoreMemDesign) (st : CoreMemState) (entry : SvState) : Res CoreMemState := do
+  let (pre, before, after) ← E.prepareStepRoute st entry
+  if E.regionOrderGuard then
+    E.edgeQuiesceRegion 4096 pre before after pre
+  else
+    E.edgeQuiesceRoute 4096 pre before after pre
 
 def runCoreMemRepeat (st : CoreMemState) : List SvState → Res (List CoreMemState)
   | [] => .ok []
@@ -9560,6 +9741,21 @@ private def coreMemFlowGuardBody : PStmt :=
     [.alwaysComb coreMemFlowGuardBody] == none
 #guard coreMemCombSelfReadViolEnv (coreMemFlowGuardEnv 0)
     [.alwaysComb coreMemFlowGuardBody] == some "a"
+
+/-! Distinct concrete cells in an unpacked or packed array are independent for
+the `always_comb` self-read admission rule.  The same cell remains a refusal.
+IEEE 1800-2023 §9.2.2.2.1 applies to the written variable element, rather than
+the array's root name. -/
+private def coreMemWindowReadBody : PStmt :=
+  .blockingAssignL (.arrayElem "s" [.int 1]) (.arrayElem "s" [.int 0])
+
+private def coreMemWindowSelfReadBody : PStmt :=
+  .blockingAssignL (.arrayElem "s" [.int 0]) (.arrayElem "s" [.int 0])
+
+#guard coreMemCombSelfReadViolEnv {}
+    [.alwaysComb coreMemWindowReadBody] == none
+#guard coreMemCombSelfReadViolEnv {}
+    [.alwaysComb coreMemWindowSelfReadBody] == some "s[[LeanModels.Sv.PExpr.int 0]]"
 
 #guard coreMemLatchSelfReadViol
     [.alwaysLatch (.block [
