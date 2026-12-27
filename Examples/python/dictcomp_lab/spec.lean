@@ -1,4 +1,4 @@
-import LeanModels.Python
+import Examples.python.dictcomp_lab.proof
 
 open LeanModels LeanModels.Python
 
@@ -18,3 +18,6 @@ load_program dictcomp_lab from "Examples/python/dictcomp_lab/dictcomp_lab.json"
   (.valueError "dictionary update sequence element #0 has length 1; 2 is required")
 #guard callFunction dictcomp_lab "unhashable_key" #[] 4096 matches
   .exn (.typeError "unhashable type: 'list'")
+
+theorem from_range_total : dictcomp_lab.from_range(2, 7) ==>
+    ((2, -1) : PyInt × PyInt) := by proofs

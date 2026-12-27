@@ -214,8 +214,11 @@ cycle DETECTION, never by running out of fuel).
   returning a dict through the boundary, same-size key-set churn
   during iteration, and `iter` over any NON-dict receiver (CPython has a
   distinct iterator type per receiver — each is its own inch).
-  Dict comprehensions remain a loud source-level boundary until their own
-  ordered-builder node is modeled.
+  A one-clause dictionary comprehension with no filters or walrus bindings
+  uses the ordered builder. Its target is assigned for each item, then the
+  key and value are evaluated in that order. Duplicate equal keys keep the
+  first position and replace the value. Filtered, multi-clause, and walrus
+  forms remain loud.
 
 ## List semantics (H2 inventory — the in-world half is BUILT)
 
@@ -3740,14 +3743,16 @@ other complex spellings and uses remain loud; a shadowed `print` never reaches
 the rewrite. The `const.complex` row therefore measures a real output match
 without claiming arithmetic, comparison, container, or boundary semantics.
 
-## List comprehensions (structured, loud boundary)
+## List and dictionary comprehensions (structured boundaries)
 
 The approved extractor retains `ListComp` as its own explicit AST kind. The
 current tier does not desugar it into a call of the name `list`; evaluation
 therefore reaches the existing loud `Unsupported` boundary. This preserves the
 source construct and avoids shadowing a user binding named `list`. Generator
-expressions remain a separate synthesized-function slice, while set and dict
-comprehensions are likewise retained as explicit loud nodes.
+expressions remain a separate synthesized-function slice, while set
+comprehensions remain loud. A dictionary comprehension is admitted for the
+single-clause, no-filter, no-walrus form described in the Dict semantics
+inventory above. The extractor retains every comprehension as its own AST node.
 
 ## Rendering: `print` of containers (2026-08-13)
 

@@ -73,6 +73,8 @@ instance : ToVal Int := ⟨.int⟩
 instance : ToVal Float64 := ⟨.float⟩
 instance : ToVal (Float64 × Float64) :=
   ⟨fun pair => .tuple #[.float pair.1, .float pair.2]⟩
+instance : ToVal (PyInt × PyInt) :=
+  ⟨fun pair => .tuple #[.int pair.1, .int pair.2]⟩
 instance : ToVal Nat := ⟨fun n => .int n⟩
 instance : ToVal Bool := ⟨.bool⟩
 instance : ToVal String := ⟨.str⟩
@@ -84,6 +86,8 @@ instance {α} [ToVal α] : ToVal (List α) :=
 @[simp] theorem toVal_int (n : Int) : (ToVal.toVal n : Val) = .int n := rfl
 @[simp] theorem toVal_float (value : Float64) :
     (ToVal.toVal value : Val) = .float value := rfl
+@[simp] theorem toVal_int_pair (pair : PyInt × PyInt) :
+    (ToVal.toVal pair : Val) = .tuple #[.int pair.1, .int pair.2] := rfl
 @[simp] theorem toVal_nat (n : Nat) : (ToVal.toVal n : Val) = .int n := rfl
 @[simp] theorem toVal_bool (b : Bool) : (ToVal.toVal b : Val) = .bool b := rfl
 @[simp] theorem toVal_str (s : String) : (ToVal.toVal s : Val) = .str s := rfl
