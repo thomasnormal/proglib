@@ -15,8 +15,7 @@ CASES = [
     ("matrix-row-pointer-read", "int main(){ int a[2][3]={{1,2,3},{4,5,6}}; int (*p)[3]=a; return p[1][0]==4?0:1; }", 0, None),
     ("matrix-flat-pointer-read", "int main(){ int a[2][3]={{1,2,3},{4,5,6}}; int *p=&a[0][0]; return *(p+4)==5?0:1; }", 0, None),
     ("matrix-zero-initialized-read", "int main(){ int a[2][3]={}; return a[1][2]==0?0:1; }", 0, None),
-    ("matrix-index-write", "int main(){ int a[2][3]={{0,0,0},{0,0,0}}; a[1][1]=9; return a[1][1]==9?0:1; }", 3,
-     "C++ assignment or shift semantics are not converted"),
+    ("matrix-index-write", "int main(){ int a[2][3]={{0,0,0},{0,0,0}}; a[1][1]=9; return a[1][1]==9?0:1; }", 0, None),
 ]
 
 
