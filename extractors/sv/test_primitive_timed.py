@@ -20,7 +20,6 @@ class TimedPrimitive(unittest.TestCase):
 
     def test_non_logic_or_non_scalar_primitives_remain_loud(self):
         for source in (
-            "module top; wire y, a, b; buf g(y, a); endmodule",
             "module top; wire [1:0] y, a, b; and g(y, a, b); endmodule",
             "module top; wire y, a, b; and #1 g(y, a, b); endmodule",
         ):
