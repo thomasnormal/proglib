@@ -1278,6 +1278,75 @@ private def cppScalarFunction (function : FunctionDefn) : Bool :=
       cppIntegralType result && parameters.all cppIntegralType
   | _ => false
 
+/-! A first C++ function-pointer call slice follows only parser identities.
+The pointer object must have one initializer whose node is the function
+decay (or address-of) of a defined, non-variadic scalar function.  This is a
+door predicate, so it deliberately admits only literal integral arguments and
+rejects mutation, address escape, incompatible casts, null values and member
+function pointers.  The evaluator's existing indirect `.funPtr` call route
+then performs the call itself. -/
+private def cppFunctionPointerType (type : LeanModels.Clang.QualType) :
+    Option (LeanModels.Clang.QualType × List LeanModels.Clang.QualType) :=
+  match type.unqualified with
+  | .pointer pointee =>
+      match pointee.unqualified with
+      | .function result parameters false => some (result, parameters)
+      | _ => none
+  | _ => none
+
+private def cppFunctionPointerInitializer : Expr → Option DeclarationId
+  | .paren sub .. =>
+      cppFunctionPointerInitializer sub
+  | .implicitCast cast sub .. =>
+      if cast == "FunctionToPointerDecay" || cast == "NoOp" then
+        cppFunctionPointerInitializer sub
+      else none
+  | .cast _ _ .. => none
+  | .unop "&" (.declRef (some id) _ kind _ _ ..) .. =>
+      if kind == "FunctionDecl" then some id else none
+  | .declRef (some id) _ kind _ _ .. =>
+      if kind == "FunctionDecl" then some id else none
+  | _ => none
+
+private def cppFunctionPointerVariable (envl : Envelope) (variableId : DeclarationId) :
+    Option (LeanModels.Clang.QualType × Expr) :=
+  (allDecls envl).findSome? fun declaration =>
+    match declaration with
+    | .var (some id) _ _ storage (some initializer) _ _ _ structuredType _ =>
+        if id == variableId && storage != some "static" then
+          structuredType.bind (fun type =>
+            (cppFunctionPointerType type).map (fun _ => (type, initializer)))
+        else none
+    | _ => none
+
+private def cppFunctionPointerIsLocal (functions : List FunctionDefn)
+    (variableId : DeclarationId) : Bool :=
+  functions.any fun function =>
+    function.body.any fun body =>
+      (stmtDecls body).any fun declaration =>
+        match declaration with
+        | .var (some id) .. => id == variableId
+        | _ => false
+
+private def cppFunctionPointerInvalidUse (body : Stmt) (variableId : DeclarationId) : Bool :=
+  (body.substmts.flatMap Stmt.ownExprs).any fun expression =>
+    (expression.subexprs false).any fun node =>
+      match node with
+      | .binop op lhs .. | .compoundAssign op lhs .. =>
+          (op == "=" || op.endsWith "=") && directDeclId lhs == some variableId
+      | .unop op operand .. =>
+          (op == "&" || op == "++" || op == "--") && directDeclId operand == some variableId
+      | .call _ arguments .. => arguments.any fun argument =>
+          directDeclId argument == some variableId
+      | _ => false
+
+private def cppFunctionPointerInvalidUseFromFunctions
+    (functions : List FunctionDefn) (variableId : DeclarationId) : Bool :=
+  functions.any fun function =>
+    match function.body with
+    | some body => cppFunctionPointerInvalidUse body variableId
+    | none => false
+
 private def cppDirectFunctionAllowed (functions : List FunctionDefn) (name : String) : Bool :=
   let candidates := functions.filter (·.name == name)
   candidates.length == 1 && candidates.all cppScalarFunction
@@ -1312,6 +1381,70 @@ private def cppIntegralToIntegralCast (sub : Expr)
   | some source, some destination =>
       !cppCastHasBooleanSource sub &&
         cppNonBoolIntegralType source && cppNonBoolIntegralType destination
+  | _, _ => false
+
+/- C++23 [expr.static.cast] and the evaluator's `IntegralCast`,
+`IntegralToBoolean` and `NoOp` arms are the only cast paths admitted for a
+literal function-pointer argument.  Keep this structural test beside the
+argument walker so a cast is admitted only when the evaluator has the same
+parser evidence for it. -/
+private def cppEvaluatorIntegralCast (cast : String) (sub : Expr)
+    (target : Option LeanModels.Clang.QualType) : Bool :=
+  if cast == "IntegralCast" then
+    cppIntegralToIntegralCast sub target
+  else if cast == "IntegralToBoolean" then
+    target.any fun type => match type.unqualified with
+      | .builtin LeanModels.Cpp.CppIntType.boolean | .cBuiltinKind .bool => true
+      | _ => false
+  else if cast == "NoOp" then
+    target.any cppIntegralType
+  else false
+
+private def cppEvaluatorCppCast (sub : Expr)
+    (target : Option LeanModels.Clang.QualType) : Bool :=
+  cppIntegralToIntegralCast sub target || cppEnumToIntegralCast sub target
+
+private def cppFunctionPointerLiteralArg : Expr → Bool
+  | .intLit _ _ _ structuredType
+  | .charLit _ _ _ structuredType
+  | .boolLit _ _ _ structuredType => structuredType.any cppIntegralType
+  | .paren sub .. =>
+      cppFunctionPointerLiteralArg sub
+  | .implicitCast cast sub _ _ structuredType
+  | .cast cast sub _ _ structuredType =>
+      cppFunctionPointerLiteralArg sub &&
+        cppEvaluatorIntegralCast cast sub structuredType
+  | .cppCast _ sub _ _ structuredType _ =>
+      cppFunctionPointerLiteralArg sub && cppEvaluatorCppCast sub structuredType
+  | _ => false
+
+private def cppFunctionPointerCallSupported (envl : Envelope)
+    (functions : List FunctionDefn) (callee : Expr) (args : List Expr) : Bool :=
+  let head := cppCallCalleeHead callee
+  let variableId? := match head with
+    | .declRef (some id) _ "VarDecl" .. => some id
+    | .unop "*" operand .. =>
+        match cppCallCalleeHead operand with
+        | .declRef (some id) _ "VarDecl" .. => some id
+        | _ => none
+    | _ => none
+  match variableId?, args with
+  | some variableId, [argument] =>
+      if !cppFunctionPointerIsLocal functions variableId then false
+      else match cppFunctionPointerVariable envl variableId with
+      | none => false
+      | some (pointerType, initializer) =>
+          cppFunctionPointerLiteralArg argument &&
+          match cppFunctionPointerType pointerType, cppFunctionPointerInitializer initializer with
+          | some (result, parameters), some targetId =>
+              match functions.find? (fun function => function.id == some targetId) with
+              | some function =>
+                  cppScalarFunction function &&
+                    function.structuredType.any (fun type =>
+                      type.unqualified == .function result parameters false) &&
+                    !cppFunctionPointerInvalidUseFromFunctions functions variableId
+              | none => false
+          | _, _ => false
   | _, _ => false
 
 /-! C++23 [expr.call] and [class.mfct.non.static] admit this narrow member-call
@@ -1404,7 +1537,7 @@ private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) :
   | .construct .. => none
   | .defaultInit .. => some "C++ default member initialization is not converted"
   | .cppCast _ sub _ _ structured _ =>
-      if cppIntegralToIntegralCast sub structured || cppEnumToIntegralCast sub structured then none
+      if cppEvaluatorCppCast sub structured then none
       else some "C++ static or functional cast is not converted"
   | .typeTrait .. => some "C++ type-trait semantics are not converted"
   | .cast _ _ _ _ (some type) .. =>
@@ -1517,7 +1650,14 @@ mutual
   private def cppRecursiveExprReason : Nat → Envelope → List FunctionDefn → Expr → Option String
     | 0, _, _, _ => some "C++ recursive admission check exhausted"
     | fuel + 1, envl, functions, expression =>
-        match cppDoorLocalExpressionReason functions expression with
+        let localReason := match expression with
+          | .call callee args .. =>
+              if cppDirectCallSupported callee &&
+                  (cppDirectCallName callee).any (cppDirectFunctionAllowed functions) then none
+              else if cppFunctionPointerCallSupported envl functions callee args then none
+              else some "C++ direct call has no C++ call rule"
+          | _ => cppDoorLocalExpressionReason functions expression
+        match localReason with
         | some reason => some reason
         | none =>
             match expression with

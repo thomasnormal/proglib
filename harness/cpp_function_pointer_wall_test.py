@@ -6,8 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
- ("free-function-pointer-call", "int f(int x){return x+1;} int main(){int (*p)(int)=f; return p(2)==3?0:1;}", "C++ direct call has no C++ call rule"),
- ("address-function-pointer-call", "int f(int x){return x+1;} int main(){auto p=&f; return (*p)(2)==3?0:1;}", "C++ direct call has no C++ call rule"),
+ ("free-function-pointer-call", "int f(int x){return x+1;} int main(){int (*p)(int)=f; return p(2)==3?0:1;}", None),
+ ("address-function-pointer-call", "int f(int x){return x+1;} int main(){auto p=&f; return (*p)(2)==3?0:1;}", None),
+ ("static-integral-cast-function-pointer-call", "int f(int x){return x+1;} int main(){int (*p)(int)=f; return p(static_cast<int>(2))==3?0:1;}", None),
  ("static-member-function-pointer-call", "struct C{static int f(int x){return x+1;}}; int main(){auto p=&C::f; return (*p)(2)==3?0:1;}", "C++ direct call has no C++ call rule"),
  ("null-function-pointer-compare", "int main(){int (*p)(int)=nullptr; return p==nullptr?0:1;}", None),
 ]
@@ -28,6 +29,9 @@ def main():
     if c.returncode: raise SystemExit(name+": native compile failed\n"+c.stderr)
     native.append(run([str(binary)],timeout=30))
    result=run([str(LEANC),"--lang","c++",str(path),"--cache",str(work/"cache"),"--fuel","4096","--compare","--json"])
+   if result.returncode != 0 and "approved parser plugin is required" in result.stdout + result.stderr:
+    print("C++ function-pointer wall: no oracle result claimed (parser plugin setup missing)")
+    return 77
    expected=3 if reason else 0
    if any(x.returncode != 0 for x in native): raise SystemExit(name+": native disagreement")
    if result.returncode != expected: raise SystemExit(name+": unexpected result\n"+result.stdout+result.stderr)
