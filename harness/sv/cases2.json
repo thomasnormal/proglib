@@ -2255,7 +2255,8 @@
         "c"
       ],
       "stimulus": [],
-      "measured": "2026-11-09: IEEE 1800-2023 \u00a710.3.1 makes `wire [3:0] c = a` a continuous driver. Icarus 13.0 and Xcelium 24.03 both print P03 post=5 after a changes; the source-shaped timed row keeps c's initial z state and the declaration assignment as its own driver."
+      "measured": "2026-11-09: IEEE 1800-2023 \u00a710.3.1 makes `wire [3:0] c = a` a continuous driver. Icarus 13.0 and Xcelium 24.03 both print P03 post=5 after a changes; the source-shaped timed row keeps c's initial z state and the declaration assignment as its own driver.",
+      "refusal": "TimedStatement:DelayControl"
     },
     {
       "name": "wand_declaration_driver",
@@ -2266,7 +2267,8 @@
         "bus"
       ],
       "stimulus": [],
-      "measured": "2026-12-14: IEEE 1800-2023 \u00a710.3.1 retains a literal wand declaration assignment as a wired-AND continuous driver; the timed row prints WAND=0 after settling."
+      "measured": "2026-12-14: IEEE 1800-2023 \u00a710.3.1 retains a literal wand declaration assignment as a wired-AND continuous driver; the timed row prints WAND=0 after settling.",
+      "refusal": "TimedStatement:DelayControl"
     },
     {
       "name": "tri0_declaration_driver",
@@ -2277,7 +2279,8 @@
         "bus"
       ],
       "stimulus": [],
-      "measured": "2026-12-14: IEEE 1800-2023 §6.6.2 plus §10.3.1 lets a known literal tri0 declaration driver override its implicit pull-down; the timed row prints TRI0=1 after settling."
+      "measured": "2026-12-14: IEEE 1800-2023 §6.6.2 plus §10.3.1 lets a known literal tri0 declaration driver override its implicit pull-down; the timed row prints TRI0=1 after settling.",
+      "refusal": "TimedStatement:DelayControl"
     },
     {
       "name": "wire_generate",

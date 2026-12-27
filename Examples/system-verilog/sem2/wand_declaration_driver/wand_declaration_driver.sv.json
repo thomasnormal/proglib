@@ -1,12 +1,19 @@
 {
-  "schema_version": "sv-0.1",
+  "schema_version": "sv-0.2",
   "language": "systemverilog",
   "frontend": {
     "name": "pyslang",
     "family": "pyslang-11"
   },
-  "source_file": "Examples/system-verilog/sem2/wand_declaration_driver/wand_declaration_driver.sv",
-  "source_sha256": "d490b0bdec58b90f3e938f529546d8ef5209741a65c838612310c5a8e47202e5",
+  "mode": "symbolic",
+  "top": "wand_declaration_driver",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/wand_declaration_driver/wand_declaration_driver.sv",
+      "sha256": "d490b0bdec58b90f3e938f529546d8ef5209741a65c838612310c5a8e47202e5"
+    }
+  ],
+  "packages": [],
   "design": {
     "kind": "Design",
     "modules": [
@@ -19,60 +26,24 @@
           "end_col": 10
         },
         "name": "wand_declaration_driver",
+        "imports": [],
+        "params": [],
+        "types": [],
         "ports": [],
         "decls": [
           {
-            "kind": "Net",
+            "kind": "Unsupported",
             "span": {
               "line": 3,
               "col": 8,
               "end_line": 3,
               "end_col": 18
             },
-            "name": "bus",
-            "width": 1,
-            "init": {
-              "kind": "Literal",
-              "span": {
-                "line": 3,
-                "col": 8,
-                "end_line": 3,
-                "end_col": 18
-              },
-              "width": 1,
-              "bits": "z"
-            },
-            "continuous_resolution": "and"
+            "sv_kind": "NetSymbol:WAnd",
+            "text": "bus = 1'b0"
           }
         ],
         "processes": [
-          {
-            "kind": "Assign",
-            "span": null,
-            "target": {
-              "kind": "Ident",
-              "span": {
-                "line": 3,
-                "col": 8,
-                "end_line": 3,
-                "end_col": 18
-              },
-              "width": 1,
-              "name": "bus"
-            },
-            "value": {
-              "kind": "Literal",
-              "span": {
-                "line": 3,
-                "col": 14,
-                "end_line": 3,
-                "end_col": 18
-              },
-              "width": 1,
-              "bits": "0"
-            },
-            "net_declaration_assign": true
-          },
           {
             "kind": "Initial",
             "span": {
@@ -91,41 +62,15 @@
               },
               "stmts": [
                 {
-                  "kind": "Delay",
+                  "kind": "Unsupported",
                   "span": {
                     "line": 5,
                     "col": 5,
                     "end_line": 5,
                     "end_col": 33
                   },
-                  "amount": 1,
-                  "body": {
-                    "kind": "SysCall",
-                    "span": {
-                      "line": 5,
-                      "col": 8,
-                      "end_line": 5,
-                      "end_col": 33
-                    },
-                    "name": "$display",
-                    "format": "WAND=%b",
-                    "args": [
-                      {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 5,
-                          "col": 28,
-                          "end_line": 5,
-                          "end_col": 31
-                        },
-                        "width": 1,
-                        "name": "bus"
-                      }
-                    ],
-                    "arg_signed": [
-                      false
-                    ]
-                  }
+                  "sv_kind": "TimedStatement:DelayControl",
+                  "text": "#1;"
                 },
                 {
                   "kind": "SysCall",
@@ -144,6 +89,7 @@
             }
           }
         ],
+        "generates": [],
         "others": []
       }
     ],
