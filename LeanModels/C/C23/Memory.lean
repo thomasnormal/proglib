@@ -2335,31 +2335,49 @@ private def cSignedUnsignedPair
 particular, a signed/unsigned pair is an allowed lvalue access at the outer
 object, but it does not make pointers to those types compatible.  This is the
 structured form of C23 §6.5.1p7's first four bullets. -/
-private def cCompatibleType : QualType → QualType → Bool
-  | .qualified _ _ left, right => cCompatibleType left right
-  | .restrictQualified left, right => cCompatibleType left right
-  | left, .qualified _ _ right => cCompatibleType left right
-  | left, .restrictQualified right => cCompatibleType left right
-  | .pointer left, .pointer right => cCompatibleType left right
-  | .array left le, .array right re => le == re && cCompatibleType left right
-  | .cBuiltinKind left, .cBuiltinKind right => left == right
-  | .cBuiltin left, .cBuiltin right => left == right
-  | .builtin left, .builtin right => left == right
-  | .void, .void => true
-  | .record left, .record right => left == right
-  | .enumeration left, .enumeration right => left == right
-  | .enumerationWithUnderlying left lu, .enumerationWithUnderlying right ru =>
-      left == right && lu == ru
-  | .enumerationWithUnderlying _ underlying, .cBuiltinKind right =>
-      -- An enum lvalue is admitted for the exact underlying integer type.
-      -- The signed/unsigned corresponding-type allowance is directional:
-      -- it applies when the effective object is the enum (C23 N3096
-      -- §6.5.1p7), not when the effective object is a plain integer.
-      underlying == right
-  | .cBuiltinKind left, .enumerationWithUnderlying _ underlying =>
-      left == underlying || cSignedUnsignedPair left underlying
-  | .typedefRef left, .typedefRef right => left == right
+mutual
+private def cCompatibleTypeCore (left right : QualType) : Bool :=
+    match left, right with
+    | .pointer left, .pointer right => cCompatibleTypeCore left right
+    | .array left le, .array right re => le == re && cCompatibleTypeCore left right
+    | .function leftResult leftParameters leftVariadic,
+        .function rightResult rightParameters rightVariadic =>
+        leftVariadic == rightVariadic &&
+          cCompatibleTypeCore leftResult rightResult &&
+          cCompatibleTypeList leftParameters rightParameters
+    | .cBuiltinKind left, .cBuiltinKind right => left == right
+    | .cBuiltin left, .cBuiltin right => left == right
+    | .builtin left, .builtin right => left == right
+    | .builtinFunction, .builtinFunction => true
+    | .void, .void => true
+    | .record left, .record right => left == right
+    | .enumeration left, .enumeration right => left == right
+    | .enumerationWithUnderlying left lu, .enumerationWithUnderlying right ru =>
+        left == right && lu == ru
+    | .enumerationWithUnderlying _ underlying, .cBuiltinKind right =>
+        -- An enum lvalue is admitted for the exact underlying integer type.
+        -- The signed/unsigned corresponding-type allowance is directional:
+        -- it applies when the effective object is the enum (C23 N3096
+        -- §6.5.1p7), not when the effective object is a plain integer.
+        underlying == right
+    | .cBuiltinKind left, .enumerationWithUnderlying _ underlying =>
+        left == underlying || cSignedUnsignedPair left underlying
+    | .typedefRef left, .typedefRef right => left == right
+    | _, _ => false
+
+termination_by structural left
+
+private def cCompatibleTypeList (left right : List QualType) : Bool :=
+  match left, right with
+  | [], [] => true
+  | left :: leftRest, right :: rightRest =>
+      cCompatibleTypeCore left right && cCompatibleTypeList leftRest rightRest
   | _, _ => false
+termination_by structural left
+end
+
+private def cCompatibleType (left right : QualType) : Bool :=
+  cCompatibleTypeCore left.unqualified right.unqualified
 
 def cAliasCompatibleStructured : QualType → QualType → Bool
   | used, .array element _ => cAliasCompatibleStructured used element
