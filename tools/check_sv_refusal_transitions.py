@@ -181,8 +181,11 @@ def main(argv: List[str]) -> int:
     group.add_argument("--self-test", action="store_true", help="run synthetic transition tests")
     args = parser.parse_args(argv)
     try:
-        if args.self_test:
-            _self_test()
+        # The CI driver always supplies --base.  On a full run its value is
+        # empty, so exercise the synthetic cases only.  On a changed run,
+        # exercise those cases first and then compare the records to the base.
+        _self_test()
+        if args.self_test or not args.base:
             return 0
         errors = check_revision(args.base)
     except (OSError, ValueError, json.JSONDecodeError) as error:
