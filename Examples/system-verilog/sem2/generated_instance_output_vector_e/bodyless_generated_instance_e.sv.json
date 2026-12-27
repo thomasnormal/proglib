@@ -1,0 +1,418 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "bodyless_generated_instance_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/generated_instance_output_vector_e/bodyless_generated_instance_e.sv",
+      "sha256": "4b3e41fc73b56da84547db4fa13bc066df78da197828b1c6fb0c308051d60a89"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 4,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "bodyless_generated_instance_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 56,
+              "end_line": 4,
+              "end_col": 57
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 51,
+                      "end_line": 4,
+                      "end_col": 52
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 53,
+                      "end_line": 4,
+                      "end_col": 54
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 4,
+              "col": 77,
+              "end_line": 4,
+              "end_col": 78
+            },
+            "sv_kind": "PortSymbol:net-z",
+            "text": "y",
+            "metadata": {
+              "name": "y",
+              "width": {
+                "kind": "PackedType",
+                "packed": [
+                  {
+                    "msb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 72,
+                        "end_line": 4,
+                        "end_col": 73
+                      },
+                      "value": 3,
+                      "resolved_width": null
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 74,
+                        "end_line": 4,
+                        "end_col": 75
+                      },
+                      "value": 0,
+                      "resolved_width": null
+                    }
+                  }
+                ],
+                "resolved": 4
+              },
+              "net_kind": "Wire",
+              "signed": false,
+              "four_state": true,
+              "is_net": true,
+              "driver_reason": "instance output selects a non-static window",
+              "driver_records": [
+                {
+                  "bounds": [
+                    0,
+                    0
+                  ],
+                  "owner_kind": "InstanceSymbol",
+                  "owner_name": "u",
+                  "generated": true,
+                  "source": "y[i]"
+                },
+                {
+                  "bounds": [
+                    1,
+                    1
+                  ],
+                  "owner_kind": "InstanceSymbol",
+                  "owner_name": "u",
+                  "generated": true,
+                  "source": "y[i]"
+                },
+                {
+                  "bounds": [
+                    2,
+                    2
+                  ],
+                  "owner_kind": "InstanceSymbol",
+                  "owner_name": "u",
+                  "generated": true,
+                  "source": "y[i]"
+                },
+                {
+                  "bounds": [
+                    3,
+                    3
+                  ],
+                  "owner_kind": "InstanceSymbol",
+                  "owner_name": "u",
+                  "generated": true,
+                  "source": "y[i]"
+                }
+              ]
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [
+          {
+            "kind": "GenerateFor",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "label": "g",
+            "genvar": "i",
+            "init": {
+              "kind": "Int",
+              "span": {
+                "line": 5,
+                "col": 19,
+                "end_line": 5,
+                "end_col": 20
+              },
+              "value": 0,
+              "resolved_width": 32
+            },
+            "bound": {
+              "kind": "Binary",
+              "span": {
+                "line": 5,
+                "col": 22,
+                "end_line": 5,
+                "end_col": 27
+              },
+              "width": 1,
+              "op": "s<",
+              "left": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 5,
+                  "col": 22,
+                  "end_line": 5,
+                  "end_col": 23
+                },
+                "name": "i"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 5,
+                  "col": 26,
+                  "end_line": 5,
+                  "end_col": 27
+                },
+                "value": 4,
+                "resolved_width": 32
+              }
+            },
+            "step": {
+              "kind": "Unary",
+              "span": {
+                "line": 5,
+                "col": 29,
+                "end_line": 5,
+                "end_col": 32
+              },
+              "width": null,
+              "op": "++",
+              "operand": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 5,
+                  "col": 29,
+                  "end_line": 5,
+                  "end_col": 30
+                },
+                "name": "i"
+              }
+            },
+            "resolved_count": 4,
+            "body": [
+              {
+                "kind": "Instance",
+                "span": {
+                  "line": 6,
+                  "col": 19,
+                  "end_line": 6,
+                  "end_col": 40
+                },
+                "name": "u",
+                "module": "bodyless_leaf",
+                "path": [
+                  {
+                    "label": "g",
+                    "genvar": "i"
+                  }
+                ],
+                "params": [],
+                "ports": [
+                  {
+                    "kind": "PortConn",
+                    "span": {
+                      "line": 6,
+                      "col": 24,
+                      "end_line": 6,
+                      "end_col": 28
+                    },
+                    "port": "a",
+                    "dir": "in",
+                    "expr": {
+                      "kind": "BitSel",
+                      "span": {
+                        "line": 6,
+                        "col": 24,
+                        "end_line": 6,
+                        "end_col": 28
+                      },
+                      "width": 1,
+                      "value": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 24,
+                          "end_line": 6,
+                          "end_col": 25
+                        },
+                        "width": 4,
+                        "name": "a"
+                      },
+                      "index": {
+                        "kind": "GenvarRef",
+                        "span": {
+                          "line": 6,
+                          "col": 26,
+                          "end_line": 6,
+                          "end_col": 27
+                        },
+                        "name": "i"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "PortConn",
+                    "span": {
+                      "line": 6,
+                      "col": 34,
+                      "end_line": 6,
+                      "end_col": 38
+                    },
+                    "port": "y",
+                    "dir": "out",
+                    "target": {
+                      "kind": "BitSel",
+                      "span": {
+                        "line": 6,
+                        "col": 34,
+                        "end_line": 6,
+                        "end_col": 38
+                      },
+                      "width": 1,
+                      "value": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 34,
+                          "end_line": 6,
+                          "end_col": 35
+                        },
+                        "width": 4,
+                        "name": "y"
+                      },
+                      "index": {
+                        "kind": "GenvarRef",
+                        "span": {
+                          "line": 6,
+                          "col": 36,
+                          "end_line": 6,
+                          "end_col": 37
+                        },
+                        "name": "i"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "bodyless_leaf",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 34,
+              "end_line": 2,
+              "end_col": 35
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 49,
+              "end_line": 2,
+              "end_col": 50
+            },
+            "sv_kind": "PortSymbol:net-z",
+            "text": "y",
+            "metadata": {
+              "name": "y",
+              "width": {
+                "kind": "PackedType",
+                "packed": [],
+                "resolved": 1
+              },
+              "net_kind": "Wire",
+              "signed": false,
+              "four_state": true,
+              "is_net": true,
+              "driver_reason": "no driver: the net reads z",
+              "driver_records": []
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

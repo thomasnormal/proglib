@@ -9,7 +9,7 @@ load_design_sv2 p from
 
 #guard p.pdesign.others == []
 #guard match p.e 3 with
-  | .unsupported msg => msg.startsWith "genvar 'k' of generate block 'lanes' is unbound"
-  | _ => false
+  | .ok _ => true
+  | .unsupported _ | .timeout => false
 
 end Examples.«system-verilog».sem2.prng_generate_loop_e

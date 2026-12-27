@@ -24,15 +24,11 @@ def rows(output):
 
 def main():
     envelope = HERE / 'generate_hierarchy_memory_canonical_e.sv.json'
-    refusal = "genvar 'g' of generate block 'gen' is unbound"
-    census = run(['python3', 'harness/sv/refusal_census.py', 'ordinary', str(envelope)])
-    if not any(json.loads(line).get('message') == refusal for line in census.splitlines()):
-        raise RuntimeError('missing exact ordinary refusal:\n' + census)
     run(['lake', 'env', 'lean', str(HERE / 'agree.lean')])
     oracle = run(['lake', 'env', 'lean', '--run', str(HERE / 'oracle.lean')])
-    if f'E REFUSAL {refusal}' not in oracle:
+    if 'E VALUE q=xxxx' not in oracle:
         raise RuntimeError('unexpected E result: ' + oracle)
-    print('E: REFUSED ' + refusal)
+    print('E: VALUE q=xxxx')
     expected = [['i=0', 'q=xxxx']]
     src = str(HERE / 'generate_hierarchy_memory_canonical_e.sv')
     tb = str(HERE / 'generate_hierarchy_memory_canonical_e_tb.sv')

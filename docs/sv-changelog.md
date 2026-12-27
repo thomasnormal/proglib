@@ -1,5 +1,23 @@
 # [unreleased] — 2026-11-04 (an Sv landing builds the comb chain above it)
 
+## Generated instance output-port drivers — 2026-12-25
+
+Generated child instances now use the ordinary hierarchy route for output-port
+connections. Under IEEE 1800-2023 §23.3.3, a connected output drives the parent
+net as a continuous port connection, and §27.4 applies the same rule to each
+generated instance. The retained metadata identifies these drivers as
+`InstanceSymbol` port connections. The memory route admits complete,
+disjoint, in-range coverage of a vector and keeps overlapping, partial,
+unconnected, `inout`, and bodyless-module connections loud. A generated child
+may use an asynchronous reset when that reset is its input port, while a
+self-driven reset remains a named `Clock:reset` refusal.
+Source-shaped one-rank unpacked declarations in a child module are merged as
+separate `CoreMemDecl` entries for each instance, including instances expanded
+from a generate loop (§7.4.5, §27.4). Parser-flattened cells remain outside
+this source-shaped route because their source range is unavailable. A direct
+flattened cell is named `UnpackedDecl:memory`; a generated flattened child
+retains the existing unbound-genvar refusal at its hierarchy path.
+
 ## Ascending dynamic packed reads keep declared labels — 2026-12-24
 
 Dynamic indexed reads on one-dimensional ascending packed ranges now retain the

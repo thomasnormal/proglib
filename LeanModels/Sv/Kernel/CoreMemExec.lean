@@ -1031,19 +1031,52 @@ def coreMemNetMetadataAllowed (md : PNetMetadata) : Bool :=
   md.netKind == "Wire" && md.isNet && md.fourState && !md.signed &&
     md.driverReason == some "no driver: the net reads z" && md.driverRecords.isEmpty && md.width > 0
 
+def coreMemDriverIntervalValid (width : Nat) (r : PNetDriver) : Bool :=
+  let lo := r.bounds.1
+  let hi := r.bounds.2
+  0 ≤ lo && lo ≤ hi && hi < Int.ofNat width
+
+def coreMemDriverIntervalsOverlap (a b : PNetDriver) : Bool :=
+  a.bounds.1 ≤ b.bounds.2 && b.bounds.1 ≤ a.bounds.2
+
+def coreMemDriverIntervalsDisjoint : List PNetDriver → Bool
+  | [] => true
+  | r :: rest =>
+      rest.all (fun s => !coreMemDriverIntervalsOverlap r s) &&
+        coreMemDriverIntervalsDisjoint rest
+
+def coreMemDriverIntervalsCover (width : Nat) (records : List PNetDriver) : Bool :=
+  (List.range width).all (fun bit =>
+    let b := Int.ofNat bit
+    records.any (fun r => r.bounds.1 ≤ b && b ≤ r.bounds.2))
+
+def coreMemNetDriverProcessPresent (md : PNetMetadata) (processes : List PProcess) : Bool :=
+  processes.any (fun p => match p with
+    | .assign target _ => target == md.name
+    | .assignL target _ => coreMemLhsRoot target == md.name
+    | _ => false)
+
+def coreMemContinuousDriverRecord (md : PNetMetadata) (r : PNetDriver) : Bool :=
+  r.bounds == (0, Int.ofNat md.width - 1) &&
+    r.ownerKind == "ContinuousAssignSymbol" && r.generated && r.source == md.name
+
+def coreMemInstanceDriverRecord (md : PNetMetadata) (r : PNetDriver) : Bool :=
+  coreMemDriverIntervalValid md.width r &&
+    r.ownerKind == "InstanceSymbol" && r.ownerName != "" && r.source != ""
+
 def coreMemNetDriverAllowed (md : PNetMetadata) (generated : List PProcess) : Bool :=
-  !md.driverRecords.isEmpty &&
-    md.driverRecords.all (fun r =>
-      r.bounds == (0, Int.ofNat md.width - 1) &&
-        r.ownerKind == "ContinuousAssignSymbol" && r.generated && r.source == md.name) &&
-    generated.any (fun p => match p with
-      | .assign target _ => target == md.name
-      | .assignL (.ident target) _ => target == md.name
-      | _ => false)
+  !md.driverRecords.isEmpty && md.width > 0 &&
+    coreMemNetDriverProcessPresent md generated &&
+    ((md.driverRecords.all (coreMemContinuousDriverRecord md)) ||
+      (md.driverRecords.all (coreMemInstanceDriverRecord md) &&
+        coreMemDriverIntervalsDisjoint md.driverRecords &&
+        coreMemDriverIntervalsCover md.width md.driverRecords))
 
 def coreMemResolvedNetNames (d : PDesign) (generated : List PProcess) : List String :=
   d.netMetadata.filterMap fun md =>
-    if md.driverRecords.length > 1 && coreMemNetDriverAllowed md generated then some md.name else none
+    if md.driverRecords.length > 1 &&
+        md.driverRecords.all (coreMemContinuousDriverRecord md) &&
+        coreMemNetDriverAllowed md generated then some md.name else none
 
 def coreMemNetAllowed (d : PDesign) (generated : List PProcess) (kind name : String) : Bool :=
   d.others.any (fun entry => entry.1 == kind && entry.2 == name) &&
@@ -4247,7 +4280,11 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
     if !coreMemDeclNamesUnique sourceDecls then
       .unsupported "UnpackedDecl:generate-scope: active generate declarations contain duplicate names"
     else
-      let env2 := { env2 with dims := dimTableFast env2 (d.decls ++ generatedDecls) }
+      -- Net metadata declarations are source-shaped packed declarations too.
+      -- Keep them in the same geometry table used by assignment targets so a
+      -- generated port driver resolves `+:`, `-:` and constant ranges through
+      -- the ordinary declared-range path (IEEE 1800-2023 §§7.4.6, 11.5.1).
+      let env2 := { env2 with dims := dimTableFast env2 sourceDecls }
       let (generatedRaw, _) ← coreMemExpandList env2 iterFuel {} d.generates
       let allForNet := d.processes ++ generatedRaw
       let generated := coreMemDropGeneratedNetMarkers d generatedRaw
@@ -6011,6 +6048,54 @@ def CoreMemDesign.writeScalarPartAssign (E : CoreMemDesign) (env : IEnv)
         .ok (E.setScalarState st name (old.bits.insertAt lo (value.resizeU w)))
     | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
 
+/-- The pre-select evaluator for a scalar packed part-select.  It remains a
+reference for the conservativity lemmas while the live evaluator uses
+`scalarLhs2` for every select spelling. -/
+def CoreMemDesign.execScalarArrayPartV0 (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
+    (index : Nat) (target : PLhs) (value : PExpr) : Res CoreMemState :=
+  match target with
+  | .arrayPart name [] .range msb lsb => do
+      let width ← match E.scalarWidth? name with
+        | some w => .ok w
+        | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+      let hi ← E.evalIndex env elems st msb
+      let lo ← E.evalIndex env elems st lsb
+      let some hi := hi.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+      let some lo := lo.toNat? | .unsupported "10.3: packed part-select bound is unknown"
+      if hi < lo || hi >= width then
+        .unsupported "10.3: packed part-select bounds are outside the scalar target"
+      else
+        let w := hi - lo + 1
+        let v ← E.evalScalarAssignAtView env elems st view (some w) index value
+        E.writeScalarPartAssign env elems st name msb lsb v
+  | .arrayPart name [] mode base widthExpr => do
+      let width ← match E.scalarWidth? name with
+        | some w => .ok w
+        | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+      let bv ← E.evalIndex env elems st base
+      let wv ← E.evalIndex env elems st widthExpr
+      let some b := bv.toNat? | .unsupported "10.3: indexed part-select base is unknown"
+      let some w := wv.toNat? | .unsupported "10.3: indexed part-select width is unknown"
+      if w == 0 then
+        .unsupported "10.3: indexed part-select has zero width"
+      else
+        let bounds := match mode with
+          | .up => if b + w - 1 < width then some (b, b + w - 1) else none
+          | .down => if b + 1 >= w && b < width then some (b - w + 1, b) else none
+          | .range => none
+        match bounds with
+        | none => .unsupported "10.3: indexed part-select bounds are outside the scalar target"
+        | some (lo, _) =>
+            let v ← E.evalScalarAssignAtView env elems st view (some w) index value
+            match E.scalar.resolve name with
+            | some x =>
+                let old := st.scalar x
+                .ok (E.setScalarState st name
+                  (old.bits.insertAt lo (v.resizeU w)))
+            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+  | _ => .unsupported "10.3: expected scalar packed part-select target"
+
 /-! A whole unpacked-array port connection remains a source-shaped array
 assignment.  Its runtime meaning is the ordinary continuous assignment of
 each element to the child declaration; `MemState.copyId` performs that copy
@@ -7627,49 +7712,15 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
             let st' ← E.writeScalarPartAssign env elems st name msb lsb v
             let view' := E.scalar.view st'.scalar
             E.settleAssignAtAssign env elems st' view' (index + 1) rest
-      | .arrayPart name [] .range msb lsb =>
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
-          let hi ← E.evalIndex env elems st msb
-          let lo ← E.evalIndex env elems st lsb
-          let some hi := hi.toNat? | .unsupported "10.3: packed part-select bound is unknown"
-          let some lo := lo.toNat? | .unsupported "10.3: packed part-select bound is unknown"
-          if hi < lo || hi >= width then
-            .unsupported "10.3: packed part-select bounds are outside the scalar target"
-          else
-            let w := hi - lo + 1
-            let v ← E.evalScalarAssignAtViewAssign env elems st view (some w) index value
-            let st' ← E.writeScalarPartAssign env elems st name msb lsb v
-            let view' := E.scalar.view st'.scalar
-            E.settleAssignAtAssign env elems st' view' (index + 1) rest
       | .arrayPart name [] mode base widthExpr =>
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
-          let bv ← E.evalIndex env elems st base
-          let wv ← E.evalIndex env elems st widthExpr
-          let some b := bv.toNat? | .unsupported "10.3: indexed part-select base is unknown"
-          let some w := wv.toNat? | .unsupported "10.3: indexed part-select width is unknown"
-          if w == 0 then
-            .unsupported "10.3: indexed part-select has zero width"
-          else
-            let bounds := match mode with
-              | .up => if b + w - 1 < width then some (b, b + w - 1) else none
-              | .down => if b + 1 >= w && b < width then some (b - w + 1, b) else none
-              | .range => none
-            match bounds with
-            | none => .unsupported "10.3: indexed part-select bounds are outside the scalar target"
-            | some (lo, _) =>
-                let v ← E.evalScalarAssignAtViewAssign env elems st view (some w) index value
-                match E.scalar.resolve name with
-                | some x =>
-                    let old := st.scalar x
-                    let st' := E.setScalarState st name
-                      (old.bits.insertAt lo (v.resizeU w))
-                    let view' := E.scalar.view st'.scalar
-                    E.settleAssignAtAssign env elems st' view' (index + 1) rest
-                | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+          -- Continuous port drivers use the same declared-range geometry as
+          -- assignment left sides (§§7.4.6, 11.5.1).  Keep `+:`, `-:` and
+          -- constant ranges on the shared `instLhs2` path.
+          let (lhs, width) ← E.scalarLhs2 env elems target
+          let v ← E.evalScalarAssignAtViewAssign env elems st view (some width) index value
+          let st' ← E.writeScalarLhs2 st lhs v
+          let view' := E.scalar.view st'.scalar
+          E.settleAssignAtAssign env elems st' view' (index + 1) rest
       | .arrayElem target [] =>
           (match value with
            | .arrayElem source [] =>
@@ -7785,49 +7836,10 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
             let st' ← E.writeScalarPartAssign env elems st name msb lsb v
             let view' := E.scalar.view st'.scalar
             E.settleAssignAt env elems st' view' (index + 1) rest
-      | .arrayPart name [] .range msb lsb =>
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
-          let hi ← E.evalIndex env elems st msb
-          let lo ← E.evalIndex env elems st lsb
-          let some hi := hi.toNat? | .unsupported "10.3: packed part-select bound is unknown"
-          let some lo := lo.toNat? | .unsupported "10.3: packed part-select bound is unknown"
-          if hi < lo || hi >= width then
-            .unsupported "10.3: packed part-select bounds are outside the scalar target"
-          else
-            let w := hi - lo + 1
-            let v ← E.evalScalarAssignAtView env elems st view (some w) index value
-            let st' ← E.writeScalarPartAssign env elems st name msb lsb v
-            let view' := E.scalar.view st'.scalar
-            E.settleAssignAt env elems st' view' (index + 1) rest
       | .arrayPart name [] mode base widthExpr =>
-          let width ← match E.scalarWidth? name with
-            | some w => .ok w
-            | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
-          let bv ← E.evalIndex env elems st base
-          let wv ← E.evalIndex env elems st widthExpr
-          let some b := bv.toNat? | .unsupported "10.3: indexed part-select base is unknown"
-          let some w := wv.toNat? | .unsupported "10.3: indexed part-select width is unknown"
-          if w == 0 then
-            .unsupported "10.3: indexed part-select has zero width"
-          else
-            let bounds := match mode with
-              | .up => if b + w - 1 < width then some (b, b + w - 1) else none
-              | .down => if b + 1 >= w && b < width then some (b - w + 1, b) else none
-              | .range => none
-            match bounds with
-            | none => .unsupported "10.3: indexed part-select bounds are outside the scalar target"
-            | some (lo, _) =>
-                let v ← E.evalScalarAssignAtView env elems st view (some w) index value
-                match E.scalar.resolve name with
-                | some x =>
-                    let old := st.scalar x
-                    let st' := E.setScalarState st name
-                      (old.bits.insertAt lo (v.resizeU w))
-                    let view' := E.scalar.view st'.scalar
-                    E.settleAssignAt env elems st' view' (index + 1) rest
-                | none => .unsupported s!"10.3: scalar target '{name}' is undeclared"
+          let st' ← E.execScalarTarget env elems st target value
+          let view' := E.scalar.view st'.scalar
+          E.settleAssignAt env elems st' view' (index + 1) rest
       | .arrayElem target [] =>
           (match value with
            | .arrayElem source [] =>
@@ -8060,6 +8072,7 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | assign target value =>
           cases target with
@@ -8067,21 +8080,25 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
               simp_all [CoreMemProc.noArrayBitSelTargets,
                 CoreMemProc.noArrayBitSelTarget,
                 CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                 CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | bitSel name select =>
               simp_all [CoreMemProc.noArrayBitSelTargets,
                 CoreMemProc.noArrayBitSelTarget,
                 CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                 CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | partSel name msb lsb =>
               simp_all [CoreMemProc.noArrayBitSelTargets,
                 CoreMemProc.noArrayBitSelTarget,
                 CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                 CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | concat parts =>
               simp_all [CoreMemProc.noArrayBitSelTargets,
                 CoreMemProc.noArrayBitSelTarget,
                 CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                 CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | arrayElem name indices =>
               cases indices with
@@ -8089,6 +8106,7 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                   simp_all [CoreMemProc.noArrayBitSelTargets,
                     CoreMemProc.noArrayBitSelTarget,
                     CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                     CoreMemDesign.settleAssignAtBeforeArrayBitSel]
               | cons first tail =>
                   cases tail with
@@ -8096,16 +8114,19 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                       simp_all [CoreMemProc.noArrayBitSelTargets,
                         CoreMemProc.noArrayBitSelTarget,
                         CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                         CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                   | cons second more =>
                       simp_all [CoreMemProc.noArrayBitSelTargets,
                         CoreMemProc.noArrayBitSelTarget,
                         CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                         CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | arrayBitSel name indices bit =>
               simp_all [CoreMemProc.noArrayBitSelTargets,
                 CoreMemProc.noArrayBitSelTarget,
                 CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                 CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | arrayPart name indices mode a b =>
               cases mode with
@@ -8115,6 +8136,7 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                       simp_all [CoreMemProc.noArrayBitSelTargets,
                         CoreMemProc.noArrayBitSelTarget,
                         CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                         CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                   | cons first tail =>
                       cases tail with
@@ -8122,11 +8144,13 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                       | cons second more =>
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
               | up =>
                   cases indices with
@@ -8134,6 +8158,7 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                       simp_all [CoreMemProc.noArrayBitSelTargets,
                         CoreMemProc.noArrayBitSelTarget,
                         CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                         CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                   | cons first tail =>
                       cases tail with
@@ -8141,11 +8166,13 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                       | cons second more =>
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
               | down =>
                   cases indices with
@@ -8153,6 +8180,7 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                       simp_all [CoreMemProc.noArrayBitSelTargets,
                         CoreMemProc.noArrayBitSelTarget,
                         CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                         CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                   | cons first tail =>
                       cases tail with
@@ -8160,11 +8188,13 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
                       | cons second more =>
                           simp_all [CoreMemProc.noArrayBitSelTargets,
                             CoreMemProc.noArrayBitSelTarget,
                             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
           | aggregateMember base path =>
               cases path with
@@ -8172,46 +8202,55 @@ theorem CoreMemDesign.settleAssignAtV0_eq_beforeArrayBitSel
                   simp_all [CoreMemProc.noArrayBitSelTargets,
                     CoreMemProc.noArrayBitSelTarget,
                     CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                     CoreMemDesign.settleAssignAtBeforeArrayBitSel]
               | cons first tail =>
                   simp_all [CoreMemProc.noArrayBitSelTargets,
                     CoreMemProc.noArrayBitSelTarget,
                     CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
                     CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | primitive op target inputs =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | initial body =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | comb body =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | implicit body =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | event events body =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | latch body =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
       | unsupported kind text =>
           simp_all [CoreMemProc.noArrayBitSelTargets,
             CoreMemProc.noArrayBitSelTarget,
             CoreMemDesign.settleAssignAtV0,
+                    CoreMemDesign.execScalarArrayPartV0,
             CoreMemDesign.settleAssignAtBeforeArrayBitSel]
 
 /-! ## Conservativity of the element-write fix (2026-12-01)
@@ -8423,6 +8462,12 @@ def CoreMemProc.elemWriteAgrees (E : CoreMemDesign) (env : IEnv)
   | .assign (.arrayElem name [ix]) value => E.memDecl? name = none → ∀ st,
       E.execScalarTarget env elems st (.arrayElem name [ix]) value =
         E.writeScalarBitAssign env elems st name ix value
+  | .assign (.arrayPart name [] mode base widthExpr) value =>
+      ∀ st view index rest,
+        E.settleAssignAt env elems st view index
+            (.assign (.arrayPart name [] mode base widthExpr) value :: rest) =
+          E.settleAssignAtV0 env elems st view index
+            (.assign (.arrayPart name [] mode base widthExpr) value :: rest)
   | _ => True
 
 /-- **The settle pass is the old one wherever the element writes agree.** -/
@@ -8471,8 +8516,12 @@ theorem CoreMemDesign.settleAssignAt_eq_V0
               | [_] => simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
               | _ :: _ :: _ => simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0]
           | arrayPart name indices mode a b =>
-              cases mode <;> cases indices <;>
-                simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
+              cases indices with
+              | nil =>
+                  exact hp st view index rest
+              | cons first tail =>
+                  simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
+
           | aggregateMember base path =>
               cases path <;> simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
       | edge q => simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
@@ -8492,6 +8541,7 @@ theorem CoreMemDesign.settleAssignAt_eq_V0
 def CoreMemProc.isSelectTarget : CoreMemProc → Bool
   | .assign (.bitSel _ _) _ => true
   | .assign (.arrayElem _ [_]) _ => true
+  | .assign (.arrayPart _ [] _ _ _) _ => true
   | _ => false
 
 theorem CoreMemProc.elemWriteAgrees_of_not_select {E : CoreMemDesign} {env : IEnv}
@@ -8506,6 +8556,10 @@ theorem CoreMemProc.elemWriteAgrees_of_not_select {E : CoreMemDesign} {env : IEn
           | [], _ => trivial
           | [_], h => simp [CoreMemProc.isSelectTarget] at h
           | _ :: _ :: _, _ => trivial
+      | arrayPart name indices mode a b =>
+          cases indices with
+          | nil => simp [CoreMemProc.isSelectTarget] at h
+          | cons first tail => trivial
       | _ => trivial
   | _ => trivial
 
@@ -8532,6 +8586,12 @@ def CoreMemProc.elemWriteUnit (E : CoreMemDesign) (env : IEnv)
         i < (w : Int) ∧ i < 2 ^ 31 ∧
         ∀ st v, E.evalExpr env elems st (some 1) value = .ok v → v.width = 1
   | .assign (.arrayElem name [_]) _ => E.memDecl? name ≠ none
+  | .assign (.arrayPart name [] mode base widthExpr) value =>
+      ∀ st view index rest,
+        E.settleAssignAt env elems st view index
+            (.assign (.arrayPart name [] mode base widthExpr) value :: rest) =
+          E.settleAssignAtV0 env elems st view index
+            (.assign (.arrayPart name [] mode base widthExpr) value :: rest)
   | _ => True
 
 theorem CoreMemProc.elemWriteAgrees_of_unit {E : CoreMemDesign} {env : IEnv}
@@ -8550,6 +8610,10 @@ theorem CoreMemProc.elemWriteAgrees_of_unit {E : CoreMemDesign} {env : IEnv}
           | [], _ => trivial
           | [_], hm => intro hn; exact absurd hn hm
           | _ :: _ :: _, _ => trivial
+      | arrayPart name indices mode a b =>
+          cases indices with
+          | nil => exact h
+          | cons first tail => trivial
       | _ => trivial
   | _ => trivial
 

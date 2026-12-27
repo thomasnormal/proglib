@@ -224,6 +224,31 @@ private def hParamEnum (vals : List (String × PExpr)) (e : PEnumType) : PEnumTy
 private def hParamDesign (vals : List (String × PExpr)) (d : PDesign) : PDesign :=
   { d with params := [], localParams := [], enums := d.enums.map (hParamEnum vals), decls := d.decls.map (hParamDecl vals), functions := d.functions.map (hParamFunction vals), processes := d.processes.map (hParamProcess vals), generates := d.generates.map (hParamGen vals) }
 
+/-! Slang's source-shaped fixed unpacked declarations arrive in the envelope as
+one declaration per cell, with `flatBase`/`flatIndex` retaining the source
+identity.  Reconstitute that declaration before a child is merged into the
+canonical hierarchy design.  This is the same `PDecl` shape consumed by
+`MemState.ofShapes`; the flattened cells are metadata, not a second store
+(IEEE 1800-2023 §§7.4.5, 7.4.6). -/
+private def restoreFlatMemDecls (decls : List PDecl) : List PDecl :=
+  let bases := decls.foldl (fun acc pd =>
+    match pd.flatBase with
+    | some base => if acc.contains base then acc else acc ++ [base]
+    | none => acc) []
+  let restored := bases.filterMap fun base =>
+    match decls.find? (fun pd => pd.flatBase == some base) with
+    | none => none
+    | some firstDecl =>
+        let cells := decls.filter (fun pd => pd.flatBase == some base)
+        let first := firstDecl.flatIndex.getD 0
+        let last := (cells.getLast?.bind (·.flatIndex)).getD first
+        some { firstDecl with
+          name := base
+          unpackedDims := [{ msb := .int first, lsb := .int last }]
+          flatBase := none
+          flatIndex := none }
+  decls.filter (fun pd => pd.flatBase.isNone) ++ restored
+
 /-- The width and signedness of a parameter survive elaboration into a
 child process or port connection (§§6.20.2, 11.6). A stale binding was
 typed differently by Slang and must still refuse a value-position read. -/
@@ -428,11 +453,121 @@ private structure HChild where
       as declarations in the merged canonical memory design (§27.4). -/
   generatedDecls : List PDecl
 
+mutual
+private def firstUnsupportedExprFuel : Nat → PExpr → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, .unsupported kind text => some (kind, text)
+  | fuel + 1, .unary _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .sysCall _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .reduce _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .cast _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .binary _ a b =>
+      (firstUnsupportedExprFuel fuel a).orElse (fun _ => firstUnsupportedExprFuel fuel b)
+  | fuel + 1, .ternary c a b =>
+      (firstUnsupportedExprFuel fuel c).orElse (fun _ =>
+        (firstUnsupportedExprFuel fuel a).orElse (fun _ => firstUnsupportedExprFuel fuel b))
+  | fuel + 1, .concat xs => firstUnsupportedExprListFuel fuel xs
+  | fuel + 1, .functionCall _ xs => firstUnsupportedExprListFuel fuel xs
+  | fuel + 1, .resize _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .signedResize _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .squash2 _ a => firstUnsupportedExprFuel fuel a
+  | fuel + 1, .bitSel a b =>
+      (firstUnsupportedExprFuel fuel a).orElse (fun _ => firstUnsupportedExprFuel fuel b)
+  | fuel + 1, .repl a b =>
+      (firstUnsupportedExprFuel fuel a).orElse (fun _ => firstUnsupportedExprFuel fuel b)
+  | fuel + 1, .partSel a b c =>
+      (firstUnsupportedExprFuel fuel a).orElse (fun _ =>
+        (firstUnsupportedExprFuel fuel b).orElse (fun _ => firstUnsupportedExprFuel fuel c))
+  | fuel + 1, .arrayElem _ xs => firstUnsupportedExprListFuel fuel xs
+  | fuel + 1, .arrayPart _ xs _ a b =>
+      (firstUnsupportedExprListFuel fuel xs).orElse (fun _ =>
+        (firstUnsupportedExprFuel fuel a).orElse (fun _ => firstUnsupportedExprFuel fuel b))
+  | fuel + 1, .aggregateMember _ path => firstUnsupportedPathFuel fuel path
+  | fuel + 1, .packageAggElem _ _ index => firstUnsupportedExprFuel fuel index
+  | fuel + 1, _ => none
+
+private def firstUnsupportedExprListFuel : Nat → List PExpr → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, [] => none
+  | fuel + 1, e :: rest =>
+      (firstUnsupportedExprFuel fuel e).orElse (fun _ => firstUnsupportedExprListFuel fuel rest)
+
+private def firstUnsupportedPathFuel : Nat → List (Option String × Option PExpr) → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, [] => none
+  | fuel + 1, (_, expr?) :: rest =>
+      (expr?.bind (firstUnsupportedExprFuel fuel)).orElse (fun _ => firstUnsupportedPathFuel fuel rest)
+
+private def firstUnsupportedStmtExprFuel : Nat → PStmt → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, .blockingAssign _ e => firstUnsupportedExprFuel fuel e
+  | fuel + 1, .nbaAssign _ e => firstUnsupportedExprFuel fuel e
+  | fuel + 1, .blockingAssignL _ e => firstUnsupportedExprFuel fuel e
+  | fuel + 1, .nbaAssignL _ e => firstUnsupportedExprFuel fuel e
+  | fuel + 1, .localDecl _ _ init => init.bind (firstUnsupportedExprFuel fuel)
+  | fuel + 1, .automaticDecl _ _ init => init.bind (firstUnsupportedExprFuel fuel)
+  | fuel + 1, .ifStmt c yes no =>
+      (firstUnsupportedExprFuel fuel c).orElse (fun _ =>
+        (firstUnsupportedStmtExprFuel fuel yes).orElse (fun _ => no.bind (firstUnsupportedStmtExprFuel fuel)))
+  | fuel + 1, .block body => firstUnsupportedStmtExprListFuel fuel body
+  | fuel + 1, .forLoop _ init cond step body =>
+      (firstUnsupportedExprFuel fuel init).orElse (fun _ =>
+        (firstUnsupportedExprFuel fuel cond).orElse (fun _ =>
+          (firstUnsupportedExprFuel fuel step).orElse (fun _ => firstUnsupportedStmtExprFuel fuel body)))
+  | fuel + 1, .caseStmt subject items default? _ _ =>
+      (firstUnsupportedExprFuel fuel subject).orElse (fun _ =>
+        firstUnsupportedCaseExprFuel fuel items |>.orElse (fun _ => default?.bind (firstUnsupportedStmtExprFuel fuel)))
+  | fuel + 1, .unsupported kind text => some (kind, text)
+
+private def firstUnsupportedStmtExprListFuel : Nat → List PStmt → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, [] => none
+  | fuel + 1, stmt :: rest =>
+      (firstUnsupportedStmtExprFuel fuel stmt).orElse (fun _ => firstUnsupportedStmtExprListFuel fuel rest)
+
+private def firstUnsupportedCaseExprFuel : Nat → List (List PExpr × PStmt) → Option (String × String)
+  | 0, _ => none
+  | fuel + 1, [] => none
+  | fuel + 1, (patterns, body) :: rest =>
+      (firstUnsupportedExprListFuel fuel patterns).orElse (fun _ =>
+        (firstUnsupportedStmtExprFuel fuel body).orElse (fun _ => firstUnsupportedCaseExprFuel fuel rest))
+
+private def firstUnsupportedExpr (e : PExpr) := firstUnsupportedExprFuel 4096 e
+private def firstUnsupportedStmtExpr (stmt : PStmt) := firstUnsupportedStmtExprFuel 4096 stmt
+
+private def childInputPort (child : PDesign) (name : String) : Bool :=
+  child.decls.any (fun d => d.isInput && d.name == name)
+
+private def childProcessViolation (child : PDesign) : PProcess → Option (String × String)
+  | .alwaysFFR _ reset body _ =>
+      if !childInputPort child reset then
+        some ("Clock:reset", s!"asynchronous reset '{reset}' in generated child is not an input port")
+      else
+        firstUnsupportedStmtExpr body
+  | .alwaysFF _ body | .alwaysFFNegedge _ body | .alwaysPlain _ body
+  | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body
+  | .initial body => firstUnsupportedStmtExpr body
+  | .alwaysEvent _ body => firstUnsupportedStmtExpr body
+  | .assign _ value | .assignL _ value => firstUnsupportedExpr value
+  | .unsupported kind text => some (kind, text)
+
+private def childShapeViolation (child : PDesign) : Option (String × String) :=
+  -- A one-rank unpacked declaration is part of the same source-shaped
+  -- hierarchy memory route as a top-level declaration.  Keep it in the
+  -- merged `CoreMemDesign.memories` array instead of rejecting every child
+  -- memory here.  Unsupported ranks or shapes are checked by the existing
+  -- `memShapeWithId?` admission when the merged design is instantiated.
+  child.processes.findSome? (childProcessViolation child)
+end
+
 private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : String := "") :
     Res HChild :=
   match lib.find? (·.name == i.module) with
   | none => .unsupported s!"module '{i.module}' is not in the envelope library"
   | some child =>
+      -- Resolve the instance path in the active parent environment for every
+      -- child.  Flattened memory metadata is restored after the child point is
+      -- selected, so it must not force a separate generated-path refusal.
       match i.given env child, i.prefix env with
       | .error e, _ => .unsupported e
       | _, .error e => .unsupported e
@@ -448,47 +583,67 @@ private def childFor (env : IEnv) (lib : List PDesign) (i : PInst) (parentPfx : 
                 | .ok e => .ok e
                 | .timeout => .timeout
                 | .unsupported e => .unsupported s!"child paramEnvH: {e}"
-              let child'' := hParamDesign (hParamVals cenv) child'
-              -- Port-width checks need scalar declarations only.  Retain
-              -- source-shaped unpacked declarations for the canonical memory
-              -- merge instead of sending them through the scalar `instDecl`
-              -- boundary, which intentionally refuses `UnpackedDecl:memory`.
-              let childPortDecls := child''.decls.filter (fun pd => pd.unpackedDims.isEmpty)
-              let childDecls ← buildDeclsCalls cenv childPortDecls
-              let generated ← generatedParentList cenv
-                (PDesign.surfaceFuel cargs) [] child''.generates
-              let (generatedDecls, _) ← coreMemGeneratedDeclsList cenv
-                (PDesign.surfaceFuel cargs) {} child''.generates
-              let signedConnViolation : Option String := i.conns.findSome? (fun conn =>
-                match conn with
-                | .input port (some actual) _ =>
-                    match childDecls.find? (·.name == port), selfWidth2 env [] actual with
-                    | some dc, some aw =>
-                        if dc.isSigned && aw != dc.width then
-                          some (signedPortWidthMsg port dc.width aw)
-                        else none
-                    | _, _ => none
-                | .output port (some target) =>
-                    match childDecls.find? (·.name == port), instLhs2 env [] target with
-                    | some dc, .ok (_, tw) =>
-                        if dc.isSigned && tw != dc.width then
-                          some (signedPortWidthMsg port dc.width tw)
-                        else none
-                    | _, _ => none
-                | _ => none)
-              match coreMemFirstUnsupportedOther child'' generated child''.others with
+              let child' := hParamDesign (hParamVals cenv) child'
+              let child'' := { child' with decls := restoreFlatMemDecls child'.decls }
+              match childShapeViolation child'' with
               | some (kind, text) =>
-                  .unsupported s!"E memory route does not yet admit module member '{kind}' ({text})"
+                  .unsupported s!"{kind}: {text}"
               | none =>
-                  match signedConnViolation with
-                  | some msg => .unsupported s!"PortConn:signed-width: {msg}"
-                  | none =>
-                  -- Bind nested actuals in the original child scope. Hoisted
-                  -- literals no longer carry their declaration or range.
-                  let instances ← generatedInstances cenv (PDesign.surfaceFuel cargs) child'.generates
-                  let inst := { i with conns := i.conns.map (hParamConn (hParamVals env)) }
-                  .ok { child := child'', decls := childDecls, instances, inst,
-                        pfx := parentPfx ++ pfx, parentPfx, generated, generatedDecls }
+                  -- A module declaration with ports but no executable body is a
+                  -- cell/interface boundary, not a source module whose output can
+                  -- be flattened as a port-connection driver.  Keep the macro
+                  -- loud and name it before constructing assignments that would
+                  -- read undeclared child signals.
+                  if child''.processes.isEmpty && child''.generates.isEmpty &&
+                      child''.primitives.isEmpty then
+                    .unsupported s!"module '{child''.name}' has no body"
+                  else
+                    -- Port-width checks need scalar declarations only.  Retain
+                    -- source-shaped unpacked declarations for the canonical memory
+                    -- merge instead of sending them through the scalar `instDecl`
+                    -- boundary, which intentionally refuses `UnpackedDecl:memory`.
+                    let childPortDecls := child''.decls.filter (fun pd => pd.unpackedDims.isEmpty)
+                    let childDecls ← buildDeclsCalls cenv childPortDecls
+                    let generated ← generatedParentList cenv
+                      (PDesign.surfaceFuel cargs) [] child''.generates
+                    let (generatedDecls, _) ← coreMemGeneratedDeclsList cenv
+                      (PDesign.surfaceFuel cargs) {} child''.generates
+                    let signedConnViolation : Option String := i.conns.findSome? (fun conn =>
+                      match conn with
+                      | .input port (some actual) _ =>
+                          match childDecls.find? (·.name == port), selfWidth2 env [] actual with
+                          | some dc, some aw =>
+                              if dc.isSigned && aw != dc.width then
+                                some (signedPortWidthMsg port dc.width aw)
+                              else none
+                          | _, _ => none
+                      | .output port (some target) =>
+                          match childDecls.find? (·.name == port), instLhs2 env [] target with
+                          | some dc, .ok (_, tw) =>
+                              if dc.isSigned && tw != dc.width then
+                                some (signedPortWidthMsg port dc.width tw)
+                              else none
+                          | _, _ => none
+                      | _ => none)
+                    match coreMemFirstUnsupportedOther child'' generated child''.others with
+                    | some (kind, text) =>
+                        .unsupported s!"E memory route does not yet admit module member '{kind}' ({text})"
+                    | none =>
+                        match signedConnViolation with
+                        | some msg => .unsupported s!"PortConn:signed-width: {msg}"
+                        | none =>
+                            -- Bind nested actuals in the original child scope. Hoisted
+                            -- literals no longer carry their declaration or range.
+                            let instances ← generatedInstances cenv
+                              (PDesign.surfaceFuel cargs) child'.generates
+                            -- Port actuals live in the enclosing generate scope.  Close
+                            -- both parameter and active-genvar references before the
+                            -- connection is hoisted.  This keeps indexed `+:`, `-:` and
+                            -- constant-range targets on the ordinary assignment-left
+                            -- geometry path (IEEE 1800-2023 §§7.4.6, 11.5.1).
+                            let inst := { i with conns := i.conns.map (hParamConn (hParamVals env)) }
+                            .ok { child := child'', decls := childDecls, instances, inst,
+                                  pfx := parentPfx ++ pfx, parentPfx, generated, generatedDecls }
           | .error e => .unsupported e
 
 /-! Whole aggregate output ports are continuous drivers of the parent
@@ -516,7 +671,12 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
   let generatedPs ← generatedParentList env
     (PDesign.surfaceFuel args) [] top.generates
   let insts ← generatedInstances env (PDesign.surfaceFuel args) top.generates
-  let direct ← insts.mapM fun (i, ie) => childFor topEnv lib i
+  -- Keep the environment produced while expanding the parent's generate tree.
+  -- It carries the active genvar binding needed by a generated instance's
+  -- port expressions and hierarchy prefix (§27.4).  Nested instances already
+  -- use their returned environment below; the top-level walk must do the
+  -- same so a generated child is handled by the ordinary hierarchy route.
+  let direct ← insts.mapM fun (i, ie) => childFor ie lib i
   let rec nested (fuel : Nat) (parent : HChild) : Res (List HChild) := do
     match fuel with
     | 0 => .unsupported "23.3: hierarchy expansion fuel exhausted"
@@ -526,6 +686,17 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
     .ok (here ++ tails.flatten)
   let tails ← direct.mapM (nested (PDesign.surfaceFuel args))
   let children := direct ++ tails.flatten
+  let connectionViolation : Option String := children.findSome? (fun c =>
+    c.inst.conns.findSome? (fun conn =>
+      match conn with
+      | .inout port _ =>
+          some s!"PortConn:InOut: instance '{c.inst.name}' port '{port}' is bidirectional and requires IEEE 1800-2023 §6.6 net-driver resolution"
+      | .unsupported port kind text =>
+          some s!"{kind}: instance '{c.inst.name}' port '{port}': {text}"
+      | _ => none))
+  let _ ← match connectionViolation with
+    | some msg => .unsupported msg
+    | none => .ok ()
   let signedPortViolation : Option String := children.findSome? (fun c =>
     c.inst.conns.findSome? (fun conn =>
       match conn with
@@ -552,6 +723,8 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
       name := c.pfx ++ pd.name
       isInput := false
       isOutput := false }
+  let childCellRefs := children.flatMap fun c => c.child.cellRefs.map fun r =>
+    { r with name := c.pfx ++ r.name, base := c.pfx ++ r.base }
   let childPs := children.flatMap fun c =>
     let clockMap := c.inst.conns.filterMap fun conn =>
       match conn with
@@ -587,7 +760,8 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
       -- point above.  Do not reintroduce the child's function declarations
       -- into the merged parent scope.  The parent table is sufficient for
       -- any remaining source-shaped parent expressions.
-      functions := top.functions }
+      functions := top.functions,
+      cellRefs := top.cellRefs ++ childCellRefs }
   match PDesign.instantiateCoreMem merged [] with
   | .ok d => .ok d
   | .timeout => .timeout
