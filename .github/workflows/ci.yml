@@ -48,7 +48,7 @@ jobs:
     env:
       CI_RESULTS: ${{ github.workspace }}/.ci/results
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Find the push's base commit
         id: base
         env:
@@ -66,7 +66,7 @@ jobs:
             echo "changed=" >> "$GITHUB_OUTPUT"
             echo "no usable base commit: the envelope sweeps check every envelope"
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: |
             ${{ env.CI_PYTHON_ORACLE }}
@@ -76,7 +76,7 @@ jobs:
           curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Restore Lake build cache for smoke
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
@@ -127,14 +127,14 @@ jobs:
         run: python3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload phase logs
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-fast-${{ github.run_id }}
           path: .ci/results
           retention-days: 14
       - name: Save Lake build cache after smoke
         if: ${{ always() }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
@@ -145,7 +145,7 @@ jobs:
     outputs:
       matrix: ${{ steps.groups.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: groups
         name: Enumerate target groups
         run: echo "matrix=$(python3 tools/ci_target_groups.py --json)" >> "$GITHUB_OUTPUT"
@@ -159,13 +159,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install elan (pinned toolchain comes from lean-toolchain)
         run: |
           curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Restore Lake build cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ matrix.id }}-${{ github.sha }}
@@ -204,14 +204,14 @@ jobs:
             --output ".ci/group/${{ matrix.id }}.json" || true
       - name: Upload target group result
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-lake-group-${{ matrix.id }}-${{ github.run_id }}
           path: .ci/group
           retention-days: 30
       - name: Save target group build cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ matrix.id }}-${{ github.sha }}
@@ -232,12 +232,12 @@ jobs:
     env:
       CI_RESULTS: ${{ github.workspace }}/.ci/results
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install elan (pinned toolchain comes from lean-toolchain)
         run: |
           curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: |
             ${{ env.CI_PYTHON_ORACLE }}
@@ -247,7 +247,7 @@ jobs:
       # was never saved: a cold full build does not fit the time limit, so no
       # run completed and every run started cold again.
       - name: Restore lake build
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
@@ -263,7 +263,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang ngspice autoconf gperf flex bison
       - name: Restore pinned Icarus Verilog
         id: iverilog-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ci/iverilog
           key: iverilog-${{ runner.os }}-${{ env.CI_IVERILOG_REV }}
@@ -345,14 +345,14 @@ jobs:
         run: python3 tools/ci_known_red.py check --results "$CI_RESULTS" --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload phase logs
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-long-${{ github.run_id }}
           path: .ci/results
           retention-days: 30
       - name: Save lake build
         if: ${{ always() }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ github.sha }}
@@ -365,25 +365,25 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download fast phase results
         if: ${{ always() && needs.fast.result != 'skipped' }}
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ci-fast-${{ github.run_id }}
           path: .ci/aggregate/fast
       - name: Download long phase results
         if: ${{ always() && needs.long.result != 'skipped' }}
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ci-long-${{ github.run_id }}
           path: .ci/aggregate/long
       - name: Download target group results
         if: ${{ always() && needs.group-build.result != 'skipped' }}
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: ci-lake-group-*-${{ github.run_id }}
           merge-multiple: true
@@ -402,7 +402,7 @@ jobs:
           --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload aggregate report
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-aggregate-${{ github.run_id }}
           path: .ci/aggregate/report.json
@@ -417,11 +417,11 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download aggregate report
         if: ${{ always() }}
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ci-aggregate-${{ github.run_id }}
           path: .ci/aggregate
@@ -471,8 +471,8 @@ jobs:
       group: ci-quickstart-${{ matrix.os }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.9'
       - name: Check Python-only proof dependencies
