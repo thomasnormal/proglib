@@ -154,7 +154,7 @@
               "signed": false,
               "four_state": true,
               "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
+              "driver_reason": "primitive 'rcmos' is not an admitted truth-table gate",
               "driver_records": [
                 {
                   "bounds": [

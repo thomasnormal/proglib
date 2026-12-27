@@ -39039,8 +39039,7 @@ def _primitive_terminal_width(expression):
 # Keep this list in one place for the source-shaped primitive admission.  The
 # evaluator has the same closed set, and every other clause-28 family remains
 # a named refusal instead of becoming an executable envelope node.
-_ADMITTED_PRIMITIVE_OPS = frozenset(
-    ("and", "or", "xor", "xnor", "nand", "nor", "buf", "not"))
+_ADMITTED_PRIMITIVE_OPS = lower_proc._ADMITTED_PRIMITIVE_OPS
 
 
 def _convert_primitive_sym(sm, primitive):

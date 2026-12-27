@@ -84,6 +84,23 @@
             "kind": "Var",
             "span": {
               "line": 2,
+              "col": 8,
+              "end_line": 2,
+              "end_col": 9
+            },
+            "name": "c",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 2,
               "col": 17,
               "end_line": 2,
               "end_col": 18
@@ -266,44 +283,7 @@
           }
         ],
         "generates": [],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 2,
-              "col": 8,
-              "end_line": 2,
-              "end_col": 9
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "c",
-            "metadata": {
-              "name": "c",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "g",
-                  "generated": true,
-                  "source": "c"
-                }
-              ]
-            }
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

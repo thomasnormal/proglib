@@ -127,7 +127,76 @@
             }
           }
         ],
-        "decls": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 8,
+              "end_line": 3,
+              "end_col": 10
+            },
+            "name": "a1",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 12,
+              "end_line": 3,
+              "end_col": 14
+            },
+            "name": "a2",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 16,
+              "end_line": 3,
+              "end_col": 18
+            },
+            "name": "ns",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 20,
+              "end_line": 3,
+              "end_col": 24
+            },
+            "name": "gclk",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          }
+        ],
         "processes": [
           {
             "kind": "AlwaysComb",
@@ -421,152 +490,7 @@
           }
         ],
         "generates": [],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 8,
-              "end_line": 3,
-              "end_col": 10
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "a1",
-            "metadata": {
-              "name": "a1",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "x1",
-                  "generated": true,
-                  "source": "a1"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 12,
-              "end_line": 3,
-              "end_col": 14
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "a2",
-            "metadata": {
-              "name": "a2",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "x2",
-                  "generated": true,
-                  "source": "a2"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 16,
-              "end_line": 3,
-              "end_col": 18
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "ns",
-            "metadata": {
-              "name": "ns",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "n1",
-                  "generated": true,
-                  "source": "ns"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 20,
-              "end_line": 3,
-              "end_col": 24
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "gclk",
-            "metadata": {
-              "name": "gclk",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "o1",
-                  "generated": true,
-                  "source": "gclk"
-                }
-              ]
-            }
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

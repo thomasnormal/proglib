@@ -95,7 +95,42 @@
             }
           }
         ],
-        "decls": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 8,
+              "end_line": 3,
+              "end_col": 10
+            },
+            "name": "n1",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 12,
+              "end_line": 3,
+              "end_col": 14
+            },
+            "name": "n2",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
+          }
+        ],
         "processes": [
           {
             "kind": "AlwaysComb",
@@ -301,80 +336,7 @@
           }
         ],
         "generates": [],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 8,
-              "end_line": 3,
-              "end_col": 10
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "n1",
-            "metadata": {
-              "name": "n1",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "g1",
-                  "generated": true,
-                  "source": "n1"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 12,
-              "end_line": 3,
-              "end_col": 14
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "n2",
-            "metadata": {
-              "name": "n2",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "g2",
-                  "generated": true,
-                  "source": "n2"
-                }
-              ]
-            }
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

@@ -1171,6 +1171,38 @@ class NetsAsVariables(Base):
         self.assertEqual(sv_kinds(m), [])
         self.assertEqual(self.decl(m, "w")["kind"], "Var")
 
+    def test_truth_table_primitive_drives_output_wire(self):
+        m = self.module(
+            "module t(input logic a, b, output wire y); "
+            "nand g(y, a, b); endmodule", top="t")
+        self.assertNotIn("PortSymbol:net-z", sv_kinds(m))
+        y = [p for p in m["ports"] if p["name"] == "y"][0]
+        self.assertTrue(y["net_as_variable"])
+        self.assertEqual(m["primitives"][0]["op"], "nand")
+
+    def test_two_primitive_drivers_stay_a_resolution_refusal(self):
+        m = self.module(
+            "module t(input logic a, b, output wire y); "
+            "nand g1(y, a, b); nor g2(y, a, b); endmodule", top="t")
+        y = [p for p in m["ports"] if p.get("sv_kind") == "PortSymbol:net-z"][0]
+        self.assertEqual(y["metadata"]["driver_reason"], "two drivers on a bit")
+
+    def test_primitive_and_continuous_driver_stay_a_resolution_refusal(self):
+        m = self.module(
+            "module t(input logic a, b, output wire y); "
+            "nand g(y, a, b); assign y = a; endmodule", top="t")
+        y = [p for p in m["ports"] if p.get("sv_kind") == "PortSymbol:net-z"][0]
+        self.assertEqual(y["metadata"]["driver_reason"], "two drivers on a bit")
+
+    def test_switch_and_bufif_primitive_outputs_remain_named_refusals(self):
+        for op, expected in (("bufif1", "PrimitiveInstanceSymbol:PrimitiveInstance"),
+                             ("tran", "PrimitiveInstanceSymbol:PrimitiveInstance")):
+            m = self.module(
+                "module t(input logic a, en, output wire y); "
+                f"{op} g(y, a, en); endmodule", top="t")
+            all_text = json.dumps(m)
+            self.assertIn(expected, all_text, (op, m))
+
     def test_nets_declared_in_a_generate_scope(self):
         m = self.top("if (1) begin : g wire [3:0] w; assign w = a; assign y = w; end")
         self.assertTrue(sv_kinds(m))

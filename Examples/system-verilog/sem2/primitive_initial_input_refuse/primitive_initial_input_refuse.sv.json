@@ -62,6 +62,23 @@
               "resolved": 1
             },
             "init": null
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 8,
+              "end_line": 3,
+              "end_col": 9
+            },
+            "name": "y",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": null,
+            "net_as_variable": true
           }
         ],
         "processes": [
@@ -221,44 +238,7 @@
           }
         ],
         "generates": [],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 3,
-              "col": 8,
-              "end_line": 3,
-              "end_col": 9
-            },
-            "sv_kind": "NetSymbol:net-z",
-            "text": "y",
-            "metadata": {
-              "name": "y",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "g1",
-                  "generated": true,
-                  "source": "y"
-                }
-              ]
-            }
-          }
-        ]
+        "others": []
       }
     ],
     "others": []

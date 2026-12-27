@@ -1030,7 +1030,24 @@ def _driver_source_text(ex, sm, rng):
         pass
     return ""
 
-_NET_OWNERS = ("ContinuousAssignSymbol", "InstanceSymbol")
+# Keep this list in one place for the source-shaped primitive admission.  The
+# extractor and net-driver route both read this closed set.
+_ADMITTED_PRIMITIVE_OPS = frozenset(
+    ("and", "or", "xor", "xnor", "nand", "nor", "buf", "not"))
+
+# Keep primitive output drivers in the same net-driver route as continuous
+# assignments and module-instance outputs.  The primitive operator itself is
+# checked against `ex._ADMITTED_PRIMITIVE_OPS` below, so switch families and
+# other non-truth-table primitives remain named refusals.
+_NET_OWNERS = ("ContinuousAssignSymbol", "InstanceSymbol", "PrimitiveInstanceSymbol")
+
+
+def _admitted_primitive_driver(ex, owner):
+    """Whether a parser-native primitive owner is in the closed gate set."""
+    primitive_type = getattr(owner, "primitiveType", None)
+    op = getattr(primitive_type, "name", "")
+    admitted = getattr(ex, "_ADMITTED_PRIMITIVE_OPS", ())
+    return op in admitted
 
 
 def has_strength(assign):
@@ -1063,7 +1080,9 @@ def net_driver_reason(ex, sm, symbol, dtype):
         nets_here = {m.location for m in members if str(m.kind).split(".")[-1] == "Net"}
         if symbol.location not in nets_here:
             return "net in a generate scope"
-        drivers_here = {m.location for m in members if str(m.kind).split(".")[-1] in ("ContinuousAssign", "Instance")}
+        drivers_here = {m.location for m in members
+                        if str(m.kind).split(".")[-1] in
+                        ("ContinuousAssign", "Instance", "PrimitiveInstance")}
         width = int(t.bitWidth)
         records = list(_drivers(ex, symbol))
         if symbol.initializer is not None:
@@ -1078,6 +1097,9 @@ def net_driver_reason(ex, sm, symbol, dtype):
             kind = type(owner).__name__
             if kind not in _NET_OWNERS:
                 return "driver of kind %s" % kind
+            if kind == "PrimitiveInstanceSymbol" and not _admitted_primitive_driver(ex, owner):
+                op = getattr(getattr(owner, "primitiveType", None), "name", "")
+                return "primitive '%s' is not an admitted truth-table gate" % op
             if kind == "InstanceSymbol":
                 # An instance output is a continuous driver too, but unlike a
                 # plain assign it is a hierarchy node.  Permit its
@@ -1106,6 +1128,11 @@ def net_driver_reason(ex, sm, symbol, dtype):
                     # same source-shaped full-width driver as a module-level
                     # instance; its concrete branch is selected by E's
                     # generate expansion.
+                    generated_windows = True
+                elif kind == "PrimitiveInstanceSymbol":
+                    # Primitive outputs are structural drivers just like
+                    # module-instance outputs.  Their source-shaped target is
+                    # still checked by the interval and text checks below.
                     generated_windows = True
                 else:
                     return "a driver inside a generate scope"

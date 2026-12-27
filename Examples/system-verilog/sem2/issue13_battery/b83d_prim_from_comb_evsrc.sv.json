@@ -47,40 +47,21 @@
             }
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 2,
               "col": 61,
               "end_line": 2,
               "end_col": 62
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "g",
-            "metadata": {
-              "name": "g",
-              "width": {
-                "kind": "PackedType",
-                "packed": [],
-                "resolved": 1
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "driver of kind PrimitiveInstanceSymbol",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "PrimitiveInstanceSymbol",
-                  "owner_name": "g1",
-                  "generated": true,
-                  "source": "g"
-                }
-              ]
-            }
+            "name": "g",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "net_as_variable": true
           },
           {
             "kind": "Port",
