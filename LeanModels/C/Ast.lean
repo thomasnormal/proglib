@@ -282,6 +282,11 @@ inductive Expr where
       (structuredType : Option LeanModels.Clang.QualType)
   | memberCall (callee : Expr) (args : List Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
+  /-- Clang's parser-native overloaded operator call. The selected function is
+      retained as the callee and the receiver remains a separate operand. -/
+  | operatorCall (operator : String) (callee receiver : Expr) (args : List Expr)
+      (ty : String) (span : CSpan)
+      (structuredType : Option LeanModels.Clang.QualType)
   | binop (op : String) (lhs rhs : Expr) (ty : String) (span : CSpan)
       (structuredType : Option LeanModels.Clang.QualType)
   | compoundAssign (op : String) (lhs rhs : Expr)
@@ -370,7 +375,7 @@ def Expr.span : Expr → CSpan
   | .predefined _ _ _ _ span ..
   | .floatLit _ _ _ _ span .. | .boolLit _ _ span .. | .nullPtrLit _ span .. | .choose _ _ _ _ span ..
   | .declRef _ _ _ _ span .. | .thisExpr _ span .. | .member _ _ _ _ span _ _ .. | .index _ _ _ span ..
-  | .call _ _ _ span .. | .memberCall _ _ _ span .. | .binop _ _ _ _ span .. | .compoundAssign _ _ _ _ _ _ span ..
+  | .call _ _ _ span .. | .memberCall _ _ _ span .. | .operatorCall _ _ _ _ _ span .. | .binop _ _ _ _ span .. | .compoundAssign _ _ _ _ _ _ span ..
   | .unop _ _ _ _ span .. | .cond _ _ _ _ span .. | .paren _ _ span ..
   | .exprWithCleanups _ _ span ..
   | .materializeTemporary _ _ span ..
@@ -624,6 +629,7 @@ def Expr.ty : Expr → String
   | .thisExpr t _ .. => t
   | .member _ _ _ t _ _ _ .. | .index _ _ t _ .. | .call _ _ t _ .. => t
   | .memberCall _ _ t _ .. => t
+  | .operatorCall _ _ _ _ t _ .. => t
   | .binop _ _ _ t _ .. | .compoundAssign _ _ _ _ _ t _ .. => t
   | .unop _ _ _ t _ .. | .cond _ _ _ t _ .. | .paren _ t _ ..
   | .exprWithCleanups _ t _ .. | .materializeTemporary _ t _ .. => t
@@ -645,7 +651,7 @@ def Expr.structuredType? : Expr → Option LeanModels.Clang.QualType
   | .predefined _ _ _ _ _ q
   | .floatLit _ _ _ _ _ q | .boolLit _ _ _ q | .nullPtrLit _ _ q | .choose _ _ _ _ _ q
   | .declRef _ _ _ _ _ q | .member _ _ _ _ _ _ _ q | .index _ _ _ _ q
-  | .thisExpr _ _ q | .call _ _ _ _ q | .memberCall _ _ _ _ q
+  | .thisExpr _ _ q | .call _ _ _ _ q | .memberCall _ _ _ _ q | .operatorCall _ _ _ _ _ _ q
   | .binop _ _ _ _ _ q | .compoundAssign _ _ _ _ _ _ _ q _ _
   | .unop _ _ _ _ _ q | .cond _ _ _ _ _ q | .paren _ _ _ q
   | .implicitCast _ _ _ _ q | .cast _ _ _ _ q | .initList _ _ _ _ _ q
@@ -678,6 +684,7 @@ def Expr.kindName : Expr → String
   | .index .. => "ArraySubscriptExpr"
   | .call .. => "CallExpr"
   | .memberCall .. => "CXXMemberCallExpr"
+  | .operatorCall .. => "CXXOperatorCallExpr"
   | .binop .. => "BinaryOperator"
   | .compoundAssign .. => "CompoundAssignOperator"
   | .unop .. => "UnaryOperator"
@@ -714,6 +721,9 @@ def Expr.subexprs (e : Expr) (includeTraitOperands : Bool := true) : List Expr :
       e :: (c.subexprs includeTraitOperands ++ args.flatMap (·.subexprs includeTraitOperands))
   | .memberCall c args _ _ .. =>
       e :: (c.subexprs includeTraitOperands ++ args.flatMap (·.subexprs includeTraitOperands))
+  | .operatorCall _ c receiver args _ _ .. =>
+      e :: (c.subexprs includeTraitOperands ++ receiver.subexprs includeTraitOperands ++
+        args.flatMap (·.subexprs includeTraitOperands))
   | .binop _ l r _ _ .. | .compoundAssign _ l r _ _ _ _ .. =>
       e :: (l.subexprs includeTraitOperands ++ r.subexprs includeTraitOperands)
   | .unop _ s _ _ _ .. => e :: s.subexprs includeTraitOperands
@@ -816,6 +826,12 @@ def Expr.sizes (es : List Expr) : Nat := (es.flatMap (·.subexprs)).length
 @[simp] theorem Expr.size_memberCall (c : Expr) (args : List Expr) (t : String) (s : CSpan)
     (q : Option LeanModels.Clang.QualType) :
     (Expr.memberCall c args t s q).size = c.size + Expr.sizes args + 1 := by
+  simp [Expr.size, Expr.sizes, Expr.subexprs] <;> omega
+
+@[simp] theorem Expr.size_operatorCall (operator : String) (c receiver : Expr) (args : List Expr)
+    (t : String) (s : CSpan) (q : Option LeanModels.Clang.QualType) :
+    (Expr.operatorCall operator c receiver args t s q).size =
+      c.size + receiver.size + Expr.sizes args + 1 := by
   simp [Expr.size, Expr.sizes, Expr.subexprs] <;> omega
 
 @[simp] theorem Expr.size_unop (sub : Expr) (op : String) (post : Bool) (t : String) (sp : CSpan) (q : Option LeanModels.Clang.QualType) :

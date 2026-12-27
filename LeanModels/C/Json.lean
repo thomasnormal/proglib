@@ -383,6 +383,10 @@ partial def parseExpr (j : Json) : Except String Expr := do
     | "CXXMemberCallExpr" =>
         return .memberCall (← sub "callee")
           (← (← getArr j "args").mapM parseExpr) (← ty) span structuredType
+    | "CXXOperatorCallExpr" =>
+        return .operatorCall (← getStr j "operator") (← sub "callee")
+          (← sub "receiver") (← (← getArr j "args").mapM parseExpr)
+          (← ty) span structuredType
     | "BinaryOperator" =>
         return .binop (← getStr j "op") (← sub "lhs") (← sub "rhs") (← ty) span structuredType
     | "CompoundAssignOperator" =>

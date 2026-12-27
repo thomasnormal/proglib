@@ -1638,6 +1638,13 @@ def calleeId : Expr → Option DeclarationId
   | .member _ _ _ _ _ (some id) _ .. => some id
   | _ => none
 
+def calleeIsMethod : Expr → Bool
+  | .implicitCast _ s _ _ .. => calleeIsMethod s
+  | .cast _ s _ _ .. => calleeIsMethod s
+  | .paren s _ _ .. => calleeIsMethod s
+  | .declRef _ _ kind _ _ .. => kind == "CXXMethodDecl"
+  | _ => false
+
 def functionPointerBitCast : Expr → Bool
   | .paren s _ _ .. => functionPointerBitCast s
   | .cast "BitCast" .. =>
@@ -3177,6 +3184,29 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
           ctx.call callee none (receiverArg :: actual)
       | _ => refuseUnsupported "C++ member call has an unsupported callee shape"
 
+  | .operatorCall _ callee receiver args _ _ .. => do
+      -- C++23 [over.match.oper] has already selected the function in the
+      -- parser-native callee. Evaluate the receiver and explicit operands,
+      -- then reuse the ordinary member-function call handler. Keeping this
+      -- node distinct preserves the source construct and declaration identity.
+      let receiverExpr := receiver
+      let receiver ← if calleeIsMethod callee then
+        (evalLValue ctx receiverExpr >>= fun p => pure (.ptr p))
+      else evalExpr ctx receiverExpr
+      let vs ← evalArgs ctx args
+      let actual := args.zipWith (fun e v =>
+        { value := v, promotedType := e.structuredType?, sourceExpr := some e }) vs
+      if calleeIsMethod callee then
+        let receiverArg : CallArgument :=
+          { value := receiver, promotedType := (none : Option LeanModels.Clang.QualType),
+            sourceExpr := some receiverExpr }
+        ctx.call callee none (receiverArg :: actual)
+      else
+        let receiverArg : CallArgument :=
+          { value := receiver, promotedType := receiverExpr.structuredType?,
+            sourceExpr := some receiverExpr }
+        ctx.call callee none (receiverArg :: actual)
+
   -- N3220 §6.5.4.4p2–5: fixed-size operands and alignof operands are
   -- unevaluated. The pinned ABI supplies the size/alignment and size_t.
   | .typeTrait trait _ sub boundExpression boundExpressions _ _ structuredArgType operandSize operandAlignment structuredType => do
@@ -3365,6 +3395,7 @@ def evalExpr (ctx : Ctx) : Expr → EvalM CVal
   decreasing_by
     all_goals (simp_wf <;> (try simp [Expr.sizes_cons, Expr.size_unop, Expr.size_pos,
       Expr.size_memberCall,
+      Expr.size_operatorCall,
       Expr.sizes, Expr.size_constExpr, Expr.size, Expr.subexprs]) <;> (try omega))
     all_goals omega
 
@@ -3677,7 +3708,7 @@ def Expr.nodeIsPure : Expr → Bool
   | .choose .. => false
   -- §6.5.3.3 — an opaque callee. This is the constructor that makes the
   -- J.1(16) domain non-empty, and inch 5's repair is what made it REACHABLE.
-  | .call .. | .memberCall .. => false
+  | .call .. | .memberCall .. | .operatorCall .. => false
   | .vaArg .. => false
   -- §6.7.11 — aggregate initialization writes through the layout.
   | .initList .. | .arrayInitList .. | .implicitValueInit .. | .compoundLit .. => false
@@ -4418,6 +4449,7 @@ private theorem memInvariant_core (ctx : Ctx) : ∀ (n : Nat) (e : Expr), e.size
           exact ⟨by open_eval; simp [loadBitFieldAt]; mem_inv,
             by open_lvalue; mem_inv⟩
       | memberCall _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
+      | operatorCall _ _ _ _ _ _ _ => simp [Expr.nodeIsPure] at hnode
       | index b i ty _ _ =>
           obtain ⟨b1, _⟩ := ih b (by simp only [Expr.size_index] at he; omega)
             (Expr.isPure_index_base hp)

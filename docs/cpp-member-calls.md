@@ -495,3 +495,30 @@ native builds, and the non-const call on a const receiver is rejected by the
 compiler.  The current Lean tier intentionally refuses all eight compilable
 rows because body execution is still outside this evidence case.  No model
 value is claimed for those rows.
+
+### Direct integral overloaded operator calls
+
+N4950 `[over.match.oper]` specifies that an operator use is transformed into a
+function call with the operands as arguments, and `[class.mfct.non.static]`
+specifies the object used for a non-static member function.  The C++ AST keeps
+that parser-selected operation as `CXXOperatorCallExpr`, with the selected
+declaration, receiver and explicit operands as separate nodes.  The current
+bridge retains the selected method or free function and reuses ordinary call
+admission over its parser-native integral parameters and result.  A selected
+method receives the receiver as its implicit object argument.  A selected free
+function receives it as its first ordinary argument, so the existing scalar
+admission refuses the usual record-parameter free operator until record arguments
+have a model.  Assignment, shift and subscript operators remain refused because
+their operator-specific evaluation ordering is not modelled.
+
+Aggregate results, `operator()`, `operator[]`, pointer receivers, conversions,
+additional operands, ambiguous or missing declaration identity, and every
+other overloaded-operator spelling remain loud refusals.  The parser-native
+operator node is never lowered to a binary operator or selected by its source
+spelling alone.
+
+`harness/cpp_operator_wall_test.py` compares a member scalar `operator+(int)` row with
+Clang 21.1.8 at `-O0`, `-O2`, and UBSan/ASan.  The free `operator+(R, int)` row is a
+refusal control because its record parameter is outside scalar call admission.
+Aggregate `operator+`, call and subscript operators are refusal controls with native
+rows that return zero.

@@ -1323,12 +1323,6 @@ private def cppExactIntType : LeanModels.Clang.QualType → Bool
   | .cBuiltinKind .int => true
   | _ => false
 
-private def cppReceiverConst : Expr → Bool
-  | .paren sub .. => cppReceiverConst sub
-  | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppReceiverConst sub else false
-  | .cast cast sub _ _ _ => if cast == "NoOp" then cppReceiverConst sub else false
-  | expression => (expression.structuredType?).any fun type => match type with | .qualified isConst _ _ => isConst | _ => false
-
 private def cppObjectReceiver : Expr → Bool
   | .paren sub .. => cppObjectReceiver sub
   | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
@@ -1363,11 +1357,39 @@ private def cppDirectIntegerMemberCall (functions : List FunctionDefn) (callee :
         | [argument] => match argument with
             | .intLit .. => argument.structuredType?.any cppExactIntType &&
                 match functions.filter (fun function => function.id == some memberId && cppMemberFunctionProfile function) with
-                | [function] => !cppReceiverConst base
+                | [_function] => true
                 | _ => false
             | _ => false
         | _ => false
   | _ => false
+
+private def cppOperatorMemberCallee (callee receiver : Expr) : Option Expr :=
+  match calleeId callee, calleeName callee with
+  | some memberId, some name =>
+      some (.member receiver name false callee.ty callee.span (some memberId) none
+        receiver.structuredType?)
+  | _, _ => none
+
+private def cppOperatorSequencingUnsupported (operator : String) : Bool :=
+  operator == "operator()" || operator == "operator=" || operator == "operator+=" || operator == "operator-=" ||
+  operator == "operator*=" || operator == "operator/=" || operator == "operator%=" ||
+  operator == "operator^=" || operator == "operator&=" || operator == "operator|=" ||
+  operator == "operator<<=" || operator == "operator>>=" ||
+  operator == "operator<<" || operator == "operator>>" || operator == "operator[]"
+
+private def cppOperatorCallReason (directFunctions : List FunctionDefn)
+    (operator : String) (callee receiver : Expr) (args : List Expr) : Option String :=
+  if cppOperatorSequencingUnsupported operator then
+    some s!"C++ overloaded operator '{operator}' has operator-specific sequencing"
+  else if calleeIsMethod callee then
+    match cppOperatorMemberCallee callee receiver with
+    | some memberCallee =>
+        if cppDirectIntegerMemberCall directFunctions memberCallee args then none
+        else some "C++ member call has no sequencing rule"
+    | none => some "C++ overloaded operator lacks parser-native declaration identity"
+  else if cppDirectCallSupported callee &&
+      (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
+  else some "C++ direct call has no C++ call rule"
 
 private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
   | .call callee _ .. =>
@@ -1377,6 +1399,8 @@ private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) :
   | .memberCall callee args .. =>
       if cppDirectIntegerMemberCall directFunctions callee args then none
       else some "C++ member call has no sequencing rule"
+  | .operatorCall operator callee receiver args .. =>
+      cppOperatorCallReason directFunctions operator callee receiver args
   | .construct .. => none
   | .defaultInit .. => some "C++ default member initialization is not converted"
   | .cppCast _ sub _ _ structured _ =>

@@ -88,6 +88,7 @@ EXPRS = {"IntegerLiteral", "CharacterLiteral", "StringLiteral", "PredefinedExpr"
          "CXXDefaultInitExpr",
          "ImplicitCastExpr", "CStyleCastExpr",
          "CXXStaticCastExpr", "CXXFunctionalCastExpr", "CXXThisExpr", "CXXMemberCallExpr",
+         "CXXOperatorCallExpr",
          "InitListExpr", "DesignatedInitUpdateExpr", "ImplicitValueInitExpr", "CompoundLiteralExpr", "UnaryExprOrTypeTraitExpr",
          "ConstantExpr", "VAArgExpr", "OffsetOfExpr", "StmtExpr"}
 TYPES = {"BuiltinType", "PointerType", "RecordType", "TypedefType",
@@ -1248,6 +1249,31 @@ class Extractor:
         c = kids(n)
         return {"callee": self.node(c[0] if c else None),
                 "args": self.seq(c[1:]), "type": qual(n)}
+
+    def e_CXXOperatorCallExpr(self, n):
+        # Clang's first child is the selected function pointer decay. Keep
+        # that parser-native declaration identity in `callee`, and retain the
+        # receiver as its own operand instead of lowering this node to a
+        # member call. The selected declaration is a CXXMethodDecl for a
+        # member operator and a FunctionDecl for a free operator.
+        c = kids(n)
+        if len(c) < 2:
+            raise SystemExit("extract.py: CXXOperatorCallExpr lacks callee and receiver")
+        selected = None
+        stack = [c[0]]
+        while stack:
+            node = stack.pop()
+            if node.get("kind") == "DeclRefExpr":
+                declaration = node.get("referencedDecl") or {}
+                if declaration.get("kind") in {"CXXMethodDecl", "FunctionDecl"}:
+                    selected = declaration
+                    break
+            stack.extend(reversed(kids(node)))
+        if not selected or not selected.get("name") or not selected.get("id"):
+            raise SystemExit("extract.py: CXXOperatorCallExpr lacks selected operator declaration identity")
+        return {"operator": selected["name"],
+                "callee": self.node(c[0]), "receiver": self.node(c[1]),
+                "args": self.seq(c[2:]), "type": qual(n)}
 
     def e_BinaryOperator(self, n):
         c = kids(n)
