@@ -175,6 +175,19 @@ def selected(row, key, record_layout_plugin, structured_type_plugin=None,
     return row.get(key)
 
 
+def _classify_extraction_failure(expected_kind, expected_error, detail):
+    """Classify a failed extraction without turning setup errors into refusals."""
+    if expected_kind == "extract":
+        if expected_error and expected_error not in detail:
+            return "DIVERGE", "expected extraction refusal %r, got %r" % (
+                expected_error, detail)
+        return "REFUSE", detail
+    # Rows expecting a model refusal need a valid envelope before the model can
+    # produce that refusal.  Missing plugins, probe crashes and parser setup
+    # failures are extraction outcomes, never semantic refusals.
+    return "EXTRACT", detail
+
+
 def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_plugin=None,
              floating_bits_plugin=None):
     expected_kind = selected(row, "expect", record_layout_plugin,
@@ -242,15 +255,10 @@ def _classify(row, clang, gcc, work, record_layout_plugin=None, structured_type_
                      env=model_env(clang, record_layout_plugin, structured_type_plugin,
                                    floating_bits_plugin))
     if extracted.returncode:
-        if expected_kind == "extract":
-            expected_error = selected(row, "error", record_layout_plugin,
-                                      structured_type_plugin, floating_bits_plugin)
-            detail = extracted.stderr[-800:]
-            if expected_error and expected_error not in detail:
-                return "DIVERGE", "expected extraction refusal %r, got %r" % (
-                    expected_error, detail)
-            return "REFUSE", detail
-        return "EXTRACT", extracted.stderr[-800:]
+        expected_error = selected(row, "error", record_layout_plugin,
+                                  structured_type_plugin, floating_bits_plugin)
+        detail = extracted.stderr[-800:]
+        return _classify_extraction_failure(expected_kind, expected_error, detail)
     if expected_kind == "extract":
         return "DIVERGE", "extractor accepted a row expected to refuse"
     payload = json.loads(envelope.read_text(encoding="utf-8"))
