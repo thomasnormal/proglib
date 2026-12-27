@@ -79,7 +79,7 @@ def procOf : Process → Except String ProcState
       .error "always_comb: comb sensitivity ('any read signal changed') has no Trigger; the region model needs a settle rule, and approximating it would be wrong"
   | .assign _ _ =>
       .error "continuous assign: timed scheduler required"
-  | .primitive _ _ _ _ =>
+  | .primitiveMany _ _ _ | .primitive _ _ _ _ =>
       .error "gate primitive: timed region scheduler required"
   | .unsupported k t =>
       .error s!"out-of-tier process '{k}': {t}"

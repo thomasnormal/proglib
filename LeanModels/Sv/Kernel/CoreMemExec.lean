@@ -7450,7 +7450,7 @@ def CoreMemProc.firesIn (a b : SvState) : CoreMemProc → Bool
 bitwise operators.  `buf` and `not` are the unary forms; `nand` and `nor` are
 the complements of the corresponding `and` and `or` tables. -/
 def CoreMemPrimitive.admittedOps : List String :=
-  ["and", "or", "xor", "xnor", "nand", "nor", "buf", "not"]
+  admittedPrimitiveOps
 
 def CoreMemPrimitive.checkOp (op : String) : Res Unit :=
   if CoreMemPrimitive.admittedOps.contains op then

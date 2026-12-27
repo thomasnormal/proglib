@@ -342,13 +342,50 @@ def execStmts (fuel : Nat) (st : SvState) (nba : NbaQueue) (ss : List Stmt) :
 
 end
 
+/-! Clause-28 primitive evaluation for the source-shaped M0 node.  The
+admission set is shared with the extractor-facing AST and canonical E. -/
+def evalPrimitiveGate (op : String) (inputs : List LVec) : Res LVec :=
+  if !admittedPrimitiveOp op then
+    .unsupported s!"unsupported primitive '{op}'"
+  else
+    let normalize (v : LVec) : LVec :=
+      ⟨v.bits.map fun bit => match bit with | .lz => .lx | other => other⟩
+    match op with
+    | "buf" =>
+        match inputs with
+        | [a] => .ok (normalize a)
+        | _ => .unsupported "primitive 'buf' requires one scalar input"
+    | "not" =>
+        match inputs with
+        | [a] => .ok (evalUnaryOp .bnot a)
+        | _ => .unsupported "primitive 'not' requires one scalar input"
+    | "and" => primitiveFold .and normalize inputs
+    | "or" => primitiveFold .or normalize inputs
+    | "xor" => primitiveFold .xor normalize inputs
+    | "xnor" => do
+        let value ← primitiveFold .xor normalize inputs
+        .ok (evalUnaryOp .bnot value)
+    | "nand" => do
+        let value ← primitiveFold .and normalize inputs
+        .ok (evalUnaryOp .bnot value)
+    | "nor" => do
+        let value ← primitiveFold .or normalize inputs
+        .ok (evalUnaryOp .bnot value)
+    | _ => .unsupported s!"unsupported primitive '{op}'"
+where
+  primitiveFold (bin : BinOp) (normalize : LVec → LVec) : List LVec → Res LVec
+    | [] => .unsupported "primitive gate requires at least one scalar input"
+    | first :: rest => .ok (rest.foldl (fun acc input =>
+        evalBinOp bin acc (normalize input)) (normalize first))
+
 /-! ## Phase classification -/
 
 /-- Comb-phase processes: `always_comb` and continuous `assign` — plus
 `unsupported` processes, which are scheduled here so that any `cycleStep`
 on a design containing one is loud instead of silently dropping it. -/
 def Process.isCombPhase : Process → Bool
-  | .alwaysComb _ | .assign _ _ | .primitive _ _ _ _ | .unsupported _ _ => true
+  | .alwaysComb _ | .assign _ _ | .primitiveMany _ _ _ | .primitive _ _ _ _ |
+      .unsupported _ _ => true
   | .alwaysFF _ _ | .alwaysPlain _ _ => false
 
 /-- Edge-phase processes: `always_ff @(posedge c)` and
@@ -386,14 +423,11 @@ def runCombProcess (fuel : Nat) (st : SvState) : Process → Res SvState
   | .primitive op target left right => do
       let a ← evalExpr fuel st left
       let b ← evalExpr fuel st right
-      let value ← match op with
-        | "and" => pure (evalBinOp .and a b)
-        | "or" => pure (evalBinOp .or a b)
-        | "xor" => pure (evalBinOp .xor a b)
-        | "xnor" => pure (evalBinOp .xnor a b)
-        | "nand" => pure (evalUnaryOp .bnot (evalBinOp .and a b))
-        | "nor" => pure (evalUnaryOp .bnot (evalBinOp .or a b))
-        | _ => .unsupported s!"unsupported primitive '{op}'"
+      let value ← evalPrimitiveGate op [a, b]
+      return SvState.set st target value
+  | .primitiveMany op target inputs => do
+      let values ← evalExprs fuel st inputs.toList
+      let value ← evalPrimitiveGate op values
       return SvState.set st target value
   | .alwaysComb body => do
       let (st', nba) ← execStmt fuel st [] body
@@ -438,7 +472,7 @@ def runEdgeProcess (fuel : Nat) (st : SvState) (nba : NbaQueue) :
     Process → Res (SvState × NbaQueue)
   | .alwaysFF _ body => execStmt fuel st nba body
   | .alwaysPlain _ body => execStmt fuel st nba body
-  | .alwaysComb _ | .assign _ _ | .primitive _ _ _ _ => .ok (st, nba)
+  | .alwaysComb _ | .assign _ _ | .primitiveMany _ _ _ | .primitive _ _ _ _ => .ok (st, nba)
   | .unsupported svKind _ => .unsupported s!"unsupported process '{svKind}'"
 
 /-- The edge phase: run the listed edge processes once each, left to right,

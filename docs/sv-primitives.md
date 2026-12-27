@@ -2,8 +2,8 @@
 
 The symbolic envelope admits scalar, no-delay `and`, `or`, `xor`, `xnor`,
 `nand`, `nor`, `buf`, and `not` gates through the source-shaped primitive case
-when their output target is a net. Binary gates accept every legal number of
-scalar inputs. Other gate, switch, and pull primitive
+when their output target is a net. The six n-input gates accept one or more
+scalar inputs, while `buf` and `not` accept one scalar input. Other gate, switch, and pull primitive
 instances remain `PrimitiveInstanceSymbol:PrimitiveInstance`. The existing
 scalar and packed evaluators describe values and procedural stores; they do
 not describe a continuous primitive driver.
@@ -37,7 +37,7 @@ The current admission therefore stays explicit:
   boundaries retain their current contracts;
 * scalar, no-delay, single-output truth-table gates use the clause-28 tables
   when the output target is a net, as required for their continuous primitive
-  driver; binary gates fold any legal number of inputs. Variable targets such
+  driver; the six n-input gates fold one or more inputs. Variable targets such
   as `output logic y` remain `PrimitiveInstanceSymbol:non-net-output`, and
   multiple outputs remain a named refusal until the retained primitive node
   can represent the output list;

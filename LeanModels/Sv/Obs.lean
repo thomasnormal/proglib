@@ -519,6 +519,9 @@ theorem runCombProcess_le {fuel fuel' : Nat} (h : fuel ≤ fuel') (st : SvState)
     simp only [runCombProcess]
     exact Res.le_bind (evalExpr_le h st left) fun a =>
       Res.le_bind (evalExpr_le h st right) fun b => Res.le_refl _
+  | primitiveMany op target inputs =>
+    simp only [runCombProcess]
+    exact Res.le_bind (evalExprs_le h st inputs.toList) fun values => Res.le_refl _
   | unsupported svKind text => exact Res.le_refl _
 
 theorem combPass_le (d : Design) {fuel fuel' : Nat} (h : fuel ≤ fuel') :
@@ -559,6 +562,7 @@ theorem runEdgeProcess_le {fuel fuel' : Nat} (h : fuel ≤ fuel') (st : SvState)
   | alwaysPlain clock body => exact execStmt_le h st nba body
   | alwaysComb body => exact Res.le_refl _
   | assign target value => exact Res.le_refl _
+  | primitiveMany op target inputs => exact Res.le_refl _
   | primitive op target left right => exact Res.le_refl _
   | unsupported svKind text => exact Res.le_refl _
 

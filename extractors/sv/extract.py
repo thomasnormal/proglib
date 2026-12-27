@@ -32914,15 +32914,18 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                           "instance_scope": list(route)})
     return procs, None
 def _convert_primitive_legacy(sm, primitive):
-    """Retain the admitted scalar two-input logic primitive for timed E."""
+    """Retain the admitted scalar truth-table primitive for timed E."""
     try:
         op = getattr(primitive.primitiveType, "name", "")
-        if op not in ("and", "or", "xor", "xnor", "nand", "nor"):
+        if op not in _ADMITTED_PRIMITIVE_OPS:
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
         if getattr(primitive, "delay", None) is not None or not primitive.name:
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
         connections = list(primitive.portConnections)
-        if len(connections) != 3:
+        # Clause 28's six n-input gates have one output and one or more
+        # scalar inputs.  buf/not have one output and exactly one input in
+        # this retained single-target representation.
+        if len(connections) < 2 or (op in ("buf", "not") and len(connections) != 2):
             return unsupported(sm, primitive, "PrimitiveInstanceSymbol:PrimitiveInstance")
         first = connections[0]
         if type(first).__name__ != "AssignmentExpression":

@@ -9905,8 +9905,9 @@ One hundred twenty have delays and 691 do not. Even a no-delay gate needs
 continuous publication, four-state net resolution and driver state; switches
 and pull sources add bidirectionality and strength. The current scalar/packed
 store admits scalar, no-delay `and`, `or`, `xor`, `xnor`, `nand`, `nor`, `buf`,
-and `not` through the source-shaped primitive case. Binary gates accept every
-legal number of scalar inputs. Conditional gates, switches, pull sources,
+and `not` through the source-shaped primitive case. The six n-input gates accept
+one or more scalar inputs, while `buf` and `not` accept one scalar input.
+Conditional gates, switches, pull sources,
 arrays, delays, strengths and non-scalar terminals remain loud until they can
 call the existing scheduler with a real driver representation. See [the boundary and
 repricing](sv-primitives.md) and the read-only instrument

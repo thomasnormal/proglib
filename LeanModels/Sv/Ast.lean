@@ -121,11 +121,24 @@ inductive Process where
   | alwaysComb (body : Stmt)
   | assign (target : String) (value : Expr)
   /-- A source-shaped built-in logic gate primitive (IEEE 1800-2023 §28).
-  The timed M0 tier admits only scalar two-input forms; unsupported primitive
-  shapes are represented by `unsupported` rather than lowered to an assign. -/
+  The source node retains its complete input list. The admitted truth-table
+  gates accept one or more scalar inputs; unsupported primitive shapes are
+  represented by `unsupported` rather than lowered to an assign. -/
+  | primitiveMany (op : String) (target : String) (inputs : Array Expr)
+  /-- Legacy binary spelling retained for source compatibility with old
+  hand-written M0 fixtures. New ingestion uses `primitiveMany`. -/
   | primitive (op : String) (target : String) (left right : Expr)
   | unsupported (svKind : String) (text : String)
 deriving Repr, BEq, Inhabited
+
+/-! IEEE 1800-2023 §28's admitted truth-table gate family.  The extractor,
+the M0 harness and the canonical evaluator all consult this one closed set.
+The six multi-input gates accept one or more scalar inputs. -/
+def admittedPrimitiveOps : List String :=
+  ["and", "or", "xor", "xnor", "nand", "nor", "buf", "not"]
+
+def admittedPrimitiveOp (op : String) : Bool :=
+  admittedPrimitiveOps.contains op
 
 /-- One variable/net declaration. `width` is resolved (scalar `logic` = 1;
 `logic [W-1:0]` = W). `init` is the (rare) declaration initializer, e.g.
@@ -186,6 +199,7 @@ def Design.hasUnsupported (d : Design) : Bool :=
     | .unsupported _ _ => true
     | .alwaysFF _ s | .alwaysPlain _ s | .alwaysComb s => s.hasUnsupported
     | .assign _ e => e.hasUnsupported
+    | .primitiveMany _ _ inputs => inputs.toList.any Expr.hasUnsupported
     | .primitive _ _ a b => a.hasUnsupported || b.hasUnsupported
 
 /-- Continuous assignments are net drivers.  The M0 scheduler refuses a

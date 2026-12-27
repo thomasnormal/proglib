@@ -137,14 +137,16 @@ def parseProcessE (j : Json) : Except String Process := do
       let op ← getStrF j "op"
       let target ← targetName (← getF j "target")
       let inputs ← (← getArrF j "inputs").mapM parseExpr
-      if op != "and" && op != "or" && op != "xor" && op != "xnor" &&
-          op != "nand" && op != "nor" then
+      if !admittedPrimitiveOp op then
         return (.unsupported "PrimitiveInstanceSymbol:PrimitiveInstance"
-          "logic primitive requires an admitted two-input scalar form")
-      match inputs with
-      | #[left, right] => return .primitive op target left right
-      | _ => return (.unsupported "PrimitiveInstanceSymbol:PrimitiveInstance"
-          "logic primitive requires an admitted two-input scalar form")
+          s!"logic primitive '{op}' is outside the admitted truth-table gate set")
+      let n := inputs.size
+      let legalArity :=
+        if op == "buf" || op == "not" then n == 1 else n > 0
+      if !legalArity then
+        return (.unsupported "PrimitiveInstanceSymbol:PrimitiveInstance"
+          s!"logic primitive '{op}' requires {if op == "buf" || op == "not" then "one" else "one or more"} scalar inputs")
+      return .primitiveMany op target inputs
   | "Unsupported" =>
       return .unsupported (← getStrF j "sv_kind") (unsupportedText j)
   | k => .error s!"unknown process kind '{k}'"

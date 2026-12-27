@@ -38,11 +38,11 @@ def primitive_unsupported_kinds(value):
 class PrimitiveUnaryAdmission(unittest.TestCase):
     def test_all_truth_table_gates_share_the_admitted_set(self):
         for op in ("and", "or", "xor", "xnor", "nand", "nor", "buf", "not"):
-            arities = (1,) if op in ("buf", "not") else (1, 2, 3)
+            arities = (1,) if op in ("buf", "not") else (1, 2, 3, 4)
             for arity in arities:
-                inputs = ",".join(("a", "b", "c")[:arity])
+                inputs = ",".join(("a", "b", "c", "d")[:arity])
                 module = symbolic_module(
-                    f"module top(input logic a,b,c, output wire y); "
+                    f"module top(input logic a,b,c,d, output wire y); "
                     f"{op} g(y, {inputs}); endmodule"
                 )
                 self.assertEqual(primitive_unsupported_kinds(module), [],

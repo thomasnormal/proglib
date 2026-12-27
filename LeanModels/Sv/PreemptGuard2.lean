@@ -278,6 +278,10 @@ def Process.preemptSummary (wd : String → Option Nat) : Process → PreemptSum
   | .primitive _ _ left right =>
       { reactive := false, writes := [], reads := left.preemptReads wd ++ right.preemptReads wd,
         plainBlocking := false }
+  | .primitiveMany _ _ inputs =>
+      { reactive := false, writes := [],
+        reads := inputs.toList.flatMap (fun input => input.preemptReads wd),
+        plainBlocking := false }
   | .unsupported _ _ => { reactive := false, writes := [], reads := [], plainBlocking := false }
 
 /-! The legacy `sv-0.1` route predates `Stmt2` and therefore cannot call the
