@@ -2527,6 +2527,7 @@
     {
       "name": "unpacked_memory_comb_read",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/unpacked_memory_comb",
       "top": "unpacked_memory_comb",
@@ -31554,6 +31555,7 @@
     {
       "name": "label_kminus_p",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
@@ -31583,6 +31585,7 @@
     {
       "name": "label_kminus_p_w3",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
@@ -31615,6 +31618,7 @@
     {
       "name": "label_kminus_p_w5",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/label_kminus_p",
       "top": "label_kminus_p",
@@ -31647,6 +31651,7 @@
     {
       "name": "label_kminus_q",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/label_kminus_q",
       "top": "label_kminus_q",
@@ -33092,6 +33097,7 @@
     {
       "name": "member_elem_union",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/member_elem_union",
       "top": "member_elem_union",
@@ -75179,6 +75185,7 @@
     {
       "name": "memory_edge_loop_e",
       "refusal": "Schedule:preemptive",
+      "refusal_clause": "IEEE 1800-2023 §4.7 (preemptive scheduling)",
       "canonical_e_default": true,
       "example": "sem2/memory_edge_loop_e",
       "top": "memory_edge_loop",
