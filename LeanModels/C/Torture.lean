@@ -1397,12 +1397,19 @@ private def cppEvaluatorIntegralCast (cast : String) (sub : Expr)
       | .builtin LeanModels.Cpp.CppIntType.boolean | .cBuiltinKind .bool => true
       | _ => false
   else if cast == "NoOp" then
-    target.any cppIntegralType
+    cppIntegralToIntegralCast sub target
   else false
 
 private def cppEvaluatorCppCast (sub : Expr)
     (target : Option LeanModels.Clang.QualType) : Bool :=
   cppIntegralToIntegralCast sub target || cppEnumToIntegralCast sub target
+
+private def cppFunctionPointerLiteralAtom : Expr → Bool
+  | .intLit _ _ _ structuredType
+  | .charLit _ _ _ structuredType
+  | .boolLit _ _ _ structuredType => structuredType.any cppIntegralType
+  | .paren sub .. => cppFunctionPointerLiteralAtom sub
+  | _ => false
 
 private def cppFunctionPointerLiteralArg : Expr → Bool
   | .intLit _ _ _ structuredType
@@ -1412,10 +1419,10 @@ private def cppFunctionPointerLiteralArg : Expr → Bool
       cppFunctionPointerLiteralArg sub
   | .implicitCast cast sub _ _ structuredType
   | .cast cast sub _ _ structuredType =>
-      cppFunctionPointerLiteralArg sub &&
+      cppFunctionPointerLiteralAtom sub &&
         cppEvaluatorIntegralCast cast sub structuredType
   | .cppCast _ sub _ _ structuredType _ =>
-      cppFunctionPointerLiteralArg sub && cppEvaluatorCppCast sub structuredType
+      cppFunctionPointerLiteralAtom sub && cppEvaluatorCppCast sub structuredType
   | _ => false
 
 private def cppFunctionPointerCallSupported (envl : Envelope)
