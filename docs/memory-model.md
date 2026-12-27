@@ -4438,6 +4438,116 @@ Import statements are retained as structured AST nodes. The extractor carries th
 
 The Pass 0 semantics raises the modeled import error before any binding. This keeps guarded fallback rows faithful while avoiding a claim that arbitrary module initialization is modeled.
 
+### Module system (owner-approved next pass)
+
+The next import pass models modules as runtime objects with their own
+namespace. A module object has an absolute name, a namespace containing the
+names bound by its top-level execution, and the source identity used to load
+it. The module cache is part of `World`, keyed by absolute module name. A
+cache entry is either absent, partially initialized, or initialized. The
+cache is observable through the bindings and side effects of an import, so a
+successful import may not be represented by an opaque placeholder.
+
+#### Closed source set and admitted grammar
+
+The finder has two inventories. `SOURCE_MODULES` is the closed set of Python
+source modules admitted for this pass. A package itself is in that set when
+its `__init__.py` source is present. Each child module is a separate source
+entry and is checked independently when requested. The second inventory,
+`EXTERNAL_MODULES`, names platform-present modules whose CPython 3.9
+implementation is outside the source set, including C accelerators.
+
+A request whose absolute name is in `SOURCE_MODULES` loads that source. A
+request absent from both inventories raises `ModuleNotFoundError` with
+`No module named 'X'`. A request in `EXTERNAL_MODULES` remains a structured
+refusal naming `X`, unless a separate contract admits that module's functions
+and input domain. `_bisect` is the recorded example. Its accelerator and pure
+fallback disagree outside the measured domain, so module-wide admission is
+not valid. This distinction is part of finder semantics. It must not be
+implemented by extending `opaqueImportModules`.
+
+The admitted source grammar is exactly the following.
+
+* `import X` loads a source module or package and binds `X` in the importing
+  namespace. `import X.Y` loads the parent package and child module and binds
+  `X`. `import X.Y as z` binds `z` to the child module.
+* `from X import a` loads `X`, then first checks its already initialized
+  namespace for member `a`. If that member exists, it is bound and no child
+  lookup or child execution occurs. Only when the member is absent and `X` is
+  a package does the finder try source child `X.a`; if that child exists, it
+  is loaded and the child module is bound. If neither a member nor a source
+  child exists, the statement raises `ImportError` with CPython's `cannot
+  import name 'a' from 'X'` form.
+* `from X import a as z` binds the same value under `z`.
+* `from X import *` is admitted for a source module or package. With a static
+  `__all__` sequence of strings it binds exactly those names. Without
+  `__all__` it binds the names currently in the module namespace that do not
+  begin with an underscore. A dynamic or non-string export list is a loud
+  refusal. If `__all__` names a missing member, the statement raises
+  `AttributeError` with CPython's `module 'X' has no attribute 'a'` form.
+* Relative forms use the importing module's `__package__` value. A level-1
+  import resolves from that package, and a level-`n` import removes `n - 1`
+  package components before appending the requested name. A script with no
+  package context raises `ImportError: attempted relative import with no
+  known parent package`. A nonempty `__package__` that resolves to a name
+  outside the two inventories follows the absent-versus-external distinction
+  above. `__package__ = None` falls back to the containing package derived
+  from `__name__` for an imported module. For a top-level module with no
+  containing package it has the same no-known-parent error. Other non-string
+  values raise `TypeError: package must be a string` and an over-level request raises
+  `ImportError: attempted relative import beyond top-level package`.
+
+Aliases are admitted only in these structured forms. Dynamic module names,
+star imports with dynamic exports, arbitrary package metadata, and import
+forms outside this grammar refuse by their structured AST kind. No semantic
+branch parses `Unsupported.text` or source text.
+
+#### Module initialization and import-time bindings
+
+On the first import of a source module, the finder creates its module object,
+puts a partially initialized entry in the cache, and executes the module body
+once in source order. Every top-level assignment, definition, import, and
+side effect updates that module's namespace at its execution point. The
+initial import-machine bindings are present before statement 1. `__name__`
+is the module's absolute name, `__package__` is its containing package name
+(or the empty string for a top-level module), and a package has `__path__`
+equal to the one-element sequence containing the source-directory path that
+contains its `__init__.py`.
+These three bindings are observable and participate in relative resolution.
+
+`__file__`, `__doc__`, `__spec__`, `__loader__`, and `__builtins__` remain
+outside this pass. A source module that reads, writes, or exports one of them
+is refused by name before execution. This preserves the existing dunder
+boundary rather than fabricating import metadata. Ordinary source that does
+not observe these names may still be admitted.
+
+Later imports reuse the cached object and do not execute the body again. A
+recursive import observes the partially initialized object. Names already
+bound are available to the recursive import. A name requested before its
+binding raises `ImportError` with CPython 3.9's `cannot import name 'a' from
+partially initialized module 'X' (most likely due to a circular import)`
+form followed by the canonical source path for `X`. Attribute access to a
+missing name raises `AttributeError` with the corresponding `partially
+initialized module 'X'` message. The ordinary missing-member form likewise
+includes the canonical source path after `from 'X'`. The canonical path is
+the source identity from `SOURCE_MODULES`, and the differential battery
+compares the complete exception class line including that suffix.
+
+If module execution raises, the cache entry is removed before the exception
+propagates. A later import retries the module body. A missing source module
+raises `ModuleNotFoundError` with `No module named 'X'` and does not create a
+cache entry. These rules preserve exception timing and prevent a failed or
+partial module from becoming a successful namespace.
+
+The differential battery for this pass must cover every admitted binding
+form, package-child fallback, aliases, `__all__`, one-time side effects,
+`__package__` relative resolution and its no-parent error, a cycle with a
+partially initialized namespace, a body that raises and is retried, an absent
+module, an external C module, missing members, and missing `__all__` exports.
+Every row compares CPython 3.9.25 with the same closed source set. The survey
+is rerun after the battery and reports the measured baseline of 7 MATCH, 8
+DIVERGE and 151 REFUSE over 166 files.
+
 ### Walkers, censuses, and the trace-clock invariant
 
 Every binding census gains the arm, and the INVARIANT is: **no import
