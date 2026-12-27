@@ -1278,6 +1278,10 @@ private def cppScalarFunction (function : FunctionDefn) : Bool :=
       cppIntegralType result && parameters.all cppIntegralType
   | _ => false
 
+private def cppResolvedCallable? (functions : List FunctionDefn)
+    (declaration : DeclarationId) : Option FunctionDefn :=
+  LeanModels.C.resolveCallable functions declaration
+
 /-! A first C++ function-pointer call slice follows only parser identities.
 The pointer object must have one initializer whose node is the function
 decay (or address-of) of a defined, non-variadic scalar function.  This is a
@@ -1347,9 +1351,11 @@ private def cppFunctionPointerInvalidUseFromFunctions
     | some body => cppFunctionPointerInvalidUse body variableId
     | none => false
 
-private def cppDirectFunctionAllowed (functions : List FunctionDefn) (name : String) : Bool :=
-  let candidates := functions.filter (·.name == name)
-  candidates.length == 1 && candidates.all cppScalarFunction
+private def cppDirectFunctionAllowed (functions : List FunctionDefn) (callee : Expr) : Bool :=
+  match cppCallCalleeHead callee with
+  | .declRef (some declaration) _ "FunctionDecl" .. =>
+      (cppResolvedCallable? functions declaration).any cppScalarFunction
+  | _ => false
 
 private def cppNonBoolIntegralType (type : LeanModels.Clang.QualType) : Bool :=
   match type.unqualified with
@@ -1397,19 +1403,12 @@ private def cppEvaluatorIntegralCast (cast : String) (sub : Expr)
       | .builtin LeanModels.Cpp.CppIntType.boolean | .cBuiltinKind .bool => true
       | _ => false
   else if cast == "NoOp" then
-    cppIntegralToIntegralCast sub target
+    target.any cppIntegralType
   else false
 
 private def cppEvaluatorCppCast (sub : Expr)
     (target : Option LeanModels.Clang.QualType) : Bool :=
   cppIntegralToIntegralCast sub target || cppEnumToIntegralCast sub target
-
-private def cppFunctionPointerLiteralAtom : Expr → Bool
-  | .intLit _ _ _ structuredType
-  | .charLit _ _ _ structuredType
-  | .boolLit _ _ _ structuredType => structuredType.any cppIntegralType
-  | .paren sub .. => cppFunctionPointerLiteralAtom sub
-  | _ => false
 
 private def cppFunctionPointerLiteralArg : Expr → Bool
   | .intLit _ _ _ structuredType
@@ -1419,10 +1418,10 @@ private def cppFunctionPointerLiteralArg : Expr → Bool
       cppFunctionPointerLiteralArg sub
   | .implicitCast cast sub _ _ structuredType
   | .cast cast sub _ _ structuredType =>
-      cppFunctionPointerLiteralAtom sub &&
+      cppFunctionPointerLiteralArg sub &&
         cppEvaluatorIntegralCast cast sub structuredType
   | .cppCast _ sub _ _ structuredType _ =>
-      cppFunctionPointerLiteralAtom sub && cppEvaluatorCppCast sub structuredType
+      cppFunctionPointerLiteralArg sub && cppEvaluatorCppCast sub structuredType
   | _ => false
 
 private def cppFunctionPointerCallSupported (envl : Envelope)
@@ -1444,7 +1443,7 @@ private def cppFunctionPointerCallSupported (envl : Envelope)
           cppFunctionPointerLiteralArg argument &&
           match cppFunctionPointerType pointerType, cppFunctionPointerInitializer initializer with
           | some (result, parameters), some targetId =>
-              match functions.find? (fun function => function.id == some targetId) with
+              match cppResolvedCallable? functions targetId with
               | some function =>
                   cppScalarFunction function &&
                     function.structuredType.any (fun type =>
@@ -1469,6 +1468,18 @@ private def cppObjectReceiver : Expr → Bool
   | .cast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
   | expression => (expression.structuredType?).any fun type => match type.unqualified with | .record _ => true | _ => false
 
+private def cppThisReceiver : Expr → Bool
+  | .paren sub .. => cppThisReceiver sub
+  | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppThisReceiver sub else false
+  | .cast cast sub _ _ _ => if cast == "NoOp" then cppThisReceiver sub else false
+  | .thisExpr _ _ (some type) =>
+      match type.unqualified with
+      | .pointer pointee => match pointee.unqualified with
+          | .record _ => true
+          | _ => false
+      | _ => false
+  | _ => false
+
 /- C++23 [expr.ass] admits a direct assignment to a scalar data member through
    the shared C lvalue/store route.  This predicate only recognizes parser
    evidence.  Record identity, checked layout, and the declared field are
@@ -1476,7 +1487,8 @@ private def cppObjectReceiver : Expr → Bool
 private def cppFieldAssignment (lhs rhs : Expr) : Bool :=
   match lhs with
   | .member base field arrow _ _ (some _) (some _) (some fieldType) =>
-      !arrow && !field.isEmpty && cppObjectReceiver base &&
+      ((!arrow && cppObjectReceiver base) || (arrow && cppThisReceiver base)) &&
+        !field.isEmpty &&
         cppIntegralType fieldType && rhs.structuredType?.any cppIntegralType &&
         match fieldType with
         | .qualified true _ _ => false
@@ -1489,6 +1501,22 @@ private def cppMemberFunctionProfile (function : FunctionDefn) : Bool :=
     (function.params.all fun parameter => match parameter with | .param _ _ _ _ _ structuredType => structuredType.any cppExactIntType | _ => false) &&
     (match function.structuredType with | some (.function result [parameter] false) => cppExactIntType result && cppExactIntType parameter | _ => false)
 
+private def cppIntegerMemberSetterProfile (function : FunctionDefn) : Bool :=
+  function.method && !function.variadic && function.params.length == 1 &&
+    (function.params.all fun parameter => match parameter with
+      | .param _ _ _ _ _ structuredType => structuredType.any cppExactIntType
+      | _ => false) &&
+    (match function.structuredType with
+    | some (.function result [parameter] false) =>
+        result.unqualified == .void && cppExactIntType parameter
+    | _ => false)
+
+private def cppZeroArgMemberFunctionProfile (function : FunctionDefn) : Bool :=
+  function.method && !function.variadic && function.params.isEmpty &&
+    (match function.structuredType with
+    | some (.function result [] false) => cppExactIntType result
+    | _ => false)
+
 private def cppDirectIntegerMemberCall (functions : List FunctionDefn) (callee : Expr) (args : List Expr) : Bool :=
   match callee with
   | .member base _ arrow _ _ (some memberId) _ _ =>
@@ -1496,11 +1524,30 @@ private def cppDirectIntegerMemberCall (functions : List FunctionDefn) (callee :
       else match args with
         | [argument] => match argument with
             | .intLit .. => argument.structuredType?.any cppExactIntType &&
-                match functions.filter (fun function => function.id == some memberId && cppMemberFunctionProfile function) with
-                | [_function] => true
-                | _ => false
+                (cppResolvedCallable? functions memberId).any cppMemberFunctionProfile
             | _ => false
         | _ => false
+  | _ => false
+
+private def cppDirectIntegerMemberSetter (functions : List FunctionDefn) (callee : Expr)
+    (args : List Expr) : Bool :=
+  match callee with
+  | .member base _ arrow _ _ (some memberId) _ _ =>
+      if arrow || !cppObjectReceiver base then false
+      else match args with
+        | [argument] => match argument with
+            | .intLit .. => argument.structuredType?.any cppExactIntType &&
+                (cppResolvedCallable? functions memberId).any cppIntegerMemberSetterProfile
+            | _ => false
+        | _ => false
+  | _ => false
+
+private def cppDirectZeroArgMemberCall (functions : List FunctionDefn) (callee : Expr)
+    (args : List Expr) : Bool :=
+  match callee with
+  | .member base _ arrow _ _ (some memberId) _ _ =>
+      if arrow || !cppObjectReceiver base || !args.isEmpty then false
+      else (cppResolvedCallable? functions memberId).any cppZeroArgMemberFunctionProfile
   | _ => false
 
 private def cppOperatorMemberCallee (callee receiver : Expr) : Option Expr :=
@@ -1528,16 +1575,17 @@ private def cppOperatorCallReason (directFunctions : List FunctionDefn)
         else some "C++ member call has no sequencing rule"
     | none => some "C++ overloaded operator lacks parser-native declaration identity"
   else if cppDirectCallSupported callee &&
-      (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
+      cppDirectFunctionAllowed directFunctions callee then none
   else some "C++ direct call has no C++ call rule"
 
 private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) : Expr → Option String
   | .call callee _ .. =>
-      if cppDirectCallSupported callee &&
-          (cppDirectCallName callee).any (cppDirectFunctionAllowed directFunctions) then none
+      if cppDirectCallSupported callee && cppDirectFunctionAllowed directFunctions callee then none
       else some "C++ direct call has no C++ call rule"
   | .memberCall callee args .. =>
-      if cppDirectIntegerMemberCall directFunctions callee args then none
+      if cppDirectIntegerMemberCall directFunctions callee args ||
+          cppDirectZeroArgMemberCall directFunctions callee args ||
+          cppDirectIntegerMemberSetter directFunctions callee args then none
       else some "C++ member call has no sequencing rule"
   | .operatorCall operator callee receiver args .. =>
       cppOperatorCallReason directFunctions operator callee receiver args
@@ -1590,8 +1638,10 @@ private def cppRecordDecl? (envl : Envelope) (owner : DeclarationId) : Option De
 private def cppFieldAssignmentReason (envl : Envelope) (lhs rhs : Expr) : Option String :=
   match lhs with
   | .member base _ arrow _ _ (some memberId) (some recordId) (some fieldType) =>
-      if arrow then some "C++ field assignment through a pointer is not converted"
-      else if !cppObjectReceiver base then some "C++ field assignment receiver is not an object lvalue"
+      if arrow && !cppThisReceiver base then
+        some "C++ field assignment through a pointer is not converted"
+      else if !arrow && !cppObjectReceiver base then
+        some "C++ field assignment receiver is not an object lvalue"
       else if !cppIntegralType fieldType || !rhs.structuredType?.any cppIntegralType then
         some "C++ field assignment requires integral parser types"
       else match cppRecordDecl? envl recordId with
@@ -1659,8 +1709,7 @@ mutual
     | fuel + 1, envl, functions, expression =>
         let localReason := match expression with
           | .call callee args .. =>
-              if cppDirectCallSupported callee &&
-                  (cppDirectCallName callee).any (cppDirectFunctionAllowed functions) then none
+              if cppDirectCallSupported callee && cppDirectFunctionAllowed functions callee then none
               else if cppFunctionPointerCallSupported envl functions callee args then none
               else some "C++ direct call has no C++ call rule"
           | _ => cppDoorLocalExpressionReason functions expression

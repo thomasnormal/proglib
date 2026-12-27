@@ -9,13 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ROWS = [
     ("direct-int-zero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(0)-4;}", True, True),
     ("direct-int-nonzero", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True, True),
-    ("integral-cast-wrapper", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(static_cast<int>(7))-11;}", True),
-    ("parameter-mismatch", "struct C{int x; long add(long y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True),
-    ("variadic-tail", "struct C{int add(int y, ...) const{return y;}}; int main(){C c{}; return c.add(7, 9)-7;}", True),
-    ("const-receiver", "struct C{int x; int add(int y) const{return x+y;}}; int main(){const C c{4}; return c.add(7)-11;}", True),
-    ("nonconst-on-const", "struct C{int x; int add(int y){return x+y;}}; int main(){const C c{4}; return c.add(7)-11;}", False),
-    ("pointer-receiver", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; C* p=&c; return p->add(7)-11;}", True),
-    ("negative-direct-int", "struct C{int add(int y) const{return y;}}; int main(){C c{}; return c.add(-7)+7;}", True),
+    ("integral-cast-wrapper", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; return c.add(static_cast<int>(7))-11;}", True, False),
+    ("parameter-mismatch", "struct C{int x; long add(long y) const{return x+y;}}; int main(){C c{4}; return c.add(7)-11;}", True, False),
+    ("variadic-tail", "struct C{int add(int y, ...) const{return y;}}; int main(){C c{}; return c.add(7, 9)-7;}", True, False),
+    ("const-receiver", "struct C{int x; int add(int y) const{return x+y;}}; int main(){const C c{4}; return c.add(7)-11;}", True, True),
+    ("nonconst-on-const", "struct C{int x; int add(int y){return x+y;}}; int main(){const C c{4}; return c.add(7)-11;}", False, False),
+    ("pointer-receiver", "struct C{int x; int add(int y) const{return x+y;}}; int main(){C c{4}; C* p=&c; return p->add(7)-11;}", True, False),
+    ("negative-direct-int", "struct C{int add(int y) const{return y;}}; int main(){C c{}; return c.add(-7)+7;}", True, False),
 ]
 
 def run(command, timeout=60):

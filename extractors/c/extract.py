@@ -2204,8 +2204,14 @@ def extract(path, source_name=None, standard="c23", language="c"):
                                                  "unsupported_unsequenced_bound")
                                                 if key in record}})
                 continue
+            # Keep parser-native static-parameter evidence alongside the
+            # joined declaration identity.  The adjusted QualType deliberately
+            # omits the `[static n]` minimum, so dropping this marker here
+            # would let the evaluator admit an out-of-bounds call.
             structured_rows.append({"decl_id": record["decl_id"],
-                                    "type": join_type(record["type"])})
+                                    "type": join_type(record["type"]),
+                                    **({"unsupported_static_param": True}
+                                       if record.get("unsupported_static_param") else {})})
 
     # C17 6.9.1p10 leaves the order of parameter-bound evaluations
     # unspecified.  A static parameter minimum is retained as a separate
@@ -2261,6 +2267,15 @@ def extract(path, source_name=None, standard="c23", language="c"):
            record.get("unsupported_static_param") and
            isinstance(record.get("decl_id"), str)
     }
+    # C23 §6.7.6.3p7 requires a `[static n]` array argument to provide access
+    # to at least n elements.  The approved probe marks the declaration, while
+    # the layout probe carries the executable layout row.  Join by parser
+    # declaration identity and retain a conservative refusal when the dynamic
+    # minimum cannot be proved from the envelope.
+    for record in ex.type_layouts:
+        if record.get("decl_id") in static_parameter_decl_ids:
+            record["unsupported_reason"] = \
+                "C23 §6.7.6.3p7 static parameter minimum is not modeled"
     has_static_parameter = bool(static_parameter_decl_ids) or any(
         record.get("unsupported_static_parameter_minimum") or
         record.get("unsupported_reason") == "C23 §6.7.6.3p7 static parameter minimum is not modeled"
@@ -2289,7 +2304,14 @@ def extract(path, source_name=None, standard="c23", language="c"):
         if record.get("decl_id") in parm_decl_ids and
         payload_has_write(record.get("bound_expr"))]
     if len(written_parameter_bounds) > 1:
-        die("C23 §6.8p4 bound evaluation order is unspecified or unsequenced")
+        # Preserve the parser-native parameter rows so the evaluator can
+        # report the semantic refusal.  Dropping the whole translation unit
+        # here turns a valid source file into EXTRACT and loses the C17
+        # distinction between an approved parser result and an unsupported
+        # execution case.
+        for record in written_parameter_bounds:
+            record["unsupported_reason"] = \
+                "C23 §6.8p4 bound evaluation order is unspecified or unsequenced"
 
     # Attach a parser-native sizeof(VLA) bound to the variable layout that owns
     # the VLA type. Clang exposes the bound on StructuredExprArgType while the

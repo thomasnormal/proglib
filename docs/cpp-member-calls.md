@@ -489,12 +489,13 @@ calls, so this case cannot silently widen the old getter semantics.
 
 `harness/cpp_member_integer_argument_test.py` differentially compiles the
 source-derived rows with pinned Clang 21.1.8 at `-O0`, `-O2`, and UBSan/ASan.
-The direct zero, nonzero, cast-wrapper, parameter-mismatch, variadic-tail,
-const-receiver, pointer-receiver and negative-literal rows agree across the
-native builds, and the non-const call on a const receiver is rejected by the
-compiler.  The current Lean tier intentionally refuses all eight compilable
-rows because body execution is still outside this evidence case.  No model
-value is claimed for those rows.
+The direct zero, nonzero and const-receiver rows are model MATCHes.  The
+cast-wrapper, parameter-mismatch, variadic-tail, pointer-receiver and
+negative-literal rows remain loud model refusals because they fall outside the
+exact parser shape.  The non-const call on a const receiver is rejected by the
+compiler.  Pinned Clang 21.1.8 agrees with the model on the three MATCH rows at
+-O0, -O2 and UBSan/ASan.  A `const` receiver is valid here because the selected
+method is itself `const`, matching N4950 `[class.mfct.non.static]`.
 
 ### Direct integral overloaded operator calls
 

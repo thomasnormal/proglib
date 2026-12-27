@@ -22,7 +22,9 @@ def main():
     r=run([str(b)],30)
     if r.returncode: raise SystemExit(name+': native result disagrees: '+str(r.returncode))
    r=run([str(LEANC),'--lang','c++',str(p),'--cache',str(w/'cache'),'--fuel','4096','--compare','--json'])
-   if r.returncode not in (0,2): raise SystemExit(name+': unexpected front-door failure\n'+r.stderr)
-   print(name+': '+('front-door result' if r.stdout.strip() else 'REFUSE'))
- print('C++ alias wall: native O0/O2/ASan+UBSan agree')
+   output = r.stdout + r.stderr
+   if r.returncode != 3 or r'unsupported\tC++ linkage declaration is not converted' not in output:
+    raise SystemExit(name+': expected loud linkage refusal\n'+output)
+   print(name+': REFUSE')
+ print('C++ alias wall: 2 loud REFUSE; native O0/O2/ASan+UBSan agree')
 if __name__=='__main__': main()

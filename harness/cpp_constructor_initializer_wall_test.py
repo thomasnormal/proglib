@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 
 CASES = [
-    ("member-initializer", "struct C{int x; C(int v):x(v){} }; int main(){C c(3); return c.x==3?0:1;}", 3, "C++ construction semantics are not converted"),
+    ("member-initializer", "struct C{int x; C(int v):x(v){} }; int main(){C c(3); return c.x==3?0:1;}", 0, None),
     ("base-initializer", "struct B{int x; B(int v):x(v){} }; struct C:B{C():B(4){} }; int main(){C c; return c.x==4?0:1;}", 2, "C++ base constructor initializer is not converted"),
     ("delegating-initializer", "struct C{int x; C():C(5){} C(int v):x(v){} }; int main(){C c; return c.x==5?0:1;}", 2, "C++ delegating constructor initializer is not converted"),
-    ("default-member-initializer", "struct C{int x=4; C(){} }; int main(){C c; return c.x==4?0:1;}", 3, "C++ construction semantics are not converted"),
+    ("default-member-initializer", "struct C{int x=4; C(){} }; int main(){C c; return c.x==4?0:1;}", 3, "C++ default member initialization is not converted"),
 ]
 
 
@@ -47,10 +47,10 @@ def main():
             if result.returncode != expected_code:
                 raise SystemExit(name + ": unexpected front-door result\n" +
                                  result.stdout + result.stderr)
-            if refusal not in result.stdout + result.stderr:
+            if refusal is not None and refusal not in result.stdout + result.stderr:
                 raise SystemExit(name + ": missing refusal reason\n" +
                                  result.stdout + result.stderr)
-    print("C++ constructor-initializer wall: 4/4 loud boundaries; native O0/O2/ASan+UBSan agree")
+    print("C++ constructor-initializer wall: 1 MATCH, 2 EXTRACT, 1 REFUSE; native O0/O2/ASan+UBSan agree")
     return 0
 
 

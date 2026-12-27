@@ -14,7 +14,7 @@ CASES = [
     ("temporary-member-read", "struct S{int x;}; int main(){ return S{3}.x==3?0:1; }", 3,
      "C++ static or functional cast is not converted"),
     ("temporary-const-reference", "int main(){ const int &r=3; return r==3?0:1; }", 3,
-     "C++ reference parameter semantics are not converted"),
+     "C++ reference initializer requires a named lvalue"),
     ("temporary-aggregate-copy", "struct S{int x;}; int main(){ S s=S{4}; return s.x==4?0:1; }", 3,
      "C++ static or functional cast is not converted"),
     ("conditional-temporary-member", "struct S{int x;}; int main(){ return (true ? S{5} : S{6}).x==5?0:1; }", 3,

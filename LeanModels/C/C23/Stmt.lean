@@ -282,17 +282,16 @@ private def initializerField (layout : Layout) (owner : LeanModels.C.Declaration
   let type ← initializationType layout (layout.fieldStructuredDecl owner name) field
   return (offset, type, field)
 
-/-- N3220 §6.7.11p11 gives a default-initialized structure zero
-padding. Leave complete named member ranges untouched for the recursive
-initializer. In particular, a member which is a union retains its own
-inactive bytes. Named bit-fields and the padding in their storage bytes
-all start at zero. -/
+/-- N3220 §6.7.11p11 recursively initializes the named members of a
+default-initialized structure. The bytes between those members remain the
+unspecified padding representation required by §6.2.6.1p6. Keep complete
+member ranges untouched for the recursive initializer. -/
 private def zeroStructurePadding (ctx : Ctx) (p : Ptr) (owner : LeanModels.C.DeclarationId)
     (size : Nat) (members : List (String × String)) : ExecM Unit := do
   let zeroRange := fun start count =>
     if count == 0 then pure ()
     else liftEval (writeMem (fun m => m.storeBytes (Mem.member p start)
-      (List.replicate count (CByte.conc 0))))
+      (List.replicate count CByte.indet)))
   let occupied ← members.foldlM (init := 0) fun cursor (name, _) => do
     if (ctx.layout.fieldBitsDecl owner name).isSome || ctx.layout.flexibleFieldDecl owner name then
       pure cursor
@@ -631,9 +630,9 @@ def initObject : Nat → Ctx → Ptr → String → Expr →
                   | .implicitValueInit .. => true
                   | _ => false) then
                 -- Clang materializes C23's `{}` as one implicit initializer
-                -- per member.  The empty initializer zeroes the complete
-                -- object representation, including structure padding, before
-                -- recursively default-initializing its members (§6.7.11p11).
+                -- per member.  Recursively default-initialize the members,
+                -- while structure padding keeps its unspecified
+                -- representation (§6.2.6.1p6).
                 let some size := ctx.layout.recordSizeDecl owner
                   | refuseUnsupported "empty initializer lacks record extent"
                 zeroStructurePadding ctx p owner size members
@@ -1769,11 +1768,11 @@ structure Program where
   stdoutObj : Option ObjId := none
 
 def Program.find? (p : Program) (name : String) : Option LeanModels.C.FunctionDefn :=
-  p.fns.find? (·.name == name)
+  LeanModels.C.resolveCallableByName p.fns name
 
 def Program.findId? (p : Program) (id : LeanModels.C.DeclarationId) :
     Option LeanModels.C.FunctionDefn :=
-  p.fns.find? (fun f => f.id == some id)
+  LeanModels.C.resolveCallable p.fns id
 
 def Program.findConstructor? (p : Program) (owner : LeanModels.C.DeclarationId)
     (ctorType : String) : Option LeanModels.C.FunctionDefn :=
@@ -1944,7 +1943,16 @@ def Decl.identity? : Decl → Option DeclarationId
 
 def Stmt.localIds (s : Stmt) : List DeclarationId :=
   s.substmts.flatMap fun node => match node with
-    | .decl ds _ => ds.filterMap Decl.identity?
+    | .decl ds _ => ds.filterMap fun decl =>
+        match decl with
+        | .var id _ _ storage .. =>
+            -- Only automatic block objects are locals of this function.
+            -- `static` has static storage and `extern` denotes the enclosing
+            -- object (§6.2.2, §6.2.4), so neither may mask a global write.
+            match storage with
+            | none | some "auto" | some "register" => id
+            | _ => none
+        | _ => none
     | _ => []
 
 def Expr.localOnly (allowed : List DeclarationId) : Expr → Bool
@@ -1989,7 +1997,103 @@ def functionCallFree (f : LeanModels.C.FunctionDefn) : Bool :=
           | .declRef (some id) .. => allowed.contains id
           | .declRef none .. => false
           | _ => true
-      (body.substmts.flatMap Stmt.ownExprs).all localPure
+      let hasStaticLocal := body.substmts.any fun statement =>
+        match statement with
+        | .decl declarations _ => declarations.any fun declaration =>
+            match declaration with
+            | .var _ _ _ (some storage) .. =>
+                storage == "static" || storage == "extern"
+            | _ => false
+        | _ => false
+      !hasStaticLocal && (body.substmts.flatMap Stmt.ownExprs).all localPure
+
+/-! A constant-index function-pointer array is resolved only from the
+parser's declaration identity and initializer nodes. The runtime still
+loads the function token from memory, while this summary lets the sequencing
+checker recognize the already-resolved target. Dynamic indexes, writes to
+the array and address escapes remain unresolved and therefore refuse. -/
+
+private def functionPointerIndex : Expr → Option Nat
+  | .intLit value _ .. => value.toNat?
+  | .implicitCast _ sub .. | .cast _ sub .. | .paren sub .. => functionPointerIndex sub
+  | _ => none
+
+private def functionPointerTarget : Expr → Option DeclarationId
+  | .implicitCast "FunctionToPointerDecay"
+      (.declRef (some id) _ kind _ _ ..) _ _ .. =>
+      if kind == "FunctionDecl" then some id else none
+  | .cast "FunctionToPointerDecay"
+      (.declRef (some id) _ kind _ _ ..) _ _ .. =>
+      if kind == "FunctionDecl" then some id else none
+  | _ => none
+
+private def functionPointerArrayEntries : Expr → Option (List Expr)
+  | .initList entries _ _ .. => some entries
+  | .arrayInitList entries filler _ _ .. =>
+      match entries, filler with
+      | [], .implicitValueInit .. :: rest => some rest
+      | _, _ => none
+  | _ => none
+
+private def functionPointerArrayDecl (body : Stmt) (arrayId : DeclarationId) :
+    Option (List Expr) :=
+  body.substmts.findSome? fun statement =>
+    match statement with
+    | .decl declarations _ =>
+        declarations.findSome? fun declaration =>
+          match declaration with
+          | .var (some id) _ _ _ (some initializer) .. =>
+              if id == arrayId then functionPointerArrayEntries initializer else none
+          | _ => none
+    | _ => none
+
+private def expressionMentionsDeclaration (expression : Expr) (declaration : DeclarationId) : Bool :=
+  directDeclId expression == some declaration ||
+    (expression.subexprs false).any fun node => directDeclId node == some declaration
+
+private def functionPointerArrayHasAlias (body : Stmt) (arrayId : DeclarationId) : Bool :=
+  let declarationAlias := body.substmts.any fun statement =>
+    match statement with
+    | .decl declarations _ =>
+        declarations.any fun declaration =>
+          match declaration with
+          | .var (some id) _ _ _ (some initializer) .. =>
+              id != arrayId && expressionMentionsDeclaration initializer arrayId
+          | _ => false
+    | _ => false
+  let assignedAlias :=
+    (body.substmts.flatMap Stmt.ownExprs).any fun expression =>
+      (expression.subexprs false).any fun node =>
+        match node with
+        | .binop op _ rhs .. =>
+            (op == "=" || op.endsWith "=") && expressionMentionsDeclaration rhs arrayId
+        | .compoundAssign op _ rhs .. =>
+            (op == "=" || op.endsWith "=") && expressionMentionsDeclaration rhs arrayId
+        | _ => false
+  declarationAlias || assignedAlias
+
+private def functionPointerArrayHasInvalidUse (body : Stmt) (arrayId : DeclarationId) : Bool :=
+  functionPointerArrayHasAlias body arrayId ||
+  (body.substmts.flatMap Stmt.ownExprs).any fun expression =>
+    (expression.subexprs false).any fun node =>
+      match node with
+      | .binop op lhs .. | .compoundAssign op lhs .. =>
+          if op == "=" || op.endsWith "=" then directDeclId lhs == some arrayId else false
+      | .unop op sub .. =>
+          (op == "&" || op == "++" || op == "--") && directDeclId sub == some arrayId
+      | .index base index .. =>
+          directDeclId base == some arrayId && (functionPointerIndex index).isNone
+      | .call _ arguments .. => arguments.any fun argument => directDeclId argument == some arrayId
+      | _ => false
+
+private def resolveFunctionPointerCall (body : Stmt) (callee : Expr) : Option DeclarationId := do
+  let (.index base index ..) ← some (LeanModels.C.TranslationUnit.calleeHead callee) | none
+  let arrayId ← directDeclId base
+  let index ← functionPointerIndex index
+  if functionPointerArrayHasInvalidUse body arrayId then none
+  let entries ← functionPointerArrayDecl body arrayId
+  let selected ← entries[index]?
+  functionPointerTarget selected
 
 def functionWritesGlobal (f : LeanModels.C.FunctionDefn) : Bool :=
   let allowed := (f.params.filterMap Decl.identity?) ++
@@ -2073,6 +2177,7 @@ somebody could read. -/
 def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument → ExecM CVal
   | 0, _, _, _ => exhausted
   | fuel + 1, prog, f, args =>
+    let f := f.id.bind (LeanModels.C.resolveCallable prog.fns) |>.getD f
     match f.body with
     | none => refuseUnsupported s!"'{f.name}' is a prototype, not a definition"
     | some body => do
@@ -3268,7 +3373,8 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
                owner.any fun declaration =>
                  (prog.findConstructor? declaration ctorType).isSome,
              callPure := fun callee =>
-               match calleeId callee with
+               match (calleeId callee).orElse (fun _ =>
+                 resolveFunctionPointerCall body callee) with
                | some declaration =>
                    match prog.findId? declaration with
                    | some g => functionCallFree g

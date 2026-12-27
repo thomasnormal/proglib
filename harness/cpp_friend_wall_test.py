@@ -13,7 +13,7 @@ LEANC = ROOT / "tools" / "leanc"
 CASES = [
     ("friend-function", "struct S { friend int f(S); }; int f(S){ return 0; } int main(){ S s; return f(s); }", "unsupported C++ record child 'FriendDecl'"),
     ("friend-class", "class B; class A { friend class B; }; class B {}; int main(){ return 0; }", "unsupported C++ record child 'FriendDecl'"),
-    ("template-friend", "template<class T> struct A { friend void f(A) {} }; int main(){ A<int> a; f(a); return 0; }", "C++ construction semantics are not converted"),
+    ("template-friend", "template<class T> struct A { friend void f(A) {} }; int main(){ A<int> a; f(a); return 0; }", "C++ constructor lacks record identity"),
 ]
 
 

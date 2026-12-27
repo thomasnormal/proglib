@@ -1891,17 +1891,19 @@ def pureBuiltinName (nm : String) : Bool :=
 def unknownCall (ctx : Ctx) (e : Expr) : Bool :=
   (e.subexprs false).any fun n => match n with
     | .call callee .. =>
-        match calleeName callee with
-        | some nm => !ctx.callPure callee && !pureBuiltinName nm && ctx.callWritesGlobal callee
-        | none => true
+        if ctx.callPure callee then false
+        else match calleeName callee with
+          | some nm => !pureBuiltinName nm && ctx.callWritesGlobal callee
+          | none => true
     | _ => false
 
 def mayWrite (ctx : Ctx) (e : Expr) : Bool :=
   (e.subexprs false).any fun n => match n with
     | .call callee .. =>
-        match calleeName callee with
-        | some nm => !ctx.callPure callee && !pureBuiltinName nm
-        | none => true
+        if ctx.callPure callee then false
+        else match calleeName callee with
+          | some nm => !pureBuiltinName nm
+          | none => true
     | .compoundAssign .. => true
     | .unop op .. => op == "++" || op == "--"
     | _ => false

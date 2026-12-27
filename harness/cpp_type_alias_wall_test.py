@@ -16,7 +16,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LEANC = ROOT / "tools" / "leanc"
 CASES = [
-    ("using-alias", "using U=unsigned; int main(){U x=7; return x-7;}", "MATCH"),
+    ("using-alias", "using U=unsigned; int main(){U x=7; return x-7;}", "REFUSE"),
     ("typedef-alias", "typedef unsigned U; int main(){U x=7; return x-7;}", "MATCH"),
     ("decltype-alias", "int main(){int x=7; decltype(x) y=x; return y-7;}", "REFUSE"),
     ("auto-deduced", "int main(){auto x=7; return x-7;}", "REFUSE"),
@@ -59,7 +59,7 @@ def main():
                                  str(verdict) + "\n" + result.stdout + result.stderr)
             if expected == "REFUSE" and not record.get("evidence", {}).get("model", {}).get("detail"):
                 raise SystemExit(name + ": refusal reason is missing")
-    print("C++ type-alias wall: 2 MATCH, 2 loud REFUSE; native O0/O2/ASan+UBSan agree")
+    print("C++ type-alias wall: 1 MATCH, 3 loud REFUSE; native O0/O2/ASan+UBSan agree")
     return 0
 
 

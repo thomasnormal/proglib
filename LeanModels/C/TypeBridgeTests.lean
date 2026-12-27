@@ -84,6 +84,18 @@ private def structuredEnvelope : Envelope :=
 #guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
   (.pointer (.cBuiltinKind .unsignedInt)) (.pointer (.cBuiltinKind .int))
 #guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.qualified true false (.cBuiltinKind .int)))
+  (.pointer (.qualified true false (.cBuiltinKind .int)))
+#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.qualified true false (.cBuiltinKind .int)))
+  (.pointer (.qualified false false (.cBuiltinKind .int)))
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.restrictQualified (.cBuiltinKind .int)))
+  (.pointer (.restrictQualified (.cBuiltinKind .int)))
+#guard !LeanModels.C.C23.Mem.cAliasCompatibleStructured
+  (.pointer (.restrictQualified (.cBuiltinKind .int)))
+  (.pointer (.qualified true false (.cBuiltinKind .int)))
+#guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
   (.cBuiltinKind .int) (.array (.cBuiltinKind .int) (some 4))
 #guard LeanModels.C.C23.Mem.cAliasCompatibleStructured
   (.record {value := "R"}) (.record {value := "R"})
@@ -338,5 +350,31 @@ private def compoundRegistryCheck : Bool :=
   (.cast "BitCast" (.unsupported "Opaque" "" default) "opaque" default none)
 #guard isError (TypeNode.typedefRef none "T" |>.toQualType)
 #guard isError (TypeNode.enumeration none "enum E" |>.toQualType)
+
+/-! A call-site identity may name a prototype while the executable definition
+is a later redeclaration.  The shared resolver must return that body-bearing
+definition from either identity, while a prototype with no definition stays
+unresolved. -/
+private def resolverFunction (id : String) (previous : Option String)
+    (hasBody : Bool) : FunctionDefn :=
+  { id := some { value := id }
+    name := "f"
+    ty := "int ()"
+    previousDecl := previous.map (fun value => { value := value })
+    storage := none
+    params := []
+    body := if hasBody then some (.compound [] default) else none
+    span := default }
+
+private def outOfLineResolverFns : List FunctionDefn :=
+  [resolverFunction "0xc" none false, resolverFunction "0xd" (some "0xc") true]
+
+#guard (resolveCallable outOfLineResolverFns { value := "0xc" }).any
+  (fun f => f.id == some { value := "0xd" } && f.body.isSome)
+#guard (resolveCallable outOfLineResolverFns { value := "0xd" }).any
+  (fun f => f.id == some { value := "0xd" } && f.body.isSome)
+#guard (resolveCallableByName outOfLineResolverFns "f").any
+  (fun f => f.id == some { value := "0xd" } && f.body.isSome)
+#guard (resolveCallable [resolverFunction "0xc" none false] { value := "0xc" }).isNone
 
 end LeanModels.C

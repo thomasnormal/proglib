@@ -13,7 +13,7 @@ LEANC = ROOT / "tools" / "leanc"
 CASES = [
     ("unsigned-read", "struct P { unsigned x:3; unsigned y:5; }; int main(){ P p{5,17}; return p.x==5 && p.y==17 ? 0 : 1; }", '"value": "0"'),
     ("signed-init", "struct P { signed x:3; unsigned y:5; }; int main(){ P p{-2,17}; return p.x==-2 && p.y==17 ? 0 : 1; }", '"value": "0"'),
-    ("unsigned-write-refusal", "struct P { unsigned x:3; unsigned y:5; }; int main(){ P p{}; p.x=6; p.y=9; return p.x==6 && p.y==9 ? 0 : 1; }", "C++ assignment or shift semantics are not converted"),
+    ("unsigned-write-refusal", "struct P { unsigned x:3; unsigned y:5; }; int main(){ P p{}; p.x=6; p.y=9; return p.x==6 && p.y==9 ? 0 : 1; }", "C++ field assignment field identity or bit-field shape is not converted"),
 ]
 
 

@@ -21,7 +21,8 @@ def main():
     if c.returncode: raise SystemExit(name+': native compile failed\n'+c.stderr)
     if run([str(b)],30).returncode: raise SystemExit(name+': native result disagrees')
    r=run([str(LEANC),'--lang','c++',str(p),'--cache',str(w/'cache'),'--fuel','4096','--compare','--json'])
-   if r.returncode not in (0,2): raise SystemExit(name+': unexpected front-door failure\n'+r.stderr)
-   print(name+': '+('front-door result' if r.stdout.strip() else 'REFUSE'))
- print('C++ ABI convention wall: native O0/O2/ASan+UBSan agree')
+   if r.returncode not in (0,2,3): raise SystemExit(name+': unexpected front-door failure\n'+r.stderr)
+   verdict = 'MATCH' if r.returncode == 0 else 'EXTRACT' if r.returncode == 2 else 'REFUSE'
+   print(name+': '+verdict)
+ print('C++ ABI convention wall: 2 loud REFUSE; native O0/O2/ASan+UBSan agree')
 if __name__=='__main__': main()

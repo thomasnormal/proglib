@@ -527,6 +527,33 @@ structure FunctionDefn where
   span : CSpan
 deriving Repr, Inhabited
 
+/-! A callable identity can name either the defining redeclaration or one of
+its parser-linked predecessors.  Resolve that identity structurally and keep
+the body requirement in this one helper so admission doors and execution do
+not disagree about prototype-only declarations. -/
+private def functionDeclChainContains (functions : List FunctionDefn)
+    (fuel : Nat) (function : FunctionDefn) (target : DeclarationId) : Bool :=
+  match fuel with
+  | 0 => false
+  | fuel + 1 =>
+      function.id == some target ||
+        match function.previousDecl with
+        | none => false
+        | some predecessor =>
+            predecessor == target ||
+              (functions.find? (fun candidate => candidate.id == some predecessor)).any
+                (fun candidate => functionDeclChainContains functions fuel candidate target)
+
+def resolveCallable (functions : List FunctionDefn) (target : DeclarationId) :
+    Option FunctionDefn :=
+  functions.find? fun function =>
+    function.body.isSome &&
+      functionDeclChainContains functions (functions.length + 1) function target
+
+def resolveCallableByName (functions : List FunctionDefn) (name : String) :
+    Option FunctionDefn :=
+  functions.find? fun function => function.name == name && function.body.isSome
+
 /-- A file-scope item. -/
 inductive TopLevel where
   | fn (f : FunctionDefn)

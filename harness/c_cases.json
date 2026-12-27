@@ -1591,9 +1591,9 @@
     "id": "pointer-unsigned-int-wall",
     "source": "int main(void) { int x = 3; unsigned int u = (unsigned int)&x; int *p = (int *)u; return *p == 3 ? 0 : 1; }",
     "expect": "refuse",
-    "error": "pointer-integer value stored outside uintptr_t/intptr_t",
+    "error": "pointer-to-integer destination cannot represent the profile pointer",
     "structured_expect": "refuse",
-    "structured_error": "pointer-integer value stored outside uintptr_t/intptr_t"
+    "structured_error": "pointer-to-integer destination cannot represent the profile pointer"
   },
   {
     "id": "void-pointer-roundtrip",

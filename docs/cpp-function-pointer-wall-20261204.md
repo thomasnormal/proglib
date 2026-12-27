@@ -5,10 +5,9 @@ replayed against the shared C++23 front door with pinned Clang 21.1.8.
 
 | result | rows | native oracle | shared front door |
 | --- | ---: | --- | --- |
-| MATCH | 1 | O0/O2/ASan+UBSan agree | null function-pointer comparison |
-| REFUSE | 3 | O0/O2/ASan+UBSan agree | direct function-pointer calls |
+| MATCH | 4 | O0/O2/ASan+UBSan agree | free-function, address-of, integral-cast, and null comparison |
+| REFUSE | 1 | O0/O2/ASan+UBSan agree | static-member function-pointer call |
 
-The rows cover free-function, address-of, and static-member function-pointer
-calls plus a null-pointer comparison. The call rows retain Clang's resolved
-function-pointer nodes and refuse the unimplemented C++ call rule. No C++
-semantic definition changed.
+The five rows retain Clang's resolved function-pointer nodes. Four calls and
+comparisons are admitted by the shared front door, while the static-member
+call remains a loud refusal because that evaluator path is not converted.

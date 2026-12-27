@@ -566,21 +566,31 @@ public:
 
   bool VisitParmVarDecl(clang::ParmVarDecl *decl) {
     if (decl->isImplicit()) return true;
+    const auto &sources = context->getSourceManager();
+    const auto loc = sources.getExpansionLoc(decl->getBeginLoc());
+    if (!sources.isWrittenInMainFile(loc)) return true;
+    const auto end = clang::Lexer::getLocForEndOfToken(
+        sources.getExpansionLoc(decl->getEndLoc()), 0, sources,
+        clang::LangOptions());
+    const auto begin = sources.getFileOffset(loc);
+    const auto finish = end.isValid() ? sources.getFileOffset(end) : begin;
     if (const auto *original = llvm::dyn_cast_or_null<clang::ArrayType>(
             decl->getOriginalType().getTypePtrOrNull())) {
       if (original->getSizeModifier() == clang::ArraySizeModifier::Static) {
         if (const auto *constant = llvm::dyn_cast<clang::ConstantArrayType>(original)) {
           if (constant->getSize().uge(3)) {
-            llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
-                                    {"token_length", static_cast<int64_t>(1)},
+            llvm::json::Object item{{"kind", "TypeLayout"},
+                                    {"offset", static_cast<int64_t>(begin)},
+                                    {"token_length", static_cast<int64_t>(finish - begin)},
                                     {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
                                     {"alignment_bytes", 1}, {"unsupported_static_parameter_minimum", true}};
             records.push_back(std::move(item));
             return true;
           }
         } else {
-          llvm::json::Object item{{"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(0)},
-                                  {"token_length", static_cast<int64_t>(1)},
+          llvm::json::Object item{{"kind", "TypeLayout"},
+                                  {"offset", static_cast<int64_t>(begin)},
+                                  {"token_length", static_cast<int64_t>(finish - begin)},
                                   {"type", decl->getOriginalType().getAsString()}, {"size_bytes", 0},
                                   {"alignment_bytes", 1}, {"unsupported_static_parameter_minimum", true}};
           records.push_back(std::move(item));
@@ -590,14 +600,6 @@ public:
     }
     const auto *array = findVariableArray(decl->getOriginalType());
     if (!array) return true;
-    const auto &sources = context->getSourceManager();
-    const auto loc = sources.getExpansionLoc(decl->getBeginLoc());
-    if (!sources.isWrittenInMainFile(loc)) return true;
-    const auto end = clang::Lexer::getLocForEndOfToken(
-        sources.getExpansionLoc(decl->getEndLoc()), 0, sources,
-        clang::LangOptions());
-    const auto begin = sources.getFileOffset(loc);
-    const auto finish = end.isValid() ? sources.getFileOffset(end) : begin;
     llvm::json::Object item{
         {"kind", "TypeLayout"}, {"offset", static_cast<int64_t>(begin)},
         {"token_length", static_cast<int64_t>(finish - begin)},

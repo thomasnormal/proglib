@@ -8,8 +8,8 @@ EXTRACT=ROOT/'extractors/c/extract.py'; RUNNER=ROOT/'.lake/build/bin/c-torture-r
 CASES=[
  ('direct-call','int f(int x){return x+2;} int main(){return f(3)==5?0:1;}',0,None),
  ('overload-call','int f(int){return 1;} long f(long){return 2;} int main(){return f(3)==1?0:1;}',None,'C++ direct call has no C++ call rule'),
- ('member-call','struct R { int f(int x){return x+1;} }; int main(){R r; return r.f(2)==3?0:1;}',None,'C++ construction semantics are not converted'),
- ('function-pointer-call','int f(int x){return x+1;} int main(){int (*p)(int)=f; return p(2)==3?0:1;}',None,'C++ direct call has no C++ call rule'),
+ ('member-call','struct R { int f(int x){return x+1;} }; int main(){R r; return r.f(2)==3?0:1;}',0,None),
+ ('function-pointer-call','int f(int x){return x+1;} int main(){int (*p)(int)=f; return p(2)==3?0:1;}',0,None),
 ]
 def run(c,t=180): return subprocess.run(c,cwd=str(ROOT),capture_output=True,text=True,timeout=t)
 def main():

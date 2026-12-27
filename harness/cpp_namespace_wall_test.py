@@ -13,12 +13,21 @@ CASES={
  'using':'namespace a { int x=1; } using namespace a; int main(){return x!=1;}',
  'empty':'namespace a {} int main(){return 0;}',
 }
+EXPECTED = {
+ 'qualified': 'MATCH',
+ 'nested': 'MATCH',
+ 'anonymous': 'REFUSE',
+ 'alias': 'REFUSE',
+ 'using': 'REFUSE',
+ 'empty': 'MATCH',
+}
 def run(c,t=180): return subprocess.run(c,cwd=str(ROOT),capture_output=True,text=True,timeout=t)
 def main():
  clang=os.environ.get('LEAN_C_CLANGXX','clang++')
  if not RUNNER.exists(): raise SystemExit('build c-torture-run first')
  with tempfile.TemporaryDirectory(prefix='cpp-namespace-wall-') as d:
   w=Path(d)
+  matches = refuses = 0
   for name,src in CASES.items():
    p=w/f'{name}.cpp'; p.write_text(src); native=[]
    for opt,suf in [('-O0','o0'),('-O2','o2'),('-O0','san')]:
@@ -30,10 +39,12 @@ def main():
    if any(x.returncode != 0 for x in native): raise SystemExit(name+': native disagreement')
    e=w/f'{name}.json'; x=run(['python3',str(EXTRACT),'--lang','c++','-o',str(e),str(p)])
    if x.returncode:
-    if 'C++ namespace declarations are not converted' in x.stderr:
-     continue
     raise SystemExit(name+': extraction failed\n'+x.stderr)
    m=run([str(RUNNER),'--single',str(e),'4096'])
-   if 'unsupported\t' not in m.stdout+m.stderr: raise SystemExit(name+': silently admitted\n'+m.stdout+m.stderr)
- print('C++ namespace wall: 6/6 loud REFUSE; native O0/O2/ASan+UBSan agree')
+   observed = 'MATCH' if m.returncode == 0 else 'REFUSE' if m.returncode == 3 and 'unsupported\t' in m.stderr else 'OTHER'
+   if observed != EXPECTED[name]:
+    raise SystemExit(name+': unexpected model result '+observed+'\n'+m.stdout+m.stderr)
+   if observed == 'MATCH': matches += 1
+   else: refuses += 1
+ print('C++ namespace wall: %d MATCH, %d loud REFUSE; native O0/O2/ASan+UBSan agree' % (matches, refuses))
 if __name__=='__main__': raise SystemExit(main())

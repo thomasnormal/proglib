@@ -2336,15 +2336,42 @@ particular, a signed/unsigned pair is an allowed lvalue access at the outer
 object, but it does not make pointers to those types compatible.  This is the
 structured form of C23 §6.5.1p7's first four bullets. -/
 mutual
-private def cCompatibleTypeCore (left right : QualType) : Bool :=
-    match left, right with
-    | .pointer left, .pointer right => cCompatibleTypeCore left right
-    | .array left le, .array right re => le == re && cCompatibleTypeCore left right
+private def qualTypeFuelList : List QualType → Nat
+  | [] => 0
+  | type :: rest => qualTypeFuel type + qualTypeFuelList rest
+
+private def qualTypeFuel : QualType → Nat
+  | .builtin _ | .cBuiltin _ | .cBuiltinKind _ | .builtinFunction | .void
+  | .record _ | .enumeration _ | .typedefRef _ => 1
+  | .restrictQualified base | .pointer base | .lvalueReference base
+  | .rvalueReference base | .qualified _ _ base => 1 + qualTypeFuel base
+  | .array element _ => 1 + qualTypeFuel element
+  | .function result parameters _ => 1 + qualTypeFuel result + qualTypeFuelList parameters
+  | .enumerationWithUnderlying _ _ => 1
+
+private def cCompatibleTypeCore (fuel : Nat) (left right : QualType) : Bool :=
+    match fuel with
+    | 0 => false
+    | fuel + 1 => match left, right with
+    | .qualified leftConst leftVolatile left,
+        .qualified rightConst rightVolatile right =>
+        leftConst == rightConst && leftVolatile == rightVolatile &&
+          cCompatibleTypeCore fuel left right
+    | .restrictQualified left, .restrictQualified right =>
+        cCompatibleTypeCore fuel left right
+    | .qualified _ _ _, .restrictQualified _
+    | .restrictQualified _, .qualified _ _ _ => false
+    | .qualified _ _ left, right => cCompatibleTypeCore fuel left right
+    | left, .qualified _ _ right => cCompatibleTypeCore fuel left right
+    | .restrictQualified left, right => cCompatibleTypeCore fuel left right
+    | left, .restrictQualified right => cCompatibleTypeCore fuel left right
+    | .pointer left, .pointer right => cCompatibleTypeCore fuel left right
+    | .array left le, .array right re => le == re && cCompatibleTypeCore fuel left right
     | .function leftResult leftParameters leftVariadic,
         .function rightResult rightParameters rightVariadic =>
         leftVariadic == rightVariadic &&
-          cCompatibleTypeCore leftResult rightResult &&
-          cCompatibleTypeList leftParameters rightParameters
+          cCompatibleTypeCore fuel leftResult rightResult &&
+          cCompatibleTypeList fuel leftParameters rightParameters
     | .cBuiltinKind left, .cBuiltinKind right => left == right
     | .cBuiltin left, .cBuiltin right => left == right
     | .builtin left, .builtin right => left == right
@@ -2365,25 +2392,22 @@ private def cCompatibleTypeCore (left right : QualType) : Bool :=
     | .typedefRef left, .typedefRef right => left == right
     | _, _ => false
 
-termination_by structural left
-
-private def cCompatibleTypeList (left right : List QualType) : Bool :=
-  match left, right with
+private def cCompatibleTypeList (fuel : Nat) (left right : List QualType) : Bool :=
+  match fuel with
+  | 0 => false
+  | fuel + 1 => match left, right with
   | [], [] => true
   | left :: leftRest, right :: rightRest =>
-      cCompatibleTypeCore left right && cCompatibleTypeList leftRest rightRest
+      cCompatibleTypeCore fuel left right && cCompatibleTypeList fuel leftRest rightRest
   | _, _ => false
-termination_by structural left
 end
 
 private def cCompatibleType (left right : QualType) : Bool :=
-  cCompatibleTypeCore left.unqualified right.unqualified
+  cCompatibleTypeCore (qualTypeFuel left + qualTypeFuel right + 1) left right
 
 def cAliasCompatibleStructured : QualType → QualType → Bool
   | used, .array element _ => cAliasCompatibleStructured used element
   | used, effective =>
-      let used := used.unqualified
-      let effective := effective.unqualified
       isCharacterType used || cCompatibleType used effective ||
         match used, effective with
         | .cBuiltinKind left, .cBuiltinKind right =>
