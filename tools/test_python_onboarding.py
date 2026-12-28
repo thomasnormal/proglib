@@ -3,7 +3,7 @@
 
 Run ``python3 tools/test_python_onboarding.py`` without building Lean or
 installing Python packages. The selected examples may transitively import only
-local Core, Python, and Python-example modules, plus Lean's Init/Lean/Std
+local Core, Python, SoftFloat, and Python-example modules, plus Lean's Init/Lean/Std
 libraries. The header reader handles nested comments and ordinary qualified
 module identifiers; unsupported import spellings fail rather than disappear.
 """
@@ -27,7 +27,12 @@ EXAMPLES = (
     "Examples.python.tut_05.spec",
     "Examples.python.tut_06.spec",
 )
-LOCAL_PREFIXES = ("LeanModels.Core", "LeanModels.Python", "Examples.python")
+LOCAL_PREFIXES = (
+    "LeanModels.Core",
+    "LeanModels.Python",
+    "LeanModels.SoftFloat",
+    "Examples.python",
+)
 EXTERNAL_ROOTS = frozenset(("Init", "Lean", "Std"))
 MODULE_NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9']*(?:\.[A-Za-z_][A-Za-z_0-9']*)*")
 DECLARATION_STARTERS = frozenset(
@@ -252,6 +257,28 @@ class ClosureTests(unittest.TestCase):
         self.write_module("Examples.python.start", "import LeanModels.PythonExtra\n")
         self.write_module("LeanModels.PythonExtra", "namespace Foreign\n")
         with self.assertRaisesRegex(DependencyError, "dependency leakage.*LeanModels.PythonExtra"):
+            python_only_closure(self.root, "Examples.python.start")
+
+    def test_softfloat_closure_is_contained(self):
+        closure = python_only_closure(REPO_ROOT, "LeanModels.SoftFloat.Binary")
+        local_modules = {module for module in closure if module.startswith("LeanModels.")}
+        self.assertTrue(local_modules)
+        self.assertTrue(
+            all(
+                module == "LeanModels.SoftFloat"
+                or module.startswith("LeanModels.SoftFloat.")
+                for module in local_modules
+            )
+        )
+
+    def test_softfloat_leak_to_other_language_fails(self):
+        self.write_module("Examples.python.start", "import LeanModels.SoftFloat.Root\n")
+        self.write_module("LeanModels.SoftFloat.Root", "import LeanModels.Sv.Semantics\n")
+        self.write_module("LeanModels.Sv.Semantics", "namespace Foreign\n")
+        with self.assertRaisesRegex(
+            DependencyError,
+            "Examples.python.start -> LeanModels.SoftFloat.Root -> LeanModels.Sv.Semantics",
+        ):
             python_only_closure(self.root, "Examples.python.start")
 
 
