@@ -72,308 +72,172 @@
             }
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 6,
               "col": 23,
               "end_line": 6,
               "end_col": 30
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "y_desc2",
-            "metadata": {
-              "name": "y_desc2",
-              "width": {
-                "kind": "PackedType",
-                "packed": [
-                  {
-                    "msb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 18,
-                        "end_line": 6,
-                        "end_col": 19
-                      },
-                      "value": 3,
-                      "resolved_width": null
+            "name": "y_desc2",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 18,
+                      "end_line": 6,
+                      "end_col": 19
                     },
-                    "lsb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 20,
-                        "end_line": 6,
-                        "end_col": 21
-                      },
-                      "value": 0,
-                      "resolved_width": null
-                    }
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 20,
+                      "end_line": 6,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
                   }
-                ],
-                "resolved": 4
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "drivers select windows by an expression",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    1
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u",
-                  "generated": true,
-                  "source": "y_desc2[3-i*2 -: 2]"
-                },
-                {
-                  "bounds": [
-                    2,
-                    3
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u",
-                  "generated": true,
-                  "source": "y_desc2[3-i*2 -: 2]"
                 }
-              ]
-            }
+              ],
+              "resolved": 4
+            },
+            "net_as_variable": true
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 6,
               "col": 50,
               "end_line": 6,
               "end_col": 57
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "y_desc3",
-            "metadata": {
-              "name": "y_desc3",
-              "width": {
-                "kind": "PackedType",
-                "packed": [
-                  {
-                    "msb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 45,
-                        "end_line": 6,
-                        "end_col": 46
-                      },
-                      "value": 5,
-                      "resolved_width": null
+            "name": "y_desc3",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 45,
+                      "end_line": 6,
+                      "end_col": 46
                     },
-                    "lsb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 6,
-                        "col": 47,
-                        "end_line": 6,
-                        "end_col": 48
-                      },
-                      "value": 0,
-                      "resolved_width": null
-                    }
+                    "value": 5,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 6,
+                      "col": 47,
+                      "end_line": 6,
+                      "end_col": 48
+                    },
+                    "value": 0,
+                    "resolved_width": null
                   }
-                ],
-                "resolved": 6
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "drivers select windows by an expression",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    1
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u",
-                  "generated": true,
-                  "source": "y_desc3[5-j*2 -: 2]"
-                },
-                {
-                  "bounds": [
-                    2,
-                    3
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u",
-                  "generated": true,
-                  "source": "y_desc3[5-j*2 -: 2]"
-                },
-                {
-                  "bounds": [
-                    4,
-                    5
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u",
-                  "generated": true,
-                  "source": "y_desc3[5-j*2 -: 2]"
                 }
-              ]
-            }
+              ],
+              "resolved": 6
+            },
+            "net_as_variable": true
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 7,
               "col": 23,
               "end_line": 7,
               "end_col": 28
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "y_up2",
-            "metadata": {
-              "name": "y_up2",
-              "width": {
-                "kind": "PackedType",
-                "packed": [
-                  {
-                    "msb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 7,
-                        "col": 18,
-                        "end_line": 7,
-                        "end_col": 19
-                      },
-                      "value": 3,
-                      "resolved_width": null
+            "name": "y_up2",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 18,
+                      "end_line": 7,
+                      "end_col": 19
                     },
-                    "lsb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 7,
-                        "col": 20,
-                        "end_line": 7,
-                        "end_col": 21
-                      },
-                      "value": 0,
-                      "resolved_width": null
-                    }
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 20,
+                      "end_line": 7,
+                      "end_col": 21
+                    },
+                    "value": 0,
+                    "resolved_width": null
                   }
-                ],
-                "resolved": 4
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "drivers select windows by an expression",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    1
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u_up",
-                  "generated": true,
-                  "source": "y_up2[i*2 +: 2]"
-                },
-                {
-                  "bounds": [
-                    2,
-                    3
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u_up",
-                  "generated": true,
-                  "source": "y_up2[i*2 +: 2]"
                 }
-              ]
-            }
+              ],
+              "resolved": 4
+            },
+            "net_as_variable": true
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 7,
               "col": 48,
               "end_line": 7,
               "end_col": 53
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "y_up3",
-            "metadata": {
-              "name": "y_up3",
-              "width": {
-                "kind": "PackedType",
-                "packed": [
-                  {
-                    "msb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 7,
-                        "col": 43,
-                        "end_line": 7,
-                        "end_col": 44
-                      },
-                      "value": 5,
-                      "resolved_width": null
+            "name": "y_up3",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 43,
+                      "end_line": 7,
+                      "end_col": 44
                     },
-                    "lsb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 7,
-                        "col": 45,
-                        "end_line": 7,
-                        "end_col": 46
-                      },
-                      "value": 0,
-                      "resolved_width": null
-                    }
+                    "value": 5,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 7,
+                      "col": 45,
+                      "end_line": 7,
+                      "end_col": 46
+                    },
+                    "value": 0,
+                    "resolved_width": null
                   }
-                ],
-                "resolved": 6
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "drivers select windows by an expression",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    1
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u_up",
-                  "generated": true,
-                  "source": "y_up3[j*2 +: 2]"
-                },
-                {
-                  "bounds": [
-                    2,
-                    3
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u_up",
-                  "generated": true,
-                  "source": "y_up3[j*2 +: 2]"
-                },
-                {
-                  "bounds": [
-                    4,
-                    5
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "u_up",
-                  "generated": true,
-                  "source": "y_up3[j*2 +: 2]"
                 }
-              ]
-            }
+              ],
+              "resolved": 6
+            },
+            "net_as_variable": true
           },
           {
             "kind": "Unsupported",
