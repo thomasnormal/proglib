@@ -292,12 +292,38 @@ def narrowTargetExprWidthAssignDirect (env : IEnv) (decls : List PDecl)
   | .ident _ => none
   | _ => narrowTargetExprWidthAssign env decls target value
 
+/- The generated `BEq PExpr` is an evaluator-facing instance and does not
+   reduce in the kernel.  Keep the one symbolic packed-width shape that can
+   be compared during elaboration explicit instead of leaving a residual
+   equality in the route expression. -/
+def samePackedParamWidth (a b : PType) : Bool :=
+  match a, b with
+  | .packed [{msb := .binary (.m0 .sub) (.paramRef pa none) (.int 1), lsb := .int 0}] ra,
+      .packed [{msb := .binary (.m0 .sub) (.paramRef pb none) (.int 1), lsb := .int 0}] rb =>
+      pa == pb && ra == rb
+  | _, _ => false
+
 def narrowTargetExprWidthAssignL (env : IEnv) (decls : List PDecl)
     (target : PLhs) (value : PExpr) : Option String :=
-  -- Only a whole declared signal has the direct-identifier conversion frame.
-  -- Selects, concatenations, array paths, and members retain the refusal.
+  -- A constant element of a memory whose source has the same declared packed
+  -- type already carries the assignment width through the element bridge.
+  -- The old detector compared the memory's packed geometry against the
+  -- source's default width and falsely refused `mem[0] <= d` when both were
+  -- parameterized by the same width.  Keep dynamic and differently typed
+  -- selected targets loud until their width bridges are available.
   match target with
   | .ident name => narrowTargetExprWidthAssignDirect env decls name value
+  | .arrayElem name [.int _] =>
+      match value with
+      | .ident source =>
+          match findDeclByName decls name, findDeclByName decls source with
+          | some dst, some src =>
+              let parameterizedMemory := dst.unpackedDims.any fun d =>
+                !(d.msb.constDeps ++ d.lsb.constDeps).isEmpty
+              if parameterizedMemory && samePackedParamWidth dst.type src.type then none
+              else narrowTargetExprWidthAssign env decls target.name value
+          | _, _ => narrowTargetExprWidthAssign env decls target.name value
+      | _ => narrowTargetExprWidthAssign env decls target.name value
   | _ => narrowTargetExprWidthAssign env decls target.name value
 
 mutual

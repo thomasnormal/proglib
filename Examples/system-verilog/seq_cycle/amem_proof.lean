@@ -96,6 +96,15 @@ theorem am_index0 {N : Nat} (h : 2 ≤ N) {m : MemShape} (h0 : m.msb = 0) (h1 : 
   have hin : m.inRange 0 := by unfold MemShape.inRange; right; omega
   simp [MemShape.index?, hz, hin]
 
+theorem am_index0_signed {N : Nat} (h : 2 ≤ N) {m : MemShape} (h0 : m.msb = 0) (h1 : m.lsb = (N : Int) - 1) :
+    m.index? true (LVec.ofInt 32 0) = some 0 := by
+  have hz : (LVec.ofInt 32 0).toInt? = some 0 := by simp [LVec.toInt?, LVec.ofInt, Int.emod]
+  have hin : m.inRange 0 := by unfold MemShape.inRange; right; omega
+  simp [MemShape.index?, hz, hin]
+
+theorem am_indexSigned_zero (env : IEnv) : PExpr.indexSigned env (.int 0) = true := by
+  simp [PExpr.indexSigned, PExpr.assignmentSigned?]
+
 theorem body_width {W : Nat} {r d : LVec} (hd : d.width = W) : (body W r d).width = W := by
   unfold body; split
   · simp
@@ -130,9 +139,11 @@ theorem am_eqs (W : Nat) (hW1 : 2 ≤ W) (hW2 : W < 2 ^ 30) (N : Nat) (hN1 : 2 �
   generalize appliedIn dt (view c r d q) "rstn" = r' at hr' ⊢
   generalize appliedIn dt (view c r d q) "d" = d' at hd' ⊢
   sv_seq_cycle hcyc : E.cycleMV "clk" (view c r d q, mv) [("rstn", r'), ("d", d')] using hE0
-    [view, hc, hr, hd, hq, hr', hd', hmw]
+    [view, hc, hr, hd, hq, hr', hd', hmw, coreMemHasFlatCellRead,
+      coreMemHasFlatCellReadList, coreMemHasFlatCellReadPath]
   rw [hcyc]
-  simp only [am_index0 hN1, view, lk, fell, body, SvState.lookup, Res.ok.injEq, exists_eq_left',
+  simp only [am_index0 hN1, am_index0_signed hN1, am_indexSigned_zero,
+    view, lk, fell, body, SvState.lookup, Res.ok.injEq, exists_eq_left',
     String.reduceBEq, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Option.getD_some]
   -- the two decisions of the cycle: `!rstn`, and whether the reset fell in the low slot
   have hsz : r'.bits.size = 1 := hr'

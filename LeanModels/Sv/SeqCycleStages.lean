@@ -721,7 +721,17 @@ open Lean Elab Command Term Meta in
       let _ ← Tactic.run g.mvarId! do
         let hEI := mkIdent `hSeqMirE
         Tactic.evalTactic (← `(tactic| intro E $hEI:ident))
-        Tactic.evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hEI:ident))
+        -- A mirror with no symbolic binders is a concrete route.  Use the
+        -- concrete normalizer in that case, since the symbolic pass repeats
+        -- arithmetic and sized-constant walks that cannot expose any new
+        -- parameter arm.  Parameterized mirrors retain the full pass.
+        if bs.isEmpty then
+          Tactic.evalTactic (← `(tactic| set_option maxHeartbeats 2000000 in
+            first
+            | rfl
+            | sv_seq_inst_fast [$eI:ident, $pI:ident] at $hEI:ident))
+        else
+          Tactic.evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hEI:ident))
         let h ← (← Tactic.getMainGoal).withContext do getLocalDeclFromUserName `hSeqMirE
         let t ← instantiateMVars h.type
         unless t.isAppOfArity ``Eq 3 do throwError "seq_mirror: the instantiation did not normalize: {t}"
@@ -748,11 +758,18 @@ open Lean Elab Command Term Meta in
       let pf ← mkFreshExprMVar stmt
       let rS ← Term.exprToSyntax famE
       let mDefI := mkIdent (eName.getPrefix ++ `mirror_def)
-      let rest ← Tactic.run pf.mvarId! do
-        Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
-          | ok E => (sv_seq_inst [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
-          | timeout => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM
-          | unsupported m => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM))
+      let rest ← if bs.isEmpty then
+        Tactic.run pf.mvarId! do
+          Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
+            | ok E => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
+            | timeout => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM)
+            | unsupported m => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM)))
+      else
+        Tactic.run pf.mvarId! do
+          Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
+            | ok E => (sv_seq_inst [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
+            | timeout => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM
+            | unsupported m => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM))
       unless rest.isEmpty do throwError "seq_mirror: the instantiation's equation was not proved"
       let pf ← instantiateMVars pf
       if pf.hasMVar then throwError "seq_mirror: the instantiation's proof has metavariables"

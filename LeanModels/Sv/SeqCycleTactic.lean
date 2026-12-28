@@ -847,12 +847,33 @@ theorem PType.widthExact_packed_cons (env : IEnv) (d : PDim) (ds : List PDim) (r
 
 end LeanModels.Sv
 
+open Lean Elab Tactic Meta in
+elab "sv_seq_reject_early " h:ident : tactic => withMainContext do
+  let d ← getLocalDeclFromUserName h.getId
+  let t := (← instantiateMVars d.type).consumeMData
+  if t.isAppOfArity ``Eq 3 then
+    let lhs := t.getArg! 1
+    let rhs := t.getArg! 2
+    let lhsRefusal := lhs.isAppOfArity ``LeanModels.Sv.Res.unsupported 2 ||
+        lhs.isAppOf ``LeanModels.Sv.Res.timeout ||
+        lhs.isConstOf ``LeanModels.Sv.Res.timeout
+    let rhsOk := rhs.isAppOfArity ``LeanModels.Sv.Res.ok 2
+    let lhsOk := lhs.isAppOfArity ``LeanModels.Sv.Res.ok 2
+    let rhsRefusal := rhs.isAppOfArity ``LeanModels.Sv.Res.unsupported 2 ||
+        rhs.isAppOf ``LeanModels.Sv.Res.timeout ||
+        rhs.isConstOf ``LeanModels.Sv.Res.timeout
+    if (lhsRefusal && rhsOk) || (lhsOk && rhsRefusal) then
+      evalTactic (← `(tactic| cases $h:ident))
+
+set_option maxRecDepth 100000 in
 open LeanModels.Sv LeanModels.Sv.Kernel in
 /-- The instantiation pass: the route's `do` block evaluated through its definitions' equation lemmas. -/
 macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
-  `(tactic| simp (config := {maxSteps := 4000000, decide := $d}) [-LeanModels.Sv.Res.bind_eq_ok,
+  `(tactic| set_option maxRecDepth 100000 in
+      simp (config := {maxSteps := 4000000, decide := $d, failIfUnchanged := false}) [-LeanModels.Sv.Res.bind_eq_ok,
       LeanModels.Sv.bindParamsRes,
       LeanModels.Sv.bindPackageParams, LeanModels.Sv.bindPackageEnums, LeanModels.Sv.bindLocals,
+      LeanModels.Sv.bindLocalsLegacy,
       LeanModels.Sv.bindEnums, LeanModels.Sv.typedParamWidthsE, LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
       LeanModels.Sv.Kernel.coreMemSubstDecl, LeanModels.Sv.Kernel.coreMemSubstName,
       LeanModels.Sv.Kernel.coreMemDeclInitializers,
@@ -896,6 +917,21 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.Kernel.coreMemClockResetViol_none, LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
       LeanModels.Sv.Kernel.coreMemGeneratedNetAllowed, LeanModels.Sv.Kernel.coreMemNetMetadataAllowed,
       LeanModels.Sv.Kernel.coreMemNetDriverAllowed,
+      LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+      LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+      LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+      LeanModels.Sv.Kernel.coreMemUnsupportedProcViol,
+      LeanModels.Sv.Kernel.coreMemCombSelfReadViolEnv,
+      LeanModels.Sv.Kernel.coreMemLatchSelfReadViol,
+      LeanModels.Sv.Kernel.coreMemEventSelfReadViol,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList,
+      LeanModels.Sv.Kernel.CoreMemProc.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.caseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
+      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe,
       LeanModels.Sv.Kernel.coreMemEventSourceMultiWriteViol, LeanModels.Sv.Kernel.coreMemFirstRepeatedEventSource,
       LeanModels.Sv.Kernel.coreMemEventSources, LeanModels.Sv.Kernel.coreMemSourceWrittenTwiceInBody,
       LeanModels.Sv.Kernel.coreMemWritesNameTwice, LeanModels.Sv.Kernel.coreMemProcWrites,
@@ -1050,6 +1086,78 @@ macro "sv_seq_arith_pass2" " at " h:ident : tactic =>
       LeanModels.Sv.Kernel.seqE_natAbs_add_sub_one_add_one, Nat.sub_add_cancel,
       LeanModels.Sv.inIntRange_eq_true, eq_self, true_and, and_true, ite_true] at $h:ident)
 
+theorem coreMem_guard_inj {a E : LeanModels.Sv.Kernel.CoreMemDesign} {msg : String}
+    (hg : (if LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList
+        a.env a.elems a.memories a.processes.toList = true then
+      LeanModels.Sv.Res.ok a else LeanModels.Sv.Res.unsupported msg) =
+        LeanModels.Sv.Res.ok E) : a = E := by
+  by_cases hp : LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList
+      a.env a.elems a.memories a.processes.toList = true
+  · rw [if_pos hp] at hg
+    exact LeanModels.Sv.Res.ok.inj hg
+  · have hbad : LeanModels.Sv.Res.unsupported msg = LeanModels.Sv.Res.ok E := by
+      rw [if_neg hp] at hg
+      exact hg
+    cases hbad
+
+/-! A successful route can expose the width-refusal guard as a `match` even
+after the surrounding binds have been simplified.  Extracting the `none`
+branch from the result equation is safe and avoids dependent elimination on
+the still-open match. -/
+theorem narrowTargetExprWidthRefusal_none_of_ok
+    {d : LeanModels.Sv.PDesign} {env : LeanModels.Sv.IEnv}
+    {α : Type} {a b : α}
+    (h : (match d.narrowTargetExprWidthRefusal env with
+      | some msg => LeanModels.Sv.Res.unsupported msg
+      | none => LeanModels.Sv.Res.ok a) = LeanModels.Sv.Res.ok b) :
+    d.narrowTargetExprWidthRefusal env = none := by
+  cases hw : d.narrowTargetExprWidthRefusal env <;> simp [hw] at h ⊢
+
+open Lean Elab Tactic Meta in
+/-- Rewrite a successful intermediate result into the continuation only after
+both sides have reduced to `.ok`.  Rewriting the route avoids dependent
+elimination of proof-carrying witnesses. -/
+elab "sv_seq_ok_rewrite " h:ident " in " route:ident : tactic => withMainContext do
+  let d ← getLocalDeclFromUserName h.getId
+  let t := (← instantiateMVars d.type).consumeMData
+  if t.isAppOfArity ``Eq 3 then
+    let lhs := t.getArg! 1
+    let rhs := t.getArg! 2
+    if lhs.isAppOfArity ``LeanModels.Sv.Res.ok 2 &&
+        rhs.isAppOfArity ``LeanModels.Sv.Res.ok 2 then
+      evalTactic (← `(tactic| have hb := LeanModels.Sv.Res.ok.inj $h:ident; rw [← hb] at $route:ident))
+
+open Lean Elab Tactic Meta in
+/-- Close a bind branch whose result is a refusal.  Successful `.ok` equations
+are left untouched because their right-hand witness may occur in dependent
+continuation proofs. -/
+elab "sv_seq_reject " h:ident : tactic => withMainContext do
+  let d ← getLocalDeclFromUserName h.getId
+  let t := (← instantiateMVars d.type).consumeMData
+  if t.isAppOfArity ``Eq 3 then
+    let lhs := t.getArg! 1
+    let rhs := t.getArg! 2
+    -- Never dependent-eliminate while the other side is still a match.  In
+    -- particular, a refusal can be the left side of `h` while the route on
+    -- the right has not reduced past `narrowTargetExprWidthRefusal`; `cases`
+    -- then tries to solve an equation against that unresolved match and
+    -- fails before the caller can simplify it.  Wait until both sides are
+    -- explicit result constructors.
+    let lhsRefusal := lhs.isAppOfArity ``LeanModels.Sv.Res.unsupported 2 ||
+        lhs.isAppOf ``LeanModels.Sv.Res.timeout ||
+        lhs.isConstOf ``LeanModels.Sv.Res.timeout
+    let rhsOk := rhs.isAppOfArity ``LeanModels.Sv.Res.ok 2
+    let lhsOk := lhs.isAppOfArity ``LeanModels.Sv.Res.ok 2
+    let rhsRefusal := rhs.isAppOfArity ``LeanModels.Sv.Res.unsupported 2 ||
+        rhs.isAppOf ``LeanModels.Sv.Res.timeout ||
+        rhs.isConstOf ``LeanModels.Sv.Res.timeout
+    -- Equal refusal constructors are a normalized route, not a
+    -- contradiction.  Keep that equation available to the stage runner so
+    -- its `.ok` predicate can close the branch.  Eliminate only a refusal-vs-
+    -- success mismatch.
+    if (lhsRefusal && rhsOk) || (lhsOk && rhsRefusal) then
+      evalTactic (← `(tactic| cases $h:ident))
+
 open Lean Elab Tactic Meta in
 /-- Succeeds when `h` is an instantiation in normal form, `<the design as a structure literal> = E` (then no further
 instantiation pass is run: a design without a conditional generate construct costs one pass, as before). -/
@@ -1060,10 +1168,477 @@ elab "sv_seq_inst_done " h:ident : tactic => withMainContext do
       (t.getArg! 1).consumeMData.isAppOf ``LeanModels.Sv.Kernel.CoreMemDesign.mk do
     throwError "sv_seq_inst: the instantiation is not in normal form"
 
-/-- **`sv_seq_inst [X.e, X.pdesign] at hE`**: `hE : X.e P… = .ok E` becomes `hE : <normal form> = E`. -/
+macro "sv_seq_inst_done_finish" h:ident g:ident out:ident : tactic =>
+  `(tactic| (
+    sv_seq_inst_done $h
+    have hga := coreMem_guard_inj $g
+    have hnew := Eq.trans $h hga
+    replace $out := hnew
+  ))
+
+syntax "sv_seq_inst_flatten " ident : tactic
+
+open Lean Elab Tactic Meta in
+elab_rules : tactic
+  | `(tactic| sv_seq_inst_flatten $h:ident) => withMainContext do
+      let d ← getLocalDeclFromUserName h.getId
+      let t0 := (← instantiateMVars d.type).consumeMData
+      -- `subst` may expose the successful equation in the reverse
+      -- orientation (`.ok E = route`).  Normalize that orientation before
+      -- deciding whether the route is a bind or a terminal refusal.
+      if t0.isAppOfArity ``Eq 3 &&
+          (t0.getArg! 1).isAppOfArity ``LeanModels.Sv.Res.ok 2 &&
+          !(t0.getArg! 2).isAppOfArity ``LeanModels.Sv.Res.ok 2 then
+        evalTactic (← `(tactic| symm at $h:ident))
+      let t := (← instantiateMVars d.type).consumeMData
+      let shouldFlatten ←
+        if t.isAppOfArity ``Eq 3 then
+          let rhs := t.getArg! 2
+          -- A successful route that has already reduced to a structure
+          -- literal needs no bind inversion.  Restrict flattening to an
+          -- actual `Res.bind` so the inversion script does not rewrite a
+          -- plain `ok design = ok E` equation.
+          pure (rhs.isAppOfArity ``LeanModels.Sv.Res.ok 2 &&
+            !(t.getArg! 1).isAppOfArity ``LeanModels.Sv.Res.ok 2)
+        else
+          pure (t.isAppOf ``Exists)
+      let shouldReject ←
+        if t.isAppOfArity ``Eq 3 then
+          let rhs := t.getArg! 2
+          pure (rhs.isAppOf ``LeanModels.Sv.Res.timeout ||
+            rhs.isConstOf ``LeanModels.Sv.Res.timeout ||
+            rhs.isAppOfArity ``LeanModels.Sv.Res.unsupported 2)
+        else
+          pure false
+      if shouldReject then
+        -- A refusal/timeout result is already the terminal route.  Do not
+        -- unfold the whole evaluator here.  The caller's equality to a
+        -- constructor closes by contradiction once the route has reduced.
+        evalTactic (← `(tactic| (
+          (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+            -- Refusal routes need the guard's constructor exposed so
+            -- `sv_seq_reject` can close them.  Successful routes deliberately
+            -- avoid this walk and use `narrowTargetExprWidthRefusal_none_of_ok`.
+            LeanModels.Sv.PDesign.narrowTargetExprWidthRefusal,
+            LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+            LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+            LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+            LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+            LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.narrowTargetExprWidthAssign,
+            LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+            LeanModels.Sv.narrowTargetExprWidthAssignL,
+            LeanModels.Sv.PExpr.directDefaultWidth?,
+            LeanModels.Sv.PType.defaultWidth?,
+            LeanModels.Sv.declWidthFromDims?,
+            LeanModels.Sv.findDeclByName,
+            LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+            LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+            LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+            LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+            LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+            LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+            LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+            LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+            LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+            LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+            LeanModels.Sv.Kernel.coreMemSignalNames,
+            LeanModels.Sv.Kernel.coreMemSignalNamesList,
+            LeanModels.Sv.Kernel.coreMemLhsRoot,
+            LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+            LeanModels.Sv.Kernel.coreMemUnsupportedProcViol,
+            LeanModels.Sv.Kernel.coreMemCombSelfReadViolEnv,
+            LeanModels.Sv.Kernel.coreMemLatchSelfReadViol,
+            LeanModels.Sv.Kernel.coreMemEventSelfReadViol,
+            LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList,
+            LeanModels.Sv.Kernel.CoreMemProc.caseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.PStmt.caseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
+            LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe] at $h:ident)
+          (try sv_seq_reject $h:ident)
+          (try simp_all (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) [
+            LeanModels.Sv.PDesign.narrowTargetExprWidthRefusal,
+            LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+            LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+            LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+            LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+            LeanModels.Sv.narrowTargetExprWidthAssign,
+            LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+            LeanModels.Sv.narrowTargetExprWidthAssignL,
+            LeanModels.Sv.PExpr.directDefaultWidth?,
+            LeanModels.Sv.PType.defaultWidth?,
+            LeanModels.Sv.declWidthFromDims?,
+            LeanModels.Sv.findDeclByName,
+            LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+            LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+            LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+            LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+            LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+            LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+            LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+            LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+            LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+            LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+            LeanModels.Sv.Kernel.coreMemSignalNames,
+            LeanModels.Sv.Kernel.coreMemSignalNamesList,
+            LeanModels.Sv.Kernel.coreMemLhsRoot,
+            LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName])
+          -- The terminal width guard is an `if` whose value can remain
+          -- symbolic for a parameterized route.  In a timeout/refusal branch
+          -- either arm contradicts the explicit successful/timeout result,
+          -- so split the guard before asking `sv_seq_reject` to close it.
+          all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
+          (try sv_seq_inst_pass [] at $h:ident)
+          (try sv_seq_arith_pass at $h:ident)
+          (try sv_seq_inst_pass2 [] at $h:ident)
+          (try sv_seq_arith_pass2 at $h:ident)
+          all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
+          (try sv_seq_reject $h:ident)
+        )))
+      else if shouldFlatten then
+        if t.isAppOf ``Exists then
+          evalTactic (← `(tactic| (
+            rcases $h:ident with ⟨a, ⟨b, hroute⟩, hguard⟩
+            -- The existential route can still retain the refusal/continuation
+            -- matches around its first bind.  Expose that bind before applying
+            -- the inversion lemma.  The first equation is kept separate so
+            -- the intermediate result is closed before the continuation bind
+            -- is opened.
+            (try sv_seq_inst_pass [] at hroute)
+            -- The array-memory route can leave nested declaration-width and
+            -- arithmetic redexes after the first pass. Run the same bounded
+            -- follow-up passes used by the main instantiation macro before
+            -- flattening the two bind equations.
+            (try sv_seq_arith_pass at hroute)
+            (try sv_seq_inst_pass2 [] at hroute)
+            (try sv_seq_arith_pass2 at hroute)
+            -- `instantiateCoreMemUnchecked` itself is a bind whose first
+            -- equation is still existential after the outer bind inversion.
+            -- Flatten that nested route before inspecting `hroute.1` below.
+            -- The empty local-parameter list is a separate recursive helper
+            -- whose equation is intentionally excluded from the broad pass.
+            -- Reduce it here, under the existential, before exposing the
+            -- continuation bind.
+            -- The empty-list equation leaves an existential witness for the
+            -- environment.  Include the two standard existential equations
+            -- so `env = a ∧ P a` is substituted to `P env` before the
+            -- continuation bind is inspected.
+            (try simp only [LeanModels.Sv.bindLocalsLegacy,
+              LeanModels.Sv.Res.ok.injEq, reduceCtorEq,
+              exists_eq_left', exists_eq_right'] at hroute)
+            (try sv_seq_inst_flatten hroute)
+            (try sv_seq_inst_pass2 [] at hroute)
+            (try sv_seq_arith_pass2 at hroute)
+            (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.dimTableFast, List.find, List.foldl,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              ] at hroute)
+            first
+            | sv_seq_inst_done_finish hroute hguard $h:ident
+            | have hfirst := hroute.1
+            -- The first route equation can retain the two refusal matches even
+            -- after the instantiation pass.  Split them before exposing the
+            -- continuation bind.  Refusal branches are contradictory with the
+            -- successful route and close by cases.
+            all_goals (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              ] at hfirst)
+            all_goals (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              ] at hfirst)
+            all_goals (
+              (try sv_seq_inst_pass [] at hfirst)
+              (try sv_seq_arith_pass at hfirst)
+              (try sv_seq_inst_pass2 [] at hfirst)
+              (try sv_seq_arith_pass2 at hfirst)
+              (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                    LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+                LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+                LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+                LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+                LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+                LeanModels.Sv.narrowTargetExprWidthAssign,
+                LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+                LeanModels.Sv.narrowTargetExprWidthAssignL,
+                LeanModels.Sv.PExpr.directDefaultWidth?,
+                LeanModels.Sv.PType.defaultWidth?,
+                LeanModels.Sv.declWidthFromDims?,
+                LeanModels.Sv.findDeclByName,
+                LeanModels.Sv.dimTableFast, List.find, List.foldl] at hfirst)
+              all_goals (try (split at hfirst <;>
+                try simp_all (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) [
+                        LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+                  LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+                  LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+                  LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.narrowTargetExprWidthAssign,
+                  LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+                  LeanModels.Sv.narrowTargetExprWidthAssignL,
+                  LeanModels.Sv.PExpr.directDefaultWidth?,
+                  LeanModels.Sv.PType.defaultWidth?,
+                  LeanModels.Sv.declWidthFromDims?,
+                  LeanModels.Sv.findDeclByName,
+                  LeanModels.Sv.dimTableFast, List.find, List.foldl]))
+              all_goals (try (split at hfirst <;>
+                try simp_all (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) [
+                        LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+                  LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+                  LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+                  LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+                  LeanModels.Sv.narrowTargetExprWidthAssign,
+                  LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+                  LeanModels.Sv.narrowTargetExprWidthAssignL,
+                  LeanModels.Sv.PExpr.directDefaultWidth?,
+                  LeanModels.Sv.PType.defaultWidth?,
+                  LeanModels.Sv.declWidthFromDims?,
+                  LeanModels.Sv.findDeclByName,
+                  LeanModels.Sv.dimTableFast, List.find, List.foldl]))
+              all_goals (try sv_seq_reject hfirst)
+              all_goals (try (
+                have hwidth := narrowTargetExprWidthRefusal_none_of_ok hfirst.symm
+                rw [hwidth] at hfirst))
+              all_goals (try sv_seq_ok_rewrite hfirst in hroute)
+              all_goals (try (have hga := coreMem_guard_inj hguard; have hnew := hroute.2.trans hga; replace $h:ident := hnew))
+          ))))
+        else
+          evalTactic (← `(tactic| (
+            -- The route may still expose the closed refusal match around the
+            -- first bind.  Reduce that wrapper before applying the bind
+            -- inversion lemma.  `rw [Res.bind_eq_ok]` is intentionally used
+            -- only after this reduction, so a plain route equation is left
+            -- available to the caller.
+            (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              ] at $h:ident)
+            (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              ] at $h:ident)
+            all_goals (try simp (config := {failIfUnchanged := false}) only [LeanModels.Sv.Res.ok.injEq, reduceCtorEq] at $h:ident)
+            -- A refusal guard can remain as a `match` around the first bind.
+            -- Split it before applying bind inversion so the `some` branch
+            -- closes against the successful `.ok` result and the `none`
+            -- branch exposes the bind equation.
+            all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
+            (try (
+            have hpartsB := LeanModels.Sv.Res.bind_eq_ok.mp $h:ident
+            have a := hpartsB.choose
+            have ha := hpartsB.choose_spec.1
+            have hrest := hpartsB.choose_spec.2
+            -- The first bind's input equation is already `x = .ok a`.
+            -- Opening `bind_eq_ok` here is incorrect when `x` has reduced to
+            -- a successful result, which is the common concrete route.
+            (try simp (config := {maxSteps := 4000000, decide := true}) (disch := omega) [
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+              LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList] at ha)
+            (try sv_seq_arith_pass at ha)
+            (try (split at ha <;>
+              try simp_all (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) [LeanModels.Sv.dimTableFast,
+                List.find, List.foldl] <;>
+              try omega))
+            rw [← ha] at hrest
+            (try simp (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) (disch := omega) [
+                LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+              LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+              LeanModels.Sv.narrowTargetExprWidthAssign,
+              LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+              LeanModels.Sv.narrowTargetExprWidthAssignL,
+              LeanModels.Sv.PExpr.directDefaultWidth?,
+              LeanModels.Sv.PType.defaultWidth?,
+              LeanModels.Sv.declWidthFromDims?,
+              LeanModels.Sv.findDeclByName,
+              LeanModels.Sv.Kernel.coreMemPrimitiveInitialInputViol,
+              LeanModels.Sv.Kernel.coreMemPrimitiveDerivedStartupViol,
+              LeanModels.Sv.Kernel.coreMemGeneratedDeclsList,
+              LeanModels.Sv.Kernel.coreMemDropGeneratedNetMarkers,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargets,
+              LeanModels.Sv.Kernel.coreMemBlockingClockTargetsStep,
+              LeanModels.Sv.Kernel.coreMemProcBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWritesExecutable,
+              LeanModels.Sv.Kernel.coreMemStmtBlockingWrites,
+              LeanModels.Sv.Kernel.coreMemPProcessEdgeSources,
+              LeanModels.Sv.Kernel.coreMemSignalNames,
+              LeanModels.Sv.Kernel.coreMemSignalNamesList,
+              LeanModels.Sv.Kernel.coreMemLhsRoot,
+              LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName,
+              LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafe,
+              LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList] at hrest)
+            have hga := coreMem_guard_inj hrest
+            have hnew := hrest.trans hga
+            have hSeqMirNormValue := hnew
+            replace $h:ident := hnew)
+            )
+          )) )
+
+
 macro "sv_seq_inst" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
-    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
+    (try simp (config := {failIfUnchanged := false}) only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFromGated,
@@ -1077,22 +1652,47 @@ macro "sv_seq_inst" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : 
       LeanModels.Sv.Kernel.PStmt.optCaseMemoryWidthsSafe,
       LeanModels.Sv.Kernel.PStmt.listCaseMemoryWidthsSafe,
       LeanModels.Sv.Kernel.PStmt.itemsCaseMemoryWidthsSafe,
-      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe, $ls,*] at $h:ident
-    sv_seq_inst_pass [$ls,*] at $h:ident
-    (try sv_seq_arith_pass at $h:ident)
+      LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe, $ls,*] at $h:ident)
+    all_goals (try (split at $h:ident <;> try sv_seq_reject_early $h:ident))
+    all_goals (try sv_seq_inst_pass [$ls,*] at $h:ident)
+    all_goals (try sv_seq_arith_pass at $h:ident)
     -- short of the normal form: the sized constant expressions and the conditional generate constructs (a condition,
     -- decided by the arithmetic pass, opens the chosen arm to the next round)
-    repeat (
-      fail_if_success (sv_seq_inst_done $h:ident)
-      sv_seq_inst_pass2 [$ls,*] at $h:ident
-      (try sv_seq_arith_pass2 at $h:ident))))
+    -- Three bounded follow-up passes cover sized constants and conditional generate arms.
+    -- A route may already be normalized, so each pass tolerates no progress.
+    -- Stop as soon as the first pass has produced the normal form.  Running
+    -- the sized-constant pass again on an already concrete design repeats the
+    -- whole declaration and process walk and was the source of the symbolic
+    -- mirror heartbeat wall.
+    all_goals (first | sv_seq_inst_done $h:ident |
+      (try sv_seq_inst_pass2 [$ls,*] at $h:ident; try sv_seq_arith_pass2 at $h:ident))
+    all_goals (first | sv_seq_inst_done $h:ident |
+      (try sv_seq_inst_pass2 [$ls,*] at $h:ident; try sv_seq_arith_pass2 at $h:ident))
+    all_goals (first | sv_seq_inst_done $h:ident |
+      (try sv_seq_inst_pass2 [$ls,*] at $h:ident; try sv_seq_arith_pass2 at $h:ident))
+    -- Keep the successful route equation available to callers.  In particular,
+    -- `cases h` would consume the equation and leave the caller's `subst h`
+    -- (used by the structure proofs) with an unknown identifier.  A route that
+    -- is still an existential is flattened once, while an already-normalized
+    -- equation is deliberately left intact for `sv_seq_inst_done` and the
+    -- caller.
+    all_goals (try sv_seq_inst_done $h:ident)
+    all_goals (sv_seq_inst_flatten $h:ident)
+    all_goals (try sv_seq_inst_flatten $h:ident)
+    all_goals (try sv_seq_inst_flatten $h:ident)
+    -- Keep the terminal cleanup constructor-only.  Reopening all design
+    -- definitions here repeats the expensive route evaluator and can consume
+    -- the theorem heartbeat after the bind has already been normalized.
+    all_goals (try (split at $h:ident <;> try sv_seq_reject_early $h:ident))
+    all_goals (try simp only [LeanModels.Sv.Res.ok.injEq, reduceCtorEq] at $h:ident)
+  ))
 
 /-- Concrete-parameter instantiation.  The admission predicates are already closed at concrete arguments, so avoid
 the expensive `simp` decision procedure in the first pass; the follow-up pass retains it for sized constants and
 conditional generate arms. -/
 macro "sv_seq_inst_fast" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ident : tactic =>
   `(tactic| (
-    simp only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
+    simp (config := {failIfUnchanged := false}) only [LeanModels.Sv.Kernel.PDesign.instantiateE2, LeanModels.Sv.Kernel.PDesign.hasImplicitProcess,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMem,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFrom,
       LeanModels.Sv.Kernel.PDesign.instantiateCoreMemFromGated,
@@ -1109,10 +1709,40 @@ macro "sv_seq_inst_fast" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" " at " h:ide
       LeanModels.Sv.Kernel.coreMemCaseMemoryWidthSafe, $ls,*] at $h:ident
     sv_seq_inst_pass_cfg false [$ls,*] at $h:ident
     (try sv_seq_arith_pass at $h:ident)
-    repeat (
-      fail_if_success (sv_seq_inst_done $h:ident)
-      sv_seq_inst_pass2 [$ls,*] at $h:ident
-      (try sv_seq_arith_pass2 at $h:ident))))
+    -- Three bounded follow-up passes cover sized constants and conditional generate arms.
+    -- A route may already be normalized, so each pass tolerates no progress.
+    (first | sv_seq_inst_done $h:ident |
+      (try sv_seq_inst_pass2 [$ls,*] at $h:ident; try sv_seq_arith_pass2 at $h:ident))
+    (first | sv_seq_inst_done $h:ident |
+      (try sv_seq_inst_pass2 [$ls,*] at $h:ident; try sv_seq_arith_pass2 at $h:ident))
+    all_goals (try sv_seq_inst_done $h:ident)
+    all_goals (sv_seq_inst_flatten $h:ident)
+    all_goals (try sv_seq_inst_flatten $h:ident)
+    all_goals (try sv_seq_inst_flatten $h:ident)
+    all_goals (try simp only [LeanModels.Sv.Res.ok.injEq, reduceCtorEq] at $h:ident)
+    -- The terminal width-refusal walk can leave one symbolic `Option.map`
+    -- match after the successful route has been exposed.  Split only that
+    -- remaining match and reduce its concrete list traversal.  This is kept
+    -- after flattening so the route equation remains available to callers.
+    all_goals (try (split at $h:ident <;>
+      try simp_all (config := {maxSteps := 4000000, decide := true, failIfUnchanged := false}) [
+        LeanModels.Sv.PProcess.narrowTargetExprWidthViolListFuel,
+        LeanModels.Sv.PProcess.narrowTargetExprWidthViolFuel,
+        LeanModels.Sv.PStmt.narrowTargetExprWidthViolListFuel,
+        LeanModels.Sv.PStmt.narrowTargetExprWidthViolFuel,
+        LeanModels.Sv.PStmt.narrowTargetExprWidthViolItemsFuel,
+        LeanModels.Sv.GenItem.narrowTargetExprWidthViolListFuel,
+        LeanModels.Sv.GenItem.narrowTargetExprWidthViolFuel,
+        LeanModels.Sv.narrowTargetExprWidthAssign,
+        LeanModels.Sv.narrowTargetExprWidthAssignDirect,
+        LeanModels.Sv.narrowTargetExprWidthAssignL,
+        LeanModels.Sv.PExpr.directDefaultWidth?,
+        LeanModels.Sv.PType.defaultWidth?,
+        LeanModels.Sv.declWidthFromDims?,
+        LeanModels.Sv.findDeclByName,
+        LeanModels.Sv.dimTableFast, List.find, List.foldl,
+        beq_iff_eq]))
+  ))
 
 /-! The profile's conjuncts on a normal form (the arguments of `SeqProfile.of_B` / `SeqProfileI.of_B` after the edge
 view's `rfl`), one tactic each: `sv_seq_profile`, `sv_seq_profileI` and the structure stage's diagnosis
@@ -1135,7 +1765,7 @@ macro "sv_seq_prof_resolved" : tactic => `(tactic| simp [LeanModels.Sv.Kernel.co
 form, `Loop2.forValues2_slt`/`_sle`) is bounded by the route's statement fuel by `omega` from the hypotheses in
 context. -/
 macro "sv_seq_prof_procs" : tactic =>
-  `(tactic| (simp (config := {decide := true}) [LeanModels.Sv.Kernel.CoreMemDesign.procsOkFrom,
+  `(tactic| (simp (config := {maxSteps := 4000000, decide := true}) [LeanModels.Sv.Kernel.CoreMemDesign.procsOkFrom,
       LeanModels.Sv.Kernel.CoreMemDesign.procOkB, LeanModels.Sv.Kernel.coreMemEventEdge?, LeanModels.Sv.Kernel.CoreMemEvent.clockEdge?,
       LeanModels.Sv.PStmt.edgeOkB, LeanModels.Sv.PStmt.optEdgeOkB,
       LeanModels.Sv.Kernel.CoreMemDesign.combBodyB,
@@ -1161,7 +1791,17 @@ macro "sv_seq_prof_procs" : tactic =>
 
 /-- Every process in the instant profile (`procsOkIFrom`). -/
 macro "sv_seq_prof_procsI" : tactic =>
-  `(tactic| (simp (config := {decide := true}) [LeanModels.Sv.Kernel.CoreMemDesign.procsOkIFrom,
+  `(tactic| (
+    -- Split the process list before expanding each process.  A single simp
+    -- context repeats the expensive process-body walk at every list spine,
+    -- which can hit the deterministic step limit even when each process
+    -- closes independently.
+    simp only [LeanModels.Sv.Kernel.CoreMemDesign.procsOkIFrom, Bool.and_eq_true]
+    repeat' refine And.intro ?_ ?_
+    all_goals first
+      | rfl
+      | (set_option maxHeartbeats 2000000 in
+        simp (config := {decide := true, failIfUnchanged := false}) [LeanModels.Sv.Kernel.CoreMemDesign.procOkIB,
       LeanModels.Sv.Kernel.CoreMemDesign.procOkIB, LeanModels.Sv.Kernel.coreMemEventEdge?, LeanModels.Sv.Kernel.CoreMemEvent.clockEdge?,
       LeanModels.Sv.PStmt.edgeOkB, LeanModels.Sv.PStmt.optEdgeOkB,
       LeanModels.Sv.Kernel.CoreMemDesign.combBodyB,
@@ -1184,7 +1824,7 @@ macro "sv_seq_prof_procsI" : tactic =>
       LeanModels.Sv.Loop2.forValues2_slt, LeanModels.Sv.Loop2.forValues2_sle,
       LeanModels.Sv.Loop2.forValues2_slt_nval, LeanModels.Sv.Loop2.forValues2_sle_nval,
       LeanModels.Sv.Loop2.forValues2_slt_nval_add, LeanModels.Sv.Loop2.forValues2_sle_nval_add,
-      LeanModels.Sv.Loop2.forValues2_slt_add, LeanModels.Sv.Loop2.forValues2_sle_add, LeanModels.Sv.Loop2.nvalOf, LeanModels.Sv.Loop2.nvalInt, LeanModels.Sv.Loop2.envVal, LeanModels.Sv.intRange_length, List.lookup]
+      LeanModels.Sv.Loop2.forValues2_slt_add, LeanModels.Sv.Loop2.forValues2_sle_add, LeanModels.Sv.Loop2.nvalOf, LeanModels.Sv.Loop2.nvalInt, LeanModels.Sv.Loop2.envVal, LeanModels.Sv.intRange_length, List.lookup])
     <;> omega))
 
 /-- **`sv_seq_profile`**: the clocked profile of a normal form, decided by `simp` (any number of processes). -/
