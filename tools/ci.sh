@@ -750,11 +750,24 @@ sv_round_trip_step() {
 # The three not-live are sourceless (alu_div, ff_one, popcnt) and cannot become
 # fresh here. ANY STALE row is now a real finding, not harness noise.
 sv_envelope_fresh_step() {
-  local py scope=()
+  local py scope=() workers raw_workers
   ci_wants sv-envelope-fresh || return 0
   if py="$(sv_python)"; then
     mapfile -t scope < <(envelope_scope sv-envelope-fresh sv)
-    step "sv-envelope-fresh" "$py" harness/envelope_fresh.py --tier sv ${scope[@]+"${scope[@]}"}
+    # SV_ENVELOPE_WORKERS is the phase-specific throttle.  LEAN_NUM_THREADS
+    # remains a compatible lower-level override for runners that already use
+    # that convention to cap parallel work.
+    raw_workers="${SV_ENVELOPE_WORKERS:-${LEAN_NUM_THREADS:-}}"
+    if [ -z "$raw_workers" ]; then
+      raw_workers="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+    fi
+    case "$raw_workers" in
+      ''|*[!0-9]*) echo "=== [sv-envelope-fresh] FAIL — SV_ENVELOPE_WORKERS must be a positive integer"; fail+=("sv-envelope-fresh"); return 0 ;;
+    esac
+    workers="$raw_workers"
+    [ "$workers" -gt 8 ] && workers=8
+    [ "$workers" -lt 1 ] && { echo "=== [sv-envelope-fresh] FAIL — SV_ENVELOPE_WORKERS must be positive"; fail+=("sv-envelope-fresh"); return 0; }
+    step "sv-envelope-fresh" "$py" harness/envelope_fresh.py --tier sv --workers "$workers" ${scope[@]+"${scope[@]}"}
     return
   fi
   # Same discriminator as sv-round-trip, for the same reason: pyslang is not

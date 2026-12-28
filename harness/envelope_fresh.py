@@ -41,6 +41,7 @@ Exit:   0 fresh   1 stale   3 instrument refusal (incl. absent frontend)
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import copy
 import glob
 import json
@@ -250,7 +251,7 @@ def _sv_retain_proc_rewrites(env: dict) -> bool:
     return bool(env.get("retain_proc_rewrites", False))
 
 
-def check_tier(man: dict, root: str, frontend: str, only=None) -> tuple[int, list]:
+def _check_tier_serial(man: dict, root: str, frontend: str, only=None) -> tuple[int, list]:
     """`only`, when given, is the set of repo-relative envelope paths to check
     (tools/ci.sh --changed-from); every other envelope is left unmeasured."""
     rows = []
@@ -367,6 +368,40 @@ def check_tier(man: dict, root: str, frontend: str, only=None) -> tuple[int, lis
     return bad, rows
 
 
+def check_tier(man: dict, root: str, frontend: str, only=None,
+               workers: int = 1) -> tuple[int, list]:
+    """Check a tier, retaining deterministic row order while extracting in parallel."""
+    envpaths = sorted(glob.glob(os.path.join(root, man["corpus"]), recursive=True))
+    available = {os.path.relpath(p, root) for p in envpaths}
+    requested = None if only is None else set(only)
+    missing = sorted((requested - available) if requested is not None else ())
+    selected = [os.path.relpath(p, root) for p in envpaths
+                if requested is None or os.path.relpath(p, root) in requested]
+
+    if workers <= 1 or len(selected) <= 1:
+        bad, rows = _check_tier_serial(man, root, frontend, requested)
+    else:
+        # Each worker handles one envelope.  Temporary mirrors and extractor
+        # subprocesses are per-row, so no state is shared between workers.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_check_tier_serial, man, root, frontend, {rel})
+                       for rel in selected]
+            rows = []
+            for future in futures:
+                _, part = future.result()
+                rows.extend(part)
+        bad = sum(1 for verdict, _, _ in rows
+                  if verdict in ("STALE", "EXTRACT-FAILED", "UNREADABLE",
+                                "SOURCES-MISSING", "DATA-MISSING", "NO-RECIPE",
+                                "UNSAFE-SOURCE"))
+
+    rows.extend(("MISSING", rel, "envelope is absent from the selected corpus")
+                for rel in missing)
+    rows.sort(key=lambda row: row[1])
+    bad += len(missing)
+    return bad, rows
+
+
 def _report(tier: str, rows: list, bad: int) -> None:
     for verdict, rel, note in rows:
         if verdict != "FRESH":
@@ -389,6 +424,8 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None,
                     help="a file listing the repo-relative envelopes to check, one per "
                          "line (tools/ci.sh --changed-from); the others are not measured")
+    ap.add_argument("--workers", type=int, default=None,
+                    help="parallel envelope checks (default: processors, capped at 8)")
     ap.add_argument("root", nargs="?", default=REPO)
     a = ap.parse_args(argv)
     if a.self_test:
@@ -397,6 +434,23 @@ def main(argv=None) -> int:
         for t, m in sorted(MANIFESTS.items()):
             print("%-8s corpus=%-34s frontend=%s" % (t, m["corpus"], m["frontend"]["expect"]))
         return 0
+    default_workers = min(os.cpu_count() or 1, 8)
+    requested_workers = a.workers
+    if requested_workers is None:
+        raw_workers = os.environ.get("SV_ENVELOPE_WORKERS")
+        if raw_workers:
+            try:
+                requested_workers = int(raw_workers)
+            except ValueError:
+                print("envelope_fresh: SV_ENVELOPE_WORKERS must be an integer",
+                      file=sys.stderr)
+                return 3
+        else:
+            requested_workers = default_workers
+    if requested_workers < 1:
+        print("envelope_fresh: --workers must be positive", file=sys.stderr)
+        return 3
+    workers = min(requested_workers, 8)
     if not a.tier or a.tier not in MANIFESTS:
         print("envelope_fresh: --tier must be one of: %s" % ", ".join(sorted(MANIFESTS)),
               file=sys.stderr)
@@ -420,7 +474,8 @@ def main(argv=None) -> int:
         total = len(glob.glob(os.path.join(a.root, man["corpus"]), recursive=True))
         print("envelope_fresh[%s]: --only selects %d of %d envelopes; the rest are not measured"
               % (a.tier, len(only), total))
-    bad, rows = check_tier(man, a.root, frontend, only)
+    print("envelope_fresh[%s]: workers %d" % (a.tier, workers))
+    bad, rows = check_tier(man, a.root, frontend, only, workers)
     _report(a.tier, rows, bad)
     return 1 if bad else 0
 
@@ -470,16 +525,25 @@ def self_test() -> int:
     # 1. FRESH: the committed envelope still regenerates.
     with tempfile.TemporaryDirectory() as t:
         man = _fixture(t, live)
-        n, rows = check_tier(man, t, resolve_frontend(man))
+        frontend = resolve_frontend(man)
+        n, rows = check_tier(man, t, frontend, workers=1)
+        np, rowsp = check_tier(man, t, frontend, workers=2)
         check("a fresh envelope passes", n, 0)
         check("  ...and is reported FRESH", rows[0][0], "FRESH")
+        check("serial and parallel rows agree", (n, rows), (np, rowsp))
 
     # 2. STALE: the source moved on and the envelope did not -- the defect.
     with tempfile.TemporaryDirectory() as t:
         man = _fixture(t, live, source="x = 1\ndef added(): pass\n")
-        n, rows = check_tier(man, t, resolve_frontend(man))
+        n, rows = check_tier(man, t, resolve_frontend(man), workers=2)
         check("an envelope left behind is STALE", n, 1)
         check("  ...named as STALE", rows[0][0], "STALE")
+        n, rows = check_tier(
+            man, t, resolve_frontend(man),
+            only={"Examples/fake/a/a.json", "Examples/fake/a/missing.json"},
+            workers=2)
+        check("a missing selected envelope FAILS", n, 2)
+        check("  ...named as MISSING", rows[1][0], "MISSING")
 
     # 3. THE STAMP IS EXCLUDED: differing ONLY in the stamp is not staleness.
     #    Without this the python tier reads 53 of 61 stale on a fresh clone.
