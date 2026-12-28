@@ -2,22 +2,39 @@
 """Build a scheduled target group one target at a time.
 
 Keeping a result for each target makes a runner shutdown diagnosable.  The
-target's subprocess is wrapped with ``/usr/bin/time -v`` so the next run has
-actual RSS measurements to guide the shard split.
+target's subprocess is wrapped by a small Python resource probe so the next run
+has actual RSS measurements to guide the shard split.
 """
 
 import argparse
 import json
-import resource
+import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 
-def _rss_kb():
-    # ru_maxrss is kilobytes on Linux.  It is cumulative for children, so the
-    # value is a conservative group watermark when several targets run.
-    return int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+_TIMED_RUNNER = (
+    "import resource, subprocess, sys; "
+    "completed = subprocess.run(sys.argv[2:], check=False); "
+    "print('ci_build_group_peak_rss_kb=%d' % "
+    "resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, file=sys.stderr); "
+    "raise SystemExit(completed.returncode)"
+)
+
+
+def _time_stats(log_path):
+    """Read the per-target RSS measurement from the target log."""
+    text = log_path.read_text(encoding="utf-8", errors="replace")
+    matches = re.findall(
+        r"^ci_build_group_peak_rss_kb=(\d+)\s*$",
+        text,
+        re.MULTILINE,
+    )
+    # Compiler diagnostics share the artifact with the wrapper.  The wrapper
+    # emits its marker after the child exits, so the final marker is authoritative.
+    return int(matches[-1]) if matches else None
 
 
 def _write_results(results_path, results):
@@ -36,20 +53,26 @@ def build_group(targets, log_dir, results_path):
         started = time.monotonic()
         print("start target=%s" % target, flush=True)
         with target_log.open("w", encoding="utf-8") as output:
-            command = ["lake", "-q", "--log-level=error", "build", target]
+            # Keep stdout/stderr and the wrapper's resource report together.  The
+            # artifact therefore retains compiler diagnostics on both success
+            # and failure, while the result row exposes the peak RSS used to
+            # choose the next shard split.
+            command = [sys.executable, "-c", _TIMED_RUNNER, "ci-build-group",
+                       "lake", "-q", "--log-level=error", "build", target]
             completed = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT,
                                        check=False)
         elapsed = int(round(time.monotonic() - started))
+        peak_rss_kb = _time_stats(target_log)
         row = {"target": target,
                "status": "pass" if completed.returncode == 0 else "fail",
                "rc": completed.returncode,
                "seconds": elapsed,
-               "group_maxrss_kb": _rss_kb()}
+               "peak_rss_kb": peak_rss_kb}
         results.append(row)
         _write_results(results_path, results)
-        print("finished target=%s rc=%d seconds=%d group_maxrss_kb=%s" %
+        print("finished target=%s rc=%d seconds=%d peak_rss_kb=%s" %
               (target, row["rc"], row["seconds"],
-               row["group_maxrss_kb"] if row["group_maxrss_kb"] is not None else "unknown"),
+               row["peak_rss_kb"] if row["peak_rss_kb"] is not None else "unknown"),
               flush=True)
     return 0 if all(row["rc"] == 0 for row in results) else 1
 

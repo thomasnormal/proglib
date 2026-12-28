@@ -48,6 +48,14 @@ class SvCiWiringTests(unittest.TestCase):
         self.assertIn("lake -q --log-level=error build leanmodels-run", section)
         self.assertIn("python3 tools/leanpy --stamp-after-build", section)
 
+    def test_scheduled_group_upload_keeps_target_logs_on_failure(self):
+        source = CI_WORKFLOW.read_text(encoding="utf-8")
+        group = source[source.index("  group-build:"):source.index("  long:")]
+        self.assertIn("--log-dir .ci/group/${{ matrix.id }}.targets", group)
+        upload = group[group.index("      - name: Upload target group result"):]
+        self.assertIn("if: always()", upload)
+        self.assertIn("path: .ci/group", upload)
+
     def test_canonical_e_backend_is_run_by_the_sv2_suite(self):
         source = CI_SCRIPT.read_text(encoding="utf-8")
         match = re.search(

@@ -13,7 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SV_HEAVY_BYTES = 30_000
-SV_SHARD_COUNT = 8
+# Keep ordinary SV groups below the hosted runner's observed cancellation
+# window.  Heavy targets remain singleton groups.  The build helper records
+# per-target time and RSS so this can be tuned from the farm without dropping
+# any target.
+SV_SHARD_COUNT = 16
 
 
 def _target_weight(path):
