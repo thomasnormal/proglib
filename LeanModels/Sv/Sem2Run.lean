@@ -131,6 +131,7 @@ def resolveConcatLhs2 (fuel : Nat) (st : SvState) : Lhs2 →
       match window with
       | some (lo, width) => return [(name, lo, width)]
       | none => .unsupported "continuous concatenation target has no fixed window"
+termination_by l => sizeOf l
 
 /-- Apply a sampled continuous-assignment RHS to concatenated leaves. LVec is
 LSB-first, while a concatenation lists its leaves MSB-first, so the first

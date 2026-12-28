@@ -508,6 +508,7 @@ def PExpr.widthQueryNames : PExpr → List String
   | .aggregateMember _ _ => []
   | .lit _ | .ident _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _
   | .int _ | .fill _ | .typeBits _ _ | .unsupported _ _ => []
+termination_by e => sizeOf e
 
 /-- An enum member value: an integer, or an x/z bits string (metadata
 fidelity — x/z members cannot be used as constants). -/

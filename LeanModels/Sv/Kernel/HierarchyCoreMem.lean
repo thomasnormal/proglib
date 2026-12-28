@@ -128,10 +128,11 @@ private def hParamType (vals : List (String × PExpr)) : PType → PType
 private def hParamDecl (vals : List (String × PExpr)) (d : PDecl) : PDecl :=
   { d with type := hParamType vals d.type, unpackedDims := d.unpackedDims.map (hParamDim vals), init := d.init.map (hParamExpr vals) }
 
+mutual
 private def hParamLhs (vals : List (String × PExpr)) : PLhs → PLhs
   | .bitSel n i => .bitSel n (hParamExpr vals i)
   | .partSel n a b => .partSel n (hParamExpr vals a) (hParamExpr vals b)
-  | .concat xs => .concat (xs.map (hParamLhs vals))
+  | .concat xs => .concat (hParamLhsList vals xs)
   | .arrayElem n xs => .arrayElem n (xs.map (hParamExpr vals))
   | .arrayBitSel n xs bit =>
       .arrayBitSel n (xs.map (hParamExpr vals)) (hParamExpr vals bit)
@@ -140,6 +141,13 @@ private def hParamLhs (vals : List (String × PExpr)) : PLhs → PLhs
   | .aggregateMember n path =>
       .aggregateMember n (path.map fun (field, ix) => (field, ix.map (hParamExpr vals)))
   | l => l
+termination_by structural lhs => lhs
+
+private def hParamLhsList (vals : List (String × PExpr)) : List PLhs → List PLhs
+  | [] => []
+  | x :: xs => hParamLhs vals x :: hParamLhsList vals xs
+termination_by structural xs => xs
+end
 
 mutual
 private def hParamStmt (vals : List (String × PExpr)) : PStmt → PStmt
@@ -275,6 +283,7 @@ theorem hParamVals_signed_narrow_refusal :
         "signed parameter 'P' has width 4, which the hierarchy substitution cannot preserve in a wider context") := by
   rfl
 
+mutual
 private def hLhs (pfx : String) : PLhs → PLhs
   | .ident n => .ident (pfx ++ n)
   | .bitSel n i => .bitSel (pfx ++ n) (hExpr pfx i)
@@ -285,7 +294,14 @@ private def hLhs (pfx : String) : PLhs → PLhs
   | .arrayPart n is m a b => .arrayPart (pfx ++ n) (is.map (hExpr pfx)) m (hExpr pfx a) (hExpr pfx b)
   | .aggregateMember n path =>
       .aggregateMember (pfx ++ n) (path.map fun (field, ix) => (field, ix.map (hExpr pfx)))
-  | .concat xs => .concat (xs.map (hLhs pfx))
+  | .concat xs => .concat (hLhsList pfx xs)
+termination_by structural lhs => lhs
+
+private def hLhsList (pfx : String) : List PLhs → List PLhs
+  | [] => []
+  | x :: xs => hLhs pfx x :: hLhsList pfx xs
+termination_by structural xs => xs
+end
 
 mutual
 private def hStmt (pfx : String) : PStmt → PStmt
@@ -393,52 +409,50 @@ declaration is collected by `coreMemGeneratedDeclsList`, while this walk keeps
 the source process nodes.  Instance nodes are consumed by the hierarchy merge
 and therefore do not become a spurious `Instance` process in the merged E
 design (IEEE 1800-2023 §§23.3.3, 27). -/
+/-- The bodies of a generate loop in order, one for each value of the loop variable. -/
+private def generatedParentIters (body : Int → Res (List PProcess)) : List Int → Res (List PProcess)
+  | [] => .ok []
+  | v :: vs => do
+      let ps ← body v
+      let qs ← generatedParentIters body vs
+      .ok (ps ++ qs)
+
 mutual
-private def generatedParentItem (env : IEnv) (fuel : Nat) (vals : List (String × Int)) :
-    GenItem → Res (List PProcess)
-  | .process p => .ok [coreMemSubstProcess { genvars := vals } p]
-  | .elabSystemTask n path => do
+private def generatedParentItem (env : IEnv) (fuel : Nat) :
+    GenItem → List (String × Int) → Res (List PProcess)
+  | .process p, vals => .ok [coreMemSubstProcess { genvars := vals } p]
+  | .elabSystemTask n path, vals => do
       elabSystemTask (coreMemBindVals env { genvars := vals }) n path
       .ok []
-  | .decl _ | .localParam _ | .inst _ => .ok []
-  | .unsupported k t => .ok [.unsupported k t]
-  | .genIf cond thenB elseB =>
+  | .decl _, _ | .localParam _, _ | .inst _, _ => .ok []
+  | .unsupported k t, _ => .ok [.unsupported k t]
+  | .genIf cond thenB elseB, vals =>
       match evalGenGuard (coreMemBindVals env { genvars := vals }) cond with
       | .error e => .unsupported s!"generate if: {e}"
-      | .ok v => if v != 0 then generatedParentList env fuel vals thenB
-                 else generatedParentList env fuel vals elseB
-  | .genFor _label g initE bound step _rc body =>
+      | .ok v => if v != 0 then generatedParentGo env fuel thenB vals
+                 else generatedParentGo env fuel elseB vals
+  | .genFor _label g initE bound step _rc body, vals =>
       let env' := coreMemBindVals env { genvars := vals }
       match evalInt env' initE, stepDelta g step with
       | .ok i0, .ok δ => do
           let vs ← genvarSeq env' g bound δ fuel i0
-          generatedParentIters env fuel vals g vs body
+          generatedParentIters (fun v => generatedParentGo env fuel body ((g, v) :: vals)) vs
       | .error e, _ => .unsupported s!"generate for: {e}"
       | _, .error e => .unsupported s!"generate for: {e}"
+termination_by structural it => it
 
-  termination_by it => (sizeOf it, 0)
-  decreasing_by all_goals (simp_wf; omega)
-
-private def generatedParentList (env : IEnv) (fuel : Nat) (vals : List (String × Int)) :
-    List GenItem → Res (List PProcess)
-  | [] => .ok []
-  | it :: rest => do
-      let ps ← generatedParentItem env fuel vals it
-      let qs ← generatedParentList env fuel vals rest
-      .ok (ps ++ qs)
-  termination_by xs => (sizeOf xs, 0)
-  decreasing_by all_goals (simp_wf; omega)
-
-private def generatedParentIters (env : IEnv) (fuel : Nat) (vals : List (String × Int))
-    (g : String) : List Int → List GenItem → Res (List PProcess)
+private def generatedParentGo (env : IEnv) (fuel : Nat) :
+    List GenItem → List (String × Int) → Res (List PProcess)
   | [], _ => .ok []
-  | v :: vs, body => do
-      let ps ← generatedParentList env fuel ((g, v) :: vals) body
-      let qs ← generatedParentIters env fuel vals g vs body
+  | it :: rest, vals => do
+      let ps ← generatedParentItem env fuel it vals
+      let qs ← generatedParentGo env fuel rest vals
       .ok (ps ++ qs)
-  termination_by vs body => (sizeOf body, vs.length + 1)
-  decreasing_by all_goals (simp_wf; omega)
+termination_by structural xs => xs
 end
+
+private def generatedParentList (env : IEnv) (fuel : Nat) (vals : List (String × Int)) (xs : List GenItem) :
+    Res (List PProcess) := generatedParentGo env fuel xs vals
 
 private structure HChild where
   child : PDesign

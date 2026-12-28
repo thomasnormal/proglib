@@ -381,6 +381,7 @@ def CoreMemDesign.evalIdxV (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
   match evalInt env e with
   | .ok i => .ok (LVec.ofInt 32 i)
   | .error _ => E.evalV env elems v mv none e
+termination_by 2 * sizeOf e + 1
 
 /-- `evalExprLocals` on a view and a memory view: the same arms in the same order; a one-rank element read of a memory
 is its read equation (`readV`), other ranks and part selects of a memory the route's refusals. -/
@@ -459,6 +460,7 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
         return (← E.evalV env elems v mv ctx a).toTwoState
       else E.evalScalarV env elems v ctx e
   | e => E.evalScalarV env elems v ctx e
+termination_by e => 2 * sizeOf e
 
 /-- `evalMemExprListLocals` on a view. -/
 def CoreMemDesign.evalListV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat)) (v : SvState)
@@ -468,6 +470,7 @@ def CoreMemDesign.evalListV (E : CoreMemDesign) (env : IEnv) (elems : List (Stri
       let x ← E.evalV env elems v mv none e
       let xs ← E.evalListV env elems v mv es
       .ok (x :: xs)
+termination_by es => 2 * sizeOf es
 
 end
 

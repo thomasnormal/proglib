@@ -808,9 +808,28 @@ def coreMemArrayIndicesMayOverlap : List PExpr → List PExpr → Bool
       | _, _ => true
   | _, _ => true
 
+mutual
+/-- The atoms of an assignment target.  Recursion is structural, so the kernel reduces it on a closed target. -/
 def coreMemLhsParts : PLhs → List PLhs
-  | .concat parts => parts.flatMap coreMemLhsParts
+  | .concat parts => coreMemLhsPartsList parts
   | lhs => [lhs]
+termination_by structural lhs => lhs
+
+def coreMemLhsPartsList : List PLhs → List PLhs
+  | [] => []
+  | part :: rest => coreMemLhsParts part ++ coreMemLhsPartsList rest
+termination_by structural parts => parts
+end
+
+theorem coreMemLhsPartsList_eq_flatMap (parts : List PLhs) :
+    coreMemLhsPartsList parts = parts.flatMap coreMemLhsParts := by
+  induction parts with
+  | nil => simp only [coreMemLhsPartsList, List.flatMap_nil]
+  | cons part rest ih => simp only [coreMemLhsPartsList, List.flatMap_cons, ih]
+
+theorem coreMemLhsParts_concat (parts : List PLhs) :
+    coreMemLhsParts (.concat parts) = parts.flatMap coreMemLhsParts := by
+  simp only [coreMemLhsParts, coreMemLhsPartsList_eq_flatMap]
 
 def coreMemLhsMayOverlapAtom (lhs rhs : PLhs) : Bool :=
   match lhs, rhs with
@@ -927,9 +946,9 @@ time-zero guard must recognize this parser-native boundary.  A connection
 from an internal signal remains a driver and is still checked. -/
 def coreMemPortAliasAtTimeZero (d : PDesign) : PProcess → Bool
   | .assign target (.ident source) =>
-      target.contains "." && coreMemInputPortB d source
+      target.toList.contains '.' && coreMemInputPortB d source
   | .assignL (.ident target) (.ident source) =>
-      target.contains "." && coreMemInputPortB d source
+      target.toList.contains '.' && coreMemInputPortB d source
   | _ => false
 
 def coreMemTimeZeroSourceWritesFor (d : PDesign) (p : PProcess) : List String :=
@@ -1322,6 +1341,7 @@ def coreMemSubstExpr (scope : CoreMemScope) : PExpr → PExpr
           (coreMemSubstExpr scope a) (coreMemSubstExpr scope b)
   | .functionCall n xs => .functionCall n (xs.map (coreMemSubstExpr scope))
   | e => e
+termination_by e => sizeOf e
 
 def coreMemSubstLhs (scope : CoreMemScope) : PLhs → PLhs
   | .ident n => match scope.genLabels with
@@ -1349,6 +1369,7 @@ def coreMemSubstLhs (scope : CoreMemScope) : PLhs → PLhs
       | [] => .aggregateMember n (path.map fun (field, ix) => (field, ix.map (coreMemSubstExpr scope)))
       | _ => .aggregateMember (coreMemGeneratedName scope n)
           (path.map fun (field, ix) => (field, ix.map (coreMemSubstExpr scope)))
+termination_by e => sizeOf e
 
 def coreMemSubstDim (scope : CoreMemScope) (d : PDim) : PDim :=
   { msb := coreMemSubstExpr scope d.msb, lsb := coreMemSubstExpr scope d.lsb }
@@ -1665,6 +1686,7 @@ def coreMemPAssignLhsKeys : PLhs → List (String × List PExpr)
   | .arrayBitSel name indices bit => [(name, indices ++ [bit])]
   | .aggregateMember name _ => [(name, [])]
   | .concat parts => parts.flatMap coreMemPAssignLhsKeys
+termination_by e => sizeOf e
 
 mutual
 def coreMemPExprMemoryKeys : PExpr → List (String × List PExpr)
@@ -1679,6 +1701,7 @@ def coreMemPExprMemoryKeys : PExpr → List (String × List PExpr)
   | .repl count arg => coreMemPExprMemoryKeys count ++ coreMemPExprMemoryKeys arg
   | .aggregateMember name _ => [(name, [])]
   | _ => []
+termination_by e => sizeOf e
 
 def coreMemPExprMemoryKeysList : List PExpr → List (String × List PExpr)
   | [] => []
@@ -2427,6 +2450,7 @@ def coreMemLhsIndexReadLhss : PLhs → List PLhs
       coreMemExprReadLhssList indices ++ coreMemExprReadLhss bit
   | .aggregateMember _ path =>
       (path.filterMap (fun step => step.2)).flatMap coreMemExprReadLhss
+termination_by e => sizeOf e
 
 def coreMemLhsCommonWrites : List (List PLhs) → List PLhs
   | [] => []
@@ -2539,6 +2563,7 @@ def coreMemResolveLhsIndices (env : IEnv) : PLhs → PLhs
   | .aggregateMember name path =>
       .aggregateMember name (path.map fun (field, index) =>
         (field, index.map (coreMemResolveIndex env)))
+termination_by e => sizeOf e
 
 def coreMemLhsDebug (lhs : PLhs) : String :=
   match lhs with
@@ -3151,6 +3176,7 @@ def coreMemLhsLocs (ci : PExpr → Option Int) : PLhs → List String
           | none => (acc.1, false))
         | _ => (acc.1, false)) (n, true)).1]
   | .concat parts => parts.attach.flatMap fun ⟨p, _⟩ => coreMemLhsLocs ci p
+termination_by e => sizeOf e
 
 mutual
 /-- Write locations of a statement with their kind (`true` = blocking, Active region). -/

@@ -407,6 +407,7 @@ def CoreMemDesign.readsIdxV (E : CoreMemDesign) (env : IEnv) (elems : List (Stri
   match evalInt env e with
   | .ok _ => []
   | .error _ => E.readsV env elems none e
+termination_by 2 * sizeOf e + 1
 
 /-- **The names `evalV` reads on the view**, arm by arm: a compiled scalar subexpression reads its compiled
 identifiers, a memory element read reads its index (the memory view is not a name). -/
@@ -458,12 +459,14 @@ def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String 
       if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then E.readsV env elems ctx a
       else (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e => (instExpr2 env (E.widthsOf elems) ctx e).idents
+termination_by e => 2 * sizeOf e
 
 /-- `readsV` of a list (the list arm of `evalV`). -/
 def CoreMemDesign.readsListV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat)) :
     List PExpr → List String
   | [] => []
   | e :: es => E.readsV env elems none e ++ E.readsListV env elems es
+termination_by es => 2 * sizeOf es
 
 end
 

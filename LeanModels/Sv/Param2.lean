@@ -158,7 +158,7 @@ def declWidthFromDims? (env : IEnv) (name : String) : Option Nat :=
   let rec find : List (String × List (Int × Int)) → Option (List (Int × Int))
     | [] => none
     | (n, ds) :: rest => if n == name then some ds else find rest
-    termination_by xs => xs
+    termination_by structural xs => xs
   (find env.dims).map (List.foldl (fun w (m, l) => w * ((m - l).natAbs + 1)) 1)
 
 def findDeclByName (decls : List PDecl) (name : String) : Option PDecl :=
@@ -2016,6 +2016,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
   | .unsupported "ConversionExpression:unsized-xz" payload =>
       unsizedXZ2 ctx payload
   | .unsupported k t => .unsupported k t
+termination_by e => 2 * sizeOf e
 
 /-- Concat parts are self-determined (unsized literals in concats are
 illegal SV — loud via the `Fill` arm). -/
@@ -2023,6 +2024,7 @@ def instParts2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → List
   | [] => []
   | p :: rest =>
       instExpr2 env elems (selfWidth2 env elems p) p :: instParts2 env elems rest
+termination_by ps => 2 * sizeOf ps
 
 /-- Instantiate an operand at context width `ctx`, wrapping RIGID
 expressions whose intrinsic width differs in an explicit `resize`
@@ -2115,11 +2117,13 @@ def instDivOperand2 (env : IEnv) (elems : List (String × Nat))
   | operand =>
       let source := divOperandWidth2 env elems operand
       fitDivOperand2 signed ctx source (instExpr2 env elems (source.orElse (fun _ => ctx)) operand)
+termination_by e => 2 * sizeOf e + 1
 
 def instDivParts2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → List Expr2
   | [] => []
   | operand :: rest =>
       instDivOperand2 env elems false (divOperandWidth2 env elems operand) operand :: instDivParts2 env elems rest
+termination_by es => 2 * sizeOf es
 
 def fitExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
     (e : PExpr) : Expr2 :=
@@ -2139,6 +2143,7 @@ def fitExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
             else .resize tw (instExpr2 env elems (some sw) e)
         | none => instExpr2 env elems ctx e
       else instExpr2 env elems ctx e
+termination_by 2 * sizeOf e + 1
 end
 
 /-! Assignment conversion (§6.11, §11.8) uses the source expression's
@@ -3250,6 +3255,7 @@ private def initialDiagnosticOnly : PStmt → Except String Unit
       | some "$fatal" => throw "elaboration check executes $fatal"
       | _ => throw "initial process is not an elaboration check"
   | _ => throw "initial process is not an elaboration check"
+termination_by s => sizeOf s
 
 mutual
 private def initialCheckStmt (env : IEnv) : PStmt → Except String Unit
