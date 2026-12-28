@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/hierarchy_child_memory_e/hierarchy_child_memory_e.sv",
-      "sha256": "0ea2ae5f25bd721950be6ba04e8da8b127573a30a969d2d3b7373d7da98c9688"
+      "sha256": "d562ff0cf99c321d2c66eae77ba1d7346e6063340adcc08281e9acd2e16e7aab"
     }
   ],
   "packages": [],
@@ -443,74 +443,44 @@
             }
           },
           {
-            "kind": "Unsupported",
+            "kind": "Port",
             "span": {
               "line": 12,
-              "col": 23,
+              "col": 24,
               "end_line": 12,
-              "end_col": 27
+              "end_col": 28
             },
-            "sv_kind": "PortSymbol:net-z",
-            "text": "qgen",
-            "metadata": {
-              "name": "qgen",
-              "width": {
-                "kind": "PackedType",
-                "packed": [
-                  {
-                    "msb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 12,
-                        "col": 18,
-                        "end_line": 12,
-                        "end_col": 19
-                      },
-                      "value": 1,
-                      "resolved_width": null
+            "name": "qgen",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 12,
+                      "col": 19,
+                      "end_line": 12,
+                      "end_col": 20
                     },
-                    "lsb": {
-                      "kind": "Int",
-                      "span": {
-                        "line": 12,
-                        "col": 20,
-                        "end_line": 12,
-                        "end_col": 21
-                      },
-                      "value": 0,
-                      "resolved_width": null
-                    }
+                    "value": 1,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 12,
+                      "col": 21,
+                      "end_line": 12,
+                      "end_col": 22
+                    },
+                    "value": 0,
+                    "resolved_width": null
                   }
-                ],
-                "resolved": 2
-              },
-              "net_kind": "Wire",
-              "signed": false,
-              "four_state": true,
-              "is_net": true,
-              "driver_reason": "instance output selects a non-static window",
-              "driver_records": [
-                {
-                  "bounds": [
-                    0,
-                    0
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "ug",
-                  "generated": true,
-                  "source": "qgen[i]"
-                },
-                {
-                  "bounds": [
-                    1,
-                    1
-                  ],
-                  "owner_kind": "InstanceSymbol",
-                  "owner_name": "ug",
-                  "generated": true,
-                  "source": "qgen[i]"
                 }
-              ]
+              ],
+              "resolved": 2
             }
           }
         ],

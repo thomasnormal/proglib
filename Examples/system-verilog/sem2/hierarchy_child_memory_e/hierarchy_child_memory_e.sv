@@ -9,7 +9,7 @@ endmodule
 module hierarchy_child_memory_e #(parameter int W = 8, parameter int D = 4) (
     input logic clk, input logic [W-1:0] d0, input logic [W-1:0] d1, input logic [1:0] dgen,
     output logic [W-1:0] q0, output logic [W-1:0] q1,
-    output wire [1:0] qgen);
+    output logic [1:0] qgen);
   hierarchy_child_memory_leaf #(.W(W), .D(D)) u0(.clk(clk), .d(d0), .q(q0));
   hierarchy_child_memory_leaf #(.W(W), .D(D)) u1(.clk(clk), .d(d1), .q(q1));
   for (genvar i = 0; i < 2; i++) begin : g
