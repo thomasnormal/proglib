@@ -767,9 +767,9 @@ open Lean Elab Command Term Meta in
       else
         Tactic.run pf.mvarId! do
           Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
-            | ok E => (sv_seq_inst [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
-            | timeout => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM
-            | unsupported m => sv_seq_inst [$eI:ident, $pI:ident] at hSeqM))
+            | ok E => (sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
+            | timeout => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM
+            | unsupported m => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM))
       unless rest.isEmpty do throwError "seq_mirror: the instantiation's equation was not proved"
       let pf ← instantiateMVars pf
       if pf.hasMVar then throwError "seq_mirror: the instantiation's proof has metavariables"
