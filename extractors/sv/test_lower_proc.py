@@ -1152,6 +1152,32 @@ class NetsAsVariables(Base):
         self.assertEqual(sv_kinds(m), [])
         self.assertEqual(self.decl(m, "w")["kind"], "Var")
 
+    def test_generated_indexed_part_selects_tile_a_net(self):
+        m = self.top(
+            "wire [11:0] all; "
+            "for (genvar g = 0; g < 2; g = g + 1) begin : lanes "
+            "assign all[g*6 +: 6] = ~a[g*6 +: 6]; end "
+            "assign y = all;",
+            ports="input logic [11:0] a, output logic [11:0] y")
+        self.assertNotIn("NetSymbol:net-z", sv_kinds(m))
+        self.assertEqual(self.decl(m, "all")["kind"], "Var")
+
+    def test_generated_indexed_part_select_overlap_and_hole_stay_refused(self):
+        overlap = self.top(
+            "wire [11:0] all; "
+            "for (genvar g = 0; g < 2; g = g + 1) begin : lanes "
+            "assign all[g*6 +: 7] = ~a[g*6 +: 7]; end "
+            "assign y = all;",
+            ports="input logic [11:0] a, output logic [11:0] y")
+        self.assertIn("NetSymbol:net-z", sv_kinds(overlap))
+        hole = self.top(
+            "wire [11:0] all; "
+            "for (genvar g = 0; g < 2; g = g + 1) begin : lanes "
+            "assign all[g*7 +: 5] = ~a[g*7 +: 5]; end "
+            "assign y = all;",
+            ports="input logic [11:0] a, output logic [11:0] y")
+        self.assertIn("NetSymbol:net-z", sv_kinds(hole))
+
     def test_generated_full_width_output_port_driver(self):
         m = self.top(
             "if (1) begin : g assign z_out = 1'b0; end",

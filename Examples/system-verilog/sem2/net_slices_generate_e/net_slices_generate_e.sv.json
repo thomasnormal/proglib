@@ -1,0 +1,415 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "net_slices_generate_e",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/net_slices_generate_e/net_slices_generate_e.sv",
+      "sha256": "2821699b43cb892fa68b11c2b9ee639f25981ddcfea6085d65b1ea41f7245fed"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "net_slices_generate_e",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 50,
+              "end_line": 2,
+              "end_col": 51
+            },
+            "name": "x",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 44,
+                      "end_line": 2,
+                      "end_col": 46
+                    },
+                    "value": 11,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 47,
+                      "end_line": 2,
+                      "end_col": 48
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 12
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 73,
+              "end_line": 2,
+              "end_col": 74
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 67,
+                      "end_line": 2,
+                      "end_col": 69
+                    },
+                    "value": 11,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 70,
+                      "end_line": 2,
+                      "end_col": 71
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 12
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 15,
+              "end_line": 3,
+              "end_col": 18
+            },
+            "name": "all",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 9,
+                      "end_line": 3,
+                      "end_col": 11
+                    },
+                    "value": 11,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 12,
+                      "end_line": 3,
+                      "end_col": 13
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 12
+            },
+            "init": null,
+            "net_as_variable": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 7,
+              "col": 10,
+              "end_line": 7,
+              "end_col": 17
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 7,
+                "col": 10,
+                "end_line": 7,
+                "end_col": 11
+              },
+              "width": 12,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Ident",
+              "span": {
+                "line": 7,
+                "col": 14,
+                "end_line": 7,
+                "end_col": 17
+              },
+              "width": 12,
+              "name": "all"
+            }
+          }
+        ],
+        "generates": [
+          {
+            "kind": "GenerateFor",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 6
+            },
+            "label": "lanes",
+            "genvar": "g",
+            "init": {
+              "kind": "Int",
+              "span": {
+                "line": 4,
+                "col": 19,
+                "end_line": 4,
+                "end_col": 20
+              },
+              "value": 0,
+              "resolved_width": 32
+            },
+            "bound": {
+              "kind": "Binary",
+              "span": {
+                "line": 4,
+                "col": 22,
+                "end_line": 4,
+                "end_col": 27
+              },
+              "width": 1,
+              "op": "s<",
+              "left": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 4,
+                  "col": 22,
+                  "end_line": 4,
+                  "end_col": 23
+                },
+                "name": "g"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 4,
+                  "col": 26,
+                  "end_line": 4,
+                  "end_col": 27
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
+            },
+            "step": {
+              "kind": "Unary",
+              "span": {
+                "line": 4,
+                "col": 29,
+                "end_line": 4,
+                "end_col": 38
+              },
+              "width": null,
+              "op": "++",
+              "operand": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 4,
+                  "col": 29,
+                  "end_line": 4,
+                  "end_col": 30
+                },
+                "name": "g"
+              }
+            },
+            "resolved_count": 2,
+            "body": [
+              {
+                "kind": "Assign",
+                "span": {
+                  "line": 5,
+                  "col": 12,
+                  "end_line": 5,
+                  "end_col": 40
+                },
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 5,
+                    "col": 12,
+                    "end_line": 5,
+                    "end_col": 25
+                  },
+                  "width": 6,
+                  "name": "all",
+                  "indices": [],
+                  "part": {
+                    "mode": "up",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 5,
+                        "col": 16,
+                        "end_line": 5,
+                        "end_col": 19
+                      },
+                      "width": 32,
+                      "op": "*",
+                      "left": {
+                        "kind": "GenvarRef",
+                        "span": {
+                          "line": 5,
+                          "col": 16,
+                          "end_line": 5,
+                          "end_col": 17
+                        },
+                        "name": "g"
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 5,
+                          "col": 18,
+                          "end_line": 5,
+                          "end_col": 19
+                        },
+                        "value": 6,
+                        "resolved_width": 32
+                      }
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 5,
+                        "col": 23,
+                        "end_line": 5,
+                        "end_col": 24
+                      },
+                      "value": 6,
+                      "resolved_width": 32
+                    }
+                  }
+                },
+                "value": {
+                  "kind": "Unary",
+                  "span": {
+                    "line": 5,
+                    "col": 28,
+                    "end_line": 5,
+                    "end_col": 40
+                  },
+                  "width": 6,
+                  "op": "~",
+                  "operand": {
+                    "kind": "ArraySel",
+                    "span": {
+                      "line": 5,
+                      "col": 29,
+                      "end_line": 5,
+                      "end_col": 40
+                    },
+                    "width": 6,
+                    "name": "x",
+                    "indices": [],
+                    "part": {
+                      "mode": "up",
+                      "left": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 5,
+                          "col": 31,
+                          "end_line": 5,
+                          "end_col": 34
+                        },
+                        "width": 32,
+                        "op": "*",
+                        "left": {
+                          "kind": "GenvarRef",
+                          "span": {
+                            "line": 5,
+                            "col": 31,
+                            "end_line": 5,
+                            "end_col": 32
+                          },
+                          "name": "g"
+                        },
+                        "right": {
+                          "kind": "Int",
+                          "span": {
+                            "line": 5,
+                            "col": 33,
+                            "end_line": 5,
+                            "end_col": 34
+                          },
+                          "value": 6,
+                          "resolved_width": 32
+                        }
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 5,
+                          "col": 38,
+                          "end_line": 5,
+                          "end_col": 39
+                        },
+                        "value": 6,
+                        "resolved_width": 32
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

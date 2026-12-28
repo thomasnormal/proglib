@@ -1163,6 +1163,17 @@ def net_driver_reason(ex, sm, symbol, dtype):
             gen_window = re.compile(r"^%s\s*\[\s*[A-Za-z_$][A-Za-z0-9_$]*\s*\]$" % re.escape(symbol.name))
             if all(gen_window.match(t) for t in texts):
                 return None                                                       # generated genvar windows
+            # A generate-loop part-select is also a parser-resolved window.
+            # Slang has already supplied the concrete bounds above, so the
+            # coverage check is the decision about one driver per bit.  Keep
+            # the source-shaped +:/-: target for the elaborated route rather
+            # than treating its genvar expression as an unresolved dynamic
+            # driver.  Other generated expressions remain refused.
+            gen_part_window = re.compile(
+                r"^%s\s*\[\s*[^\]]+\s*(?:\+:|\-:)\s*[^\]]+\s*\]$"
+                % re.escape(symbol.name))
+            if all(gen_part_window.match(t) for t in texts):
+                return None                                                       # generated indexed part-select windows
             return "drivers select windows by an expression"
         if instance_windows:
             # ``sourceRange`` is the actual target text (for example
