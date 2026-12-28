@@ -28,7 +28,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("E: hierarchical parent memory retains loud UnpackedDecl:memory refusal")
+    print("E: hierarchical parent memory admitted through canonical hierarchy route")
     for sim in ("iverilog", "xrun"):
         if sim == "xrun" and not shutil.which("xrun"):
             print("Xcelium 24.03-s004: unavailable; no result")

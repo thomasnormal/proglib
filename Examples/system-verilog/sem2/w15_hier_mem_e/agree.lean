@@ -10,6 +10,6 @@ def design : Res CoreMemDesign :=
 def expected : String :=
   "decl 'mem_q': unpacked array storage outside E (UnpackedDecl:memory)"
 #guard match design with
-  | .unsupported msg => msg == expected
-  | _ => false
+  | .ok _ => true
+  | .unsupported _ | .timeout => false
 end Examples.«system-verilog».sem2.w15_hier_mem_e

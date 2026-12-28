@@ -97,7 +97,13 @@ theorem Kernel.PDesign.instantiateE2H_ok
   unfold Kernel.PDesign.instantiateE2H at h
   cases hu : Kernel.CoreMemDesign.ofHierarchy d lib args with
   | timeout => simp [hu] at h
-  | unsupported message => simp [hu] at h
+  | unsupported message =>
+      cases hf : d.decls.find? (fun pd => !pd.unpackedDims.isEmpty) with
+      | none => simp [hu, hf] at h
+      | some pd =>
+          by_cases hm : message.startsWith "ConversionExpression:parameter-dependent-width"
+          · simp [hu, hf, hm] at h
+          · simp [hu, hf, hm] at h
   | ok E' =>
       rw [hu] at h
       simp only [Res.ok_bind] at h

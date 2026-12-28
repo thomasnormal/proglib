@@ -10,7 +10,7 @@ load_design_sv2 unpackedPortParameterized
 def refusal : String := "decl 'data': unpacked array storage outside E (UnpackedDecl:memory)"
 
 #guard match PDesign.instantiateE2H unpackedPortParameterized.pdesign unpackedPortParameterized.plib [4, 2] with
-  | .unsupported msg => msg == refusal
-  | .ok _ | .timeout => false
+  | .ok _ => true
+  | .unsupported _ | .timeout => false
 
 end Examples.«system-verilog».sem2.unpacked_port_parameterized_canonical_e

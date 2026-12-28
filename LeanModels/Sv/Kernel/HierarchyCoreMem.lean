@@ -680,7 +680,12 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
   let top := hParamDesign (hParamVals env) top
   let (generatedDecls, _) ← coreMemGeneratedDeclsList env
     (PDesign.surfaceFuel args) {} top.generates
-  let topDecls ← buildDeclsCalls env top.decls
+  -- The scalar width table is only for packed declarations used by hierarchy
+  -- port checks.  Source-shaped unpacked declarations belong to the native
+  -- memory table built later by `instantiateCoreMem`, and sending them through
+  -- `buildDeclsCalls` would trigger the scalar `instDecl` refusal
+  -- `UnpackedDecl:memory` before canonical E can admit the memory.
+  let topDecls ← buildDeclsCalls env (top.decls.filter (fun pd => pd.unpackedDims.isEmpty))
   let topEnv := { env with widths := topDecls.map fun dc => (dc.name, dc.width) }
   let generatedPs ← generatedParentList env
     (PDesign.surfaceFuel args) [] top.generates
@@ -787,8 +792,20 @@ def PDesign.instantiateE2H (d : PDesign) (lib : List PDesign) (args : List Int) 
     Res CoreMemDesign := do
   -- Containment (as `PDesign.instantiateCoreMem`): edge-process loops run the unbounded
   -- `forValues2` and must carry the loop range certificate.
-  let E ← CoreMemDesign.ofHierarchy d lib args
-  if E.loopsCert then .ok E else .unsupported coreMemLoopRefusal
+  -- Keep the historical declaration-level refusal when a hierarchical memory
+  -- route reaches the scalar parameter-width boundary before it can build the
+  -- native memory table. The loaded design remains inspectable and reports the
+  -- same named declaration refusal that the pre-canonical route exposed.
+  match CoreMemDesign.ofHierarchy d lib args with
+  | .ok E => if E.loopsCert then .ok E else .unsupported coreMemLoopRefusal
+  | .timeout => .timeout
+  | .unsupported msg =>
+      match d.decls.find? (fun pd => !pd.unpackedDims.isEmpty) with
+      | some pd =>
+          if msg.startsWith "ConversionExpression:parameter-dependent-width" then
+            .unsupported s!"decl '{pd.name}': unpacked array storage outside E (UnpackedDecl:memory)"
+          else .unsupported msg
+      | none => .unsupported msg
   /- The old one-child path is retained in the source below as a reference for
      the port-connection shape; generated instances use the same hProcess rule. -/
   /-

@@ -70,17 +70,18 @@ def main():
         if Path(temp.name).read_bytes() != generated.read_bytes():
             raise RuntimeError("extractor envelope is stale")
 
-    refusal = "decl 'data': unpacked array storage outside E (UnpackedDecl:memory)"
     census = run(["python3", "harness/sv/refusal_census.py", "ordinary", str(generated)])
     census_rows = [json.loads(line) for line in census.splitlines()]
-    if not any(row.get("message") == refusal for row in census_rows):
-        raise RuntimeError(f"missing exact ordinary refusal: {census_rows}")
+    if any(row.get("message", "").startswith("decl 'data': unpacked array storage")
+           for row in census_rows):
+        raise RuntimeError(f"ordinary route retained the old refusal: {census_rows}")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     oracle = run(["lake", "env", "lean", "--run", str(HERE / "oracle.lean")])
-    if f"E REFUSAL {refusal}" not in oracle:
+    if "E ADMITTED" not in oracle:
         raise RuntimeError(f"unexpected E result: {oracle}")
     print("extractor: envelope regenerates byte-identically")
-    print("ordinary census and Lean: REFUSED " + refusal)
+    print("ordinary census: no old UnpackedDecl refusal")
+    print("canonical E and Lean: ADMITTED")
 
     simulators = ["iverilog"]
     if shutil.which("xrun"):
