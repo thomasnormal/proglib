@@ -10874,9 +10874,11 @@ def _string_transform_value(expression, method, position=None):
             last = _literal_integral_value(arguments[2])
             if value is None or first is None or last is None:
                 return None
-            if first < 0 or last < first or first >= len(value):
+            # IEEE 1800-2023 §6.16.8 returns the empty string whenever
+            # either bound is outside the string.
+            if first < 0 or last < first or first >= len(value) or last >= len(value):
                 return ""
-            return value[first:min(last, len(value) - 1) + 1]
+            return value[first:last + 1]
         return None
     except Exception:
         return None

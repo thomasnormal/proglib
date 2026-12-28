@@ -91,6 +91,17 @@ class StringComparisons(unittest.TestCase):
                             and node.get("bits") == "1"
                             for node in nodes(design)))
 
+    def test_substr_empty_for_zero_length_and_reversed_bounds(self):
+        design = lower(
+            'module top; initial begin string source = "hello"; '
+            'if (source.substr(0, -1) == "" && '
+            'source.substr(4, 3) == "" && '
+            'source.substr(5, 5) == "") $display("PASS"); '
+            'end endmodule')
+        values = [node for node in nodes(design)
+                  if node.get("string_compare")]
+        self.assertEqual([value["bits"] for value in values], ["1", "1", "1"])
+
     def test_source_pure_string_compare_queries_replay_history(self):
         design = lower(
             'module top; initial begin '
