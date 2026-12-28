@@ -3583,23 +3583,7 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
               subst ls
               try simp at ha
               all_goals (try simp only [List.mem_cons, List.not_mem_nil, or_false] at ha)
-              try rcases ha with h0 | h0
-              all_goals (try rcases h0 with h1 | h1)
-              all_goals (try rcases h1 with h2 | h2)
-              all_goals (try rcases h2 with h3 | h3)
-              all_goals (try rcases h3 with h4 | h4)
-              all_goals (try rcases h4 with h5 | h5)
-              all_goals (try rcases h5 with h6 | h6)
-              all_goals (try rcases h6 with h7 | h7)
-              all_goals (try rcases h7 with h8 | h8)
-              all_goals (try rcases h8 with h9 | h9)
-              all_goals (try rcases h9 with h10 | h10)
-              all_goals (try rcases h10 with h11 | h11)
-              all_goals (try rcases h11 with h12 | h12)
-              all_goals (try rcases h12 with h13 | h13)
-              all_goals (try rcases h13 with h14 | h14)
-              all_goals (try rcases h14 with h15 | h15)
-              all_goals (try rcases h15 with h16 | h16)
+              all_goals (repeat' first | rcases ha with ha | ha)
               all_goals subst_vars
               all_goals (try simp [TSite.vnames, LeanModels.Sv.PProcess.vnames,
                 LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList,
@@ -3610,22 +3594,13 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
             · simp only [List.mem_flatMap, List.nil_append, List.append_nil,
                 List.mem_cons, List.not_mem_nil, or_false] at hfam
               rcases hfam with ⟨fam, hfam, hls⟩
-              all_goals (try rcases hfam with h0 | h0)
-              all_goals (try rcases h0 with h1 | h1)
-              all_goals (try rcases h1 with h2 | h2)
-              all_goals (try rcases h2 with h3 | h3)
-              all_goals (try rcases h3 with h4 | h4)
-              all_goals (try rcases h4 with h5 | h5)
-              all_goals (try rcases h5 with h6 | h6)
-              all_goals (try rcases h6 with h7 | h7)
+              all_goals (repeat' first | rcases hfam with hfam | hfam)
               all_goals subst_vars
               all_goals simp [TFam.lsites, TItem.lsAtL, TItem.lsAt,
                 TSite.vnames, LeanModels.Sv.PProcess.vnames,
                 LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList,
                 LeanModels.Sv.PExpr.vnamesPath] at hls
-              all_goals (try rcases hls with h8 | h8)
-              all_goals (try rcases h8 with h9 | h9)
-              all_goals (try rcases h9 with h10 | h10)
+              all_goals (repeat' first | rcases hls with hls | hls)
               all_goals subst_vars
               all_goals (try simp [TSite.vnames, LeanModels.Sv.PProcess.vnames,
                 LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList,
