@@ -1023,6 +1023,26 @@ class EmptyFunctionCalls(unittest.TestCase):
         self.assertEqual(values[0]["bits"],
                          "1100000000000100000000000000000000000000000000000000000000000000")
 
+    def test_realtobits_named_negative_zero_preserves_sign(self):
+        design = lower(
+            'module top; real value; initial begin value = -0.0; '
+            'if ($realtobits(value) === 64\'h8000000000000000) '
+            '$display("PASS"); end endmodule')
+        values = [node for node in nodes(design)
+                  if node.get("realtobits_literal")]
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0]["bits"],
+                         "1000000000000000000000000000000000000000000000000000000000000000")
+
+    def test_realtobits_unary_itor_zero_keeps_positive_zero(self):
+        design = lower(
+            'module top; initial if ($realtobits(-$itor(0)) === '
+            '64\'h0000000000000000) $display("PASS"); endmodule')
+        values = [node for node in nodes(design)
+                  if node.get("realtobits_literal")]
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0]["bits"], "0" * 64)
+
     def test_realtobits_literal_itor_conversion_is_exact(self):
         design = lower(
             'module top; initial if ($realtobits($itor(-17)) === '

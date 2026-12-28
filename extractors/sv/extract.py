@@ -14245,6 +14245,16 @@ def _literal_real_decimal(expression):
         value = _literal_real_decimal(getattr(node, "operand", None))
         if value is None:
             return None
+        # Decimal's unary minus canonicalizes zero to +0. Preserve the sign
+        # only when the source operand is a real literal. Unary minus of an
+        # exact $itor(0) conversion remains the ordinary positive zero.
+        operand = getattr(node, "operand", None)
+        while type(operand).__name__ == "ConversionExpression":
+            operand = getattr(operand, "operand", None)
+        direct_literal = type(operand).__name__ in ("RealLiteral", "ShortRealLiteral")
+        if (op in ("Minus", "UnaryMinus") and value.is_zero()
+                and direct_literal):
+            return Decimal("-0")
         return -value if op in ("Minus", "UnaryMinus") else value
     return None
 

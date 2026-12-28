@@ -126,7 +126,9 @@ explicit casts and overflow remain loud. Dynamic integral `$cast` has its own
 capture and copyback contract. `$rtoi($itor(I))` also lowers when `I` is one
 direct finite integral literal, because the integer-to-real conversion is exact;
 a named or computed integer operand remains loud. These paths are not generic
-callable frames and do not make arbitrary calls live. A scalar `.len()` query
+callable frames and do not make arbitrary calls live. The `$realtobits` result
+preserves the sign bit of a negative zero literal or literal-bound real, as
+required by IEEE 1800-2023 §20.5's real-to-64-bit representation contract. A scalar `.len()` query
 on a string assigned a proven ASCII literal also folds, including a predefined
 string macro whose AST value is a literal; dynamic assignments and other string
 methods remain loud. Built-in dynamic-array `.size` accepts the IEEE 5.13
