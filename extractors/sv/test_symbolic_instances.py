@@ -298,6 +298,30 @@ endmodule
         self.assertEqual(instance["params"][0]["expr"]["kind"], "Int")
         self.assertEqual(instance["params"][0]["expr"]["value"], 4)
 
+    def test_inactive_generate_instance_preserves_dynamic_bit_actual(self):
+        env = self.extract("""
+module child (input logic a, output logic y);
+  assign y = a;
+endmodule
+module top #(parameter bit USE = 0) (
+    input logic [7:0] v, input logic [2:0] b, output logic y);
+  if (USE) begin : yes
+    child u (.a(v[b]), .y(y));
+  end else begin : no
+    assign y = v[0];
+  end
+endmodule
+""")
+        instance = env["design"]["modules"][0]["generates"][0]["then"][0]
+        self.assertEqual(instance["kind"], "Instance")
+        actual = instance["ports"][0]["expr"]
+        self.assertEqual(actual["kind"], "BitSel")
+        self.assertEqual(actual["value"]["name"], "v")
+        self.assertEqual(actual["value"]["width"], 8)
+        self.assertEqual(actual["index"]["kind"], "Ident")
+        self.assertEqual(actual["index"]["name"], "b")
+        self.assertEqual(sv_kinds(env), [])
+
     def test_inactive_generate_instance_resolves_branch_local_port_expression(self):
         env = self.extract("""
 module child (input logic a, output logic y);

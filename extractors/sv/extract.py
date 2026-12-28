@@ -38904,6 +38904,54 @@ def _sym_uninstantiated_port_expr(sm, syntax, scope=None):
                                            "UninstantiatedDefSymbol:expression")
             return {"kind": "Ident", "span": _syntax_span(sm, syntax),
                     "width": int(width), "name": name}
+        if syntax.kind == SyntaxKind.IdentifierSelectName:
+            # Slang keeps a source-shaped ``v[b]`` actual in an inactive
+            # generate arm as IdentifierSelectName because there is no
+            # elaborated expression to convert.  Preserve that parser node
+            # as the same BitSel used by the active expression route.  This
+            # is deliberately limited to one packed bit select.  Unpacked,
+            # nested and range selectors remain loud until their own
+            # source-shaped cases are represented here.
+            selectors = list(getattr(syntax, "selectors", []) or [])
+            if len(selectors) != 1:
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            element = selectors[0]
+            if getattr(element, "kind", None) != SyntaxKind.ElementSelect:
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            selector = getattr(element, "selector", None)
+            if selector is None or getattr(selector, "kind", None) != SyntaxKind.BitSelect:
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            base_name = str(getattr(syntax, "identifier", "")).strip()
+            if not _SYM_HIER_NAME.match(base_name):
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            try:
+                base_symbol = scope.lookupName(base_name)
+            except Exception:
+                base_symbol = None
+            if base_symbol is None or type(base_symbol).__name__ not in (
+                    "VariableSymbol", "NetSymbol", "PortSymbol", "ParameterSymbol"):
+                return _syntax_unsupported(sm, syntax,
+                                           "Syntax:Identifier:unresolved")
+            base_width = getattr(getattr(base_symbol, "type", None), "bitWidth", None)
+            if base_width is None:
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            index_syntax = getattr(selector, "expr", None)
+            if index_syntax is None:
+                return _syntax_unsupported(sm, syntax,
+                                           "UninstantiatedDefSymbol:expression")
+            index = _sym_uninstantiated_port_expr(sm, index_syntax, scope)
+            if not isinstance(index, dict) or index.get("kind") == "Unsupported":
+                return index
+            return {"kind": "BitSel", "span": _syntax_span(sm, syntax),
+                    "width": 1,
+                    "value": {"kind": "Ident", "span": _syntax_span(sm, syntax),
+                              "width": int(base_width), "name": base_name},
+                    "index": index}
         if syntax.kind in (SyntaxKind.IntegerLiteralExpression,
                            SyntaxKind.IntegerVectorExpression):
             if syntax.kind == SyntaxKind.IntegerVectorExpression:
