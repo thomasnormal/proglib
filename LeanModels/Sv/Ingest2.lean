@@ -1777,51 +1777,71 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
         unless (if lib.isEmpty then pdD.int32Agrees argsD else pdD.int32AgreesH lib argsD) do
           throwErrorAt path
             "load_design_sv2: '{pathStr}' REFUSED — at the defaults an INT-class constant expression leaves the 32-bit range: exact 32-bit `int` arithmetic and the unbounded constant tier build different designs (`PDesign.int32Agrees`)"
-        -- Every top, flat ones included (2026-10-28, WP2): an instance-free
-        -- top through `instantiateG2` (`name.sem`'s family), a hierarchical
-        -- one through `instantiateH` (whose `topGuard` checks it).
-        let flatTop := lib.isEmpty || GenItem.listInstFree pdD.generates
-        let instD := if flatTop then
-          if pdD.functions.isEmpty then pdD.instantiateG2 argsD (PDesign.surfaceFuel argsD)
-          else pdD.instantiateFunctionsG2 argsD (PDesign.surfaceFuel argsD)
-          else pdD.instantiateH lib argsD (PDesign.surfaceFuel argsD)
-        match instD with
-        | .ok dD =>
-            unless lib.isEmpty || dD.namesNodup do
+        -- Unpacked storage is source-shaped state in canonical E.  Validate
+        -- that route here as well, before defining the public family.  The
+        -- scalar `instantiateG2`/`instantiateH` route cannot represent an
+        -- unpacked declaration and must not reject a legal memory beside an
+        -- instance before E gets a chance to elaborate it.
+        let memoryTopD := pdD.decls.any (fun d => !d.unpackedDims.isEmpty) ||
+          lib.any (fun m => m.decls.any (fun d => !d.unpackedDims.isEmpty))
+        if memoryTopD then
+          let instE := if lib.isEmpty then
+            LeanModels.Sv.Kernel.PDesign.instantiateE2 pdD argsD (PDesign.surfaceFuel argsD)
+            else LeanModels.Sv.Kernel.PDesign.instantiateE2H pdD lib argsD
+          match instE with
+          | .ok _ => pure ()
+          | .timeout =>
               throwErrorAt path
-                "load_design_sv2: '{pathStr}' REFUSED — flattening the hierarchy at the defaults produced two declarations of one name (`Design2.namesNodup`)"
-            -- The one-driver rule (`Hier2.lean`, "Drivers"): a design that
-            -- violates it AT THE DEFAULTS is refused here, early; at any
-            -- other point `name.sem` carries the loud `PortConn:driver`.
-            -- (The alias guard of `CombAlias2.lean` is applied to the design
-            -- first: it only turns an `always_comb` process into a loud one,
-            -- so every other kind below is read off unchanged.)
-            for p in dD.aliasGuard.processes do
-              match p with
-              | .unsupported "PortConn:driver" msg =>
-                  if pd.deviations.contains "always_ff-multi-writer-unpacked-indexed-composite" then
-                    logInfo m!"load_design_sv2: deviation always_ff-multi-writer-unpacked-indexed-composite admits default PortConn:driver for indexed unpacked composite — same-element same-timestep writes remain a scheduling-race obligation"
-                  else
+                "load_design_sv2: '{pathStr}' REFUSED — canonical E memory elaboration timed out at the defaults (`PDesign.instantiateE2`)"
+          | .unsupported msg =>
+              throwErrorAt path
+                "load_design_sv2: '{pathStr}' REFUSED — canonical E memory elaboration at the defaults: {msg} (`PDesign.instantiateE2`)"
+        else
+          -- Every top, flat ones included (2026-10-28, WP2): an instance-free
+          -- top through `instantiateG2` (`name.sem`'s family), a hierarchical
+          -- one through `instantiateH` (whose `topGuard` checks it).
+          let flatTop := lib.isEmpty || GenItem.listInstFree pdD.generates
+          let instD := if flatTop then
+            if pdD.functions.isEmpty then pdD.instantiateG2 argsD (PDesign.surfaceFuel argsD)
+            else pdD.instantiateFunctionsG2 argsD (PDesign.surfaceFuel argsD)
+            else pdD.instantiateH lib argsD (PDesign.surfaceFuel argsD)
+          match instD with
+          | .ok dD =>
+              unless lib.isEmpty || dD.namesNodup do
+                throwErrorAt path
+                  "load_design_sv2: '{pathStr}' REFUSED — flattening the hierarchy at the defaults produced two declarations of one name (`Design2.namesNodup`)"
+              -- The one-driver rule (`Hier2.lean`, "Drivers"): a design that
+              -- violates it AT THE DEFAULTS is refused here, early; at any
+              -- other point `name.sem` carries the loud `PortConn:driver`.
+              -- (The alias guard of `CombAlias2.lean` is applied to the design
+              -- first: it only turns an `always_comb` process into a loud one,
+              -- so every other kind below is read off unchanged.)
+              for p in dD.aliasGuard.processes do
+                match p with
+                | .unsupported "PortConn:driver" msg =>
+                    if pd.deviations.contains "always_ff-multi-writer-unpacked-indexed-composite" then
+                      logInfo m!"load_design_sv2: deviation always_ff-multi-writer-unpacked-indexed-composite admits default PortConn:driver for indexed unpacked composite — same-element same-timestep writes remain a scheduling-race obligation"
+                    else
+                      throwErrorAt path
+                        "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
+                -- The always_comb self-read guard (WP4, `CombGuard2.lean`):
+                -- refused here at the defaults, loud in `name.sem` elsewhere.
+                | .unsupported "AlwaysComb:self-read" msg =>
                     throwErrorAt path
-                      "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`PortConn:driver`, `driversOk`)"
-              -- The always_comb self-read guard (WP4, `CombGuard2.lean`):
-              -- refused here at the defaults, loud in `name.sem` elsewhere.
-              | .unsupported "AlwaysComb:self-read" msg =>
-                  throwErrorAt path
-                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, in the instantiated design of module '{dD.name}': {msg} (`AlwaysComb:self-read`, `Stmt2.combAdmits`)"
-              -- The always_comb alias guard (round 6, lane B,
-              -- `CombAlias2.lean`): a block that reads a continuous copy of
-              -- a variable it writes — a check BESIDE `name.sem`, run at the
-              -- defaults here and at every probed point below.
-              | .unsupported "AlwaysComb:alias-read" msg =>
-                  throwErrorAt path
-                    "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`AlwaysComb:alias-read`, `Stmt2.aliasViol`)"
-              | _ => pure ()
-            -- Clock discipline is a run-route guard, not a load guard.  Keep
-            -- the computed report available to `run2` and the runner while
-            -- preserving the literal design family for canonical E and instant
-            -- consumers, including designs with several input clocks.
-        | _ => pure ()
+                      "load_design_sv2: '{pathStr}' REFUSED — at the defaults, in the instantiated design of module '{dD.name}': {msg} (`AlwaysComb:self-read`, `Stmt2.combAdmits`)"
+                -- The always_comb alias guard (round 6, lane B,
+                -- `CombAlias2.lean`): a block that reads a continuous copy of
+                -- a variable it writes — a check BESIDE `name.sem`, run at the
+                -- defaults here and at every probed point below.
+                | .unsupported "AlwaysComb:alias-read" msg =>
+                    throwErrorAt path
+                      "load_design_sv2: '{pathStr}' REFUSED — at the defaults, {msg} (`AlwaysComb:alias-read`, `Stmt2.aliasViol`)"
+                | _ => pure ()
+              -- Clock discipline is a run-route guard, not a load guard.  Keep
+              -- the computed report available to `run2` and the runner while
+              -- preserving the literal design family for canonical E and instant
+              -- consumers, including designs with several input clocks.
+          | _ => pure ()
         -- The legacy-select range guard (round 3 folds, `RangeGuard2.lean`):
         -- a check BESIDE `name.sem` (whose recorded lemmas pin it), run at
         -- the defaults here and at every probed point below.
