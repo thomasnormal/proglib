@@ -7055,8 +7055,10 @@
   {
     "audit_set": "audit8",
     "clause": "C17 7.13.2.1: longjmp out of a function with a VLA",
-    "expect": "match",
+    "error": "LeanModels.C.C23.Refusal.libc \"_setjmp\"",
+    "expect": "refuse",
     "id": "c-audit/audit8/xv36_longjmp_out.c",
+    "must_refuse": true,
     "oracle_clang": {
       "O0": {
         "exit": 7,
@@ -7115,10 +7117,10 @@
     },
     "source_file": "harness/c_audit_battery/audit8/xv36_longjmp_out.c",
     "source_sha256": "125726a5e95091a800257b66262f27449b0a588879c13d01f9a4c063a7cd6a10",
-    "standard": "defined",
+    "standard": "must-refuse",
     "standard_value": {
-      "exit": 7,
-      "stdout": ""
+      "kind": "must-refuse",
+      "reason": "C17 7.13.2.1: longjmp out of a function with a VLA is outside the current nonlocal-control-flow capability"
     }
   },
   {

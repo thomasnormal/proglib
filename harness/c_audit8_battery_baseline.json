@@ -3,21 +3,10 @@
   "corpus": "cpp-audit8 auditor programs",
   "known_reds": [
     "c-audit/audit8/xe08_extern_internal_hidden_ub.c",
-    "c-audit/audit8/xr03_fnptr_array.c",
-    "c-audit/audit8/xu05_cast_operand_write_type_read.c",
     "c-audit/audit8/xv19_star_proto_def.c",
     "c-audit/audit8/xv20_star_proto_side_effect.c",
-    "c-audit/audit8/xv33_goto_back_reeval.c",
     "c-audit/audit8/xv34_goto_into_vla_ce.c",
-    "c-audit/audit8/xv36_longjmp_out.c",
-    "c-audit/audit8/xv37_switch_into_vla_ce.c",
-    "c-audit/audit8/xv46_comma_bound.c",
-    "c-audit/audit8/xv47_cond_bound_unevaluated_arm.c",
-    "c-audit/audit8/xv48_logical_and_bound.c",
-    "c-audit/audit8/xv50_ptr2d_arith.c",
-    "c-audit/audit8/xv51_ptr2d_sizeof.c",
-    "c-audit/audit8/xv57_goto_back_before_decl.c",
-    "c-audit/audit8/xy07_typeof_array_of_vla.c"
+    "c-audit/audit8/xv37_switch_into_vla_ce.c"
   ],
   "master_counts": {
     "DIVERGE": 80,
