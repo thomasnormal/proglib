@@ -2176,6 +2176,73 @@ def coreMemStartupRaceForEdge
     (coreMemReadNamesThroughDrivers processes 32 (coreMemPProcessReadNames edge))
     [] processes
 
+/-- What a process other than an edge process can write, at time zero or in answer to a change. -/
+def coreMemStartupOrReactiveWrites : PProcess → List String
+  | .assign target _ => [target]
+  | .assignL target _ => [coreMemLhsRoot target]
+  | .initial body => coreMemStmtBlockingWrites body
+  | .alwaysComb body | .alwaysLatch body | .alwaysImplicit body => coreMemStmtBlockingWrites body ++ coreMemStmtWrites body
+  | _ => []
+
+/-- Some process that is not an edge process, or a primitive, writes one of `sources`. -/
+def coreMemReactivelyDriven (processes : List PProcess) (primitives : List PPrimitive) (sources : List String) : Bool :=
+  processes.any (fun p => (coreMemStartupOrReactiveWrites p).any sources.contains) ||
+    primitives.any fun p => sources.contains (coreMemLhsRoot p.target)
+
+def coreMemStartupRaceForEdgeQuick (processes : List PProcess) (primitives : List PPrimitive) (edge : PProcess) : Bool :=
+  coreMemReactivelyDriven processes primitives (coreMemPProcessEdgeSources edge) &&
+    coreMemStartupRaceForEdge processes primitives edge
+
+theorem coreMemStep_mem {ps : List PProcess} {prims : List PPrimitive} {ts : List String} {x : String}
+    (h : x ∈ coreMemBlockingClockTargetsStep ps prims ts) :
+    x ∈ ts ∨ (∃ p ∈ ps, x ∈ coreMemStartupOrReactiveWrites p) ∨ ∃ p ∈ prims, x = coreMemLhsRoot p.target := by
+  simp only [coreMemBlockingClockTargetsStep, List.mem_eraseDups, List.mem_append, List.mem_flatMap] at h
+  rcases h with (h | ⟨p, hp, h⟩) | ⟨p, hp, h⟩
+  · exact .inl h
+  · refine .inr (.inl ⟨p, hp, ?_⟩)
+    cases p <;> simp only [coreMemStartupOrReactiveWrites] at h ⊢ <;> (try split at h) <;> simp_all
+  · refine .inr (.inr ⟨p, hp, ?_⟩)
+    split at h <;> simp_all
+
+theorem coreMemTargets_mem {ps : List PProcess} {prims : List PPrimitive} {x : String} : ∀ (fuel : Nat) (ts : List String),
+    x ∈ coreMemBlockingClockTargets ps prims fuel ts →
+    x ∈ ts ∨ (∃ p ∈ ps, x ∈ coreMemStartupOrReactiveWrites p) ∨ ∃ p ∈ prims, x = coreMemLhsRoot p.target
+  | 0, _, h => .inl h
+  | n + 1, ts, h => by
+    simp only [coreMemBlockingClockTargets] at h
+    split at h
+    · exact .inl h
+    · rcases coreMemTargets_mem n _ h with h | h
+      · exact coreMemStep_mem h
+      · exact .inr h
+
+theorem coreMemStartupWrites_sub (p : PProcess) {x : String} (h : x ∈ coreMemStartupWrites p) : x ∈ coreMemStartupOrReactiveWrites p := by
+  cases p <;> simp_all [coreMemStartupWrites, coreMemStartupOrReactiveWrites]
+
+theorem coreMemStartupRaceFrom_false {ps : List PProcess} {prims : List PPrimitive} {src rd : List String}
+    (h : coreMemReactivelyDriven ps prims src = false) : ∀ (rest before : List PProcess), (∀ p ∈ rest, p ∈ ps) →
+    coreMemStartupRaceForEdgeFrom ps prims src rd before rest = false
+  | [], _, _ => rfl
+  | a :: rest, before, hs => by
+    have hn : src.any (coreMemBlockingClockTargets ps prims 32 (coreMemStartupWrites a)).contains = false := by
+      simp only [coreMemReactivelyDriven, Bool.or_eq_false_iff, List.any_eq_false, List.any_eq_true, List.contains_iff_mem, not_exists, not_and] at h
+      simp only [List.any_eq_false, List.contains_iff_mem]
+      intro x hx hc
+      rcases coreMemTargets_mem 32 _ hc with hc | ⟨p, hp, hc⟩ | ⟨p, hp, rfl⟩
+      · exact h.1 a (hs a List.mem_cons_self) x (coreMemStartupWrites_sub a hc) hx
+      · exact h.1 p hp x hc hx
+      · exact h.2 p hp hx
+    simp only [coreMemStartupRaceForEdgeFrom, hn, Bool.and_false, Bool.false_and, Bool.false_or]
+    exact coreMemStartupRaceFrom_false h rest _ fun p hp => hs p (List.mem_cons_of_mem _ hp)
+
+/-- **The cheap test changes nothing.** -/
+theorem coreMemStartupRaceForEdge_quick (ps : List PProcess) (prims : List PPrimitive) (edge : PProcess) :
+    coreMemStartupRaceForEdgeQuick ps prims edge = coreMemStartupRaceForEdge ps prims edge := by
+  unfold coreMemStartupRaceForEdgeQuick
+  cases h : coreMemReactivelyDriven ps prims (coreMemPProcessEdgeSources edge) with
+  | true => rfl
+  | false => exact (coreMemStartupRaceFrom_false h ps [] fun _ h => h).symm
+
 /-! A startup edge chain is another unresolved time-zero case.  A startup
     process changes the source of edge process P, P changes a second source,
     and edge process Q waits on that second source.  The Active/NBA boundary
@@ -2222,7 +2289,7 @@ def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
         | .assignL target _ => edgeSources.contains (coreMemLhsRoot target)
         | _ => false
       !(edgeSources.isEmpty) && !directAssignSource &&
-        coreMemStartupRaceForEdge allProcesses d.primitives edge
+        coreMemStartupRaceForEdgeQuick allProcesses d.primitives edge
   let startupEdgeChainRace :=
     coreMemStartupEdgeChainRace allProcesses d.primitives
   let topCombGlitch := generated.isEmpty &&
