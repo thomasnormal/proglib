@@ -198,9 +198,60 @@
         },
         "then": [
          {
-          "kind": "Unsupported",
-          "sv_kind": "UninstantiatedDefSymbol:expression",
-          "text": "a"
+          "kind": "Instance",
+          "name": "u",
+          "module": "generate_if_instance_fixed_child",
+          "path": [
+           {
+            "label": "g",
+            "genvar": "i"
+           },
+           {
+            "label": "hit",
+            "genvar": null
+           }
+          ],
+          "params": [],
+          "ports": [
+           {
+            "kind": "PortConn",
+            "port": "a",
+            "dir": "in",
+            "expr": {
+             "kind": "BitSel",
+             "width": 1,
+             "value": {
+              "kind": "Ident",
+              "width": 1,
+              "name": "a"
+             },
+             "index": {
+              "kind": "Ident",
+              "width": 32,
+              "name": "i"
+             }
+            }
+           },
+           {
+            "kind": "PortConn",
+            "port": "y",
+            "dir": "out",
+            "target": {
+             "kind": "BitSel",
+             "width": 1,
+             "value": {
+              "kind": "Ident",
+              "width": 1,
+              "name": "y"
+             },
+             "index": {
+              "kind": "Ident",
+              "width": 32,
+              "name": "i"
+             }
+            }
+           }
+          ]
          }
         ],
         "else": null
