@@ -4414,6 +4414,7 @@ def instExpr (env : IEnv) (ctx : Option Nat) : PExpr → Expr
       .unsupported "ParamRef:package-aggregate" s!"{pkg}::{n} outside the E aggregate route"
   | .functionCall n _ => .unsupported "CallExpression:user-function" s!"function '{n}' outside the M0 tier"
   | .unsupported k t => .unsupported k t
+termination_by e => 2 * sizeOf e
 
 /-- Concat parts: each part is self-determined (an inner fill with no
 self width is loud — the LRM agrees: unsized literals are illegal in
@@ -4421,6 +4422,7 @@ concats). -/
 def instParts (env : IEnv) : List PExpr → List Expr
   | [] => []
   | p :: rest => instExpr env (selfWidth env p) p :: instParts env rest
+termination_by ps => 2 * sizeOf ps
 
 def instDivOperand (env : IEnv) (signed : Bool) (ctx : Option Nat) : PExpr → Expr
   | .unary (.m0 .lnot) operand =>
@@ -4466,11 +4468,13 @@ def instDivOperand (env : IEnv) (signed : Bool) (ctx : Option Nat) : PExpr → E
   | operand =>
       let source := divOperandWidth env operand
       fitDivOperand signed ctx source (instExpr env (source.orElse (fun _ => ctx)) operand)
+termination_by e => 2 * sizeOf e + 1
 
 def instDivParts (env : IEnv) : List PExpr → List Expr
   | [] => []
   | operand :: rest =>
       instDivOperand env false (divOperandWidth env operand) operand :: instDivParts env rest
+termination_by es => 2 * sizeOf es
 end
 
 /-! ## Statements, processes, declarations -/
