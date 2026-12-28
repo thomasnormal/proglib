@@ -1530,8 +1530,9 @@
   {
     "id": "gnu-trailing-array-member-keeps-declared-sizeof",
     "source": "#include <stdlib.h>\nstruct S { long head; int tail[1]; }; int main(void) { struct S *s = malloc(sizeof(*s) + 2 * sizeof(int)); if (!s) return 2; s->tail[2] = 9; int bad = sizeof(s->tail) != sizeof(int) || s->tail[2] != 9; free(s); return bad; }",
-    "expect": "match",
-    "return_value": 0
+    "expect": "refuse",
+    "error": "outOfBounds 2 16 4 24",
+    "limitation": "GNU trailing arrays declared [1] used as flexible array members are refused"
   },
   {
     "id": "record-array-member-layout",
