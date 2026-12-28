@@ -15,6 +15,18 @@ Classification, exact rational decoding, nearest-even rational rounding and
 decimal rendering use kernel-reducible integer operations. The source oracle
 is CPython 3.9 on the binary64 platforms used by the regression suite.
 
+The binary64 rounding and finite-division adapters call the shared
+`LeanModels.SoftFloat.Binary` component at `binary64` with
+`nearestTiesToEven`. Python-specific NaN propagation, conversion order and
+exception classes remain in the surrounding `Float64` layer. This keeps one
+IEEE rounding implementation across consumers instead of introducing a
+second Python-only model.
+
+Finite addition, subtraction and multiplication use the same component's
+kernel-reducible `Float.Model.UnpackedFloat` operations through the same
+`BitVec` adapters. The surrounding worker handles Python's NaN payload and
+invalid-operation policy before handing ordinary operands to that core.
+
 Rounding keeps the sign separate from the nonnegative numerator and positive
 denominator. It selects the binary scale from the exact ratio, clamps the
 smallest unit to 2^-1074, rounds the significand to nearest with even ties, and
@@ -64,9 +76,9 @@ Negative powers of integer unit bases also use the converted exponent's parity;
 `int_pow_negative` and `negative_pow_unit_boundary` pin rounding and overflow
 at the conversion boundary.
 
-Addition, subtraction and multiplication compute with exact rational operands
-and round once to nearest-even binary64. Mixed integer/Boolean operands are
-converted to binary64 first, including their conversion overflow; consequently
+Addition, subtraction and multiplication use the shared core IEEE binary64
+operations after operands have been converted to binary64. Mixed integer/Boolean
+operands are converted to binary64 first, including their conversion overflow; consequently
 `9007199254740993 + 1.0` is 9007199254740992.0 and `10**400 * 0.0` raises
 `OverflowError` rather than returning zero. Cancellation returns positive
 zero, except that the IEEE same-sign zero rules preserve negative zero in

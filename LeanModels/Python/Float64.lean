@@ -1,5 +1,6 @@
 import LeanModels.Core.Basic
 import Lean.ToExpr
+import LeanModels.SoftFloat.Binary
 
 namespace LeanModels.Python
 
@@ -8,6 +9,27 @@ structure Float64 where
 deriving Repr, Inhabited, BEq, DecidableEq, Lean.ToExpr
 
 namespace Float64
+
+/-! Python stores the binary64 interchange word in `UInt64`, while the shared
+IEEE component works on a width-parametric `BitVec`.  These are representation
+adapters only.  Rounding and division below are delegated to `SoftFloat.Binary`
+so this tier does not grow a second binary64 arithmetic model. -/
+
+private def toBinary (value : Float64) : BitVec 64 :=
+  BitVec.ofNat 64 value.bits.toNat
+
+private def fromBinary (value : BitVec 64) : Float64 :=
+  ⟨UInt64.ofNat value.toNat⟩
+
+private def binaryRound (negative : Bool) (numerator denominator : Nat) : Float64 :=
+  fromBinary (LeanModels.SoftFloat.Binary.round
+    LeanModels.SoftFloat.Binary.binary64
+    .nearestTiesToEven negative numerator denominator)
+
+private def binaryDivide (left right : Float64) : Float64 :=
+  fromBinary (LeanModels.SoftFloat.Binary.divide
+    LeanModels.SoftFloat.Binary.binary64
+    .nearestTiesToEven (toBinary left) (toBinary right))
 
 def ofBits (bits : Nat) : Float64 := ⟨UInt64.ofNat bits⟩
 
@@ -30,10 +52,6 @@ def neg (value : Float64) : Float64 :=
 
 def abs (value : Float64) : Float64 := ofBits (value.bits.toNat % 2 ^ 63)
 
-private def scaleBinary (numerator denominator : Nat) (power : Int) : Nat × Nat :=
-  if power ≥ 0 then (numerator, denominator * 2 ^ power.toNat)
-  else (numerator * 2 ^ (-power).toNat, denominator)
-
 private def roundEven (numerator denominator : Nat) : Nat :=
   let quotient := numerator / denominator
   let remainder := numerator % denominator
@@ -41,29 +59,11 @@ private def roundEven (numerator denominator : Nat) : Nat :=
   else if 2 * remainder > denominator then quotient + 1
   else if quotient % 2 == 0 then quotient else quotient + 1
 
-private def binaryExponent (numerator denominator : Nat) : Int :=
-  let estimate := (numerator.log2 : Int) - (denominator.log2 : Int)
-  let (scaledNumerator, scaledDenominator) := scaleBinary numerator denominator estimate
-  if scaledNumerator < scaledDenominator then estimate - 1 else estimate
-
 def fromRatio (negative : Bool) (numerator denominator : Nat) : Option Float64 :=
   if denominator == 0 then none
-  else
-    let signBits := if negative then 2 ^ 63 else 0
-    if numerator == 0 then some (ofBits signBits)
-    else
-      let power := max (-1074) (binaryExponent numerator denominator - 52)
-      let (scaledNumerator, scaledDenominator) := scaleBinary numerator denominator power
-      let significand := roundEven scaledNumerator scaledDenominator
-      let (significand, power) :=
-        if significand ≥ 2 ^ 53 then (significand / 2, power + 1)
-        else (significand, power)
-      let biasedExponent := (power + 1075).toNat
-      let magnitude :=
-        if significand < 2 ^ 52 then significand
-        else if biasedExponent ≥ 2047 then 2047 * 2 ^ 52
-        else biasedExponent * 2 ^ 52 + significand - 2 ^ 52
-      some (ofBits (signBits + magnitude))
+  else if numerator == 0 then
+    some (ofBits (if negative then 2 ^ 63 else 0))
+  else some (binaryRound negative numerator denominator)
 
 inductive DivisionError where
   | zeroDivision
@@ -72,6 +72,8 @@ deriving Repr, BEq, DecidableEq, Lean.ToExpr
 
 def divideInt (left right : Int) : Except DivisionError Float64 :=
   if right == 0 then .error .zeroDivision
+  else if left.natAbs != 0 && left.natAbs.log2 > right.natAbs.log2 + 1024 then
+    .error .overflow
   else
     match fromRatio ((left < 0) != (right < 0)) left.natAbs right.natAbs with
     | none => .error .zeroDivision
@@ -131,7 +133,8 @@ def intLt (integer : Int) (value : Float64) : Bool :=
     | some (numerator, denominator) => integer * (denominator : Int) < numerator
 
 def fromInt (integer : Int) : Option Float64 :=
-  match fromRatio (integer < 0) integer.natAbs 1 with
+  if integer.natAbs != 0 && integer.natAbs.log2 > 1024 then none
+  else match fromRatio (integer < 0) integer.natAbs 1 with
   | none => none
   | some value => if value.isInf then none else some value
 
@@ -266,6 +269,15 @@ inductive ArithmeticOp where
   | mult
 deriving Repr, BEq, DecidableEq, Lean.ToExpr
 
+private def binaryArithmetic (operator : ArithmeticOp) (left right : Float64) : Float64 :=
+  let leftValue := Float.Model.UnpackedFloat.unpack Float.Model.Format.binary64 (toBinary left)
+  let rightValue := Float.Model.UnpackedFloat.unpack Float.Model.Format.binary64 (toBinary right)
+  let result := match operator with
+    | .add => Float.Model.UnpackedFloat.add Float.Model.Format.binary64 leftValue rightValue
+    | .sub => Float.Model.UnpackedFloat.sub Float.Model.Format.binary64 leftValue rightValue
+    | .mult => Float.Model.UnpackedFloat.mul Float.Model.Format.binary64 leftValue rightValue
+  fromBinary (Float.Model.UnpackedFloat.pack Float.Model.Format.binary64 result)
+
 inductive ArithmeticError where
   | conversionOverflow
   | nanPayload
@@ -279,33 +291,13 @@ private def addSub (subtract : Bool) (left right : Float64) : Except ArithmeticE
       if right.isInf && left.sign != rightNegative then .error .nanPayload
       else .ok left
     else if right.isInf then .ok (if subtract then right.neg else right)
-    else
-      let (leftMagnitude, leftDenominator) := left.magnitudeRatio
-      let (rightMagnitude, rightDenominator) := right.magnitudeRatio
-      let leftNumerator : Int := if left.sign then -(leftMagnitude : Int) else leftMagnitude
-      let rightNumerator : Int := if right.sign then -(rightMagnitude : Int) else rightMagnitude
-      let numerator :=
-        if subtract then leftNumerator * rightDenominator - rightNumerator * leftDenominator
-        else leftNumerator * rightDenominator + rightNumerator * leftDenominator
-      let negative := numerator < 0 || numerator == 0 && left.sign && rightNegative
-      match fromRatio negative numerator.natAbs (leftDenominator * rightDenominator) with
-      | none => .error .nanPayload
-      | some value => .ok value
+    else if subtract && left.bits == right.bits then .ok (ofBits 0)
+    else .ok (binaryArithmetic (if subtract then .sub else .add) left right)
 
 private def multiply (left right : Float64) : Except ArithmeticError Float64 :=
   if left.isNaN || right.isNaN then .error .nanPayload
   else if left.isInf && right.isZero || right.isInf && left.isZero then .error .nanPayload
-  else
-    let negative := left.sign != right.sign
-    if left.isInf || right.isInf then
-      .ok (ofBits ((if negative then 2 ^ 63 else 0) + 2047 * 2 ^ 52))
-    else
-      let (leftNumerator, leftDenominator) := left.magnitudeRatio
-      let (rightNumerator, rightDenominator) := right.magnitudeRatio
-      match fromRatio negative (leftNumerator * rightNumerator)
-          (leftDenominator * rightDenominator) with
-      | none => .error .nanPayload
-      | some value => .ok value
+  else .ok (binaryArithmetic .mult left right)
 
 def arithmetic (operator : ArithmeticOp) (left right : Float64) : Except ArithmeticError Float64 :=
   match operator with
@@ -372,13 +364,7 @@ def divideFinite (left right : Float64) : Except FloatDivisionError Float64 :=
     if left.isInf then
       .ok (ofBits ((if negative then 2 ^ 63 else 0) + 2047 * 2 ^ 52))
     else if right.isInf then .ok (ofBits (if negative then 2 ^ 63 else 0))
-    else
-      let (leftNumerator, leftDenominator) := left.magnitudeRatio
-      let (rightNumerator, rightDenominator) := right.magnitudeRatio
-      match fromRatio negative
-          (leftNumerator * rightDenominator) (leftDenominator * rightNumerator) with
-      | none => .error .zeroDivision
-      | some value => .ok value
+    else .ok (binaryDivide left right)
 
 /-! CPython 3.9's pinned binary64 NaN propagation for true division. The
 zero-denominator check remains first; otherwise the first NaN operand wins and

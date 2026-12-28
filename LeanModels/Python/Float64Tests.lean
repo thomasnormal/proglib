@@ -21,6 +21,12 @@ theorem zero_denominator : fromRatio false 1 0 = none := rfl
 theorem integer_division_two_and_half :
     divideInt 5 2 = .ok (ofBits 0x4004000000000000) := rfl
 
+/-! Integer true division must round the ratio directly. Converting either
+operand `10^400` to binary64 first would overflow, while their quotient is
+exactly `1.0` in CPython. -/
+theorem integer_division_equal_huge_ratios :
+    divideInt (10 ^ 400) (10 ^ 400) = .ok (ofBits 0x3ff0000000000000) := rfl
+
 theorem integer_division_negative_zero :
     divideInt 0 (-2) = .ok (ofBits 0x8000000000000000) := rfl
 
