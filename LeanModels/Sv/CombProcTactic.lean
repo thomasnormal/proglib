@@ -565,8 +565,12 @@ unsafe def runTypedConstBound : TacticM Unit := do
       all_goals (try simp [TSite.vnames, LeanModels.Sv.PProcess.vnames,
         LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList,
         LeanModels.Sv.PExpr.vnamesPath] at hn)
-      all_goals (try rcases hn with rfl | rfl)
-      all_goals (try simp [TypedConstBound, LeanModels.Sv.IEnv.bindNVal, List.lookup])
+      all_goals (repeat' first | rcases hn with hn | hn)
+      all_goals subst_vars
+      all_goals (try simp [TypedConstBound, LeanModels.Sv.IEnv.withPDims,
+        LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.PExpr.isLitBound, List.lookup])
+      all_goals simp_all [TypedConstBound, LeanModels.Sv.IEnv.withPDims,
+        LeanModels.Sv.IEnv.bindNVal, LeanModels.Sv.PExpr.isLitBound, List.lookup]
     · simp only [List.mem_flatMap] at hfam
       simp only [List.nil_append, List.append_nil, List.mem_cons, List.not_mem_nil,
         or_false] at hfam
