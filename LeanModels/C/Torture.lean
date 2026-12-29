@@ -1462,6 +1462,24 @@ private def cppExactIntType : LeanModels.Clang.QualType → Bool
   | .cBuiltinKind .int => true
   | _ => false
 
+private def cppEnumType : LeanModels.Clang.QualType → Bool
+  | .qualified _ _ base | .restrictQualified base => cppEnumType base
+  | .enumeration _ | .enumerationWithUnderlying _ _ => true
+  | _ => false
+
+private def cppPointerObjectReceiver : Expr → Bool
+  | .paren sub .. => cppPointerObjectReceiver sub
+  | .implicitCast cast sub _ _ _ =>
+      if cast == "NoOp" || cast == "LValueToRValue" then cppPointerObjectReceiver sub else false
+  | .cast cast sub _ _ _ =>
+      if cast == "NoOp" || cast == "LValueToRValue" then cppPointerObjectReceiver sub else false
+  | expression => (expression.structuredType?).any fun type =>
+      match type.unqualified with
+      | .pointer pointee => match pointee.unqualified with
+          | .record _ => true
+          | _ => false
+      | _ => false
+
 private def cppObjectReceiver : Expr → Bool
   | .paren sub .. => cppObjectReceiver sub
   | .implicitCast cast sub _ _ _ => if cast == "NoOp" then cppObjectReceiver sub else false
@@ -1489,7 +1507,10 @@ private def cppFieldAssignment (lhs rhs : Expr) : Bool :=
   | .member base field arrow _ _ (some _) (some _) (some fieldType) =>
       ((!arrow && cppObjectReceiver base) || (arrow && cppThisReceiver base)) &&
         !field.isEmpty &&
-        cppIntegralType fieldType && rhs.structuredType?.any cppIntegralType &&
+        (cppIntegralType fieldType || cppEnumType fieldType) &&
+        rhs.structuredType?.any (fun type =>
+          if cppEnumType fieldType then type.unqualified == fieldType.unqualified
+          else cppIntegralType type) &&
         match fieldType with
         | .qualified true _ _ => false
         | .restrictQualified (.qualified true _ _) => false
@@ -1509,6 +1530,16 @@ private def cppIntegerMemberSetterProfile (function : FunctionDefn) : Bool :=
     (match function.structuredType with
     | some (.function result [parameter] false) =>
         result.unqualified == .void && cppExactIntType parameter
+    | _ => false)
+
+private def cppEnumMemberSetterProfile (function : FunctionDefn) : Bool :=
+  function.method && !function.variadic && function.params.length == 1 &&
+    (function.params.all fun parameter => match parameter with
+      | .param _ _ _ _ _ structuredType => structuredType.any cppEnumType
+      | _ => false) &&
+    (match function.structuredType with
+    | some (.function result [parameter] false) =>
+        result.unqualified == .void && cppEnumType parameter
     | _ => false)
 
 private def cppZeroArgMemberFunctionProfile (function : FunctionDefn) : Bool :=
@@ -1538,6 +1569,20 @@ private def cppDirectIntegerMemberSetter (functions : List FunctionDefn) (callee
         | [argument] => match argument with
             | .intLit .. => argument.structuredType?.any cppExactIntType &&
                 (cppResolvedCallable? functions memberId).any cppIntegerMemberSetterProfile
+            | _ => false
+        | _ => false
+  | _ => false
+
+private def cppDirectEnumMemberSetter (functions : List FunctionDefn) (callee : Expr)
+    (args : List Expr) : Bool :=
+  match callee with
+  | .member base _ arrow _ _ (some memberId) _ _ =>
+      if !arrow || !cppPointerObjectReceiver base then false
+      else match args with
+        | [argument] => match argument with
+            | .declRef (some _) _ "EnumConstantDecl" _ _ (some structuredType) =>
+                cppEnumType structuredType &&
+                  (cppResolvedCallable? functions memberId).any cppEnumMemberSetterProfile
             | _ => false
         | _ => false
   | _ => false
@@ -1585,7 +1630,8 @@ private def cppDoorLocalExpressionReason (directFunctions : List FunctionDefn) :
   | .memberCall callee args .. =>
       if cppDirectIntegerMemberCall directFunctions callee args ||
           cppDirectZeroArgMemberCall directFunctions callee args ||
-          cppDirectIntegerMemberSetter directFunctions callee args then none
+          cppDirectIntegerMemberSetter directFunctions callee args ||
+          cppDirectEnumMemberSetter directFunctions callee args then none
       else some "C++ member call has no sequencing rule"
   | .operatorCall operator callee receiver args .. =>
       cppOperatorCallReason directFunctions operator callee receiver args
@@ -1642,7 +1688,12 @@ private def cppFieldAssignmentReason (envl : Envelope) (lhs rhs : Expr) : Option
         some "C++ field assignment through a pointer is not converted"
       else if !arrow && !cppObjectReceiver base then
         some "C++ field assignment receiver is not an object lvalue"
-      else if !cppIntegralType fieldType || !rhs.structuredType?.any cppIntegralType then
+      else if !cppIntegralType fieldType && !cppEnumType fieldType then
+        some "C++ field assignment requires integral or enum parser types"
+      else if cppEnumType fieldType &&
+          !rhs.structuredType?.any (fun type => type.unqualified == fieldType.unqualified) then
+        some "C++ enum field assignment requires matching parser enum types"
+      else if !cppEnumType fieldType && !rhs.structuredType?.any cppIntegralType then
         some "C++ field assignment requires integral parser types"
       else match cppRecordDecl? envl recordId with
         | some (.record _ _ fields bases (some layout) _ _) =>

@@ -523,3 +523,20 @@ Clang 21.1.8 at `-O0`, `-O2`, and UBSan/ASan.  The free `operator+(R, int)` row 
 refusal control because its record parameter is outside scalar call admission.
 Aggregate `operator+`, call and subscript operators are refusal controls with native
 rows that return zero.
+
+### Direct enum member setters
+
+C++23 N4950 `[expr.call]` and `[class.mfct.non.static]` permit a narrow setter
+profile when the parser selects one non-static, non-variadic `void` method with
+one enum parameter and the call uses an object pointer plus a direct
+`EnumConstantDecl`.  The body must retain the parser-native assignment
+`this->field = parameter`, with matching enum types and checked field identity.
+The evaluator threads the existing object pointer and enum representation
+oracle through the store write.  Cast wrappers, integer arguments, mismatched
+enum declarations, variadic methods, and non-pointer receivers remain loud
+refusals.
+
+`harness/cpp_enum_member_setter_test.py` differentially checks one MATCH and
+two refusal controls against Clang 21.1.8 at `-O0`, `-O2`, and UBSan/ASan.
+The MATCH source also returns zero in the approved GCC 13.3.0 image at all
+three modes.
