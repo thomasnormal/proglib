@@ -545,6 +545,21 @@ lake_smoke_step() {
     if changed_target_text="$(changed_library_targets)"; then
       if [ -n "$changed_target_text" ]; then
         mapfile -t changed_targets <<< "$changed_target_text"
+        # The scheduled library/example build is the complete importer check.
+        # A push smoke must stay within the hosted runner's short window, so it
+        # rebuilds the changed library modules here and lets the smoke set below
+        # exercise them through representative importers.  Running one fresh
+        # Lake process per importer made a three-module SV change expand to more
+        # than 300 serial builds and the hosted runner terminated the job before
+        # it could publish any phase result.
+        local -a changed_modules=()
+        local target
+        for target in "${changed_targets[@]}"; do
+          case "$target" in
+            LeanModels|LeanModels.*) changed_modules+=("$target") ;;
+          esac
+        done
+        changed_targets=("${changed_modules[@]}")
       fi
     else
       echo "error: LeanModels changed-target selection failed" >&2
