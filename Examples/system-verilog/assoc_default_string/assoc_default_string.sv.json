@@ -1,0 +1,1434 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/assoc_default_string/assoc_default_string.sv",
+  "source_sha256": "acf04adb7bb689b7cd493de828b17f687c0daa72a225c7898253cc93c9999c4b",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 10,
+          "col": 1,
+          "end_line": 55,
+          "end_col": 10
+        },
+        "name": "assoc_default_string",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 11,
+              "col": 7,
+              "end_line": 11,
+              "end_col": 35
+            },
+            "name": "data[string:6d697373696e67]",
+            "width": 32,
+            "init": {
+              "kind": "Squash2",
+              "span": null,
+              "width": 32,
+              "operand": {
+                "kind": "Literal",
+                "span": {
+                  "line": 11,
+                  "col": 33,
+                  "end_line": 11,
+                  "end_col": 34
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000000101"
+              }
+            },
+            "signed": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 11,
+              "col": 7,
+              "end_line": 11,
+              "end_col": 35
+            },
+            "name": "$assoc:present:data[string:6d697373696e67]",
+            "width": 1,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 1,
+              "bits": "0"
+            },
+            "assoc_presence": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 12,
+              "col": 22,
+              "end_line": 12,
+              "end_col": 53
+            },
+            "name": "narrow[string:6d697373696e67]",
+            "width": 4,
+            "init": {
+              "kind": "SignedResize",
+              "span": {
+                "line": 12,
+                "col": 50,
+                "end_line": 12,
+                "end_col": 52
+              },
+              "width": 4,
+              "operand": {
+                "kind": "Unary",
+                "span": {
+                  "line": 12,
+                  "col": 50,
+                  "end_line": 12,
+                  "end_col": 52
+                },
+                "width": 32,
+                "op": "-",
+                "operand": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 12,
+                    "col": 51,
+                    "end_line": 12,
+                    "end_col": 52
+                  },
+                  "width": 32,
+                  "bits": "00000000000000000000000000000010"
+                }
+              }
+            },
+            "signed": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 12,
+              "col": 22,
+              "end_line": 12,
+              "end_col": 53
+            },
+            "name": "$assoc:present:narrow[string:6d697373696e67]",
+            "width": 1,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 1,
+              "bits": "0"
+            },
+            "assoc_presence": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 22,
+              "end_line": 13,
+              "end_col": 64
+            },
+            "name": "seeded[string:73656564]",
+            "width": 4,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 13,
+                "col": 49,
+                "end_line": 13,
+                "end_col": 50
+              },
+              "width": 4,
+              "bits": "0011"
+            },
+            "signed": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 22,
+              "end_line": 13,
+              "end_col": 64
+            },
+            "name": "$assoc:present:seeded[string:73656564]",
+            "width": 1,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 1,
+              "bits": "1"
+            },
+            "assoc_presence": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 22,
+              "end_line": 13,
+              "end_col": 64
+            },
+            "name": "seeded[string:6d697373696e67]",
+            "width": 4,
+            "init": {
+              "kind": "SignedResize",
+              "span": {
+                "line": 13,
+                "col": 61,
+                "end_line": 13,
+                "end_col": 63
+              },
+              "width": 4,
+              "operand": {
+                "kind": "Unary",
+                "span": {
+                  "line": 13,
+                  "col": 61,
+                  "end_line": 13,
+                  "end_col": 63
+                },
+                "width": 32,
+                "op": "-",
+                "operand": {
+                  "kind": "Literal",
+                  "span": {
+                    "line": 13,
+                    "col": 62,
+                    "end_line": 13,
+                    "end_col": 63
+                  },
+                  "width": 32,
+                  "bits": "00000000000000000000000000000010"
+                }
+              }
+            },
+            "signed": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 13,
+              "col": 22,
+              "end_line": 13,
+              "end_col": 64
+            },
+            "name": "$assoc:present:seeded[string:6d697373696e67]",
+            "width": 1,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 1,
+              "bits": "0"
+            },
+            "assoc_presence": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 14,
+              "col": 3,
+              "end_line": 54,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 14,
+                "col": 11,
+                "end_line": 54,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 15,
+                    "col": 5,
+                    "end_line": 19,
+                    "end_col": 31
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 15,
+                      "col": 9,
+                      "end_line": 16,
+                      "end_col": 32
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 15,
+                        "col": 9,
+                        "end_line": 15,
+                        "end_col": 74
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 15,
+                          "col": 9,
+                          "end_line": 15,
+                          "end_col": 53
+                        },
+                        "width": 1,
+                        "op": "&&",
+                        "left": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 15,
+                            "col": 9,
+                            "end_line": 15,
+                            "end_col": 28
+                          },
+                          "width": 1,
+                          "op": "==",
+                          "left": {
+                            "kind": "SignedResize",
+                            "span": {
+                              "line": 15,
+                              "col": 9,
+                              "end_line": 15,
+                              "end_col": 23
+                            },
+                            "width": 32,
+                            "operand": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 15,
+                                "col": 9,
+                                "end_line": 15,
+                                "end_col": 23
+                              },
+                              "width": 4,
+                              "name": "seeded[string:73656564]"
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 15,
+                              "col": 27,
+                              "end_line": 15,
+                              "end_col": 28
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000011"
+                          }
+                        },
+                        "right": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 15,
+                            "col": 32,
+                            "end_line": 15,
+                            "end_col": 53
+                          },
+                          "width": 1,
+                          "name": "$assoc:present:seeded[string:73656564]",
+                          "assoc_exists": true
+                        }
+                      },
+                      "right": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 15,
+                          "col": 57,
+                          "end_line": 15,
+                          "end_col": 74
+                        },
+                        "width": 1,
+                        "op": "==",
+                        "left": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 15,
+                            "col": 57,
+                            "end_line": 15,
+                            "end_col": 69
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000001",
+                          "associative_count_query": "num",
+                          "signed": true
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 15,
+                            "col": 73,
+                            "end_line": 15,
+                            "end_col": 74
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000001"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 16,
+                        "col": 9,
+                        "end_line": 16,
+                        "end_col": 32
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "SignedResize",
+                        "span": {
+                          "line": 16,
+                          "col": 9,
+                          "end_line": 16,
+                          "end_col": 26
+                        },
+                        "width": 32,
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 16,
+                            "col": 9,
+                            "end_line": 16,
+                            "end_col": 26
+                          },
+                          "width": 4,
+                          "name": "seeded[string:6d697373696e67]"
+                        }
+                      },
+                      "right": {
+                        "kind": "Unary",
+                        "span": {
+                          "line": 16,
+                          "col": 30,
+                          "end_line": 16,
+                          "end_col": 32
+                        },
+                        "width": 32,
+                        "op": "-",
+                        "operand": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 16,
+                            "col": 31,
+                            "end_line": 16,
+                            "end_col": 32
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000010"
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 17,
+                      "col": 7,
+                      "end_line": 17,
+                      "end_col": 43
+                    },
+                    "name": "$display",
+                    "format": "SEEDED=3 NUM=1 EXISTS=1",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 19,
+                      "col": 7,
+                      "end_line": 19,
+                      "end_col": 31
+                    },
+                    "name": "$display",
+                    "format": "FAIL SEEDED",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "Block",
+                  "span": {
+                    "line": 21,
+                    "col": 5,
+                    "end_line": 21,
+                    "end_col": 26
+                  },
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 21,
+                        "col": 5,
+                        "end_line": 21,
+                        "end_col": 26
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 21,
+                          "col": 5,
+                          "end_line": 21,
+                          "end_col": 26
+                        },
+                        "width": 4,
+                        "name": "seeded[string:73656564]"
+                      },
+                      "value": {
+                        "kind": "SignedResize",
+                        "span": {
+                          "line": 13,
+                          "col": 61,
+                          "end_line": 13,
+                          "end_col": 63
+                        },
+                        "width": 4,
+                        "operand": {
+                          "kind": "Unary",
+                          "span": {
+                            "line": 13,
+                            "col": 61,
+                            "end_line": 13,
+                            "end_col": 63
+                          },
+                          "width": 32,
+                          "op": "-",
+                          "operand": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 13,
+                              "col": 62,
+                              "end_line": 13,
+                              "end_col": 63
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000010"
+                          }
+                        }
+                      },
+                      "associative_delete_value": true
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 21,
+                        "col": 5,
+                        "end_line": 21,
+                        "end_col": 26
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 21,
+                          "col": 5,
+                          "end_line": 21,
+                          "end_col": 26
+                        },
+                        "width": 1,
+                        "name": "$assoc:present:seeded[string:73656564]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 21,
+                          "col": 5,
+                          "end_line": 21,
+                          "end_col": 26
+                        },
+                        "width": 1,
+                        "bits": "0"
+                      },
+                      "assoc_presence_write": true,
+                      "associative_delete_presence": true
+                    }
+                  ],
+                  "associative_delete_lowered": true
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 22,
+                    "col": 5,
+                    "end_line": 25,
+                    "end_col": 38
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 22,
+                      "col": 9,
+                      "end_line": 22,
+                      "end_col": 76
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 22,
+                        "col": 9,
+                        "end_line": 22,
+                        "end_col": 52
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Unary",
+                        "span": {
+                          "line": 22,
+                          "col": 9,
+                          "end_line": 22,
+                          "end_col": 31
+                        },
+                        "width": 1,
+                        "op": "!",
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 22,
+                            "col": 10,
+                            "end_line": 22,
+                            "end_col": 31
+                          },
+                          "width": 1,
+                          "name": "$assoc:present:seeded[string:73656564]",
+                          "assoc_exists": true
+                        }
+                      },
+                      "right": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 22,
+                          "col": 35,
+                          "end_line": 22,
+                          "end_col": 52
+                        },
+                        "width": 1,
+                        "op": "==",
+                        "left": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 22,
+                            "col": 35,
+                            "end_line": 22,
+                            "end_col": 47
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000",
+                          "associative_count_query": "num",
+                          "signed": true
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 22,
+                            "col": 51,
+                            "end_line": 22,
+                            "end_col": 52
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 22,
+                        "col": 56,
+                        "end_line": 22,
+                        "end_col": 76
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "SignedResize",
+                        "span": {
+                          "line": 22,
+                          "col": 56,
+                          "end_line": 22,
+                          "end_col": 70
+                        },
+                        "width": 32,
+                        "operand": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 22,
+                            "col": 56,
+                            "end_line": 22,
+                            "end_col": 70
+                          },
+                          "width": 4,
+                          "name": "seeded[string:73656564]"
+                        }
+                      },
+                      "right": {
+                        "kind": "Unary",
+                        "span": {
+                          "line": 22,
+                          "col": 74,
+                          "end_line": 22,
+                          "end_col": 76
+                        },
+                        "width": 32,
+                        "op": "-",
+                        "operand": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 22,
+                            "col": 75,
+                            "end_line": 22,
+                            "end_col": 76
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000010"
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 23,
+                      "col": 7,
+                      "end_line": 23,
+                      "end_col": 42
+                    },
+                    "name": "$display",
+                    "format": "SEEDED_DELETE=-2 NUM=0",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 25,
+                      "col": 7,
+                      "end_line": 25,
+                      "end_col": 38
+                    },
+                    "name": "$display",
+                    "format": "FAIL SEEDED_DELETE",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 27,
+                    "col": 5,
+                    "end_line": 30,
+                    "end_col": 32
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 27,
+                      "col": 9,
+                      "end_line": 27,
+                      "end_col": 48
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 27,
+                        "col": 9,
+                        "end_line": 27,
+                        "end_col": 29
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 27,
+                          "col": 9,
+                          "end_line": 27,
+                          "end_col": 24
+                        },
+                        "width": 32,
+                        "name": "data[string:6d697373696e67]"
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 27,
+                          "col": 28,
+                          "end_line": 27,
+                          "end_col": 29
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000101"
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 27,
+                        "col": 33,
+                        "end_line": 27,
+                        "end_col": 48
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 27,
+                          "col": 33,
+                          "end_line": 27,
+                          "end_col": 43
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000",
+                        "associative_count_query": "num",
+                        "signed": true
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 27,
+                          "col": 47,
+                          "end_line": 27,
+                          "end_col": 48
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 28,
+                      "col": 7,
+                      "end_line": 28,
+                      "end_col": 35
+                    },
+                    "name": "$display",
+                    "format": "DEFAULT=5 NUM=0",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 30,
+                      "col": 7,
+                      "end_line": 30,
+                      "end_col": 32
+                    },
+                    "name": "$display",
+                    "format": "FAIL DEFAULT",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "Block",
+                  "span": {
+                    "line": 32,
+                    "col": 5,
+                    "end_line": 32,
+                    "end_col": 25
+                  },
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 32,
+                        "col": 5,
+                        "end_line": 32,
+                        "end_col": 25
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 32,
+                          "col": 5,
+                          "end_line": 32,
+                          "end_col": 20
+                        },
+                        "width": 32,
+                        "name": "data[string:6d697373696e67]"
+                      },
+                      "value": {
+                        "kind": "Squash2",
+                        "span": null,
+                        "width": 32,
+                        "operand": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 32,
+                            "col": 23,
+                            "end_line": 32,
+                            "end_col": 24
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000001001"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 32,
+                        "col": 5,
+                        "end_line": 32,
+                        "end_col": 24
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 32,
+                          "col": 5,
+                          "end_line": 32,
+                          "end_col": 20
+                        },
+                        "width": 1,
+                        "name": "$assoc:present:data[string:6d697373696e67]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 32,
+                          "col": 5,
+                          "end_line": 32,
+                          "end_col": 24
+                        },
+                        "width": 1,
+                        "bits": "1"
+                      },
+                      "assoc_presence_write": true
+                    }
+                  ],
+                  "assoc_presence_write": true
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 33,
+                    "col": 5,
+                    "end_line": 36,
+                    "end_col": 30
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 33,
+                      "col": 9,
+                      "end_line": 33,
+                      "end_col": 74
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 33,
+                        "col": 9,
+                        "end_line": 33,
+                        "end_col": 50
+                      },
+                      "width": 1,
+                      "op": "&&",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 33,
+                          "col": 9,
+                          "end_line": 33,
+                          "end_col": 31
+                        },
+                        "width": 1,
+                        "name": "$assoc:present:data[string:6d697373696e67]",
+                        "assoc_exists": true
+                      },
+                      "right": {
+                        "kind": "Binary",
+                        "span": {
+                          "line": 33,
+                          "col": 35,
+                          "end_line": 33,
+                          "end_col": 50
+                        },
+                        "width": 1,
+                        "op": "==",
+                        "left": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 33,
+                            "col": 35,
+                            "end_line": 33,
+                            "end_col": 45
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000001",
+                          "associative_count_query": "num",
+                          "signed": true
+                        },
+                        "right": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 33,
+                            "col": 49,
+                            "end_line": 33,
+                            "end_col": 50
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000001"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 33,
+                        "col": 54,
+                        "end_line": 33,
+                        "end_col": 74
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 33,
+                          "col": 54,
+                          "end_line": 33,
+                          "end_col": 69
+                        },
+                        "width": 32,
+                        "name": "data[string:6d697373696e67]"
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 33,
+                          "col": 73,
+                          "end_line": 33,
+                          "end_col": 74
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000001001"
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 34,
+                      "col": 7,
+                      "end_line": 34,
+                      "end_col": 35
+                    },
+                    "name": "$display",
+                    "format": "WRITTEN=9 NUM=1",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 36,
+                      "col": 7,
+                      "end_line": 36,
+                      "end_col": 30
+                    },
+                    "name": "$display",
+                    "format": "FAIL WRITE",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "Block",
+                  "span": {
+                    "line": 38,
+                    "col": 5,
+                    "end_line": 38,
+                    "end_col": 27
+                  },
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 38,
+                        "col": 5,
+                        "end_line": 38,
+                        "end_col": 27
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 38,
+                          "col": 5,
+                          "end_line": 38,
+                          "end_col": 27
+                        },
+                        "width": 32,
+                        "name": "data[string:6d697373696e67]"
+                      },
+                      "value": {
+                        "kind": "Squash2",
+                        "span": null,
+                        "width": 32,
+                        "operand": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 11,
+                            "col": 33,
+                            "end_line": 11,
+                            "end_col": 34
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000101"
+                        }
+                      },
+                      "associative_delete_value": true
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 38,
+                        "col": 5,
+                        "end_line": 38,
+                        "end_col": 27
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 38,
+                          "col": 5,
+                          "end_line": 38,
+                          "end_col": 27
+                        },
+                        "width": 1,
+                        "name": "$assoc:present:data[string:6d697373696e67]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 38,
+                          "col": 5,
+                          "end_line": 38,
+                          "end_col": 27
+                        },
+                        "width": 1,
+                        "bits": "0"
+                      },
+                      "assoc_presence_write": true,
+                      "associative_delete_presence": true
+                    }
+                  ],
+                  "associative_delete_lowered": true
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 39,
+                    "col": 5,
+                    "end_line": 42,
+                    "end_col": 31
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 39,
+                      "col": 9,
+                      "end_line": 39,
+                      "end_col": 48
+                    },
+                    "width": 1,
+                    "op": "&&",
+                    "left": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 39,
+                        "col": 9,
+                        "end_line": 39,
+                        "end_col": 29
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 39,
+                          "col": 9,
+                          "end_line": 39,
+                          "end_col": 24
+                        },
+                        "width": 32,
+                        "name": "data[string:6d697373696e67]"
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 39,
+                          "col": 28,
+                          "end_line": 39,
+                          "end_col": 29
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000101"
+                      }
+                    },
+                    "right": {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 39,
+                        "col": 33,
+                        "end_line": 39,
+                        "end_col": 48
+                      },
+                      "width": 1,
+                      "op": "==",
+                      "left": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 39,
+                          "col": 33,
+                          "end_line": 39,
+                          "end_col": 43
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000",
+                        "associative_count_query": "num",
+                        "signed": true
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 39,
+                          "col": 47,
+                          "end_line": 39,
+                          "end_col": 48
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 40,
+                      "col": 7,
+                      "end_line": 40,
+                      "end_col": 34
+                    },
+                    "name": "$display",
+                    "format": "DELETE=5 NUM=0",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 42,
+                      "col": 7,
+                      "end_line": 42,
+                      "end_col": 31
+                    },
+                    "name": "$display",
+                    "format": "FAIL DELETE",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 44,
+                    "col": 5,
+                    "end_line": 47,
+                    "end_col": 31
+                  },
+                  "cond": {
+                    "kind": "Unary",
+                    "span": {
+                      "line": 44,
+                      "col": 9,
+                      "end_line": 44,
+                      "end_col": 32
+                    },
+                    "width": 1,
+                    "op": "!",
+                    "operand": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 44,
+                        "col": 10,
+                        "end_line": 44,
+                        "end_col": 32
+                      },
+                      "width": 1,
+                      "name": "$assoc:present:data[string:6d697373696e67]",
+                      "assoc_exists": true
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 45,
+                      "col": 7,
+                      "end_line": 45,
+                      "end_col": 28
+                    },
+                    "name": "$display",
+                    "format": "EXISTS=0",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 47,
+                      "col": 7,
+                      "end_line": 47,
+                      "end_col": 31
+                    },
+                    "name": "$display",
+                    "format": "FAIL EXISTS",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 49,
+                    "col": 5,
+                    "end_line": 52,
+                    "end_col": 32
+                  },
+                  "cond": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 49,
+                      "col": 9,
+                      "end_line": 49,
+                      "end_col": 32
+                    },
+                    "width": 1,
+                    "op": "==",
+                    "left": {
+                      "kind": "SignedResize",
+                      "span": {
+                        "line": 49,
+                        "col": 9,
+                        "end_line": 49,
+                        "end_col": 26
+                      },
+                      "width": 32,
+                      "operand": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 49,
+                          "col": 9,
+                          "end_line": 49,
+                          "end_col": 26
+                        },
+                        "width": 4,
+                        "name": "narrow[string:6d697373696e67]"
+                      }
+                    },
+                    "right": {
+                      "kind": "Unary",
+                      "span": {
+                        "line": 49,
+                        "col": 30,
+                        "end_line": 49,
+                        "end_col": 32
+                      },
+                      "width": 32,
+                      "op": "-",
+                      "operand": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 49,
+                          "col": 31,
+                          "end_line": 49,
+                          "end_col": 32
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000010"
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 50,
+                      "col": 7,
+                      "end_line": 50,
+                      "end_col": 30
+                    },
+                    "name": "$display",
+                    "format": "CONVERT=-2",
+                    "args": [],
+                    "arg_signed": []
+                  },
+                  "else": {
+                    "kind": "SysCall",
+                    "span": {
+                      "line": 52,
+                      "col": 7,
+                      "end_line": 52,
+                      "end_col": 32
+                    },
+                    "name": "$display",
+                    "format": "FAIL CONVERT",
+                    "args": [],
+                    "arg_signed": []
+                  }
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 53,
+                    "col": 5,
+                    "end_line": 53,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

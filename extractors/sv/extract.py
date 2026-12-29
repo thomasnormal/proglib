@@ -2770,6 +2770,23 @@ def _finite_string_assoc_cells(sm, symbol):
         width, two_state, reason = type_width_2s(element_type)
         if width is None or reason is not None or width <= 0:
             return None
+        initializer = getattr(symbol, "initializer", None)
+        initializer_setters = []
+        if (initializer is not None
+                and type(initializer).__name__ != "InvalidExpression"):
+            if (type(initializer).__name__ !=
+                    "StructuredAssignmentPatternExpression"
+                    or getattr(initializer, "typeSetters", [])
+                    or getattr(initializer, "memberSetters", [])):
+                return None
+            initializer_setters = list(getattr(initializer, "indexSetters", []))
+            for setter in initializer_setters:
+                key = _assoc_string_key(getattr(setter, "index", None))
+                if key is None or getattr(setter, "expr", None) is None:
+                    return None
+            default = getattr(initializer, "defaultSetter", None)
+            if default is not None and getattr(default, "bad", False):
+                return None
         instance = symbol.parentScope.containingInstance
         if instance is None:
             return None
@@ -2831,6 +2848,8 @@ def _finite_string_assoc_cells(sm, symbol):
                     named_count += 1
 
         instance.visit(inspect)
+        for setter in initializer_setters:
+            keys.setdefault(_assoc_string_key(setter.index), None)
         if (invalid or not keys
                 or named_count != selected_count + exists_calls):
             return None
@@ -2858,22 +2877,122 @@ def _finite_string_assoc_decls(sm, symbol):
         return None
     width = next(iter(cells.values()))["width"]
     two_state = next(iter(cells.values()))["two_state"]
+    seeded, default = _assoc_initializer_values(sm, symbol, width, two_state)
+    if seeded is None:
+        return None
     declarations = []
-    for cell in cells.values():
+    for cell_key, cell in cells.items():
+        init = seeded.get(cell_key, default)
         declarations.append(signed_metadata({
             "kind": "Var", "span": sym_span(sm, symbol),
             "name": cell["name"], "width": width,
-            "init": ({"kind": "Literal", "span": None, "width": width,
-                       "bits": "0" * width} if two_state else None),
+            "init": (init if init is not None else
+                      ({"kind": "Literal", "span": None, "width": width,
+                        "bits": "0" * width} if two_state else None)),
         }, symbol.type.elementType))
         declarations.append({
             "kind": "Var", "span": sym_span(sm, symbol),
             "name": cell["presence"], "width": 1, "two_state": True,
             "init": {"kind": "Literal", "span": None, "width": 1,
-                     "bits": "0"},
+                     "bits": "1" if cell_key in seeded else "0"},
             "assoc_presence": True,
         })
     return declarations
+
+
+def _assoc_initializer_values(sm, symbol, width, two_state):
+    """Convert keyed and default assignment-pattern values for one array."""
+    initializer = getattr(symbol, "initializer", None)
+    if initializer is None:
+        return {}, None
+    if (type(initializer).__name__ !=
+            "StructuredAssignmentPatternExpression"
+            or getattr(initializer, "typeSetters", [])
+            or getattr(initializer, "memberSetters", [])):
+        return None, None
+    element_type = symbol.type.canonicalType.elementType
+    index_type = symbol.type.canonicalType.indexType.canonicalType
+    key_of = (_assoc_integral_key if getattr(index_type, "isIntegral", False)
+              else _assoc_string_key)
+
+    def convert_seed(expression):
+        if expression is None or getattr(expression, "bad", False):
+            return None
+        if not _case_source_expression_ok(expression):
+            return None
+        value = convert_expr(sm, expression)
+        if value is None or value.get("kind") == "Unsupported":
+            return None
+        source_width = width_of(value)
+        if source_width is None:
+            return None
+        if source_width != width:
+            signed = (_effective_signedness(getattr(expression, "type", None))
+                      and _effective_signedness(element_type))
+            value = {"kind": "SignedResize" if signed else "Resize",
+                     "span": node_span(sm, expression), "width": width,
+                     "operand": value}
+        return squash2_wrap(value, width) if two_state else value
+
+    seeded = {}
+    for setter in getattr(initializer, "indexSetters", []):
+        key = key_of(getattr(setter, "index", None))
+        value = convert_seed(getattr(setter, "expr", None))
+        if key is None or value is None:
+            return None, None
+        seeded[key] = value
+    default = None
+    default_expr = getattr(initializer, "defaultSetter", None)
+    if default_expr is not None:
+        default = convert_seed(default_expr)
+        if default is None:
+            return None, None
+    return seeded, default
+
+
+def _assoc_initializer_seed_keys(symbol):
+    """Return literal keys seeded by an associative declaration initializer."""
+    try:
+        initializer = getattr(symbol, "initializer", None)
+        if (type(initializer).__name__ !=
+                "StructuredAssignmentPatternExpression"
+                or getattr(initializer, "typeSetters", [])
+                or getattr(initializer, "memberSetters", [])):
+            return set()
+        index_type = symbol.type.canonicalType.indexType.canonicalType
+        key_of = (_assoc_integral_key if getattr(index_type, "isIntegral", False)
+                  else _assoc_string_key)
+        keys = set()
+        for setter in getattr(initializer, "indexSetters", []):
+            key = key_of(getattr(setter, "index", None))
+            if key is not None:
+                keys.add(key)
+        return keys
+    except Exception:
+        return set()
+
+
+def _assoc_initializer_state_refusal(symbol):
+    """Whether an associative initializer is outside the flat-cell state.
+
+    A positional or aggregate assignment pattern has no key/default mapping
+    that this representation can preserve.  Keep that boundary explicit so a
+    source form we do not carry is a named refusal rather than the unrelated
+    scalar ``VariableSymbol`` fallback.
+    """
+    try:
+        array_type = symbol.type.canonicalType
+        if type(array_type).__name__ != "AssociativeArrayType":
+            return False
+        initializer = getattr(symbol, "initializer", None)
+        if initializer is None:
+            return False
+        if type(initializer).__name__ != "StructuredAssignmentPatternExpression":
+            return True
+        return bool(getattr(initializer, "typeSetters", [])
+                    or getattr(initializer, "memberSetters", []))
+    except Exception:
+        return True
 
 
 def _finite_string_assoc_cell(sm, expression):
@@ -18373,7 +18492,10 @@ def _associative_count_query(expression):
         instance.visit(inspect)
         if invalid:
             return None
-        present = set()
+        # A keyed declaration initializer creates present cells before any
+        # procedural history begins.  The finite state carries those cells
+        # with init=1, so num()/size() must count them at time zero too.
+        present = _assoc_initializer_seed_keys(symbol)
         for _start, kind, key in sorted(events):
             if kind == "write":
                 present.add(key)
@@ -18506,22 +18628,29 @@ def _associative_delete(sm, expression):
                 invalid = True
 
         instance.visit(inspect)
-        if invalid or not has_write:
+        seeded_keys = _assoc_initializer_seed_keys(symbol)
+        if invalid or (not has_write and not (key is not None and key in seeded_keys)):
             return None
         targets = list(cells.values()) if key is None else [cells[key]]
         if not targets:
             return None
         span = node_span(sm, expression)
+        width = next(iter(cells.values()))["width"]
+        two_state = next(iter(cells.values()))["two_state"]
+        _, declared_default = _assoc_initializer_values(
+            sm, symbol, width, two_state)
+        if declared_default is None:
+            declared_default = {"kind": "Literal", "span": span,
+                                "width": width,
+                                "bits": ("0" if two_state else "x") * width}
         stmts = []
         for cell in targets:
             width = cell["width"]
-            default = {"kind": "Literal", "span": span, "width": width,
-                       "bits": ("0" if cell["two_state"] else "x") * width}
             stmts.extend((
                 {"kind": "BlockingAssign", "span": span,
                  "target": {"kind": "Ident", "span": span,
                             "width": width, "name": cell["name"]},
-                 "value": default, "associative_delete_value": True},
+                 "value": declared_default, "associative_delete_value": True},
                 {"kind": "BlockingAssign", "span": span,
                  "target": {"kind": "Ident", "span": span,
                             "width": 1, "name": cell["presence"]},
@@ -28165,6 +28294,8 @@ def _convert_local_decl(sm, stmt):
             if lifetime == "Static":
                 return {"kind": "Empty", "span": node_span(sm, stmt)}
             return unsupported(sm, stmt, "VariableDeclStatement:array-lifetime")
+        if _assoc_initializer_state_refusal(symbol):
+            return unsupported(sm, stmt, "AssociativeArray:state")
         assoc_decls = _finite_integral_assoc_decls(sm, symbol)
         if assoc_decls is not None:
             lifetime = str(symbol.lifetime).split(".")[-1]
@@ -31916,6 +32047,8 @@ def convert_var(sm, m):
     assoc_decls = _finite_string_assoc_decls(sm, m)
     if assoc_decls is not None:
         return assoc_decls
+    if _assoc_initializer_state_refusal(m):
+        return unsupported(sm, m, "AssociativeArray:state")
     assoc_decls = _finite_integral_assoc_decls(sm, m)
     if assoc_decls is not None:
         return assoc_decls

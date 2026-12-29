@@ -9,6 +9,7 @@ ArrayReduction:iterator-index
 ArrayReduction:result-type
 ArrayReduction:storage-or-effects
 ArrayReduction:with-expression
+AssociativeArray:state
 AssertionControl:with-immediate-assertion
 AssignmentExpression
 AssignmentExpression:compound

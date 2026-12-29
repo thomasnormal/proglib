@@ -128,6 +128,17 @@ class AssocIntegralCells(unittest.TestCase):
                          "00000000000000000000000000101010")
         self.assertEqual(presence["$assoc:present:score[int:7]"]["init"]["bits"], "0")
 
+    def test_declared_default_is_restored_after_delete(self):
+        design = extract_source(
+            "module top; int score[int] = '{default: 42}; "
+            "initial begin score[7] = 9; score.delete(7); "
+            "if (!score.exists(7) && score.num() == 0 && score[7] == 42) "
+            "$display(\"PASS\"); end endmodule")
+        self.assertEqual(sum(node.get("associative_delete_lowered", False)
+                             for node in nodes(design)), 1)
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+
     def test_duplicate_keyed_initializer_stays_loud(self):
         design = extract_source(
             "module top; int score[int] = '{3: 9, 3: 42, default: 7}; "

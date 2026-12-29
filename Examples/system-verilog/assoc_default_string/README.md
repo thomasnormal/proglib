@@ -1,0 +1,5 @@
+# Associative-array declared default
+
+IEEE 1800-2023 §7.8 returns a declared default for an absent key and does not add that key to the array. The source declaration on line 11, `int data[string] = '{default: 5};`, exercises the default read, a later write, `delete(key)`, `exists(key)`, and `num()`. The source declaration on line 13, `logic signed [3:0] seeded[string] = '{"seed": 3, default: -2};`, exercises a keyed initializer together with a default, seeded presence, and delete restoration. The source declaration on line 12, `logic signed [3:0] narrow[string] = '{default: -2};`, exercises signed narrowing conversion.
+
+Xcelium prints `SEEDED=3 NUM=1 EXISTS=1`, `SEEDED_DELETE=-2 NUM=0`, `DEFAULT=5 NUM=0`, `WRITTEN=9 NUM=1`, `DELETE=5 NUM=0`, `EXISTS=0`, and `CONVERT=-2`. Icarus 13.0 rejects this declaration initializer form before simulation. The loader prints the same seven Xcelium lines. The extractor unit rows also keep an initializer form it does not carry as the named refusal `AssociativeArray:state`.

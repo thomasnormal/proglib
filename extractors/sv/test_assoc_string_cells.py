@@ -27,6 +27,68 @@ def nodes(value):
 
 
 class AssocStringCells(unittest.TestCase):
+    def test_declared_default_is_carried_into_absent_literal_cell(self):
+        design = extract_source(
+            "module top; int score[string] = '{default: 5}; "
+            'initial begin $display("%0d", score["missing"]); end endmodule')
+        module = design["modules"][0]
+        values = [decl for decl in module["decls"]
+                  if decl.get("name") == "score[string:6d697373696e67]"]
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0]["init"]["operand"]["bits"], "00000000000000000000000000000101")
+        self.assertFalse(any(node.get("sv_kind") == "AssociativeArray:state"
+                             for node in nodes(design)))
+
+    def test_default_conversion_and_history_are_carried(self):
+        design = extract_source(
+            "module top; logic signed [3:0] narrow[string] = '{default: -2}; "
+            'int data[string] = \'{default: 5}; initial begin '
+            'if (data["missing"] == 5 && data.num() == 0) $display("D"); '
+            'data["missing"] = 9; data.delete("missing"); '
+            'if (!data.exists("missing") && data["missing"] == 5 && '
+            'data.num() == 0 && narrow["missing"] == -2) $display("PASS"); '
+            'end endmodule')
+        module = design["modules"][0]
+        narrow = [decl for decl in module["decls"]
+                  if decl.get("name") == "narrow[string:6d697373696e67]"][0]
+        self.assertEqual(narrow["init"]["kind"], "SignedResize")
+        self.assertEqual(narrow["init"]["operand"]["operand"]["bits"],
+                         "00000000000000000000000000000010")
+        self.assertEqual(sum(node.get("associative_delete_lowered", False)
+                             for node in nodes(design)), 1)
+        self.assertEqual(sum(node.get("assoc_exists", False)
+                             for node in nodes(design)), 1)
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+
+    def test_keyed_initializer_and_default_seed_presence(self):
+        design = extract_source(
+            'module top; logic signed [3:0] score[string] = '
+            '\'{"seed": 3, default: -2}; initial begin '
+            'if (score.exists("seed") && score.num() == 1 && '
+            'score["seed"] == 3 && score["missing"] == -2) '
+            '$display("PASS"); score.delete("seed"); '
+            'if (!score.exists("seed") && score.num() == 0 && '
+            'score["seed"] == -2) $display("PASS2"); end endmodule')
+        module = design["modules"][0]
+        presence = [decl for decl in module["decls"]
+                    if decl.get("assoc_presence")]
+        self.assertEqual(len(presence), 2)
+        self.assertEqual(sum(decl["init"]["bits"] == "1" for decl in presence), 1)
+        self.assertEqual(sum(node.get("associative_delete_lowered", False)
+                             for node in nodes(design)), 1)
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+
+    def test_initializer_form_outside_flat_state_is_named(self):
+        design = extract_source(
+            "module top; int score[string] = '{5, 6}; "
+            'initial $display("%0d", score["a"]); endmodule')
+        refusals = [node for node in nodes(design)
+                    if node.get("kind") == "Unsupported"]
+        self.assertTrue(any(node.get("sv_kind") == "AssociativeArray:state"
+                            for node in refusals))
+
     def test_literal_bound_key_is_admitted(self):
         design = extract_source(
             'module top; initial begin int score[string]; '
