@@ -32741,10 +32741,13 @@ def _hierarchy_instance_members(sm, instance, route, context, depth):
         return
     ports = [member for member in body
              if str(getattr(member, "kind", "")).split(".")[-1] == "Port"]
-    if any(str(getattr(member, "kind", "")).split(".")[-1] == "MultiPort"
-           for member in body):
-        yield unsupported(sm, instance, "Hierarchy:ports"), route
-        return
+    # A non-ANSI port concatenation is a grouping symbol in Slang.  Its
+    # `ports` members are the same formal ports that positional connections
+    # resolve to.  Preserve those individual formals and let the ordinary
+    # port-connection checks handle each actual expression.
+    for member in body:
+        if str(getattr(member, "kind", "")).split(".")[-1] == "MultiPort":
+            ports.extend(getattr(member, "ports", ()))
     owner = getattr(getattr(instance, "parentScope", None), "containingInstance", None)
     owner_name = getattr(owner, "name", "")
     port_procs, port_error = _hierarchy_port_connections(
@@ -32939,7 +32942,15 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
             actual_width = getattr(getattr(source_expression, "type", None), "bitWidth", None)
             if actual_width != width:
                 return [], unsupported(sm, connection, "PortConnection:width", pname)
-            if type(expression).__name__ != "NamedValueExpression":
+            # A literal item of a non-ANSI port concatenation arrives from
+            # Slang as a width-conversion wrapper around an IntegerLiteral.
+            # Admit that source-shaped value.  General expressions and
+            # selected lvalues retain their named PortConnection:kind wall
+            # until their own width and driver contracts are modelled.
+            if (type(expression).__name__ != "NamedValueExpression"
+                    and not (type(expression).__name__ == "ConversionExpression"
+                            and type(getattr(expression, "operand", None)).__name__
+                            == "IntegerLiteral")):
                 return [], unsupported(sm, connection, "PortConnection:kind", pname)
             target = {"kind": "Ident", "span": sym_span(sm, port),
                       "width": int(width), "name": child_name}
@@ -33491,6 +33502,12 @@ def convert_module(sm, inst):
                     others.append(unsupported(sm, m,
                                               type(m).__name__ + ":" + k))
             elif _declaration_only(m) or k == "Genvar":
+                continue
+            elif k == "MultiPort":
+                # The grouping node for a non-ANSI port concatenation has
+                # already been expanded into its individual formal ports by
+                # `_hierarchy_instance_members`.  It carries no runtime
+                # storage or process of its own.
                 continue
             elif k == "Parameter":
                 width, _, reason = type_width_2s(m.type)

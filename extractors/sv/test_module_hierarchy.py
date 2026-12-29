@@ -128,6 +128,17 @@ class ModuleHierarchy(unittest.TestCase):
         self.assertTrue(procs[0].get('hierarchy_port_connection'))
         self.assertEqual(procs[0]['value']['name'], 'a')
 
+    def test_non_ansi_port_concatenation_keeps_each_formal_connection(self):
+        d = lower("module child ({a, b}, y); input a, b; output y; "
+                  "assign y = a ^ b; endmodule "
+                  "module top; wire y; child u({1'b1, 1'b0}, y); endmodule")
+        self.assertFalse(walls(d))
+        assigns = [p for p in d['modules'][0]['processes']
+                   if p.get('hierarchy_port_connection')]
+        self.assertEqual(len(assigns), 3)
+        inputs = [p for p in assigns if p['target']['name'].endswith((':a', ':b'))]
+        self.assertEqual({p['value']['bits'] for p in inputs}, {'0', '1'})
+
     def test_scalar_output_net_child_matches_source_shaped_flattening(self):
         d = lower('module child(output wire x); assign x = 1\'b1; endmodule '
                   'module top(output logic y); child u(.x(y)); endmodule')
