@@ -7892,12 +7892,9 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
             let view' := E.scalar.view st'.scalar
             E.settleAssignAtAssign env elems st' view' (index + 1) rest
       | .arrayPart name [] mode base widthExpr =>
-          -- Continuous port drivers use the same declared-range geometry as
-          -- assignment left sides (§§7.4.6, 11.5.1).  Keep `+:`, `-:` and
-          -- constant ranges on the shared `instLhs2` path.
-          let (lhs, width) ← E.scalarLhs2 env elems target
-          let v ← E.evalScalarAssignAtViewAssign env elems st view (some width) index value
-          let st' ← E.writeScalarLhs2 st lhs v
+          -- Use the declared-range assignment-left geometry for continuous
+          -- port drivers, including indexed +:, -:, and constant ranges.
+          let st' ← E.execScalarTarget env elems st target value
           let view' := E.scalar.view st'.scalar
           E.settleAssignAtAssign env elems st' view' (index + 1) rest
       | .arrayElem target [] =>
