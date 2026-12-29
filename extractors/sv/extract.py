@@ -32875,8 +32875,22 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
         if direction == "InOut":
             # An inout formal which has no elaborated child driver contributes
             # only the parent-to-child value (§23.3.3).  Reuse the admitted
-            # one-way input connection and keep child-driven inouts loud.
+            # one-way input connection only when the parent actual has an
+            # independent driver.  An undriven top-level inout remains loud.
             if backing_kind != "NetSymbol" or not single_input_formal_driver(backing):
+                return [], unsupported(sm, connection, "PortConnection:direction", pname)
+            actual_expr = getattr(connection, "expression", None)
+            if type(actual_expr).__name__ == "AssignmentExpression":
+                actual_expr = getattr(actual_expr, "left", None)
+            actual_symbol = target_root(actual_expr)
+            if actual_symbol is None:
+                return [], unsupported(sm, connection, "PortConnection:direction", pname)
+            try:
+                records = list(lower_proc._drivers(sys.modules[__name__], actual_symbol))
+            except Exception:
+                records = []
+            if not any(getattr(d, "containingSymbol", None) is not instance
+                       for d in records):
                 return [], unsupported(sm, connection, "PortConnection:direction", pname)
             direction = "In"
             inout_as_input = True

@@ -847,7 +847,14 @@ def _undriven_inout_connection(ex, owner, symbol):
                 root = getattr(getattr(left, "value", None), "symbol", None)
             if root is not symbol:
                 continue
-            return inout_formal_drives(ex, port) is False
+            if inout_formal_drives(ex, port) is not False:
+                return False
+            # A child with no reverse driver is transparent only when the
+            # parent actual already has an independent driver.  An undriven
+            # top-level inout remains a loud direction wall.
+            records = list(_drivers(ex, symbol))
+            return any(getattr(d, "containingSymbol", None) is not owner
+                       for d in records)
     except Exception:
         return False
     return False
