@@ -2924,5 +2924,65 @@
     "expect": "match",
     "return_value": 3,
     "sanitize": true
+  },
+  {
+    "id": "flexible-array-member-calloc-int-fields",
+    "source": "#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *p = calloc(1, sizeof(*p) + 2 * sizeof(int)); if (!p) return 2; p->head = 5; p->tail[0] = 3; p->tail[1] = 7; int bad = p->head + p->tail[0] + p->tail[1] != 15; free(p); return bad; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "flexible-array-member-allocation-bound-refusal",
+    "source": "#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *p = malloc(sizeof(*p) + sizeof(int)); if (!p) return 2; p->tail[0] = 3; int x = p->tail[1]; free(p); return x == 0 ? 0 : 1; }",
+    "expect": "refuse",
+    "error": "outOfBounds"
+  },
+  {
+    "id": "flexible-array-member-automatic-empty-access-ub",
+    "source": "struct F { int head; int tail[]; }; int main(void) { struct F f = { .head = 1 }; f.tail[0] = 3; return f.tail[0] == 3 ? 0 : 1; }",
+    "expect": "refuse",
+    "error": "outOfBounds"
+  },
+  {
+    "id": "flexible-array-member-one-past-ub",
+    "source": "#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *p = malloc(sizeof(*p) + sizeof(int)); if (!p) return 2; p->tail[0] = 3; int x = p->tail[1]; free(p); return x; }",
+    "expect": "refuse",
+    "error": "outOfBounds"
+  },
+  {
+    "id": "flexible-array-member-offset",
+    "source": "#include <stddef.h>\nstruct F { char tag; int tail[]; }; int main(void) { return offsetof(struct F, tail) == 4 && sizeof(struct F) == 4 ? 0 : 1; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "flexible-array-member-memcpy-payload",
+    "source": "#include <string.h>\n#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *a = malloc(sizeof(*a) + 2 * sizeof(int)); struct F *b = malloc(sizeof(*b) + 2 * sizeof(int)); if (!a || !b) return 2; a->head = 1; a->tail[0] = 4; a->tail[1] = 5; memcpy(b, a, sizeof(*a) + 2 * sizeof(int)); int bad = b->head + b->tail[0] + b->tail[1] != 10; free(a); free(b); return bad; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "flexible-array-member-realloc-payload",
+    "source": "#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *p = malloc(sizeof(*p) + sizeof(int)); if (!p) return 2; p->head = 2; p->tail[0] = 3; p = realloc(p, sizeof(*p) + 2 * sizeof(int)); if (!p) return 3; p->tail[1] = 4; int bad = p->head + p->tail[0] + p->tail[1] != 9; free(p); return bad; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "flexible-array-member-realloc-null",
+    "source": "#include <stdlib.h>\nstruct F { int head; int tail[]; }; int main(void) { struct F *p = realloc(NULL, sizeof(*p) + sizeof(int)); if (!p) return 2; p->head = 4; p->tail[0] = 5; int bad = p->head + p->tail[0] != 9; free(p); return bad; }",
+    "expect": "match",
+    "return_value": 0
+  },
+  {
+    "id": "realloc-zero-size-ub",
+    "source": "#include <stdlib.h>\nint main(void) { int *p = malloc(sizeof(int)); if (!p) return 2; int *q = realloc(p, 0); (void)q; return 0; }",
+    "expect": "refuse",
+    "error": "reallocZero"
+  },
+  {
+    "id": "realloc-interior-pointer-ub",
+    "source": "#include <stdlib.h>\nint main(void) { int *p = malloc(2 * sizeof(int)); if (!p) return 2; int *q = realloc(p + 1, sizeof(int)); (void)q; return 0; }",
+    "expect": "refuse",
+    "error": "freeUnmatched"
   }
 ]

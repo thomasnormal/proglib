@@ -526,6 +526,20 @@ Regular fixed members retain their stated size for `sizeof`. GNU
 extensions that would need a different enclosing layout are named
 refusals until that layout is established. [GCC zero-length arrays]
 
+**Flexible-member differential expansion (2026-12-28).** The parser-native
+layout and bounds path now has source-derived rows for a zeroed allocation,
+`offsetof`, whole-payload `memcpy`, static zero replacement, and growth by
+`realloc`. The `realloc` call front door delegates to the existing
+`Mem.realloc` transition, so the old allocation is killed and the returned
+pointer carries the fresh bound. `realloc(NULL, n)` follows the same
+`malloc` branch. A zero-size `realloc` reaches the C23 §7.24.3.7p3
+`reallocZero` undefined-behavior refusal. Allocated and automatic objects
+with no replacement elements refuse element access with the named
+out-of-bounds fault. The approved Clang 21.1.8 rows and GCC 13.3.0 O0/O2/
+ASan+UBSan controls agree on all defined rows. The GCC 13 receipt is
+`tmp/fam-gcc13-20261228T2025/container.log`. Sanitizer diagnostics on the
+intentional UB controls are recorded as UB evidence, not MATCH results.
+
 Equality follows C17 §6.5.9p6. Two null pointers compare equal.
 Pointers to the same object or function compare equal, including an object
 and its initial subobject and pointers one past the same array. At a

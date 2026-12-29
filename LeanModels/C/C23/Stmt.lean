@@ -2851,6 +2851,20 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
                 set m'
                 pure (.ptr p)
           | _ => refuseUnsupported "calloc: wrong argument count"
+        let runRealloc : List CVal → ExecM CVal := fun vs =>
+          match vs with
+          | [value, size] => do
+              let p ← asPtr value
+              let (_, n) ← asInt size
+              if n < 0 then refuseUnsupported "realloc: negative size"
+              else do
+                let m ← get
+                match Mem.realloc m p n.toNat with
+                | .ok (m', q) => do
+                    set m'
+                    pure (.ptr q)
+                | .error r => throw r
+          | _ => refuseUnsupported "realloc: wrong argument count"
         let runFree : List CVal → ExecM CVal := fun vs =>
           match vs with
           | [value] => do
@@ -3315,6 +3329,7 @@ def callFn : Nat → Program → LeanModels.C.FunctionDefn → List CallArgument
           else if nm == "__builtin_alloca" then runAlloca vs
           else if nm == "malloc" || nm == "__builtin_malloc" then runMalloc vs
           else if nm == "calloc" || nm == "__builtin_calloc" then runCalloc vs
+          else if nm == "realloc" || nm == "__builtin_realloc" then runRealloc vs
           else if nm == "free" || nm == "__builtin_free" then runFree vs
           else if nm.contains "ctz" || nm.contains "clz" || nm.contains "clrsb" || nm.contains "popcount" || nm.contains "parity" then runBitCount nm vs
           else if nm == "__builtin_ffs" || nm.contains "ffs" then runFfs vs
