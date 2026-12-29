@@ -1,0 +1,204 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "supply_net_fixture",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/loader_gates_nets_family/supply_net_fixture.sv",
+      "sha256": "564276f8f7407d75b0863abec07f484da3ec4af8bd8c1072b4227e89c5ae1928"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 6,
+          "end_col": 10
+        },
+        "name": "supply_net_fixture",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 39,
+              "end_line": 2,
+              "end_col": 40
+            },
+            "name": "a",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 2,
+              "col": 55,
+              "end_line": 2,
+              "end_col": 56
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Net",
+            "span": {
+              "line": 3,
+              "col": 11,
+              "end_line": 3,
+              "end_col": 14
+            },
+            "name": "one",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 3,
+                "col": 11,
+                "end_line": 3,
+                "end_col": 14
+              },
+              "width": 1,
+              "bits": "1"
+            }
+          },
+          {
+            "kind": "Net",
+            "span": {
+              "line": 4,
+              "col": 11,
+              "end_line": 4,
+              "end_col": 15
+            },
+            "name": "zero",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 4,
+                "col": 11,
+                "end_line": 4,
+                "end_col": 15
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 5,
+              "col": 10,
+              "end_line": 5,
+              "end_col": 30
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 5,
+                "col": 10,
+                "end_line": 5,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "Binary",
+              "span": {
+                "line": 5,
+                "col": 14,
+                "end_line": 5,
+                "end_col": 30
+              },
+              "width": 1,
+              "op": "|",
+              "left": {
+                "kind": "Binary",
+                "span": {
+                  "line": 5,
+                  "col": 15,
+                  "end_line": 5,
+                  "end_col": 22
+                },
+                "width": 1,
+                "op": "&",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 15,
+                    "end_line": 5,
+                    "end_col": 16
+                  },
+                  "width": 1,
+                  "name": "a"
+                },
+                "right": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 5,
+                    "col": 19,
+                    "end_line": 5,
+                    "end_col": 22
+                  },
+                  "width": 1,
+                  "name": "one"
+                }
+              },
+              "right": {
+                "kind": "Ident",
+                "span": {
+                  "line": 5,
+                  "col": 26,
+                  "end_line": 5,
+                  "end_col": 30
+                },
+                "width": 1,
+                "name": "zero"
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

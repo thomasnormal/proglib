@@ -811,6 +811,48 @@ def _instance_driver_target(owner, symbol):
     return None
 
 
+def inout_formal_drives(ex, port):
+    """Whether an elaborated child ``inout`` formal has a real child driver.
+
+    Slang reports the formal's owning ``InstanceBodySymbol`` as a baseline
+    driver even when the body never writes the formal.  That baseline is the
+    port's own storage, not a driver returned through the parent connection.
+    Any other owner is a source-shaped child assignment or child-instance
+    driver.  Unknown analysis is conservative and returns ``None``.
+    """
+    try:
+        backing = getattr(port, "internalSymbol", None)
+        if backing is None:
+            return None
+        records = list(_drivers(ex, backing))
+        if not records:
+            return False
+        return any(type(getattr(d, "containingSymbol", None)).__name__
+                   != "InstanceBodySymbol" for d in records)
+    except Exception:
+        return None
+
+
+def _undriven_inout_connection(ex, owner, symbol):
+    """True only for an inout connection whose child formal has no driver."""
+    try:
+        for pc in owner.portConnections:
+            port = getattr(pc, "port", None)
+            if str(getattr(port, "direction", "")).split(".")[-1] != "InOut":
+                continue
+            expr = getattr(pc, "expression", None)
+            left = getattr(expr, "left", None) if type(expr).__name__ == "AssignmentExpression" else expr
+            root = getattr(left, "symbol", None)
+            if root is None:
+                root = getattr(getattr(left, "value", None), "symbol", None)
+            if root is not symbol:
+                continue
+            return inout_formal_drives(ex, port) is False
+    except Exception:
+        return False
+    return False
+
+
 def _star_rules(ex, sm, m, converted, listed, form, external_out=None):
     """The reason (text) this block cannot be an `always_comb`, or `None` when R1 to R6 hold."""
     star = _Star(ex, sm, listed, form)
@@ -1084,7 +1126,10 @@ def net_driver_reason(ex, sm, symbol, dtype):
                         if str(m.kind).split(".")[-1] in
                         ("ContinuousAssign", "Instance", "PrimitiveInstance")}
         width = int(t.bitWidth)
-        records = list(_drivers(ex, symbol))
+        records = [d for d in _drivers(ex, symbol)
+                   if not (type(getattr(d, "containingSymbol", None)).__name__
+                           == "InstanceSymbol"
+                           and _undriven_inout_connection(ex, d.containingSymbol, symbol))]
         if symbol.initializer is not None:
             return None if not records else "a declaration assignment and another driver"
         if not records:
@@ -1214,6 +1259,9 @@ def net_driver_records(ex, sm, symbol):
         out = []
         for d in _drivers(ex, symbol):
             owner = d.containingSymbol
+            if (type(owner).__name__ == "InstanceSymbol"
+                    and _undriven_inout_connection(ex, owner, symbol)):
+                continue
             out.append({
                 "bounds": [int(d.bounds[0]), int(d.bounds[1])],
                 "owner_kind": type(owner).__name__,

@@ -31807,6 +31807,30 @@ def convert_continuous_assign(sm, m):
 DIRECTION_MAP = {"In": "in", "Out": "out", "InOut": "inout"}
 
 
+def _sym_inout_undriven(port):
+    """An inout formal with no elaborated child driver is input-only here.
+
+    IEEE 1800-2023 §23.3.3 does not add a reverse driver for that case.  Use
+    the same one-way input connection already represented by the envelope.
+    A child driver, or an undecidable driver set, stays a loud inout boundary.
+    """
+    if _SYM is None:
+        return False
+    # A top-level inout remains an external bidirectional terminal.  The
+    # one-way lowering applies only to child formals reached through a
+    # hierarchy instance or retained child definition.
+    try:
+        # ``_SYM.scope`` is switched while child definitions are converted.
+        # Only the selected top module's own terminal must retain external
+        # bidirectionality.
+        if (getattr(_SYM, "top_name", None) is not None
+                and getattr(_SYM.scope, "name", None) == _SYM.top_name):
+            return False
+    except Exception:
+        return False
+    return lower_proc.inout_formal_drives(sys.modules[__name__], port) is False
+
+
 def convert_port(sm, m):
     d = str(m.direction).split(".")[-1]
     direction = DIRECTION_MAP.get(d)
@@ -32847,6 +32871,15 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                 return [], unsupported(sm, connection,
                                        "PortConnection:net-kind", pname)
         direction = str(getattr(port, "direction", "")).split(".")[-1]
+        inout_as_input = False
+        if direction == "InOut":
+            # An inout formal which has no elaborated child driver contributes
+            # only the parent-to-child value (§23.3.3).  Reuse the admitted
+            # one-way input connection and keep child-driven inouts loud.
+            if backing_kind != "NetSymbol" or not single_input_formal_driver(backing):
+                return [], unsupported(sm, connection, "PortConnection:direction", pname)
+            direction = "In"
+            inout_as_input = True
         if direction not in ("In", "Out"):
             return [], unsupported(sm, connection, "PortConnection:direction", pname)
         # A connected input net has the port connection itself as its one
@@ -32877,6 +32910,8 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
         child_value = {"kind": "Ident", "span": sym_span(sm, port),
                        "width": int(width), "name": child_name}
         if direction == "In":
+            if inout_as_input and type(expression).__name__ == "AssignmentExpression":
+                expression = expression.left
             if type(expression).__name__ == "AssignmentExpression":
                 return [], unsupported(sm, connection, "PortConnection:kind", pname)
             actual = convert_expr(sm, expression)
@@ -36274,6 +36309,8 @@ def convert_port_sym(sm, m):
     direction = DIRECTION_MAP.get(d)
     if direction is None:
         return unsupported(sm, m, "PortSymbol:" + d)
+    if direction == "inout" and _sym_inout_undriven(m):
+        direction = "in"
     isym = getattr(m, "internalSymbol", None)
     if isym is not None and (isym.name != m.name
                              or getattr(m, "internalExpr", None) is not None):
@@ -37868,6 +37905,31 @@ def _sym_cell_index_point_dependent(expression):
 
 def convert_net_sym(sm, m):
     nk = str(m.netType.netKind).split(".")[-1]
+    # IEEE 1800-2023 §6.6.6 gives supply0 and supply1 nets a permanent
+    # constant driver of supply strength.  The symbolic envelope has no
+    # strength-resolution tier, so admit the source-shaped net only when its
+    # constant driver is the sole driver.  A second continuous driver remains
+    # a loud refusal rather than being silently folded with the supply value.
+    if nk in ("Supply0", "Supply1"):
+        if (getattr(m, "delay", None) is not None
+                or not _net_has_no_continuous_drivers(m)):
+            return unsupported(sm, m, "NetSymbol:" + nk)
+        dtype, reason = _dtype_sym(
+            sm, m.type, _decl_type_syntax(m), allow_signed=True,
+            scope=getattr(m, "parentScope", None) or _SYM.scope)
+        if dtype is None:
+            return unsupported(sm, m, "NetSymbol:" + (reason or "type"))
+        value = "0" if nk == "Supply0" else "1"
+        width = int(m.type.bitWidth)
+        return {
+            "kind": "Net",
+            "span": sym_span(sm, m),
+            "name": _storage_name(m),
+            "width": dtype,
+            "init": {"kind": "Literal", "span": sym_span(sm, m),
+                      "width": width, "bits": value * width},
+            **({"two_state": True} if not m.type.isFourState else {}),
+        }
     if nk != "Wire":
         return unsupported(sm, m, "NetSymbol:" + nk)
     if getattr(m, "delay", None) is not None:
@@ -39836,13 +39898,21 @@ def _sym_port_conn(sm, m, pc):
     if type(port).__name__ != "PortSymbol":
         return unsupported(sm, m, "PortConnection:" + type(port).__name__,
                            pname)
+    e = pc.expression
     dname = str(port.direction).split(".")[-1]
     direction = DIRECTION_MAP.get(dname)
     if direction is None:
         return unsupported(sm, m, "PortConnection:" + dname, pname)
+    if direction == "inout" and _sym_inout_undriven(port):
+        # Slang stores an inout actual as ``actual = formal``.  An elaborated
+        # child that never drives its formal contributes no reverse driver to
+        # the parent net (§23.3.3), so retain only the actual value side and
+        # use the existing input-port path.
+        direction = "in"
+        if type(e).__name__ == "AssignmentExpression":
+            e = e.left
     if not _SYM_HIER_NAME.match(pname):
         return unsupported(sm, m, "PortConnection:name", pname)
-    e = pc.expression
     if getattr(port, "initializer", None) is not None and (
             e is None or _sym_same_range(e, port.initializer)):
         # A port default (§23.2.2.4) is the value of an unconnected input:
@@ -41305,6 +41375,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
               file=sys.stderr)
 
     _SYM = SymCtx(comp, sm, source_map)
+    _SYM.top_name = top
     _RETAIN_LOOPS = retain_loops
     _RETAIN_PROC_REWRITES = retain_proc_rewrites
     hierarchy_analysis = None
