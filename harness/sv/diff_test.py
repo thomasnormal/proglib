@@ -37,12 +37,15 @@ PreemptGuard2 are emitted before the runner starts.
 """
 
 import argparse
+import atexit
 import json
 import os
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HARNESS_DIR))
@@ -82,6 +85,95 @@ def ensure_oleans(verbose):
     if p.returncode != 0:
         raise HarnessError("lake build failed for SV runner dependencies:\n%s\n%s"
                            % (p.stdout[-2000:], p.stderr[-2000:]))
+
+
+# Keep one M0 Lean interpreter alive for ordinary rows. Starting `lake env
+# lean --run` for every case repeats the same import and elaboration startup,
+# which made the complete M0 phase exceed its CI wall on a cold runner. The
+# runner server preserves the existing per-row output and error contract.
+_LEAN_SERVERS = {}
+
+
+class _RunnerServerError(HarnessError):
+    """A server row failed while preserving its emitted diagnostic lines."""
+
+    def __init__(self, status, lines):
+        self.output = "\n".join(lines)
+        super().__init__("lean runner failed (%d):\n%s" %
+                         (status, self.output[-2000:]))
+
+
+def _stop_lean_servers():
+    for proc in _LEAN_SERVERS.values():
+        if proc.poll() is not None:
+            continue
+        try:
+            proc.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    _LEAN_SERVERS.clear()
+
+
+atexit.register(_stop_lean_servers)
+
+
+def _run_lean_server(envelope_rel, case_name, sigma):
+    proc = _LEAN_SERVERS.get(RUNNER)
+    if proc is None or proc.poll() is not None:
+        proc = subprocess.Popen(
+            ["lake", "env", "lean", "--run", RUNNER, "--server"],
+            cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, bufsize=1)
+        _LEAN_SERVERS[RUNNER] = proc
+    fields = [os.path.abspath(os.path.join(REPO, envelope_rel)),
+              os.path.abspath(CASES_JSON), case_name, sigma]
+    try:
+        proc.stdin.write("\t".join(fields) + "\n")
+        proc.stdin.flush()
+    except (BrokenPipeError, OSError) as exc:
+        _LEAN_SERVERS.pop(RUNNER, None)
+        raise HarnessError("lean runner server stopped before request: %s" % exc)
+    lines = []
+    deadline = time.monotonic() + 900
+    status = None
+    while status is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            proc.terminate()
+            _LEAN_SERVERS.pop(RUNNER, None)
+            raise HarnessError("lean runner server timed out")
+        ready, _, _ = select.select([proc.stdout], [], [], remaining)
+        if not ready:
+            proc.terminate()
+            _LEAN_SERVERS.pop(RUNNER, None)
+            raise HarnessError("lean runner server timed out")
+        line = proc.stdout.readline()
+        if line == "":
+            _LEAN_SERVERS.pop(RUNNER, None)
+            raise HarnessError("lean runner server exited before status marker")
+        line = line.rstrip("\n")
+        if line.startswith("SVBATCH-RECORD "):
+            try:
+                _, rest = line.split(" ", 1)
+                rc_text, payload = rest.split("\t", 1)
+                status = int(rc_text)
+            except ValueError:
+                raise HarnessError("lean runner server emitted malformed record: %s" % line)
+            lines.extend(payload.split("\x1f") if payload else [])
+        else:
+            lines.append(line)
+    if status != 0:
+        raise _RunnerServerError(status, lines)
+    return lines
 
 
 def cycle_lines(text):
@@ -145,26 +237,17 @@ def resolve_sim(requested):
 
 
 def run_lean(envelope_rel, case_name, sigma):
-    cmd = ["lake", "env", "lean", "--run", RUNNER,
-           envelope_rel, os.path.join("harness", "sv", "cases.json"),
-           case_name, sigma]
-    p = run_cmd(cmd, cwd=REPO, timeout=600)
-    if p.returncode != 0:
-        raise HarnessError("lean runner failed (%d) for %s [%s]:\n%s\n%s"
-                           % (p.returncode, case_name, sigma,
-                              p.stdout[-2000:], p.stderr[-2000:]))
-    return cycle_lines(p.stdout)
+    return cycle_lines("\n".join(_run_lean_server(envelope_rel, case_name, sigma)))
 
 
 def run_lean_refusal(envelope_rel, case_name, sigma, kind):
     """The M0 refusal rows are differential rows too: no simulator is run,
     and the runner must fail loudly with the recorded kind."""
-    cmd = ["lake", "env", "lean", "--run", RUNNER,
-           envelope_rel, os.path.join("harness", "sv", "cases.json"),
-           case_name, sigma]
-    p = run_cmd(cmd, cwd=REPO, timeout=600)
-    text = p.stdout + "\n" + p.stderr
-    if p.returncode == 0:
+    try:
+        text = "\n".join(_run_lean_server(envelope_rel, case_name, sigma))
+    except _RunnerServerError as error:
+        text = error.output
+    if not text.startswith("ERROR:") and "ERROR:" not in text:
         raise HarnessError("refusal row %s [%s] unexpectedly ran" %
                            (case_name, sigma))
     if kind not in text:

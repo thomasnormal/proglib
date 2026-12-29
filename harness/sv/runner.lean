@@ -302,16 +302,60 @@ def lineFor (signals : Array String) (k : Nat) (st : SvState) : String :=
 
 end SvHarness
 
+/-! The server protocol keeps the M0 runner alive across rows. Each input line
+    is one tab-separated invocation of `runOne`; the status marker ends that
+    invocation. This avoids repeating Lake and import elaboration for every
+    differential row while preserving the standalone command contract. -/
+def readServerLine (input : IO.FS.Stream) : IO (Option String) := do
+  let mut acc := ByteArray.empty
+  let mut result : Option String := none
+  let mut done := false
+  while !done do
+    let chunk ← input.read 1
+    if chunk.size == 0 then
+      result := if acc.size == 0 then none else String.fromUTF8? acc
+      done := true
+    else
+      let b := chunk.toList.head!
+      if b == 10 then
+        result := String.fromUTF8? acc
+        done := true
+      else
+        acc := acc.push b
+  pure result
+
 open SvHarness in
-def main (args : List String) : IO UInt32 := do
-  -- The reporter's sv-0.2 envelopes have one canonical runner.  Keep this
+def runOne (args : List String) (serverOutput : Option IO.FS.Stream := none) : IO UInt32 := do
+  let batch ← IO.mkRef ([] : List String)
+  let emit (line : String) : IO Unit := do
+    match serverOutput with
+    | some _ =>
+        let old ← batch.get
+        batch.set (old ++ [line])
+    | none => IO.println line
+  let finish (rc : UInt32) : IO UInt32 := do
+    match serverOutput with
+    | some _ =>
+        let old ← batch.get
+        let payload := String.intercalate (String.singleton (Char.ofNat 31)) old
+        let err ← IO.getStderr
+        err.write (s!"SVBATCH-RECORD {rc}\t{payload}\n").toUTF8
+        err.flush
+    | none => pure ()
+    return rc
+  let fail (msg : String) (rc : UInt32 := 1) : IO UInt32 := do
+    match serverOutput with
+    | some _ => emit s!"ERROR: {msg}"
+    | none => IO.eprintln s!"ERROR: {msg}"
+    finish rc
+  -- The reporter's sv-0.2 envelopes have one canonical runner. Keep this
   -- command name as the M0 entry point for sv-0.1, but delegate newer
   -- envelopes instead of sending them through the incompatible adapter.
   let useCanonical ← match args with
   | envPath :: _ =>
       let envText ← IO.FS.readFile envPath
       -- Inspect the parser-owned JSON field rather than matching one
-      -- pretty-printing layout.  The differential harness may receive
+      -- pretty-printing layout. The differential harness may receive
       -- compact or differently indented envelopes, and all sv-0.2 inputs
       -- must reach the one canonical E runner.
       pure <| match Json.parse envText with
@@ -326,37 +370,54 @@ def main (args : List String) : IO UInt32 := do
       args := (#["env", "lean", "--run", "harness/sv/runner_ecanon.lean"] ++
         args.toArray)
     }
-    if child.stdout != "" then IO.print child.stdout
-    if child.stderr != "" then IO.eprint child.stderr
-    return child.exitCode
+    match serverOutput with
+    | some _ =>
+        for line in child.stdout.splitOn "\n" do
+          if line != "" then emit line
+        for line in child.stderr.splitOn "\n" do
+          if line != "" then emit line
+    | none =>
+        if child.stdout != "" then IO.print child.stdout
+        if child.stderr != "" then IO.eprint child.stderr
+    return ← finish child.exitCode
   match args with
   | [envPath, casesPath, caseName, sigmaName] =>
     let σ ← match sigmaName with
       | "src" => pure σ_src
       | "rev" => pure σ_rev
-      | s => do
-          IO.eprintln s!"ERROR: unknown sigma '{s}' (want src|rev)"
-          return 2
+      | s => return ← fail s!"unknown sigma '{s}' (want src|rev)" 2
     let envText ← IO.FS.readFile envPath
     let casesText ← IO.FS.readFile casesPath
     match prepare envText casesText caseName with
-    | .error e =>
-        IO.eprintln s!"ERROR: {e}"
-        return 1
+    | .error e => return ← fail e
     | .ok p =>
         match LeanModels.Sv.run p.design σ p.fuel p.stim with
         | .ok snaps =>
             let mut k := 0
             for st in snaps do
-              IO.println (lineFor p.signals k st)
+              emit (lineFor p.signals k st)
               k := k + 1
-            return 0
+            return ← finish 0
         | .timeout =>
-            IO.eprintln "ERROR: interpreter timeout (fuel exhausted — combinational loop?)"
-            return 1
+            return ← fail "interpreter timeout (fuel exhausted — combinational loop?)"
         | .unsupported msg =>
-            IO.eprintln s!"ERROR: unsupported: {msg}"
-            return 1
+            return ← fail s!"unsupported: {msg}"
   | _ =>
-    IO.eprintln "usage: lake env lean --run harness/sv/runner.lean <envelope.sv.json> <cases.json> <case> <src|rev>"
-    return 2
+    return ← fail "usage: lake env lean --run harness/sv/runner.lean <envelope.sv.json> <cases.json> <case> <src|rev>" 2
+
+def runServer : IO UInt32 := do
+  let input ← IO.getStdin
+  let output ← IO.getStderr
+  let mut done := false
+  while !done do
+    let line? ← readServerLine input
+    match line? with
+    | none => done := true
+    | some line =>
+        let _ ← runOne (line.splitOn "\t") (some output)
+  pure 0
+
+def main (args : List String) : IO UInt32 :=
+  match args with
+  | ["--server"] => runServer
+  | xs => runOne xs
