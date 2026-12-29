@@ -615,6 +615,19 @@ theorem clog2_le_of_le_two_pow {n c : Nat} (h : n ≤ 2 ^ c) : LeanModels.Sv.clo
     have : (n - 1).log2 < c := (Nat.log2_lt h2).2 (by omega)
     omega
 
+/-- `$clog2` of an integer quotient is unchanged by the unsigned 32-bit pattern when the
+quotient's numerator is nonnegative and below the corresponding 32-bit range. -/
+theorem clog2_ediv_emod_of_lt {x d : Int} (hx : 0 ≤ x) (hd : 0 < d)
+    (hb : x < d * 4294967296) :
+    LeanModels.Sv.clog2 ((x.ediv d).emod 4294967296).toNat =
+      LeanModels.Sv.clog2 (x.ediv d).toNat := by
+  apply clog2_emod_of_lt
+  · exact Int.ediv_nonneg hx (by omega)
+  · have hq : x.ediv d < 4294967296 := by
+      apply Int.ediv_lt_of_lt_mul hd
+      simpa [Int.mul_comm] using hb
+    exact hq
+
 /-- The power of a literal base `b ≥ 1` (`b ** t`, `CE.pow`) is monotone in the exponent: a bound of the exponent gives
 a bound of the power (`addPowFacts`, for a base other than 2; `two_pow_le_lit` is the base-2 instance). -/
 theorem lit_pow_le_lit {b : Int} (hb : 1 ≤ b) {t c : Nat} (m : Int) (h : t ≤ c) (hm : b ^ c = m) : b ^ t ≤ m := by
@@ -664,7 +677,7 @@ def int32Bound : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds]) <;> omega)))
 
 /-- **A decision of the parameter stage** (`p` or `¬ p`, the proposition of a stuck `Decidable` instance: the sign test of
@@ -678,7 +691,7 @@ def int32Decide : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds]) <;> omega)))
 
 /-- **`int32Decide`, the hypotheses normalized too** (the fallback of the parameter stage's decisions): the same rewrites,
@@ -697,7 +710,7 @@ def int32DecideAll : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds] at *)))
   unless (← Lean.Elab.Tactic.getGoals).isEmpty do
     Lean.Elab.Tactic.evalTactic (← `(tactic| omega))
