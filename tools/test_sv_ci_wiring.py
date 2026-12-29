@@ -95,6 +95,14 @@ class SvCiWiringTests(unittest.TestCase):
             source,
         )
 
+    def test_legacy_sv_harness_builds_every_direct_runner_import(self):
+        source = (CI_SCRIPT.parent / ".." / "harness" / "sv" / "diff_test.py").resolve().read_text()
+        self.assertIn('"lake", "build", *SV_LEAN_TARGETS', source)
+        for module in ("LeanModels.Sv.ClockGuard0", "LeanModels.Sv.PreemptGuard2"):
+            with self.subTest(module=module):
+                self.assertIn(f'"{module}"', source)
+        self.assertNotIn('"lake", "env", "lean", "-o"', source)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,11 +30,10 @@ Usage: python3 harness/sv/diff_test.py [--sim {auto,xrun,iverilog}]
 Exit status: 0 iff every selected case matched or reproduced an exact
 documented simulator disagreement, with separate counts for each outcome.
 
-Prerequisite plumbing: the runner imports LeanModels.Sv.*, whose oleans are
-NOT built by plain `lake build` (the SV lane is invisible to it in M0), so
-this script first (re)builds any stale Sv olean into .lake/build/lib/lean
-with `lake env lean -o` — the same emission discipline the SV Lean files
-themselves use. It never runs plain `lake build`.
+Prerequisite plumbing: the runner imports LeanModels.Sv.*, whose modules are
+not all reached by the ordinary library roots. This script asks Lake to build
+the complete runner import set so transitive guards such as ClockGuard0 and
+PreemptGuard2 are emitted before the runner starts.
 """
 
 import argparse
@@ -54,8 +53,16 @@ sys.path.insert(0, HARNESS_DIR)
 import gen_tb  # noqa: E402
 from oracle_disagreements import HarnessError, oracle_disagreement, report_annotation  # noqa: E402
 
-# Dependency order matters: each may import the previous ones.
-SV_LEAN_MODULES = ["Basic", "Ast", "Json", "Semantics"]
+# Lake resolves the transitive dependency order. Keep every direct runner
+# import here, including guards that are not pulled in by Json or Semantics.
+SV_LEAN_TARGETS = [
+    "LeanModels.Sv.Basic",
+    "LeanModels.Sv.Ast",
+    "LeanModels.Sv.Json",
+    "LeanModels.Sv.Semantics",
+    "LeanModels.Sv.ClockGuard0",
+    "LeanModels.Sv.PreemptGuard2",
+]
 
 SIGMA_NAMES = ("src", "rev")
 
@@ -68,22 +75,13 @@ def run_cmd(cmd, cwd, timeout):
 
 
 def ensure_oleans(verbose):
-    """(Re)build any missing/stale LeanModels.Sv olean the runner imports."""
-    libdir = os.path.join(REPO, ".lake", "build", "lib", "lean", "LeanModels", "Sv")
-    os.makedirs(libdir, exist_ok=True)
-    newest_dep = 0.0
-    for name in SV_LEAN_MODULES:
-        src = os.path.join(REPO, "LeanModels", "Sv", name + ".lean")
-        olean = os.path.join(libdir, name + ".olean")
-        newest_dep = max(newest_dep, os.path.getmtime(src))
-        if not os.path.exists(olean) or os.path.getmtime(olean) < newest_dep:
-            if verbose:
-                print("  [olean] rebuilding LeanModels.Sv.%s" % name)
-            p = run_cmd(["lake", "env", "lean", "-o", olean, src], cwd=REPO, timeout=600)
-            if p.returncode != 0:
-                raise HarnessError("lake env lean -o failed for %s:\n%s\n%s"
-                                   % (src, p.stdout[-2000:], p.stderr[-2000:]))
-        newest_dep = max(newest_dep, os.path.getmtime(olean))
+    """Build every direct and transitive module imported by the runner."""
+    if verbose:
+        print("  [olean] checking runner dependencies with Lake")
+    p = run_cmd(["lake", "build", *SV_LEAN_TARGETS], cwd=REPO, timeout=900)
+    if p.returncode != 0:
+        raise HarnessError("lake build failed for SV runner dependencies:\n%s\n%s"
+                           % (p.stdout[-2000:], p.stderr[-2000:]))
 
 
 def cycle_lines(text):
