@@ -84,6 +84,29 @@ class SelftestReportingTests(unittest.TestCase):
         self.assertTrue(completed.stdout.endswith("first failure\nfirst failure\nlast failure\n"))
         self.assert_output_files_removed()
 
+    def test_timing_opt_in_reports_success_and_failure_durations(self):
+        environment = os.environ.copy()
+        environment["TMPDIR"] = str(self.output_directory)
+        environment["CI_SELFTEST_TIMING"] = "1"
+        success = subprocess.run(
+            ["bash", "-c", self.helper, "isolated-ci-selftest", "timed-pass",
+             *self.python_command("raise SystemExit(0)")],
+            cwd=self.root, env=environment, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(success.returncode, 0)
+        self.assertRegex(success.stdout, r"^    SELF-TEST PASS: timed-pass \(\d+s\)\n$")
+        self.assertEqual(success.stderr, "")
+        failure = subprocess.run(
+            ["bash", "-c", self.helper, "isolated-ci-selftest", "timed-fail",
+             *self.python_command("raise SystemExit(7)")],
+            cwd=self.root, env=environment, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(failure.returncode, 1)
+        self.assertRegex(failure.stdout,
+                         r"^    SELF-TEST FAILED: timed-fail \(exit 7, \d+s\)\n$")
+        self.assertEqual(failure.stderr, "")
+        self.assert_output_files_removed()
+
     def test_timeout_reports_status_124_and_preserves_partial_output(self):
         timeout = shutil.which("timeout")
         self.assertIsNotNone(timeout, "CI reporting tests require the existing timeout command")

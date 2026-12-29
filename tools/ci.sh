@@ -344,23 +344,32 @@ c_audit8_differential_step() {
 # silently between audits — which is how four of this lane's tools shipped with
 # defects the 2026-08-23 audit had to find by reading.
 selftest_report() {
-  local name="$1" output status
+  local name="$1" output status elapsed t0="$SECONDS"
   shift
   output="$(mktemp "${TMPDIR:-/tmp}/ci-selftest-output.XXXXXX")" || return 1
   if "$@" >"$output" 2>&1; then
+    elapsed=$((SECONDS - t0))
+    if [ "${CI_SELFTEST_TIMING:-0}" = 1 ]; then
+      echo "    SELF-TEST PASS: $name (${elapsed}s)"
+    fi
     rm -f "$output"
     return 0
   else
     status=$?
   fi
-  echo "    SELF-TEST FAILED: $name (exit $status)"
+  elapsed=$((SECONDS - t0))
+  if [ "${CI_SELFTEST_TIMING:-0}" = 1 ]; then
+    echo "    SELF-TEST FAILED: $name (exit $status, ${elapsed}s)"
+  else
+    echo "    SELF-TEST FAILED: $name (exit $status)"
+  fi
   cat "$output"
   rm -f "$output"
   return 1
 }
 
 selftests() {
-  local t rc=0 stub
+  local t rc=0 stub saved_timing="${CI_SELFTEST_TIMING:-}"
   # A no-op `lake` in front of PATH, plus the sentinel every descendant
   # inherits.  Belt (argv), suspenders (sentinel), and a stub so that even a
   # successful re-entry cannot reach a real build.
@@ -406,6 +415,9 @@ STUB
   # every LATER phase of the run.  They are put back before returning.
   local saved_path="$PATH"
   export LS_CI_SELF_TEST=1
+  # Keep a duration line for every tool in the phase artifact.  The opt-in
+  # switch preserves the quiet helper contract used by tools/test_ci_selftests.py.
+  export CI_SELFTEST_TIMING=1
   export PATH="$stub:$PATH"
   for t in tools/*.sh; do
     [ -r "$t" ] || continue
@@ -445,6 +457,11 @@ STUB
   rm -rf "$stub" "$view"
   PATH="$saved_path"; export PATH
   unset LS_CI_SELF_TEST
+  if [ -n "$saved_timing" ]; then
+    export CI_SELFTEST_TIMING="$saved_timing"
+  else
+    unset CI_SELFTEST_TIMING
+  fi
   return "$rc"
 }
 
