@@ -1895,7 +1895,7 @@ macro "sv_seq_obligations" : tactic =>
       LeanModels.Sv.arrayPartRead, LeanModels.Sv.arrayPartGeom, LeanModels.Sv.arrayDims,
       LeanModels.Sv.walkIndices, LeanModels.Sv.partLabels, LeanModels.Sv.labelOffset, LeanModels.Sv.dimsStride,
       LeanModels.Sv.dimCount, List.lookup, LeanModels.Sv.ctxOpWidth2, LeanModels.Sv.rigidMax2,
-      LeanModels.Sv.selfWidth2, LeanModels.Sv.fitExpr2, LeanModels.Sv.rigidExpr,
+      LeanModels.Sv.selfWidth2, LeanModels.Sv.fitExpr2, LeanModels.Sv.fitAssignExpr2, LeanModels.Sv.rigidExpr,
       LeanModels.Sv.PExpr.ctxPropagates, LeanModels.Sv.PExpr.constLeaf, LeanModels.Sv.PExpr.negGenvarWidened,
       LeanModels.Sv.PExpr.signedCast, LeanModels.Sv.Kernel.seqE_except_ok_bind,
       LeanModels.Sv.Kernel.seqE_except_pure] <;>
