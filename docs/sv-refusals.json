@@ -4021,6 +4021,35 @@
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
     },
     {
+      "id": "dc-clocking-empty-default",
+      "tag": "ClockingBlockSymbol:ClockingBlock",
+      "group": "declarations",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "a default clocking declaration with no clocking items and no non-assertion references",
+      "why": "An empty unused default clocking declaration contributes no clockvars or scheduler state. Clocking items and active references remain outside the canonical E scheduler and stay loud.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "IEEE 1800-2023 §14 clockvar sampling and scheduler-region semantics for active clocking blocks",
+      "plan": "HIERFEAT",
+      "kinds": {
+        "extractor": [
+          "ClockingBlockSymbol:ClockingBlock"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_admit_empty_default_clocking"
+        }
+      ],
+      "evidence": "Examples/system-verilog/sem2/default_clocking_empty_e/check.py; docs/sv-clocking-blocks.md",
+      "verified_by_run": true,
+      "notes": "The empty default declaration is skipped only when parser metadata reports no items and no non-assertion identifier reference. Clocking items, @cb, cb.x, and ##N remain loud in the fixture rows.",
+      "decided_by": "ls-sv3, lead authorization 2026-12-29"
+    },
+    {
       "id": "dc-process-class-properties",
       "tag": "ClassProperty:process / ClassProperty:process::*",
       "group": "declarations",

@@ -1,0 +1,126 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "m",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/default_clocking_empty_e/default_clocking_cbx_e.sv",
+      "sha256": "05ada6d0ec03dd346e2016b512881c195bc8318063e7d0fc67cbf2a469e1b564"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 4,
+          "end_col": 10
+        },
+        "name": "m",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 22,
+              "end_line": 1,
+              "end_col": 25
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 39,
+              "end_line": 1,
+              "end_col": 40
+            },
+            "name": "d",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 55,
+              "end_line": 1,
+              "end_col": 56
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 10,
+              "end_line": 3,
+              "end_col": 18
+            },
+            "sv_kind": "ContinuousAssignSymbol:InvalidExpression",
+            "text": "q = cb.d"
+          }
+        ],
+        "generates": [],
+        "others": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 2,
+              "end_col": 50
+            },
+            "sv_kind": "ClockingBlockSymbol:ClockingBlock",
+            "text": "default clocking cb @(posedge clk); endclocking"
+          },
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 3,
+              "col": 16,
+              "end_line": 3,
+              "end_col": 16
+            },
+            "sv_kind": "SlangError:CouldNotResolveHierarchicalPath",
+            "text": "default_clocking_cbx_e.sv:3: could not resolve hierarchical path name 'd'"
+          }
+        ]
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

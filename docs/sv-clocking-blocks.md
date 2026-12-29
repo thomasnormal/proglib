@@ -12,7 +12,9 @@ The envelope has no clockvar sample/drive queues, skew representation, global
 clocking scope or Preponed/Reactive region bridge. Treating a clocking block as
 an ordinary event wait and variable declaration loses sampled values, delayed
 drives and output-net driver initialization. The public tier therefore keeps
-every `ClockingBlockSymbol:ClockingBlock` loud and adds no second scheduler.
+clocking blocks with items or active references loud and admits only an empty,
+unused `default clocking` declaration. This metadata-only exception adds no
+second scheduler.
 
 ## 2026-10-22 census and decision
 

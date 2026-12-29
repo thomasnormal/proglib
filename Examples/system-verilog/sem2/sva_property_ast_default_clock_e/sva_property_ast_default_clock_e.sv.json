@@ -82,19 +82,7 @@
         "decls": [],
         "processes": [],
         "generates": [],
-        "others": [
-          {
-            "kind": "Unsupported",
-            "span": {
-              "line": 2,
-              "col": 3,
-              "end_line": 2,
-              "end_col": 50
-            },
-            "sv_kind": "ClockingBlockSymbol:ClockingBlock",
-            "text": "default clocking cb @(posedge clk); endclocking"
-          }
-        ],
+        "others": [],
         "properties": [
           {
             "kind": "SvaProperty",

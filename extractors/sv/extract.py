@@ -38647,7 +38647,11 @@ def convert_members_sym(sm, scope, path=(), task_path=()):
                                            "GenerateBlockSymbol:unconditional"))
                 i += 1
                 continue
-            if k == "ElabSystemTask":
+            if k == "ClockingBlock":
+                converted = (None if _admit_empty_default_clocking(m, members)
+                             else unsupported(sm, m,
+                                              "ClockingBlockSymbol:ClockingBlock"))
+            elif k == "ElabSystemTask":
                 converted = _convert_elab_system_task(sm, m, task_path)
             elif k == "GenerateBlockArray":
                 converted = convert_generate_for(sm, m, path, task_path)
@@ -39064,6 +39068,58 @@ def _sym_uninstantiated_port_expr(sm, syntax, scope=None):
         pass
     return _syntax_unsupported(sm, syntax,
                                "UninstantiatedDefSymbol:expression")
+
+
+def _syntax_mentions_identifier(syntax, name):
+    """Whether Slang's structured syntax tree contains ``name``."""
+    try:
+        tree = json.loads(syntax.to_json())
+    except Exception:
+        return False
+
+    def walk(node):
+        if isinstance(node, dict):
+            if (node.get("kind") in ("Identifier", "IdentifierName")
+                    and node.get("text") == name):
+                return True
+            return any(walk(value) for value in node.values())
+        if isinstance(node, list):
+            return any(walk(value) for value in node)
+        return False
+
+    return walk(tree)
+
+
+def _admit_empty_default_clocking(m, scope):
+    """Admit the inert IEEE 1800-2023 §14 declaration subset only."""
+    syntax = getattr(m, "syntax", None)
+    if type(syntax).__name__ != "ClockingDeclarationSyntax":
+        return False
+    default_token = getattr(syntax, "globalOrDefault", None)
+    if (default_token is None
+            or str(getattr(default_token, "kind", "")).split(".")[-1]
+            != "DefaultKeyword"):
+        return False
+    if list(getattr(syntax, "items", []) or []):
+        return False
+    name = getattr(m, "name", "")
+    if not name:
+        return False
+    for member in scope:
+        if member is m:
+            continue
+        member_syntax = getattr(member, "syntax", None)
+        if member_syntax is None:
+            continue
+        syntax_kind = type(member_syntax).__name__
+        # Assertion/property syntax has its own explicit boundary.  It does
+        # not make this declaration an ordinary executable reference.
+        if ("Assertion" in syntax_kind
+                or syntax_kind == "PropertyDeclarationSyntax"):
+            continue
+        if _syntax_mentions_identifier(member_syntax, name):
+            return False
+    return True
 
 
 def _convert_member_sym(sm, m, k, path=()):
@@ -41223,6 +41279,10 @@ def convert_module_sym(sm, inst):
                     "package": pkg,
                     "name": getattr(m, "importName", None) or m.name,
                 })
+            elif k == "ClockingBlock":
+                if not _admit_empty_default_clocking(m, members):
+                    others.append(unsupported(
+                        sm, m, "ClockingBlockSymbol:ClockingBlock"))
             else:
                 d = _convert_member_sym(sm, m, k)
                 if d is not None:
