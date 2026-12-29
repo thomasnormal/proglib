@@ -392,7 +392,14 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
       | some md => do
           let idx ← E.evalIdxV env elems v mv index
           .ok (md.readV mv (PExpr.indexSigned env index) idx)
-      | none => E.evalScalarV env elems v ctx e
+      | none =>
+          match E.netArrayElemWidth? name with
+          | some _ =>
+              match E.evalIdxV env elems v mv index with
+              | .ok iv => E.evalNetArrayElemV v name iv
+              | .timeout => .timeout
+              | .unsupported msg => .unsupported msg
+          | none => E.evalScalarV env elems v ctx e
   | e@(.arrayElem name _) =>
       if (E.memDecl? name).isSome then
         .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
@@ -588,7 +595,18 @@ theorem CoreMemDesign.evalExprLocals_eq_evalV {E : CoreMemDesign} {st : CoreMemS
                 Bool.or_false] at h
               unfold CoreMemDesign.evalExprLocals CoreMemDesign.evalV
               cases hmd : E.memDecl? name with
-              | none => simp [CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf]
+              | none =>
+                  rw [CoreMemDesign.evalIdx_eq hmc env elems i h]
+                  cases hw : E.netArrayElemWidth? name with
+                  | some width =>
+                      cases E.evalIdxV env elems (E.scalar.view st.scalar) (E.memOf st.memory) i with
+                      | ok iv => simp [CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV,
+                          CoreMemDesign.widthsOf, hw]
+                      | timeout => rfl
+                      | unsupported m => rfl
+                  | none =>
+                      simp [CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV,
+                        CoreMemDesign.widthsOf, hw]
               | some md =>
                   simp only [CoreMemDesign.evalIdx_eq hmc env elems i h]
                   cases E.evalIdxV env elems (E.scalar.view st.scalar) (E.memOf st.memory) i with
@@ -2332,8 +2350,8 @@ theorem CoreMemDesign.settleAssignAt_seq {E : CoreMemDesign} (hP : E.SeqProfileI
                 obtain ⟨st', hrun, hc', hm', hv''⟩ := CoreMemDesign.settleAssignAt_seq hP rest (idx + 1) hrest _ _ _
                   hset.2 (by rw [hmem]; exact hmc) hv' (by rw [hmem]; exact hs')
                 refine ⟨st', ?_, hc', by rw [hm', hmem], hv''⟩
-                simp only [CoreMemDesign.settleAssignAt, hsw, Res.ok_bind, hx]
-                simpa [hnet] using hrun
+                simp [CoreMemDesign.settleAssignAt, hsw, Res.ok_bind, hx, hnet]
+                exact hrun
               by_cases hmr : LeanModels.Sv.PExpr.hasMemoryRead value = true
               · simp only [CoreMemDesign.settleRaw, hmr, Bool.true_or, ↓reduceIte, hsw, Res.bind_eq_ok] at hs
                 obtain ⟨x, hx, hs⟩ := hs

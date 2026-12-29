@@ -5604,6 +5604,36 @@ def CoreMemDesign.sizeCastOperandType? (E : CoreMemDesign) (env : IEnv)
                   (selfWidth2 env elems operand).map fun width =>
                     (width, operand.constSigned? env |>.getD false)
 
+def CoreMemDesign.netArrayElemWidth? (E : CoreMemDesign) (name : String) : Option Nat :=
+  let pfx := s!"{name}["
+  (E.scalar.decls.toList.find? (fun dc => dc.isNet && dc.name.startsWith pfx)).map Decl.width
+
+def CoreMemDesign.evalNetArrayElemV (E : CoreMemDesign) (view : SvState)
+    (name : String) (iv : LVec) : Res LVec :=
+  match iv.toInt? with
+  | some k =>
+      let element := s!"{name}[{k}]"
+      match E.scalar.resolve element with
+      | some x =>
+          match E.scalar.declOf x with
+          | some dc =>
+              if dc.isNet then
+                .ok ((SvState.lookup view element).getD (LVec.replicate dc.width .lz))
+              else .unsupported
+                s!"ArraySel: unpacked net array '{name}' element '{element}' is not a net"
+          | none => .unsupported
+              s!"ArraySel: unpacked net array '{name}' element '{element}' has no declaration"
+      | none =>
+          match E.netArrayElemWidth? name with
+          | some width => .ok (LVec.xVec width)
+          | none => .unsupported
+              s!"ArraySel: unpacked net array '{name}' has no element '{element}'"
+  | none =>
+      match E.netArrayElemWidth? name with
+      | some width => .ok (LVec.xVec width)
+      | none => .unsupported
+          s!"ArraySel: unpacked net array '{name}' has unknown element geometry"
+
 mutual
 
 def CoreMemDesign.evalIndexLocals (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
@@ -5646,7 +5676,12 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
           match st.memory.readIndexId md.shape.id (PExpr.indexSigned env index) idx with
           | some v => .ok v
           | none => .unsupported s!"ArraySel: memory identity for '{name}' is not present"
-      | none => E.evalScalarLocals env elems st ctx locals e
+      | none => do
+          if E.netArrayElemWidth? name |>.isSome then
+            let iv ← E.evalIndexLocals env elems st locals index
+            E.evalNetArrayElemV (locals ++ E.scalar.view st.scalar) name iv
+          else
+            E.evalScalarLocals env elems st ctx locals e
   | e@(.arrayElem name _) =>
       if E.memDecl? name |>.isSome then
         .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
@@ -5971,6 +6006,39 @@ abbrev CoreMemQueue := NbaQueue2 × MemNbaQueue
 
 def CoreMemDesign.scalarTarget (E : CoreMemDesign) (name : String) : Option Nat :=
   E.scalarWidth? name
+
+/-! A fixed-size unpacked net which has been expanded by generate elaboration is
+retained as one scalar declaration per element (`a[0]`, `a[1]`, ...), while the
+continuous assignment node keeps its source-shaped `ArraySel` target.  Such an
+element has ordinary net semantics and must use the scalar driver path.  Keep
+this conversion generic and require the retained declaration to say that the
+element is a net, so packed-array selects continue through `instLhs2`. -/
+@[simp] def CoreMemDesign.netArrayElemIdent? (E : CoreMemDesign) (env : IEnv)
+    (name : String) (indices : List PExpr) : Option String :=
+  match indices with
+  | [index] =>
+      match evalInt env index with
+      | .ok k =>
+          let element := s!"{name}[{k}]"
+          match E.scalar.resolve element with
+          | some x =>
+              match E.scalar.declOf x with
+              | some dc => if dc.isNet then some element else none
+              | none => none
+          | none => none
+      | .error _ => none
+  | _ => none
+
+@[simp] def CoreMemDesign.netArrayElemTarget? (E : CoreMemDesign) (env : IEnv) :
+    PLhs → PLhs
+  | .arrayElem name indices =>
+      match E.memDecl? name with
+      | some _ => .arrayElem name indices
+      | none =>
+          match E.netArrayElemIdent? env name indices with
+          | some element => .ident element
+          | none => .arrayElem name indices
+  | target => target
 
 /-! A parser-native select target can name either a retained unpacked memory or
  a packed scalar declaration.  The former stays on `MemState`; the latter is
@@ -7762,6 +7830,7 @@ def CoreMemDesign.settleAssignAtAssign (E : CoreMemDesign) (env : IEnv) (elems :
         let (st', view') ← E.evalPrimitive env elems st view op target inputs
         E.settleAssignAtAssign env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
+      let target := E.netArrayElemTarget? env target
       match target with
       | .aggregateMember targetBase [] =>
           match value with
@@ -7886,6 +7955,7 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
         let (st', view') ← E.evalPrimitive env elems st view op target inputs
         E.settleAssignAt env elems st' view' (index + 1) rest
   | .assign target value :: rest => do
+      let target := E.netArrayElemTarget? env target
       match target with
       | .aggregateMember targetBase [] =>
           match value with
@@ -7962,6 +8032,22 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
       | .arrayElem name [_] =>
           match E.memDecl? name with
           | none =>
+              match E.netArrayElemIdent? env name (match target with
+                | .arrayElem _ indices => indices
+                | _ => []) with
+              | some element =>
+                  let width ← match E.scalarWidth? element with
+                    | some w => .ok w
+                    | none => .unsupported s!"10.3: continuous target '{element}' is undeclared"
+                  let v ← E.evalScalarAssignAtView env elems st view (some width) index value
+                  let resolved := if E.resolvedNets.contains element then
+                      LVec.resolveDrivers [
+                        (SvState.lookup view element).getD (LVec.replicate width .lz), v]
+                    else v
+                  let st' := E.setScalarState st element resolved
+                  E.settleAssignAtAssign env elems st' (SvState.set view element resolved)
+                    (index + 1) rest
+              | none =>
               -- On scalar storage the envelope's one-index `ArraySel` is an
               -- element select of a packed array whose index is the RAW
               -- declared label (§7.4.2, §7.4.5; the extractor emits it where
@@ -7971,12 +8057,12 @@ def CoreMemDesign.settleAssignAt (E : CoreMemDesign) (env : IEnv) (elems : List 
               -- each label normalized by its dimension's declared range, the
               -- right-hand side evaluated at the element width, a label
               -- outside its dimension the zero-width no-op window (§11.5.1).
-              match E.scalarWidth? name with
-              | some _ =>
-                  let st' ← E.execScalarTarget env elems st target value
-                  let view' := E.scalar.view st'.scalar
-                  E.settleAssignAt env elems st' view' (index + 1) rest
-              | none => .unsupported s!"10.3: continuous memory target '{name}' is undeclared"
+                  match E.scalarWidth? name with
+                  | some _ =>
+                      let st' ← E.execScalarTarget env elems st target value
+                      let view' := E.scalar.view st'.scalar
+                      E.settleAssignAt env elems st' view' (index + 1) rest
+                  | none => .unsupported s!"10.3: continuous memory target '{name}' is undeclared"
           | some md =>
               let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
               let st' ← E.writeMemoryAssign env elems st target md v
@@ -8569,9 +8655,11 @@ def CoreMemProc.elemWriteAgrees (E : CoreMemDesign) (env : IEnv)
   | .assign (.bitSel name index) value => ∀ st,
       E.execScalarTarget env elems st (.bitSel name index) value =
         E.writeScalarBitAssign env elems st name index value
-  | .assign (.arrayElem name [ix]) value => E.memDecl? name = none → ∀ st,
-      E.execScalarTarget env elems st (.arrayElem name [ix]) value =
-        E.writeScalarBitAssign env elems st name ix value
+  | .assign (.arrayElem name [ix]) value =>
+      E.netArrayElemIdent? env name [ix] = none ∧
+        (E.memDecl? name = none → ∀ st,
+          E.execScalarTarget env elems st (.arrayElem name [ix]) value =
+            E.writeScalarBitAssign env elems st name ix value)
   | .assign (.arrayPart name [] mode base widthExpr) value =>
       ∀ st view index rest,
         E.settleAssignAt env elems st view index
@@ -8603,19 +8691,38 @@ theorem CoreMemDesign.settleAssignAt_eq_V0
               simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, hp', ih]
           | arrayElem name indices =>
               match indices, hp with
-              | [], _ => simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
+              | [], _ =>
+                  cases hm : E.memDecl? name <;>
+                    simp [CoreMemDesign.netArrayElemTarget?, CoreMemDesign.settleAssignAt,
+                      CoreMemDesign.settleAssignAtV0, ih, hm]
               | [ix], hp =>
+                  have hnorm : E.netArrayElemIdent? env name [ix] = none := hp.1
                   have hp' : E.memDecl? name = none → ∀ st,
                       E.execScalarTarget env elems st (.arrayElem name [ix]) value =
-                        E.writeScalarBitAssign env elems st name ix value := hp
+                        E.writeScalarBitAssign env elems st name ix value := hp.2
                   cases hm : E.memDecl? name with
                   | none =>
-                      simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, hm,
-                        hp' hm, ih]
+                      have htarget : E.netArrayElemTarget? env (.arrayElem name [ix]) =
+                          .arrayElem name [ix] := by
+                        simp only [CoreMemDesign.netArrayElemTarget?]
+                        rw [hm, hnorm]
+                      simp only [CoreMemDesign.settleAssignAt, htarget]
+                      rw [hnorm]
+                      simp [CoreMemDesign.settleAssignAtV0, hm, hp' hm, ih]
                   | some md =>
-                      simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, hm, ih]
-              | _ :: _ :: _, _ =>
-                  simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0]
+                      have htarget : E.netArrayElemTarget? env (.arrayElem name [ix]) =
+                          .arrayElem name [ix] := by
+                        simp only [CoreMemDesign.netArrayElemTarget?]
+                        rw [hm]
+                      simp only [CoreMemDesign.settleAssignAt, htarget]
+                      simp [CoreMemDesign.settleAssignAtV0, hm, ih]
+              | i :: j :: js, _ =>
+                  have htarget : E.netArrayElemTarget? env (.arrayElem name (i :: j :: js)) =
+                      .arrayElem name (i :: j :: js) := by
+                    cases hm : E.memDecl? name <;>
+                      simp [CoreMemDesign.netArrayElemTarget?, CoreMemDesign.netArrayElemIdent?, hm]
+                  simp only [CoreMemDesign.settleAssignAt, htarget]
+                  simp [CoreMemDesign.settleAssignAtV0]
           | ident name => simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
           | partSel name msb lsb =>
               simp [CoreMemDesign.settleAssignAt, CoreMemDesign.settleAssignAtV0, ih]
@@ -8695,7 +8802,8 @@ def CoreMemProc.elemWriteUnit (E : CoreMemDesign) (env : IEnv)
         E.scalar.resolve name = some x ∧ evalInt env select = .ok i ∧ 0 ≤ i ∧
         i < (w : Int) ∧ i < 2 ^ 31 ∧
         ∀ st v, E.evalExpr env elems st (some 1) value = .ok v → v.width = 1
-  | .assign (.arrayElem name [_]) _ => E.memDecl? name ≠ none
+  | .assign (.arrayElem name [ix]) _ =>
+      E.memDecl? name ≠ none ∧ E.netArrayElemIdent? env name [ix] = none
   | .assign (.arrayPart name [] mode base widthExpr) value =>
       ∀ st view index rest,
         E.settleAssignAt env elems st view index
@@ -8718,7 +8826,7 @@ theorem CoreMemProc.elemWriteAgrees_of_unit {E : CoreMemDesign} {env : IEnv}
       | arrayElem name indices =>
           match indices, h with
           | [], _ => trivial
-          | [_], hm => intro hn; exact absurd hn hm
+          | [_], hm => exact ⟨hm.2, fun hn => absurd hn hm.1⟩
           | _ :: _ :: _, _ => trivial
       | arrayPart name indices mode a b =>
           cases indices with

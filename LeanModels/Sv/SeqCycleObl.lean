@@ -397,6 +397,47 @@ def assignTargets (ps : List CoreMemProc) : List String :=
     | .assign (.ident n) _ => [n]
     | _ => []
 
+/-! A dynamic select of an unpacked net array may resolve to any elaborated
+ element.  The read set therefore includes every retained net element.  This
+ is deliberately an over-approximation of the view reads and keeps the
+ congruence theorem independent of a particular runtime index. -/
+def CoreMemDesign.netArrayElemReads (E : CoreMemDesign) (name : String) : List String :=
+  E.scalar.decls.toList.filterMap fun dc =>
+    if dc.isNet && dc.name.startsWith s!"{name}[" then some dc.name else none
+
+theorem CoreMemDesign.evalNetArrayElemV_congr
+    {E : CoreMemDesign} {v v' : SvState} {name : String} {iv : LVec}
+    (h : ∀ x ∈ E.netArrayElemReads name, SvState.lookup v x = SvState.lookup v' x) :
+    E.evalNetArrayElemV v name iv = E.evalNetArrayElemV v' name iv := by
+  unfold CoreMemDesign.evalNetArrayElemV
+  cases hi : iv.toInt? with
+  | none => rfl
+  | some k =>
+      simp only [hi]
+      cases hx : E.scalar.resolve s!"{name}[{k}]" with
+      | none => rfl
+      | some x =>
+          cases hd : E.scalar.declOf x with
+          | none => simp [hx, hd]
+          | some dc =>
+              simp only [hd]
+              split
+              · rename_i hnet
+                have heq : SvState.lookup v s!"{name}[{k}]" =
+                    SvState.lookup v' s!"{name}[{k}]" := by
+                  apply h
+                  unfold CoreMemDesign.netArrayElemReads
+                  apply List.mem_filterMap.mpr
+                  obtain ⟨dc', hdc', hname, hmem, -⟩ := Elab.resolve_some hx
+                  have : dc' = dc := by
+                    symm
+                    simpa [hd] using hdc'
+                  subst dc'
+                  refine ⟨dc, hmem, ?_⟩
+                  simp [hnet, hname]
+                rw [heq]
+              · rfl
+
 /-! ## The names the route's evaluator reads -/
 
 mutual
@@ -416,7 +457,10 @@ def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String 
   | e@(.arrayElem name [index]) =>
       match E.memDecl? name with
       | some _ => E.readsIdxV env elems index
-      | none => (instExpr2 env (E.widthsOf elems) ctx e).idents
+      | none =>
+          match E.netArrayElemWidth? name with
+          | some _ => E.readsIdxV env elems index ++ E.netArrayElemReads name
+          | none => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.arrayElem _ _) => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.arrayPart _ _ _ _ _) => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | .aggregateMember .. => []
@@ -1185,7 +1229,26 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
               cases hmd : E.memDecl? name with
               | none =>
                   simp only [hmd] at h
-                  exact CoreMemDesign.evalScalarV_congr h
+                  cases hwidth : E.netArrayElemWidth? name with
+                  | none =>
+                      simp only [CoreMemDesign.evalV, hmd, hwidth, ↓reduceIte]
+                      simp only [CoreMemDesign.readsV, hmd, hwidth] at h
+                      exact CoreMemDesign.evalScalarV_congr h
+                  | some width =>
+                      simp only [CoreMemDesign.readsV, hmd, hwidth] at h
+                      have hidx : E.evalIdxV env elems v mv i =
+                          E.evalIdxV env elems v' mv i :=
+                        CoreMemDesign.evalIdxV_congr i
+                          (fun x hx => h x (List.mem_append_left _ hx))
+                      rw [hidx]
+                      cases hr : E.evalIdxV env elems v' mv i with
+                      | timeout => rfl
+                      | unsupported msg => rfl
+                      | ok iv =>
+                          simp only [hr]
+                          apply CoreMemDesign.evalNetArrayElemV_congr
+                          intro x hx
+                          exact h x (List.mem_append_right _ hx)
               | some md =>
                   simp only [hmd] at h
                   rw [CoreMemDesign.evalIdxV_congr i h]
