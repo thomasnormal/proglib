@@ -82004,6 +82004,119 @@
       "stimulus": [{"i": "00000000"}, {"i": "00000001"}, {"i": "11111111"}, {"i": "xxxxxxxx"}, {"i": "zzzzzzzz"}, {"i": "10x1z0x1"}],
       "refusal": "ConversionExpression:Explicit",
       "measured": "2026-12-17: the constant function explicit cast remains a loud refusal because the envelope does not retain a supported constant-context conversion node. Icarus and Xcelium source rows remain the reference, with no canonical E value claimed."
+    },
+    {
+      "name": "rbw_partial_whole",
+      "example": "sem2/rbw_partial_whole",
+      "top": "rbw_partial_whole",
+      "signals": ["a", "y"],
+      "stimulus": [{"a": "0000"}, {"a": "1010"}, {"a": "x101"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-29: smallest partial-write/whole-read overlap. Bits [3:1] are read before the later whole write, so canonical E refuses the body."
+    },
+    {
+      "name": "rbw_oob_condition_ok",
+      "example": "sem2/rbw_oob_condition_ok",
+      "top": "rbw_oob_condition_ok",
+      "signals": ["a", "b", "y"],
+      "stimulus": [{"a": "0001", "b": "0000"}, {"a": "0011", "b": "0010"}],
+      "measured": "2026-12-29: a constant out-of-range t[-1] write selects no bit and does not invalidate the repeated t[0] condition. The production loader admits the body."
+    },
+    {
+      "name": "rbw_dyn_condition_flip",
+      "example": "sem2/rbw_dyn_condition_flip",
+      "top": "rbw_dyn_condition_flip",
+      "signals": ["a", "b", "i", "y"],
+      "stimulus": [{"a": "0001", "b": "0000", "i": "00"}, {"a": "0011", "b": "0010", "i": "00"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-29: runtime-index write invalidates a remembered t[0] branch condition. The loader refuses the condition-flip body because the second arm can read q before its later write."
+    },
+    {
+      "name": "rbw_dyn_write",
+      "example": "sem2/rbw_dyn_write",
+      "top": "rbw_dyn_write",
+      "signals": ["a", "s", "y"],
+      "stimulus": [{"a": "0001", "s": "00"}, {"a": "0010", "s": "01"}, {"a": "x101", "s": "10"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-29: reverse-order runtime-index write followed by whole read. The runtime write has no definite bits, so untouched bits make the read simulator-dependent and the loader refuses."
+    },
+    {
+      "name": "rbw_slices_ok",
+      "example": "sem2/rbw_slices_ok",
+      "top": "rbw_slices_ok",
+      "signals": ["a", "y"],
+      "stimulus": [{"a": "0000"}, {"a": "1010"}, {"a": "x101"}],
+      "measured": "2026-12-29: every bit is written by disjoint constant slices before the whole read. The production loader admits the body."
+    },
+    {
+      "name": "rbw_loop_ok",
+      "example": "sem2/rbw_loop_ok",
+      "top": "rbw_loop_ok",
+      "signals": ["a", "y"],
+      "stimulus": [{"a": "0000"}, {"a": "1010"}, {"a": "x101"}],
+      "measured": "2026-12-29: a constant-bound loop writes each bit before the whole read. The production loader admits the body."
+    },
+    {
+      "name": "rbw_loop4_bad",
+      "example": "sem2/rbw_loop4_bad",
+      "top": "rbw_loop4_bad",
+      "signals": ["a", "y"],
+      "stimulus": [{"a": "0000"}, {"a": "1000"}, {"a": "0000"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-29: an unsupported int-unsigned loop route must conservatively account for later runtime-index iterations. The t[3] read precedes the i=3 write, so canonical E refuses the body."
+    },
+    {
+      "name": "rbw_nested12",
+      "example": "sem2/rbw_nested12",
+      "top": "rbw_nested12",
+      "signals": ["c", "a", "y"],
+      "stimulus": [{"c": "000000000000", "a": "101010101010"}, {"c": "111111111111", "a": "010101010101"}],
+      "measured": "2026-12-29: twelve nested if levels with both arms writing the same distinct bit. Branch summaries join linearly and the production loader admits the body within the focused probe bound."
+    },
+    {
+      "name": "rbw_join_if_late",
+      "example": "sem2/rbw_join_if_late",
+      "top": "rbw_join_if_late",
+      "signals": ["c", "a", "b", "y"],
+      "stimulus": [{"c": "0", "a": "0001", "b": "0010"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-30: late write exists only in one branch, case arm, or nested arm after a whole read. The production loader refuses the stale-value path."
+    },
+    {
+      "name": "rbw_join_else_late",
+      "example": "sem2/rbw_join_else_late",
+      "top": "rbw_join_else_late",
+      "signals": ["c", "a", "y"],
+      "stimulus": [{"c": "0", "a": "0001"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-30: late write exists only in one branch, case arm, or nested arm after a whole read. The production loader refuses the stale-value path."
+    },
+    {
+      "name": "rbw_join_case_late",
+      "example": "sem2/rbw_join_case_late",
+      "top": "rbw_join_case_late",
+      "signals": ["c", "a", "y"],
+      "stimulus": [{"c": "00", "a": "0001"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-30: late write exists only in one branch, case arm, or nested arm after a whole read. The production loader refuses the stale-value path."
+    },
+    {
+      "name": "rbw_join_body",
+      "example": "sem2/rbw_join_body",
+      "top": "rbw_join_body",
+      "signals": ["c", "d", "a", "b", "y"],
+      "stimulus": [{"c": "0", "d": "1", "a": "0001", "b": "0010"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-30: exact branch-join counterexample. A write in the first conditional arm and a later write in a second conditional arm surround y=t. The union of possible writes must retain the stale-value overlap and refuse."
+    },
+    {
+      "name": "rbw_join_nested_late",
+      "example": "sem2/rbw_join_nested_late",
+      "top": "rbw_join_nested_late",
+      "signals": ["c", "d", "a", "y"],
+      "stimulus": [{"c": "0", "d": "0", "a": "0001"}],
+      "refusal": "AlwaysComb:self-read",
+      "measured": "2026-12-30: late write exists only in one branch, case arm, or nested arm after a whole read. The production loader refuses the stale-value path."
     }
   ]
 }
