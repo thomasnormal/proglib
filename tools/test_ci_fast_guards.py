@@ -37,6 +37,17 @@ class CiFastGuardTests(unittest.TestCase):
         self.assertIn("lake -q --log-level=error build leanmodels-run", section)
         self.assertIn("python3 tools/leanpy --stamp-after-build", section)
 
+    def test_smoke_build_compiles_changed_library_modules_and_dependants(self):
+        script = CI_SCRIPT.read_text(encoding="utf-8")
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("changed_library_targets", script)
+        self.assertIn("CI_CHANGED_LEAN_TIMEOUT", script)
+        self.assertIn("NOT BUILT (changed-module timeout)", script)
+        smoke_start = workflow.index('name: "fast: cached Lean smoke"')
+        infra_start = workflow.index('run: tools/ci.sh --fast --lane infra', smoke_start)
+        smoke = workflow[smoke_start:infra_start]
+        self.assertIn('${{ steps.base.outputs.changed }}', smoke)
+
     def test_notebook_step_installs_all_pinned_python_dependencies(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         marker = "python3 -m pip install --user"

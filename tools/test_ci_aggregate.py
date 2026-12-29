@@ -44,6 +44,40 @@ class AggregateTests(unittest.TestCase):
             report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
             self.assertEqual(report["status"], "success")
 
+    def test_list_of_phase_records_is_read(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            expected = sorted(ci_aggregate.expected_phases("fast"))
+            for name in expected[:-1]:
+                phase(fast, name)
+            with open(os.path.join(fast, "bundle.json"), "w", encoding="utf-8") as output:
+                json.dump([{"phase": expected[-1], "status": "pass", "rc": 0,
+                            "seconds": 3, "items": [], "tail": []}], output)
+            phase(fast, "lean-smoke-build")
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "success")
+
+    def test_unknown_result_shape_is_an_explicit_failure(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            with open(os.path.join(fast, "broken.json"), "w", encoding="utf-8") as output:
+                json.dump("not a phase record", output)
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertTrue(any("unknown shape" in failure["item"]
+                                for failure in report["failures"]))
+
+    def test_phase_record_missing_status_is_an_explicit_failure(self):
+        with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
+            for name in ci_aggregate.expected_phases("fast"):
+                phase(fast, name)
+            with open(os.path.join(fast, "incomplete.json"), "w", encoding="utf-8") as output:
+                json.dump({"phase": "incomplete", "items": []}, output)
+            report = ci_aggregate.aggregate("push", "success", fast, "skipped", long)
+            self.assertEqual(report["status"], "failure")
+            self.assertTrue(any("missing required fields: status" in failure["item"]
+                                for failure in report["failures"]))
+
     def test_push_requires_smoke_result(self):
         with tempfile.TemporaryDirectory() as fast, tempfile.TemporaryDirectory() as long:
             for name in ci_aggregate.expected_phases("fast"):

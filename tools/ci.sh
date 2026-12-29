@@ -491,6 +491,46 @@ sv_smoke_targets() {
   [ -r tools/sv_smoke_targets.txt ] || return 0
   sed -e 's/#.*//' -e '/^[[:space:]]*$/d' tools/sv_smoke_targets.txt
 }
+
+# The smoke set catches the shared evaluator, but it does not necessarily
+# import a changed library module.  On a push, compile each changed
+# LeanModels module and every direct LeanModels importer that is not already
+# known red.  This is deliberately derived from the same changed-file query
+# used by --list-targets, so a changed module cannot pass merely because the
+# smoke cache happened to contain an old .olean.
+library_importers() {
+  local module="$1" escaped
+  escaped="${module//./\\.}"
+  git grep -l -E "^[[:space:]]*(public[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]+(all[[:space:]]+)?${escaped}([[:space:]]|$)" -- '*.lean' 2>/dev/null || true
+}
+changed_library_targets() {
+  [ -n "$CHANGED_FROM" ] || return 0
+  local changed path module importer dep known
+  changed="$(python3 tools/ci_known_red.py changed --base "$CHANGED_FROM" --worktree)" || return 2
+  declare -A selected=()
+  while IFS= read -r path; do
+    case "$path" in
+      LeanModels.lean) module=LeanModels ;;
+      LeanModels/*.lean) module="${path%.lean}"; module="${module//\//.}" ;;
+      *) continue ;;
+    esac
+    selected["$module"]=1
+  done <<< "$changed"
+  for module in "${!selected[@]}"; do
+    while IFS= read -r importer; do
+      [ -n "$importer" ] || continue
+      dep="${importer%.lean}"; dep="${dep//\//.}"
+      dep="${dep/Examples.system-verilog/Examples.«system-verilog»}"
+      [ "$dep" = "$module" ] && continue
+      known="${importer}"
+      if awk -F '\t' -v item="$known" '$1 == "lake-build" && $2 == item { found=1 } END { exit !found }' tools/ci_known_red.tsv; then
+        continue
+      fi
+      selected["$dep"]=1
+    done < <(library_importers "$module")
+  done
+  printf '%s\n' "${!selected[@]}" | sort
+}
 lake_smoke_step() {
   ci_wants lean-smoke-build || return 0
   if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
@@ -498,13 +538,43 @@ lake_smoke_step() {
     if [ "$REQUIRE_BUILD" = "1" ]; then fail+=("lean-smoke-build"); else skip+=("lean-smoke-build"); fi
     return
   fi
-  local rc=0 log t0="$SECONDS" targets=()
+  local rc=0 log t0="$SECONDS" targets=() changed_targets=() target target_path target_rc
   mapfile -t targets < <(sv_smoke_targets)
+  if [ -n "$CHANGED_FROM" ]; then
+    local changed_target_text
+    if changed_target_text="$(changed_library_targets)"; then
+      if [ -n "$changed_target_text" ]; then
+        mapfile -t changed_targets <<< "$changed_target_text"
+      fi
+    else
+      echo "error: LeanModels changed-target selection failed" >&2
+      rc=1
+    fi
+  fi
   log="${CI_RESULTS:-${TMPDIR:-/tmp}}/lean-smoke-build.log"
   [ -n "$CI_RESULTS" ] || log="$(mktemp "${TMPDIR:-/tmp}/lean-smoke-build.XXXXXX")"
-  echo "=== [lean-smoke-build] lake build ${#targets[@]} smoke targets (quiet; errors only)"
-  echo "lake build ${targets[*]}" > "$log"
-  lake -q --log-level=error build "${targets[@]}" >> "$log" 2>&1 || rc=1
+  echo "=== [lean-smoke-build] lake build ${#targets[@]} smoke targets and ${#changed_targets[@]} changed library targets (quiet; errors only)"
+  : > "$log"
+  # Build changed modules one at a time so a timeout names the exact module
+  # that was not built, while later dependants still get an attempt.
+  for target in "${changed_targets[@]}"; do
+    target_path="${target//./\/}.lean"
+    echo "lake build $target" >> "$log"
+    target_rc=0
+    timeout --foreground "${CI_CHANGED_LEAN_TIMEOUT:-900}" \
+      lake -q --log-level=error build "$target" >> "$log" 2>&1 || target_rc=$?
+    if [ "$target_rc" = 124 ]; then
+      echo "error: $target_path:0:0: NOT BUILT (changed-module timeout)" >> "$log"
+      rc=1
+    elif [ "$target_rc" != 0 ]; then
+      echo "error: $target_path:0:0: changed-module build failed" >> "$log"
+      rc=1
+    fi
+  done
+  if [ "${#targets[@]}" -gt 0 ]; then
+    echo "lake build ${targets[*]}" >> "$log"
+    lake -q --log-level=error build "${targets[@]}" >> "$log" 2>&1 || rc=1
+  fi
   if [ -n "$CI_RESULTS" ]; then
     ci_record lean-smoke-build "$rc" "$log" "$((SECONDS - t0))"
   else
@@ -809,6 +879,13 @@ if [ "$VERIFY_GUARDS" = "1" ]; then
   vok=0; vbad=0
   vcheck() { if [ "$2" = "$3" ]; then vok=$((vok+1)); echo "  ok   $1"; \
              else vbad=$((vbad+1)); echo "  FAIL $1: got '$2' want '$3'"; fi; }
+
+  # The changed-library selector must see direct importers outside LeanModels.
+  # This is a live git-grep check against the representative importer that was
+  # omitted by the old LeanModels-only pathspec.
+  importer_probe="$(library_importers LeanModels.Sv.Param | grep -Fx 'Examples/system-verilog/clog2/proof.lean' || true)"
+  vcheck "changed importer search includes Examples" "$importer_probe" \
+         "Examples/system-verilog/clog2/proof.lean"
 
   out="$(bash "$0" --self-test 2>&1)"; rc=$?
   vcheck "an unknown flag REFUSES, never runs CI"  "$rc" "2"

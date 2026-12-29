@@ -109,7 +109,7 @@ jobs:
         timeout-minutes: 20
         env:
           LEAN_NUM_THREADS: 1
-        run: tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS"
+        run: tools/ci.sh --phase lean-smoke-build --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}
       - name: "fast: infrastructure (CI, docs, private names, tool self-tests)"
         if: ${{ !cancelled() }}
         run: tools/ci.sh --fast --lane infra --results "$CI_RESULTS" ${{ steps.base.outputs.changed }}

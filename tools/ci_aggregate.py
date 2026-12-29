@@ -46,19 +46,82 @@ def expected_groups():
 
 
 def _result_files(directory):
+    """Read phase records, including bundles, and expose malformed files.
+
+    Artifact downloads can contain either one phase record per JSON file or a
+    JSON list of phase records.  Auxiliary per-target lists are deliberately
+    named ``*.targets.json`` and are not phase records.  Every other malformed
+    JSON shape is turned into a synthetic failed phase so aggregation reports
+    the file instead of silently dropping it.
+    """
     if not directory or not os.path.isdir(directory):
         return {}
     found = {}
+
+    def add_record(record, label):
+        if (isinstance(record, dict) and record.get("phase") and
+                isinstance(record.get("status"), str) and
+                isinstance(record.get("items"), list)):
+            found[record["phase"]] = record
+            return
+        phase = "__invalid_result__/" + label
+        missing = []
+        if not isinstance(record, dict):
+            reason = "JSON list entry is not a phase record"
+        else:
+            for key in ("phase", "status", "items"):
+                if key not in record:
+                    missing.append(key)
+            reason = "phase record missing required fields: " + ", ".join(missing)
+        found[phase] = {
+            "phase": phase, "status": "fail", "rc": 2,
+            "seconds": None,
+            "items": [reason + ": " + label],
+            "tail": [],
+        }
+
     for root, _dirs, names in os.walk(directory):
         for name in names:
             if not name.endswith(".json"):
                 continue
             path = os.path.join(root, name)
-            with open(path, encoding="utf-8") as source:
-                value = json.load(source)
-            phase = value.get("phase")
-            if phase:
-                found[phase] = value
+            relative = os.path.relpath(path, directory)
+            try:
+                with open(path, encoding="utf-8") as source:
+                    value = json.load(source)
+            except (OSError, ValueError) as error:
+                phase = "__invalid_result__/" + relative
+                found[phase] = {
+                    "phase": phase, "status": "fail", "rc": 2,
+                    "seconds": None,
+                    "items": ["could not read %s: %s" % (relative, error)],
+                    "tail": [],
+                }
+                continue
+
+            if isinstance(value, dict):
+                add_record(value, relative)
+                continue
+
+            if isinstance(value, list) and name.endswith(".targets.json"):
+                # ci_build_group writes this auxiliary list for the more useful
+                # per-target diagnostics.  ci_group_build.py writes the actual
+                # phase record beside it.
+                continue
+
+            if isinstance(value, list):
+                records = value or [None]
+                for index, record in enumerate(records):
+                    add_record(record, "%s#%d" % (relative, index))
+                continue
+
+            phase = "__invalid_result__/" + relative
+            found[phase] = {
+                "phase": phase, "status": "fail", "rc": 2,
+                "seconds": None,
+                "items": ["JSON result has unknown shape: " + relative],
+                "tail": [],
+            }
     return found
 
 
@@ -70,14 +133,16 @@ def _known_red_phases(directory):
     pre-existing red can make the job fail again after the phase checker has
     correctly accepted it.
     """
-    results = ci_known_red.load_results(directory)
+    # Use the aggregate reader so bundled phase records and malformed files
+    # receive the same normalization as the later completeness checks.
+    results = _result_files(directory)
     known = ci_known_red.read_known()
     return {verdict["phase"] for verdict in ci_known_red.judge(results, known)
             if verdict["verdict"] == "KNOWN-RED"}
 
 
 def _red_verdicts(directory):
-    results = ci_known_red.load_results(directory)
+    results = _result_files(directory)
     known = ci_known_red.read_known()
     return {verdict["phase"]: verdict
             for verdict in ci_known_red.judge(results, known)}
@@ -113,6 +178,13 @@ def evaluate_lane(kind, job_result, directory, active, excluded=None):
         failures.append({"phase": phase, "item": "missing phase result",
                          "rc": None, "seconds": None})
     phase_rows = []
+    for phase in sorted(set(results) - expected):
+        if phase.startswith("__invalid_result__/"):
+            result = results[phase]
+            failures.append({"phase": phase,
+                             "item": (result.get("items") or ["*"])[0],
+                             "rc": result.get("rc"),
+                             "seconds": result.get("seconds")})
     for phase in sorted(expected & set(results)):
         result = results[phase]
         status = result.get("status")
@@ -161,7 +233,13 @@ def aggregate(event, fast_result, fast_dir, long_result, long_dir,
                                    "item": "missing group result",
                                    "rc": None, "seconds": None})
         for result in groups.values():
-            if result.get("status") == "fail":
+            if result.get("phase", "").startswith("__invalid_result__/"):
+                group_failures.append({
+                    "phase": result["phase"],
+                    "item": (result.get("items") or ["*"])[0],
+                    "rc": result.get("rc"),
+                    "seconds": result.get("seconds")})
+            elif result.get("status") == "fail":
                 group_failures.append({
                     "phase": result.get("phase", "lake-build/unknown"),
                     "item": (result.get("items") or ["*"])[0],
