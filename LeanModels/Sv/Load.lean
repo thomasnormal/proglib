@@ -597,7 +597,7 @@ def hasRepeatedWrite : SStmt → Bool
   | _ => false
 end
 
-partial def startupAccess : SProc → Option InitialAccess
+def startupAccess : SProc → Option InitialAccess
   | .initial body | .alwaysComb body
   | .alwaysBody body | .alwaysImplicit body | .alwaysLatch body =>
       if hasTimingControl body then none else

@@ -7605,6 +7605,48 @@
       "prerequisite": "USERFN"
     },
     {
+      "id": "boundary-subroutinesymbol-function-body-fuel",
+      "tag": "SubroutineSymbol:function-body:fuel",
+      "group": "statements",
+      "layers": [
+        "lean-model"
+      ],
+      "trigger": "runtime execution of a source function body reaches zero evaluator fuel",
+      "why": "The runtime function-body evaluator refuses at fuel exhaustion instead of returning a value or silently treating the bound as a language result. The refusal is a named evaluator boundary and carries no semantic claim about a source program that needs more fuel.",
+      "category": "later",
+      "proposed": false,
+      "principle": "P-SAME-PROGRAM",
+      "decided_by": "ls-sv",
+      "since": "2026-12-29",
+      "where": [
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "execRuntimeFnStmt"
+        },
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "execRuntimeFnCasePatterns"
+        },
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "execRuntimeFnCase"
+        },
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "execRuntimeFnStmts"
+        },
+        {
+          "file": "LeanModels/Sv/Kernel/CoreMemExec.lean",
+          "fn": "execRuntimeFnLoop"
+        }
+      ],
+      "evidence": "LeanModels/Sv/Kernel/CoreMemExec.lean; Examples/system-verilog/sem2/signed_function_memory_index/agree.lean runtime_fuel_refusal_row and runtime_fuel_refusal_stmts_row",
+      "verified_by_run": true,
+      "notes": "Named loud refusal at each fuel-zero runtime helper. Structural recursion remains total on the source shape; this row records the explicit evaluator boundary.",
+      "plan": "USERFN",
+      "prerequisite": "USERFN"
+    },
+    {
       "id": "boundary-subroutinesymbol-formal",
       "tag": "SubroutineSymbol:formal",
       "group": "statements",

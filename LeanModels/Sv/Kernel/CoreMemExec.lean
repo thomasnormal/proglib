@@ -218,15 +218,35 @@ def isSimulationSeverityTask (kind : String) : Bool :=
   kind == "SysCall:$error" || kind == "SysCall:$warning" || kind == "SysCall:$info" ||
   kind == "SysCall:$display"
 
+mutual
+
 /-- Status emitted by the ordinary route when a design retains simulation-only
 severity nodes. The diagnostic stream is outside `CoreMemState`. -/
-private partial def severityStmt : PStmt → Bool
+def severityStmt : PStmt → Bool
   | .unsupported kind _ => isSimulationSeverityTask kind
-  | .ifStmt _ yes no => severityStmt yes || (no.map severityStmt |>.getD false)
-  | .block body => body.any severityStmt
+  | .ifStmt _ yes no => severityStmt yes || severityStmtOpt no
+  | .block body => severityStmtList body
   | .forLoop _ _ _ _ body => severityStmt body
-  | .caseStmt _ items d _ _ => items.any (fun (_, body) => severityStmt body) || (d.map severityStmt |>.getD false)
+  | .caseStmt _ items d _ _ => severityCaseItems items || severityStmtOpt d
   | _ => false
+termination_by structural stmt => stmt
+
+def severityStmtList : List PStmt → Bool
+  | [] => false
+  | stmt :: rest => severityStmt stmt || severityStmtList rest
+termination_by structural stmts => stmts
+
+def severityStmtOpt : Option PStmt → Bool
+  | none => false
+  | some stmt => severityStmt stmt
+termination_by structural stmt? => stmt?
+
+def severityCaseItems : List (List PExpr × PStmt) → Bool
+  | [] => false
+  | (_, body) :: rest => severityStmt body || severityCaseItems rest
+termination_by structural items => items
+
+end
 def severityProc : CoreMemProc → Bool
   | .edge p => severityStmt p.body
   | .comb body | .implicit body | .latch body | .initial body => severityStmt body
@@ -5753,16 +5773,121 @@ def CoreMemDesign.evalScalar (E : CoreMemDesign) (env : IEnv) (elems : List (Str
     (st : CoreMemState) (ctx : Option Nat) (e : PExpr) : Res LVec :=
   E.evalScalarLocals env elems st ctx [] e
 
+/-! Function arguments and expression-bodied returns retain the source tree.
+The memory bridge rewrites only one-rank memory reads to literal values and
+then delegates the resulting expression to the ordinary evaluator. -/
+mutual
+
+def CoreMemDesign.evalFunctionMemoryExprRewrite (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState)
+    (ordinary : PExpr → Res LVec) : PExpr → Res PExpr
+  | .arrayElem name [index] => do
+      let index' ← E.evalFunctionMemoryExprRewrite env elems st ordinary index
+      match E.memDecl? name with
+      | some md =>
+          let iv ← ordinary index'
+          let some value := st.memory.readIndexId md.shape.id (PExpr.indexSigned env index') iv
+            | .unsupported s!"ArraySel: memory identity for '{name}' is not present"
+          .ok (.lit value)
+      | none => .ok (.arrayElem name [index'])
+  | .arrayElem name indices => do
+      let indices' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary indices
+      if E.memDecl? name |>.isSome then
+        .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
+      else .ok (.arrayElem name indices')
+  | .bitSel base index => do
+      let base' ← E.evalFunctionMemoryExprRewrite env elems st ordinary base
+      let index' ← E.evalFunctionMemoryExprRewrite env elems st ordinary index
+      .ok (.bitSel base' index')
+  | .partSel base msb lsb => do
+      let base' ← E.evalFunctionMemoryExprRewrite env elems st ordinary base
+      let msb' ← E.evalFunctionMemoryExprRewrite env elems st ordinary msb
+      let lsb' ← E.evalFunctionMemoryExprRewrite env elems st ordinary lsb
+      .ok (.partSel base' msb' lsb')
+  | .arrayPart name indices mode msb lsb => do
+      let indices' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary indices
+      let msb' ← E.evalFunctionMemoryExprRewrite env elems st ordinary msb
+      let lsb' ← E.evalFunctionMemoryExprRewrite env elems st ordinary lsb
+      if E.memDecl? name |>.isSome then
+        .unsupported "ArraySel:part:function-memory"
+      else .ok (.arrayPart name indices' mode msb' lsb')
+  | .functionCall name args => do
+      let args' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary args
+      .ok (.functionCall name args')
+  | .unary op a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.unary op a')
+  | .binary op a b => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      let b' ← E.evalFunctionMemoryExprRewrite env elems st ordinary b
+      .ok (.binary op a' b')
+  | .ternary c a b => do
+      let c' ← E.evalFunctionMemoryExprRewrite env elems st ordinary c
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      let b' ← E.evalFunctionMemoryExprRewrite env elems st ordinary b
+      .ok (.ternary c' a' b')
+  | .concat xs => do
+      let xs' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary xs
+      .ok (.concat xs')
+  | .resize w a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.resize w a')
+  | .signedResize w a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.signedResize w a')
+  | .squash2 w a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.squash2 w a')
+  | .sysCall fn a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.sysCall fn a')
+  | .reduce op a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.reduce op a')
+  | .cast signed a => do
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.cast signed a')
+  | .repl count a => do
+      let count' ← E.evalFunctionMemoryExprRewrite env elems st ordinary count
+      let a' ← E.evalFunctionMemoryExprRewrite env elems st ordinary a
+      .ok (.repl count' a')
+  | .aggregateMember base path => .ok (.aggregateMember base path)
+  | .packageAggElem pkg field index => do
+      let index' ← E.evalFunctionMemoryExprRewrite env elems st ordinary index
+      .ok (.packageAggElem pkg field index')
+  | e => .ok e
+  termination_by e => sizeOf e
+  decreasing_by all_goals (try simp_wf; try omega)
+
+def CoreMemDesign.evalFunctionMemoryExprRewriteList (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState)
+    (ordinary : PExpr → Res LVec) : List PExpr → Res (List PExpr)
+  | [] => .ok []
+  | x :: xs => do
+      let x' ← E.evalFunctionMemoryExprRewrite env elems st ordinary x
+      let xs' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary xs
+      .ok (x' :: xs')
+  termination_by xs => sizeOf xs
+  decreasing_by all_goals (try simp_wf; try omega)
+
+end
+
+def CoreMemDesign.evalFunctionMemoryExpr (E : CoreMemDesign) (env : IEnv)
+    (elems : List (String × Nat)) (st : CoreMemState) (ordinary : PExpr → Res LVec)
+    (e : PExpr) : Res LVec := do
+  let rewritten ← E.evalFunctionMemoryExprRewrite env elems st ordinary e
+  ordinary rewritten
+
 def CoreMemDesign.evalFunctionArgs (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
-    (st : CoreMemState) (locals : SvState) : List PDecl → List PExpr → Res (List LVec)
+    (st : CoreMemState) (ordinary : PExpr → Res LVec) : List PDecl → List PExpr → Res (List LVec)
   | [], [] => .ok []
   | formal :: formals, actual :: actuals => do
       let width ← match formal.type.width env with
         | .ok w => .ok w
         | .error msg => .unsupported s!"function formal '{formal.name}': {msg}"
-      let value ← E.evalScalarLocals env elems st (some width) locals actual
+      let value ← E.evalFunctionMemoryExpr env elems st ordinary actual
       let value := if formal.isSigned then value.resizeSigned width else value.resizeU width
-      let rest ← E.evalFunctionArgs env elems st locals formals actuals
+      let rest ← E.evalFunctionArgs env elems st ordinary formals actuals
       .ok (value :: rest)
   | _ :: _, [] | [], _ :: _ => .unsupported "CallExpression:user-function:arity"
 
@@ -5819,14 +5944,16 @@ def runtimeFnSubst (locals : SvState) : PExpr → PExpr
 def CoreMemDesign.evalRuntimeFnExpr (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState)
     (ctx : Option Nat) (e : PExpr) : Res LVec :=
-  evalPure2 (locals ++ E.scalar.view st.scalar)
-    (instExpr2 env elems ctx (runtimeFnSubst locals e))
+  E.evalFunctionMemoryExpr env elems st
+    (fun expr =>
+      evalPure2 (locals ++ E.scalar.view st.scalar)
+        (instExpr2 env elems ctx (runtimeFnSubst locals expr))) e
 
 mutual
 
 def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → PFnStmt → Res RuntimeFnFlow
-  | 0, _, _ => .timeout
+  | 0, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
   | fuel + 1, locals, .decl name ty _ two init => do
       let width ← match ty.width env with
         | .ok width => .ok width
@@ -5892,22 +6019,24 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
       | some value => .ok (.returned value)
       | none => .unsupported "ReturnStatement:value: bare return has no result binding"
   | _, _, .unsupported kind text => .unsupported s!"{kind}: {text}"
+termination_by fuel locals stmt => (fuel, sizeOf stmt)
 
 def CoreMemDesign.execRuntimeFnCasePatterns (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → LVec → Nat →
     List PExpr → Res Bool
-  | 0, _, _, _, _ => .timeout
+  | 0, _, _, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
   | _ + 1, _, _, _, [] => .ok false
   | fuel + 1, locals, subject, width, pattern :: rest => do
       let value ← E.evalRuntimeFnExpr env elems st locals (some width) pattern
       let matched ← evalMemBin .ceq subject value
       if matched.condTrue then .ok true
       else E.execRuntimeFnCasePatterns env elems st fuel locals subject width rest
+termination_by fuel locals subject width patterns => (fuel, sizeOf patterns)
 
 def CoreMemDesign.execRuntimeFnCase (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → LVec → Nat →
     List (List PExpr × PFnStmt) → Option PFnStmt → Res RuntimeFnFlow
-  | 0, _, _, _, _, _ => .timeout
+  | 0, _, _, _, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
   | fuel + 1, locals, _, _, [], default? =>
       match default? with
       | some body => E.execRuntimeFnStmt env elems st fuel locals body
@@ -5916,19 +6045,21 @@ def CoreMemDesign.execRuntimeFnCase (E : CoreMemDesign) (env : IEnv)
       let matched ← E.execRuntimeFnCasePatterns env elems st fuel locals subject width patterns
       if matched then E.execRuntimeFnStmt env elems st fuel locals body
       else E.execRuntimeFnCase env elems st fuel locals subject width rest default?
+termination_by fuel locals subject width items _ => (fuel, sizeOf items)
 
 def CoreMemDesign.execRuntimeFnStmts (E : CoreMemDesign) (env : IEnv)
-    (elems : List (String × Nat)) (st : CoreMemState) (fuel : Nat) (locals : SvState) :
-    List PFnStmt → Res RuntimeFnFlow
-  | [] => .ok (.normal locals)
-  | stmt :: rest => do
+    (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → List PFnStmt → Res RuntimeFnFlow
+  | 0, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
+  | fuel + 1, locals, [] => .ok (.normal locals)
+  | fuel + 1, locals, stmt :: rest => do
       match ← E.execRuntimeFnStmt env elems st fuel locals stmt with
       | .returned value => .ok (.returned value)
       | .normal locals => E.execRuntimeFnStmts env elems st fuel locals rest
+termination_by fuel stmts => (fuel, sizeOf stmts)
 
 def CoreMemDesign.execRuntimeFnLoop (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → PExpr → List PFnStmt → PFnStmt → Res RuntimeFnFlow
-  | 0, _, _, _, _ => .timeout
+  | 0, _, _, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
   | fuel + 1, locals, cond, step, body => do
       let cv ← E.evalRuntimeFnExpr env elems st locals (some 1) cond
       if !cv.condTrue then .ok (.normal locals)
@@ -5938,43 +6069,72 @@ def CoreMemDesign.execRuntimeFnLoop (E : CoreMemDesign) (env : IEnv)
             match ← E.execRuntimeFnStmts env elems st fuel locals step with
             | .returned value => .ok (.returned value)
             | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
+termination_by fuel cond step body => (fuel, sizeOf cond + sizeOf step + sizeOf body)
 
 end
 
 mutual
 
-partial def PExpr.hasFunctionNamed (name : String) : PExpr → Bool
-  | .functionCall callee args => callee == name || args.any (PExpr.hasFunctionNamed name)
+def PExpr.hasFunctionNamed (name : String) : PExpr → Bool
+  | .functionCall callee args => callee == name || PExpr.hasFunctionNamedList name args
   | .unary _ a | .resize _ a | .signedResize _ a | .squash2 _ a
   | .sysCall _ a | .reduce _ a | .cast _ a => PExpr.hasFunctionNamed name a
   | .binary _ a b => PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
   | .ternary c a b => PExpr.hasFunctionNamed name c ||
       PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
-  | .concat xs => xs.any (PExpr.hasFunctionNamed name)
+  | .concat xs => PExpr.hasFunctionNamedList name xs
   | .bitSel a b | .repl a b => PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
   | .partSel a b c => PExpr.hasFunctionNamed name a ||
       PExpr.hasFunctionNamed name b || PExpr.hasFunctionNamed name c
-  | .arrayElem _ xs => xs.any (PExpr.hasFunctionNamed name)
-  | .arrayPart _ xs _ a b => xs.any (PExpr.hasFunctionNamed name) ||
+  | .arrayElem _ xs => PExpr.hasFunctionNamedList name xs
+  | .arrayPart _ xs _ a b => PExpr.hasFunctionNamedList name xs ||
       PExpr.hasFunctionNamed name a || PExpr.hasFunctionNamed name b
   | .lit _ | .ident _ | .paramRef .. | .genvarRef _ | .enumRef .. | .int _
   | .typeBits .. | .fill _ | .aggregateMember .. | .packageAggElem .. | .unsupported .. => false
+termination_by structural e => e
 
-partial def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
-  | .decl _ _ _ _ init => init.map (PExpr.hasFunctionNamed name) |>.getD false
+def PExpr.hasFunctionNamedList (name : String) : List PExpr → Bool
+  | [] => false
+  | e :: es => PExpr.hasFunctionNamed name e || PExpr.hasFunctionNamedList name es
+termination_by structural es => es
+
+def PExpr.hasFunctionNamedOpt (name : String) : Option PExpr → Bool
+  | none => false
+  | some e => PExpr.hasFunctionNamed name e
+termination_by structural opt => opt
+
+def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
+  | .decl _ _ _ _ init => PExpr.hasFunctionNamedOpt name init
   | .assign _ value => PExpr.hasFunctionNamed name value
   | .incDec .. => false
   | .ifStmt cond yes no => PExpr.hasFunctionNamed name cond ||
-      PFnStmt.hasFunctionNamed name yes || (no.map (PFnStmt.hasFunctionNamed name)).getD false
+      PFnStmt.hasFunctionNamed name yes || PFnStmt.hasFunctionNamedOpt name no
   | .caseStmt subject items default? => PExpr.hasFunctionNamed name subject ||
-      items.any (fun (patterns, body) => patterns.any (PExpr.hasFunctionNamed name) ||
-        PFnStmt.hasFunctionNamed name body) || (default?.map (PFnStmt.hasFunctionNamed name)).getD false
-  | .forLoop init cond step body => init.any (PFnStmt.hasFunctionNamed name) ||
-      PExpr.hasFunctionNamed name cond || step.any (PFnStmt.hasFunctionNamed name) ||
+      PFnStmt.hasFunctionNamedCaseItems name items || PFnStmt.hasFunctionNamedOpt name default?
+  | .forLoop init cond step body => PFnStmt.hasFunctionNamedList name init ||
+      PExpr.hasFunctionNamed name cond || PFnStmt.hasFunctionNamedList name step ||
       PFnStmt.hasFunctionNamed name body
-  | .block body => body.any (PFnStmt.hasFunctionNamed name)
-  | .ret value => value.map (PExpr.hasFunctionNamed name) |>.getD false
+  | .block body => PFnStmt.hasFunctionNamedList name body
+  | .ret value => PExpr.hasFunctionNamedOpt name value
   | .unsupported .. => false
+termination_by structural stmt => stmt
+
+def PFnStmt.hasFunctionNamedList (name : String) : List PFnStmt → Bool
+  | [] => false
+  | stmt :: rest => PFnStmt.hasFunctionNamed name stmt || PFnStmt.hasFunctionNamedList name rest
+termination_by structural rest => rest
+
+def PFnStmt.hasFunctionNamedOpt (name : String) : Option PFnStmt → Bool
+  | none => false
+  | some stmt => PFnStmt.hasFunctionNamed name stmt
+termination_by structural opt => opt
+
+def PFnStmt.hasFunctionNamedCaseItems (name : String) : List (List PExpr × PFnStmt) → Bool
+  | [] => false
+  | (patterns, body) :: rest =>
+      PExpr.hasFunctionNamedList name patterns || PFnStmt.hasFunctionNamed name body ||
+        PFnStmt.hasFunctionNamedCaseItems name rest
+termination_by structural rest => rest
 
 end
 
@@ -5995,13 +6155,22 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
       else if f.formals.any (fun formal => !formal.isInput) then
         .unsupported s!"SubroutineSymbol:formal: function '{name}' formals must be input-only"
       else if PExpr.hasFunctionNamed f.name f.body ||
-          (f.stmts.map (fun stmts => stmts.any (PFnStmt.hasFunctionNamed f.name))).getD false then
+          (f.stmts.map (PFnStmt.hasFunctionNamedList f.name)).getD false then
         .unsupported s!"SubroutineSymbol:recursive: function '{name}' calls itself"
       else
         match f.returnType.width env with
         | .error msg => .unsupported s!"SubroutineSymbol:return-type: {msg}"
         | .ok returnWidth => do
-            let values ← E.evalFunctionArgs env elems st locals f.formals args
+            /- Formal signedness is part of the function's source scope.  Keep
+            it in the same environment used for every body expression, so a
+            signed formal remains signed when it is used as a memory index
+            (and in any nested expression), rather than only when its value is
+            initially resized. -/
+            let functionEnv :=
+              { env with declSigned :=
+                  (f.formals.map (fun formal => (formal.name, formal.isSigned))) ++ env.declSigned }
+            let values ← E.evalFunctionArgs env elems st
+              (fun expr => E.evalScalarLocals env elems st none locals expr) f.formals args
             match f.stmts with
             | some stmts =>
                 let bindings := f.formals.zip values |>.map fun (formal, value) =>
@@ -6009,7 +6178,7 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
                 let resultInit := if f.returnTwoState then
                   LVec.replicate returnWidth .l0 else LVec.xVec returnWidth
                 let locals0 := SvState.set bindings f.name resultInit
-                match ← E.execRuntimeFnStmts env elems st 65536 locals0 stmts with
+                match ← E.execRuntimeFnStmts functionEnv elems st 65536 locals0 stmts with
                 | .returned value => .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
                 | .normal locals =>
                     match SvState.lookup locals f.name with
@@ -6017,7 +6186,8 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
                     | none => .unsupported s!"SubroutineSymbol:return: function '{name}' has no result variable"
             | none =>
                 let bindings := f.formals.zip values |>.map fun (formal, value) => (formal.name, value)
-                let value ← E.evalScalarLocals env elems st (some returnWidth) bindings f.body
+                let value ← E.evalFunctionMemoryExpr functionEnv elems st
+                  (fun expr => E.evalScalarLocals functionEnv elems st (some returnWidth) bindings expr) f.body
                 .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
 
 /-! `$test$plusargs` takes a source string pattern.  String literals are
@@ -6119,6 +6289,7 @@ def CoreMemDesign.evalIndexLocals (E : CoreMemDesign) (env : IEnv) (elems : List
   match evalInt env e with
   | .ok i => .ok (LVec.ofInt 32 i)
   | .error _ => E.evalExprLocals env elems st none locals e
+termination_by 2 * sizeOf e + 1
 
 def CoreMemDesign.evalAggPath (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) :
@@ -6134,6 +6305,7 @@ def CoreMemDesign.evalAggPath (E : CoreMemDesign) (env : IEnv) (elems : List (St
       let tail ← E.evalAggPath env elems st locals rest
       .ok (.index value :: tail)
   | _ :: _ => .unsupported "MemberAccessExpression:aggregate: malformed path"
+termination_by path => 2 * sizeOf path
 
 def CoreMemDesign.evalAggregateMember (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState)
@@ -6144,6 +6316,7 @@ def CoreMemDesign.evalAggregateMember (E : CoreMemDesign) (env : IEnv)
   let some value := st.aggregates.read? decl.id steps
     | .unsupported s!"MemberAccessExpression:aggregate: path in '{base}' is invalid"
   .ok value.bits
+termination_by 2 * sizeOf path + 1
 
 def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (ctx : Option Nat) (locals : SvState) : PExpr → Res LVec
@@ -6236,6 +6409,7 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
         return (← E.evalExprLocals env elems st ctx locals a).toTwoState
       else E.evalScalarLocals env elems st ctx locals e
   | e => E.evalScalarLocals env elems st ctx locals e
+termination_by e => 2 * sizeOf e
 
 def CoreMemDesign.evalMemExprListLocals (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : List PExpr → Res (List LVec)
@@ -6244,6 +6418,7 @@ def CoreMemDesign.evalMemExprListLocals (E : CoreMemDesign) (env : IEnv) (elems 
       let v ← E.evalExprLocals env elems st none locals e
       let vs ← E.evalMemExprListLocals env elems st locals es
       .ok (v :: vs)
+termination_by es => 2 * sizeOf es
 
 end
 
@@ -6389,7 +6564,8 @@ def CoreMemDesign.evalScalarAssignAtViewAssign (E : CoreMemDesign) (env : IEnv)
   if LeanModels.Sv.PExpr.hasUserFunctionCall value then
     -- User functions retain their parser node and need the source-shaped
     -- evaluator's formal binding and return conversion (§§13.4–13.5).
-    E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
+    E.evalFunctionExpr env elems st ctx
+      (fun name args => E.evalFunction env elems st [] name args) value
   else if LeanModels.Sv.PExpr.hasTestPlusargs value then
     -- Calls, including `$test$plusargs`, depend on the explicit runtime
     -- environment carried by `CoreMemDesign`.  Keep the parser-shaped
@@ -6410,7 +6586,8 @@ def CoreMemDesign.evalScalarAssignAtView (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view : SvState)
     (ctx : Option Nat) (index : Nat) (value : PExpr) : Res LVec :=
   if LeanModels.Sv.PExpr.hasUserFunctionCall value then
-    E.evalFunctionExpr env elems st ctx (fun name args => E.evalFunction env elems st [] name args) value
+    E.evalFunctionExpr env elems st ctx
+      (fun name args => E.evalFunction env elems st [] name args) value
   else if LeanModels.Sv.PExpr.hasTestPlusargs value then
     E.evalRuntimeExpr env elems st ctx value
   else if LeanModels.Sv.PExpr.hasSizeCast value then

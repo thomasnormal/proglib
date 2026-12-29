@@ -414,6 +414,7 @@ StringLiteral:hex-escape
 StringLiteral:width
 SubroutineSymbol:Subroutine
 SubroutineSymbol:body
+SubroutineSymbol:function-body:fuel
 SubroutineSymbol:empty-task
 SubroutineSymbol:formal
 SubroutineSymbol:kind
