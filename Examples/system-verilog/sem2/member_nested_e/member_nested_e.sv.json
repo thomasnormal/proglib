@@ -1,0 +1,294 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "member_nested_repro",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/member_nested_e/member_nested_e.sv",
+      "sha256": "f14749e86f94ba8445697dc966a67c763bc0e26293fc8cdb2efcca7a5efec75b"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 3,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "member_nested_repro",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 3,
+              "col": 46,
+              "end_line": 3,
+              "end_col": 47
+            },
+            "name": "i",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 41,
+                      "end_line": 3,
+                      "end_col": 42
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 43,
+                      "end_line": 3,
+                      "end_col": 44
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 3,
+              "col": 68,
+              "end_line": 3,
+              "end_col": 74
+            },
+            "name": "result",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 63,
+                      "end_line": 3,
+                      "end_col": 64
+                    },
+                    "value": 3,
+                    "resolved_width": null
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 3,
+                      "col": 65,
+                      "end_line": 3,
+                      "end_col": 66
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 4
+            }
+          }
+        ],
+        "decls": [
+          {
+            "kind": "Unsupported",
+            "span": {
+              "line": 4,
+              "col": 12,
+              "end_line": 4,
+              "end_col": 17
+            },
+            "sv_kind": "VariableSymbol:type",
+            "text": "state",
+            "metadata": {
+              "name": "state",
+              "aggregate": {
+                "kind": "struct",
+                "fields": [
+                  {
+                    "name": "words",
+                    "type": {
+                      "kind": "array",
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 2,
+                          "col": 32,
+                          "end_line": 2,
+                          "end_col": 33
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 2,
+                          "col": 34,
+                          "end_line": 2,
+                          "end_col": 35
+                        },
+                        "value": 1,
+                        "resolved_width": null
+                      },
+                      "elem": {
+                        "kind": "struct",
+                        "fields": [
+                          {
+                            "name": "value",
+                            "type": {
+                              "kind": "scalar",
+                              "type": {
+                                "kind": "PackedType",
+                                "packed": [
+                                  {
+                                    "msb": {
+                                      "kind": "Int",
+                                      "span": null,
+                                      "value": 3,
+                                      "resolved_width": null
+                                    },
+                                    "lsb": {
+                                      "kind": "Int",
+                                      "span": null,
+                                      "value": 0,
+                                      "resolved_width": null
+                                    }
+                                  }
+                                ],
+                                "resolved": 4
+                              },
+                              "signed": false,
+                              "two_state": false
+                            }
+                          },
+                          {
+                            "name": "valid",
+                            "type": {
+                              "kind": "scalar",
+                              "type": {
+                                "kind": "PackedType",
+                                "packed": [],
+                                "resolved": 1
+                              },
+                              "signed": false,
+                              "two_state": false
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "signed": false,
+              "two_state": false
+            }
+          }
+        ],
+        "processes": [
+          {
+            "kind": "AlwaysComb",
+            "span": {
+              "line": 5,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 6,
+                "col": 5,
+                "end_line": 6,
+                "end_col": 35
+              },
+              "stmts": [
+                {
+                  "kind": "BlockingAssign",
+                  "span": {
+                    "line": 6,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 35
+                  },
+                  "target": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 6,
+                      "col": 5,
+                      "end_line": 6,
+                      "end_col": 11
+                    },
+                    "width": 4,
+                    "name": "result"
+                  },
+                  "value": {
+                    "kind": "AggregateMember",
+                    "span": {
+                      "line": 6,
+                      "col": 14,
+                      "end_line": 6,
+                      "end_col": 34
+                    },
+                    "base": "state",
+                    "path": [
+                      {
+                        "field": "words"
+                      },
+                      {
+                        "index": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 6,
+                            "col": 26,
+                            "end_line": 6,
+                            "end_col": 27
+                          },
+                          "width": 1,
+                          "name": "i"
+                        }
+                      },
+                      {
+                        "field": "value"
+                      }
+                    ],
+                    "width": 4
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

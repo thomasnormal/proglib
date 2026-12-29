@@ -5651,7 +5651,7 @@ def CoreMemDesign.evalAggPath (E : CoreMemDesign) (env : IEnv) (elems : List (St
       .ok (.field field :: tail)
   | (none, some index) :: rest => do
       let iv ← E.evalIndexLocals env elems st locals index
-      let some value := LVec.toInt? iv
+      let some value := if PExpr.indexSigned env index then iv.toInt? else iv.toNat?.map Int.ofNat
         | .unsupported "MemberAccessExpression:aggregate: unknown index"
       let tail ← E.evalAggPath env elems st locals rest
       .ok (.index value :: tail)

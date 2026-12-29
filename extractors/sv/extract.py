@@ -8907,6 +8907,31 @@ def _hierarchical_index_kind(expression):
     return "literal" if found else "none"
 
 
+def _nested_unpacked_struct_array_member(expression):
+    """Whether an expression walks a fixed array member inside an unpacked struct.
+
+    This is the nested aggregate path owned by this lane.  Packed windows of
+    an unpacked element remain with the packed-window route.
+    """
+    try:
+        node = expression
+        fields = 0
+        selects = 0
+        while type(node).__name__ in ("MemberAccessExpression",
+                                      "ElementSelectExpression"):
+            if type(node).__name__ == "MemberAccessExpression":
+                fields += 1
+                node = node.value
+            else:
+                selects += 1
+                node = node.value
+        root = getattr(getattr(node, "type", None), "canonicalType", None)
+        return (fields >= 2 and selects >= 1
+                and type(root).__name__ == "UnpackedStructType")
+    except Exception:
+        return False
+
+
 def _convert_expr(sm, e):
     if e is None:
         return None
@@ -9055,6 +9080,10 @@ def _convert_expr(sm, e):
             retained_unpacked_member = _sym_retained_unpacked_member(sm, e)
             if retained_unpacked_member is not None:
                 return retained_unpacked_member
+            if _nested_unpacked_struct_array_member(e):
+                retained_aggregate = _convert_unpacked_aggregate_member(sm, e)
+                if retained_aggregate is not None:
+                    return retained_aggregate
             packed_member_window = _packed_member_array_window(sm, e, "SelectRead")
             if packed_member_window is not None:
                 return packed_member_window
