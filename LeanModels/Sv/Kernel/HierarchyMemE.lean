@@ -207,8 +207,7 @@ private def genProcesses (env : IEnv) (fuel : Nat) : List GenItem → Res (List 
       .ok (p :: tail)
   | .genFor _ g init bound step _ body :: rest => do
       let i ← match evalInt env init with | .ok x => .ok x | .error e => .unsupported e
-      let d ← match stepDelta g step with | .ok x => .ok x | .error e => .unsupported e
-      let vs ← genvarSeq env g bound d fuel i
+      let vs ← genvarSeqStep env g bound step fuel i
       let here := vs.flatMap fun v => body.filterMap fun item =>
         match item with
         | .process (.alwaysFF c b) => some (.alwaysFF c (genStmt g v b))

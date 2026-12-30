@@ -178,22 +178,22 @@ theorem GenItem.expand2_genIf_of_error {cond : PExpr} {thenB elseB : List GenIte
 /-- A generate-for with a decided header (start value `i0`, step `δ`) is
 its genvar sequence's iteration bind. -/
 theorem GenItem.expand2_genFor_eq_bind {label : Option String} {g : String}
-    {initE bound step : PExpr} {rc : Option Nat} {body : List GenItem} {i0 δ : Int}
-    (hi : evalInt env initE = .ok i0) (hs : stepDelta g step = .ok δ) :
+    {initE bound step : PExpr} {rc : Option Nat} {body : List GenItem} {i0 : Int}
+    (hi : evalInt env initE = .ok i0) :
     (GenItem.genFor label g initE bound step rc body).expand2 env elems F =
-      (genvarSeq env g bound δ F i0 >>= fun vs => expandIters2 env elems F g vs body) := by
-  rw [GenItem.expand2, hi, hs]
+      (genvarSeqStep env g bound step F i0 >>= fun vs => expandIters2 env elems F g vs body) := by
+  rw [GenItem.expand2, hi]
 
 /-- A generate-for whose genvar sequence is known expands to the
 per-value iteration of its body template. -/
 theorem GenItem.expand2_genFor_of {label : Option String} {g : String}
-    {initE bound step : PExpr} {rc : Option Nat} {body : List GenItem} {i0 δ : Int}
+    {initE bound step : PExpr} {rc : Option Nat} {body : List GenItem} {i0 : Int}
     {vs : List Int}
-    (hi : evalInt env initE = .ok i0) (hs : stepDelta g step = .ok δ)
-    (hv : genvarSeq env g bound δ F i0 = .ok vs) :
+    (hi : evalInt env initE = .ok i0)
+    (hv : genvarSeqStep env g bound step F i0 = .ok vs) :
     (GenItem.genFor label g initE bound step rc body).expand2 env elems F =
       expandIters2 env elems F g vs body := by
-  rw [GenItem.expand2_genFor_eq_bind hi hs, hv]
+  rw [GenItem.expand2_genFor_eq_bind hi, hv]
   rfl
 
 /-- The empty item list expands to no processes. -/
@@ -417,7 +417,8 @@ theorem GenItem.expand2_genFor_ascending {label : Option String} {g : String}
     (GenItem.genFor label g initE (.binary .slt (.genvarRef g) e)
         (.unary .inc (.genvarRef g)) rc body).expand2 env elems F =
       expandIters2 env elems F g (intRange i0 (N - i0).toNat) body :=
-  GenItem.expand2_genFor_of hi (stepDelta_inc g) (genvarSeq_ascending hei he i0 hF)
+  GenItem.expand2_genFor_of hi (by
+    simpa [genvarSeqStep, stepDelta] using (genvarSeq_ascending hei he i0 hF))
 
 /-- The bound-agnostic form of `GenItem.expand2_genFor_ascending`
 (any bound characterized as in `genvarSeq_ascending_of`). -/
@@ -428,7 +429,8 @@ theorem GenItem.expand2_genFor_ascending_of {label : Option String} {g : String}
     (hF : (N - i0).toNat < F) :
     (GenItem.genFor label g initE bound (.unary .inc (.genvarRef g)) rc body).expand2 env elems F =
       expandIters2 env elems F g (intRange i0 (N - i0).toNat) body :=
-  GenItem.expand2_genFor_of hi (stepDelta_inc g) (genvarSeq_ascending_of hb i0 hF)
+  GenItem.expand2_genFor_of hi (by
+    simpa [genvarSeqStep, stepDelta] using (genvarSeq_ascending_of hb i0 hF))
 
 /-- The canonical ascending loop over ANY body whose per-value expansion is
 known on the loop's range — the nested-loop handle (`f v` is, e.g., the

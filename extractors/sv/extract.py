@@ -25526,7 +25526,14 @@ def _sym_literal_header_leaves_range(statement):
 
 
 def _sym_for_step_node(sm, step, symbol):
-    """Lower a symbolic loop step to the parameter AST shape."""
+    """Lower a symbolic loop step to the parameter AST shape.
+
+    IEEE 1800-2023 27.4 evaluates the assignment expression at each current
+    genvar value.  Preserve that expression node so the semantic tier can use
+    its constant evaluator for arbitrary strides and affine or multiplicative
+    updates.  The ++/-- nodes remain unary so their Lean equations reduce by
+    rfl to i+1 and i-1.
+    """
     iterator = getattr(symbol, "name", "i")
     if type(step).__name__ == "UnaryExpression":
         if not _sym_same_symbol(getattr(step, "operand", None), symbol):
@@ -25549,41 +25556,39 @@ def _sym_for_step_node(sm, step, symbol):
     step_expr = None
     if getattr(step, "op", None) is not None:
         rhs = _compound_rhs(getattr(step, "right", None))
-        if not _sym_parameter_constant(rhs):
-            return None
-        delta = lower_proc.compound_step(sys.modules[__name__], step, symbol)
         op = str(getattr(step, "op", "")).split(".")[-1]
-        if op in ("Add", "Plus"):
-            delta = 1 if delta is not None else 1
-            step_expr = convert_expr(sm, rhs)
-        elif op in ("Subtract", "Minus"):
-            delta = -1 if delta is not None else -1
-            step_expr = convert_expr(sm, rhs)
-        else:
+        op_map = {"Add": "+", "Plus": "+", "Subtract": "-", "Minus": "-",
+                  "Multiply": "*", "MultiplyAssign": "*", "Divide": "/",
+                  "DivideAssign": "/", "Mod": "%", "ModAssign": "%",
+                  "LeftShift": "<<", "LeftShiftAssign": "<<",
+                  "RightShift": ">>", "RightShiftAssign": ">>"}
+        bop = op_map.get(op)
+        if bop is None:
             return None
+        with _SymLoopBinding(symbol, None):
+            if not _sym_parameter_constant(rhs):
+                return None
+            converted_rhs = convert_expr(sm, rhs)
+        if converted_rhs is None or converted_rhs.get("kind") == "Unsupported":
+            return None
+        step_expr = {
+            "kind": "Binary", "span": node_span(sm, step), "op": bop,
+            "left": {"kind": "GenvarRef", "span": node_span(sm, step),
+                     "name": getattr(symbol, "name", "i")},
+            "right": converted_rhs,
+        }
     else:
         left = getattr(step, "left", None)
         rhs = getattr(step, "right", None)
-        if (not _sym_same_symbol(left, symbol)
-                or type(rhs).__name__ != "BinaryExpression"
-                or not _sym_same_symbol(getattr(rhs, "left", None), symbol)):
+        if not _sym_same_symbol(left, symbol) or rhs is None:
             return None
-        amount_expr = getattr(rhs, "right", None)
-        if not _sym_parameter_constant(amount_expr):
-            return None
-        op = str(getattr(rhs, "op", "")).split(".")[-1]
-        delta = 1 if op in ("Add", "Plus") else (-1 if op in ("Subtract", "Minus") else None)
-        step_expr = convert_expr(sm, amount_expr)
-    if delta is None or delta == 0 or step_expr is None:
+        with _SymLoopBinding(symbol, None):
+            if not _sym_parameter_constant(rhs):
+                return None
+            step_expr = convert_expr(sm, rhs)
+    if step_expr is None or step_expr.get("kind") == "Unsupported":
         return None
-    return {
-        "kind": "Binary",
-        "span": node_span(sm, step),
-        "op": "+" if delta > 0 else "-",
-        "left": {"kind": "GenvarRef", "span": node_span(sm, step),
-                 "name": iterator},
-        "right": step_expr,
-    }
+    return step_expr
 
 
 def _sym_parameter_constant(expression):
@@ -38567,12 +38572,14 @@ def _genstep_delta(e, genvar):
 
 
 def _genstep(sm, e, genvar=None):
-    """Generate-for iteration expression; `i++`/`i--` become Unary nodes, and
-    so do the assignment spellings of the same +/-1 step (`i = i + 1`,
-    `i += 1`, `i = 1 + i`, `i = i - 1`, `i -= 1`: `_genstep_delta`), which are
-    lowered to the SAME node as `i++` / `i--`, so the semantic tier and the
-    proof tactics see one step vocabulary. Any other assignment step is the
-    loud `GenerateFor:step`."""
+    """Preserve a generate-for step as a source-shaped constant expression.
+
+    IEEE 1800-2023 27.4 evaluates the assignment expression after binding the
+    current genvar.  The ++/-- spellings and their +/-1 assignment equivalents
+    remain Unary nodes, while every other constant assignment retains its
+    arithmetic tree for the semantic evaluator.  A nonconstant assignment is
+    the loud ``GenerateFor:step`` boundary.
+    """
     if type(e).__name__ == "UnaryExpression":
         opname = str(e.op).split(".")[-1]
         if opname in ("Preincrement", "Postincrement"):
@@ -38599,12 +38606,72 @@ def _genstep(sm, e, genvar=None):
             "operand": convert_sym_expr(sm, e.left),
         }
     if type(e).__name__ == "AssignmentExpression":
-        return unsupported(
-            sm, e, "GenerateFor:step",
-            "genvar step '%s' is not a +/-1 step: only `g++`, `++g`, `g--`, `--g` and "
-            "the assignment forms `g = g + 1`, `g = 1 + g`, `g += 1`, `g = g - 1`, "
-            "`g -= 1` (the plain integer literal 1) are supported"
-            % source_text(e))
+        def constant_node(node):
+            if not isinstance(node, dict):
+                return False
+            kind = node.get("kind")
+            if kind in ("Int", "Literal", "Fill", "ParamRef", "EnumRef", "GenvarRef"):
+                return True
+            if kind == "Unary":
+                return constant_node(node.get("operand"))
+            if kind == "Binary":
+                return constant_node(node.get("left")) and constant_node(node.get("right"))
+            if kind == "Ternary":
+                return (constant_node(node.get("cond")) and constant_node(node.get("then"))
+                        and constant_node(node.get("else")))
+            return False
+
+        op_map = {"Add": "+", "Plus": "+", "Subtract": "-", "Minus": "-",
+                  "Multiply": "*", "MultiplyAssign": "*", "Divide": "/",
+                  "DivideAssign": "/", "Mod": "%", "ModAssign": "%",
+                  "LeftShift": "<<", "LeftShiftAssign": "<<",
+                  "RightShift": ">>", "RightShiftAssign": ">>"}
+
+        def convert_constant(node):
+            """Convert leaves and rebuild a mixed-sign constant arithmetic tree.
+
+            ``convert_sym_expr`` deliberately refuses some mixed signedness
+            binary expressions in ordinary signal contexts.  Generate steps
+            are evaluated in the genvar's constant context, so rebuild only
+            the approved constant-expression nodes here and leave all other
+            shapes loud.
+            """
+            converted = convert_sym_expr(sm, node)
+            if constant_node(converted):
+                return converted
+            if type(node).__name__ == "ConversionExpression":
+                # Slang wraps an assignment RHS in the genvar's integer
+                # context.  The source-shaped operand already carries the
+                # parameter signedness, so retain that operand and let the
+                # semantic evaluator apply the assignment context.
+                inner = convert_constant(getattr(node, "operand", None))
+                if constant_node(inner):
+                    return inner
+            if type(node).__name__ == "BinaryExpression":
+                bop = op_map.get(str(getattr(node, "op", "")).split(".")[-1])
+                left = convert_constant(getattr(node, "left", None))
+                right = convert_constant(getattr(node, "right", None))
+                if bop is not None and constant_node(left) and constant_node(right):
+                    return {"kind": "Binary", "span": node_span(sm, node),
+                            "op": bop, "left": left, "right": right}
+            return converted
+
+        left = convert_sym_expr(sm, e.left)
+        rhs = e.right
+        op = str(getattr(e, "op", "")).split(".")[-1]
+        if getattr(e, "isCompound", False):
+            bop = op_map.get(op)
+            if bop is not None:
+                right = convert_constant(_compound_rhs(rhs))
+                if constant_node(right):
+                    return {"kind": "Binary", "span": node_span(sm, e), "op": bop,
+                            "left": left, "right": right}
+        else:
+            converted = convert_constant(rhs)
+            if constant_node(converted):
+                return converted
+        return unsupported(sm, e, "GenerateFor:step",
+                           "genvar step '%s' is not a constant expression" % source_text(e))
     return convert_sym_expr(sm, e)
 
 

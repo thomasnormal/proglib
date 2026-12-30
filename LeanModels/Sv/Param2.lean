@@ -15,7 +15,8 @@ bitwise resize, `case`/`case inside`, and async active-low reset processes
 
 Shared with `Param.lean` (single source of truth, no second copy):
 `evalInt` (the constant tier, now with `bitSel`/`partSel` constant rules),
-`genvarSeq`/`stepDelta` (generate iteration), `bindLocals`/`bindEnums`,
+`genvarSeqStep`/`genvarSeqExactStep` (source-shaped generate iteration),
+`bindLocals`/`bindEnums`,
 `IEnv`, and `PDesign.crossCheck` (the load-time differential gate).
 
 ## Element widths (the T-array design, honest version)
@@ -3395,12 +3396,11 @@ def GenItem.expandE2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat
       | .ok v => if v != 0 then expandEList2 env elems iterFuel thenB
                  else expandEList2 env elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalConstInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeqExact env g bound δ iterFuel i0
+      match evalConstInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqExactStep env g bound step iterFuel i0
           expandE env elems iterFuel g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 
@@ -3488,12 +3488,11 @@ def GenItem.expand2 (env : IEnv) (elems : List (String × Nat)) (iterFuel : Nat)
           if v != 0 then expandList2 env elems iterFuel thenB
           else expandList2 env elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ iterFuel i0
+      match evalInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env g bound step iterFuel i0
           expandIters2 env elems iterFuel g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 
@@ -3542,12 +3541,11 @@ def GenItem.expandSigned2 (env : IEnv) (elems : List (String × Nat)) (iterFuel 
       | .ok v => if v != 0 then expandSignedList2 env elems iterFuel thenB
                  else expandSignedList2 env elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ iterFuel i0
+      match evalInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env g bound step iterFuel i0
           expandSignedIters2 env elems iterFuel g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 
@@ -3610,12 +3608,11 @@ def GenItem.expandFunctions2 (env : IEnv) (elems : List (String × Nat)) (iterFu
       | .ok v => if v != 0 then expandFunctionsList2 env elems iterFuel thenB
                  else expandFunctionsList2 env elems iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ iterFuel i0
+      match evalInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env g bound step iterFuel i0
           expandFunctionsIters2 env elems iterFuel g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 
@@ -4562,16 +4559,16 @@ def int32GenChecks (env : IEnv) (iterFuel : Nat) : Nat → List GenItem → List
   | _ + 1, [] => []
   | fuel + 1, .genFor label g initE bound step _rc body :: rest =>
       let name := label.getD g
-      let here := match evalInt env initE, evalConstInt env initE, stepDelta g step with
-        | .ok i0, .ok i0', .ok δ =>
+      let here := match evalInt env initE, evalConstInt env initE with
+        | .ok i0, .ok i0' =>
             if i0 != i0' then [int32RangeConst s!"generate '{name}' start" (toString i0) (toString i0')]
-            else match genvarSeq env g bound δ iterFuel i0, genvarSeqExact env g bound δ iterFuel i0 with
+            else match genvarSeqStep env g bound step iterFuel i0, genvarSeqExactStep env g bound step iterFuel i0 with
               | .ok vs, .ok vs' =>
                   if vs == vs' then
                     vs.foldr (fun v acc => int32GenChecks (env.bindVal g v) iterFuel fuel body ++ acc) []
                   else [int32RangeConst s!"generate '{name}' trips" (toString vs.length) (toString vs'.length)]
               | _, _ => []
-        | _, _, _ => []
+        | _, _ => []
       here ++ int32GenChecks env iterFuel fuel rest
   | fuel + 1, .genIf cond thenB elseB :: rest =>
       (match evalGenGuard env cond with
@@ -4691,15 +4688,15 @@ def int32GenSelectChecks (env : IEnv) (iterFuel : Nat) : Nat → List GenItem �
   | 0, _ => []
   | _ + 1, [] => []
   | fuel + 1, .genFor _ g initE bound step _rc body :: rest =>
-      let here := match evalInt env initE, evalConstInt env initE, stepDelta g step with
-        | .ok i0, .ok i0', .ok δ =>
+      let here := match evalInt env initE, evalConstInt env initE with
+        | .ok i0, .ok i0' =>
             if i0 != i0' then []
-            else match genvarSeq env g bound δ iterFuel i0, genvarSeqExact env g bound δ iterFuel i0 with
+            else match genvarSeqStep env g bound step iterFuel i0, genvarSeqExactStep env g bound step iterFuel i0 with
               | .ok vs, .ok vs' =>
                   if vs == vs' then vs.foldr (fun v acc => int32GenSelectChecks (env.bindVal g v) iterFuel fuel body ++ acc) []
                   else []
               | _, _ => []
-        | _, _, _ => []
+        | _, _ => []
       here ++ int32GenSelectChecks env iterFuel fuel rest
   | fuel + 1, .genIf cond thenB elseB :: rest =>
       (match evalGenGuard env cond with

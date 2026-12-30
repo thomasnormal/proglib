@@ -265,15 +265,35 @@
               }
             },
             "step": {
-              "kind": "Unsupported",
+              "kind": "Binary",
               "span": {
                 "line": 10,
                 "col": 31,
                 "end_line": 10,
                 "end_col": 37
               },
-              "sv_kind": "GenerateFor:step",
-              "text": "genvar step 'i += 2' is not a +/-1 step: only `g++`, `++g`, `g--`, `--g` and the assignment forms `g = g + 1`, `g = 1 + g`, `g += 1`, `g = g - 1`, `g -= 1` (the plain integer literal 1) are supported"
+              "op": "+",
+              "left": {
+                "kind": "GenvarRef",
+                "span": {
+                  "line": 10,
+                  "col": 31,
+                  "end_line": 10,
+                  "end_col": 32
+                },
+                "name": "i"
+              },
+              "right": {
+                "kind": "Int",
+                "span": {
+                  "line": 10,
+                  "col": 36,
+                  "end_line": 10,
+                  "end_col": 37
+                },
+                "value": 2,
+                "resolved_width": 32
+              }
             },
             "resolved_count": 2,
             "body": [

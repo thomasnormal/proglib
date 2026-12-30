@@ -517,18 +517,19 @@
                     "kind": "Binary",
                     "span": {
                       "line": 7,
-                      "col": 30,
+                      "col": 34,
                       "end_line": 7,
                       "end_col": 39
                     },
+                    "width": 32,
                     "op": "-",
                     "left": {
                       "kind": "GenvarRef",
                       "span": {
                         "line": 7,
-                        "col": 30,
+                        "col": 34,
                         "end_line": 7,
-                        "end_col": 39
+                        "end_col": 35
                       },
                       "name": "i"
                     },

@@ -3510,7 +3510,6 @@ theorem expandH_noPortFlags (cb : ChildInst) (elems : List (String × Nat)) (F :
         · obtain ⟨vs, -, h⟩ := res_bind_ok h
           exact hV body g vs env ds ps (by subst hsz; simp only [GenItem.genFor.sizeOf_spec]; omega) h
         · cases h
-        · cases h
   · -- the iterations over a body of size `m`: the body's list (size `m`, done above), then the other values
     intro body g vs
     induction vs with

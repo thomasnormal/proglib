@@ -113,12 +113,12 @@ theorem expandListH_singleton_ok {it : GenItem} {ds : List Decl} {ps : List Proc
 sequence. -/
 theorem GenItem.expandH_genFor_of {label : Option String} {g : String}
     {initE bound step : PExpr} {rc : Option Nat} {body : List GenItem}
-    {i0 δ : Int} {vs : List Int}
-    (hi : evalInt env initE = .ok i0) (hs : stepDelta g step = .ok δ)
-    (hv : genvarSeq env g bound δ F i0 = .ok vs) :
+    {i0 : Int} {vs : List Int}
+    (hi : evalInt env initE = .ok i0)
+    (hv : genvarSeqStep env g bound step F i0 = .ok vs) :
     (GenItem.genFor label g initE bound step rc body).expandH cb env elems F =
       expandItersH cb env elems F g vs body := by
-  rw [GenItem.expandH, hi, hs]
+  rw [GenItem.expandH, hi]
   simp [hv]
 
 @[simp] theorem expandItersH_nil (g : String) (body : List GenItem) :
@@ -156,7 +156,9 @@ theorem GenItem.expandH_genFor_ascending_flatMap {label : Option String} {g : St
         (.unary .inc (.genvarRef g)) rc body).expandH cb env elems F =
       .ok ((intRange i0 (N - i0).toNat).flatMap fun v => (f v).1,
            (intRange i0 (N - i0).toNat).flatMap fun v => (f v).2) := by
-  rw [GenItem.expandH_genFor_of hi (stepDelta_inc g) (genvarSeq_ascending hei he i0 hF)]
+  rw [GenItem.expandH_genFor_of hi (by
+    simpa [genvarSeqStep, stepDelta] using
+      (genvarSeq_ascending hei he i0 hF))]
   apply expandItersH_eq_flatMap
   intro v hv
   rw [mem_intRange] at hv

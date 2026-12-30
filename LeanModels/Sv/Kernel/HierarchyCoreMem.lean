@@ -394,8 +394,7 @@ private def generatedInstances (env : IEnv) : Nat → List GenItem → Res (List
           .ok (here ++ tail)
       | .genFor _ g init bound step _ body :: rest => do
           let i ← match evalInt env init with | .ok x => .ok x | .error e => .unsupported e
-          let delta ← match stepDelta g step with | .ok x => .ok x | .error e => .unsupported e
-          let values ← genvarSeq env g bound delta fuel i
+          let values ← genvarSeqStep env g bound step fuel i
           let here ← values.foldlM (init := []) fun acc v => do
             let xs ← generatedInstances (env.bindVal g v) fuel body
             .ok (acc ++ xs)
@@ -433,12 +432,11 @@ private def generatedParentItem (env : IEnv) (fuel : Nat) :
                  else generatedParentGo env fuel elseB vals
   | .genFor _label g initE bound step _rc body, vals =>
       let env' := coreMemBindVals env { genvars := vals }
-      match evalInt env' initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env' g bound δ fuel i0
+      match evalInt env' initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env' g bound step fuel i0
           generatedParentIters (fun v => generatedParentGo env fuel body ((g, v) :: vals)) vs
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
 termination_by structural it => it
 
 private def generatedParentGo (env : IEnv) (fuel : Nat) :

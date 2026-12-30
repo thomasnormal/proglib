@@ -1,8 +1,8 @@
 /-
-Examples/system-verilog/sem2/gstep_param — REFUSED (loud, WP-L1, 2026-10-30): a parameter amount (`i = i + S`) is never read as `i++`, even where S is 1 at the defaults.
-The extractor leaves the step as the `GenerateFor:step` Unsupported node (the cases2.json row `gstep_param`
-is a loud-refusal row of that kind), and `load_design_sv2` refuses the envelope: the genvar sequence
-cannot be computed (`stepDelta`: the step is outside the plus-or-minus-1 tier). Refusal pinned below.
+Examples/system-verilog/sem2/gstep_param — SUPPORTED (IEEE 1800-2023 §27.4): the
+source-shaped parameter step `i = i + S` is evaluated at each instantiation point.
+At the default point S=1 it expands all four lanes, and the same design remains
+parametric for other nonzero constant S values.
 
   gstep_param.sv      — the SystemVerilog source
   gstep_param.sv.json — generated envelope (extractors/sv/extract.py --top gstep_param)
@@ -12,17 +12,24 @@ import LeanModels.Sv.Ingest2
 
 namespace Examples.«system-verilog».sem2.gstep_param.agree
 
-/-! The loader's message ends in the text `++` slash `--` tier, which a Lean doc comment cannot hold
-(a slash-dash opens a nested comment), so the refusal is pinned two ways instead of verbatim: the
-`error` is dropped, and the constant is then required to be ABSENT (`#check` of a defined constant
-prints an `info`, which the second `#guard_msgs` rejects). The step node's own text is pinned
-in `extractors/sv/test_generate_steps.py`. -/
-
-#guard_msgs (drop error) in
 load_design_sv2 gstep_param from "Examples/system-verilog/sem2/gstep_param/gstep_param.sv.json"
+open LeanModels.Sv
+open LeanModels.Sv.Kernel
 
-/-- error: Unknown identifier `gstep_param` -/
-#guard_msgs (whitespace := lax) in
-#check gstep_param
+/-! The symbolic loader now admits the source-shaped step and exposes the
+parameterized design family. -/
+
+#guard gstep_param.pdesign.name == "gstep_param"
+#guard (gstep_param 4 1).name == "gstep_param"
+
+def stimuli : List SvState := [
+  [("a", LVec.lit "1111")], [("a", LVec.lit "1010")], [("a", LVec.lit "0101")]]
+
+def outputs : Res (List String) := do
+  let d ← gstep_param.e 4 1
+  let rows ← runCoreMemRows d d.initial stimuli
+  .ok (rows.map (fun st => SvState.showSignal (CoreMemState.view d st) "y"))
+
+#guard outputs == .ok ["1111", "1010", "0101"]
 
 end Examples.«system-verilog».sem2.gstep_param.agree

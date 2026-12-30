@@ -1,8 +1,7 @@
 /-
-Examples/system-verilog/sem2/gstep_stride — REFUSED (loud, WP-L1, 2026-10-30): a stride-2 genvar step (`i += 2`) is not a plus-or-minus-1 step.
-The extractor leaves the step as the `GenerateFor:step` Unsupported node (the cases2.json row `gstep_stride`
-is a loud-refusal row of that kind), and `load_design_sv2` refuses the envelope: the genvar sequence
-cannot be computed (`stepDelta`: the step is outside the plus-or-minus-1 tier). Refusal pinned below.
+Examples/system-verilog/sem2/gstep_stride — SUPPORTED (IEEE 1800-2023 §27.4):
+the source-shaped stride-2 step `i += 2` is evaluated as a constant step and
+expands the even lanes of the four-bit output.
 
   gstep_stride.sv      — the SystemVerilog source
   gstep_stride.sv.json — generated envelope (extractors/sv/extract.py --top gstep_stride)
@@ -12,17 +11,24 @@ import LeanModels.Sv.Ingest2
 
 namespace Examples.«system-verilog».sem2.gstep_stride.agree
 
-/-! The loader's message ends in the text `++` slash `--` tier, which a Lean doc comment cannot hold
-(a slash-dash opens a nested comment), so the refusal is pinned two ways instead of verbatim: the
-`error` is dropped, and the constant is then required to be ABSENT (`#check` of a defined constant
-prints an `info`, which the second `#guard_msgs` rejects). The step node's own text is pinned
-in `extractors/sv/test_generate_steps.py`. -/
-
-#guard_msgs (drop error) in
 load_design_sv2 gstep_stride from "Examples/system-verilog/sem2/gstep_stride/gstep_stride.sv.json"
+open LeanModels.Sv
+open LeanModels.Sv.Kernel
 
-/-- error: Unknown identifier `gstep_stride` -/
-#guard_msgs (whitespace := lax) in
-#check gstep_stride
+/-! The symbolic loader now admits the source-shaped step and exposes the
+parameterized design family. -/
+
+#guard gstep_stride.pdesign.name == "gstep_stride"
+#guard (gstep_stride 4).name == "gstep_stride"
+
+def stimuli : List SvState := [
+  [("a", LVec.lit "1111")], [("a", LVec.lit "1010")], [("a", LVec.lit "0101")]]
+
+def outputs : Res (List String) := do
+  let d ← gstep_stride.e 4
+  let rows ← runCoreMemRows d d.initial stimuli
+  .ok (rows.map (fun st => SvState.showSignal (CoreMemState.view d st) "y"))
+
+#guard outputs == .ok ["x1x1", "x0x0", "x1x1"]
 
 end Examples.«system-verilog».sem2.gstep_stride.agree

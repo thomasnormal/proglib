@@ -900,11 +900,11 @@ private partial def reachableInstanceItems (depth : Nat) (lib : List PDesign)
             | .ok v => reachableInstanceItems depth lib envI env elems fuel (if v != 0 then thenB else elseB)
             | .error msg => Res.unsupported s!"generate if: {msg}"
         | .genFor _ g initE bound step _ body =>
-            match evalInt env initE, stepDelta g step with
-            | .ok i0, .ok delta =>
-                let values ← genvarSeq env g bound delta fuel i0
+            match evalInt env initE with
+            | .ok i0 =>
+                let values ← genvarSeqStep env g bound step fuel i0
                 reachableInstanceIters depth lib envI env elems fuel g body values
-            | .error msg, _ | _, .error msg => Res.unsupported s!"generate for: {msg}"
+            | .error msg => Res.unsupported s!"generate for: {msg}"
         | .decl _ | .localParam _ | .process _ | .elabSystemTask .. | .unsupported .. => pure []
       let tail ← reachableInstanceItems depth lib envI env elems fuel rest
       pure (here ++ tail)

@@ -369,12 +369,12 @@ def GenItem.liveBitIdxs (env : IEnv) (F : Nat) : GenItem → List (IEnv × PExpr
       | .error _ =>
           GenItem.liveBitIdxsList env F thenB ++ GenItem.liveBitIdxsList env F elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ =>
-          match genvarSeq env g bound δ F i0 with
+      match evalInt env initE with
+      | .ok i0 =>
+          match genvarSeqStep env g bound step F i0 with
           | .ok vs => GenItem.liveBitIdxsIters env F g vs body
           | _ => GenItem.liveBitIdxsList env F body
-      | _, _ => GenItem.liveBitIdxsList env F body
+      | .error _ => GenItem.liveBitIdxsList env F body
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 

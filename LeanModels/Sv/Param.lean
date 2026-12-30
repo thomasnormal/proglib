@@ -5285,8 +5285,42 @@ def bindEnums (env : IEnv) : List PEnumType → Res IEnv
 
 /-! ## Generate expansion -/
 
-/-- Decode a generate step: `g++` ↦ `+1`, `g--` ↦ `-1` (the extractor's
-committed step vocabulary). -/
+/-- Evaluate one generate-for step at the current genvar value.  IEEE
+    1800-2023 §27.4 assigns the genvar the value of a constant expression
+    which may use the current genvar.  The increment and decrement nodes keep
+    their definitional `i + 1` and `i - 1` reductions so the existing family
+    proofs continue to close by `rfl`. -/
+def genvarStep (env : IEnv) (g : String) (i : Int) : PExpr → Except String Int
+  | .unary .inc (.genvarRef g') =>
+      if g' == g then .ok (i + 1)
+      else .error s!"step increments '{g'}', loop genvar is '{g}'"
+  | .unary .dec (.genvarRef g') =>
+      if g' == g then .ok (i - 1)
+      else .error s!"step decrements '{g'}', loop genvar is '{g}'"
+  | step =>
+      match evalInt (env.bindVal g i) step with
+      | .ok next => if next == i then .error "generate step does not move the genvar"
+                    else .ok next
+      | .error e => .error s!"generate step: {e}"
+
+/-- Exact INT-class twin of `genvarStep`, using the same evaluator as the
+    exact generate-bound route. -/
+def genvarStepExact (env : IEnv) (g : String) (i : Int) : PExpr → Except String Int
+  | .unary .inc (.genvarRef g') =>
+      if g' == g then .ok (i + 1)
+      else .error s!"step increments '{g'}', loop genvar is '{g}'"
+  | .unary .dec (.genvarRef g') =>
+      if g' == g then .ok (i - 1)
+      else .error s!"step decrements '{g'}', loop genvar is '{g}'"
+  | step =>
+      match evalConstInt (env.bindVal g i) step with
+      | .ok next => if next == i then .error "generate step does not move the genvar"
+                    else .ok next
+      | .error e => .error s!"generate step: {e}"
+
+/-! Compatibility equations for the existing ascending-family proofs.  Runtime
+   routes use `genvarStep`/`genvarStepExact` above, so this helper no longer
+   decides which generate steps are admitted. -/
 def stepDelta (g : String) : PExpr → Except String Int
   | .unary .inc (.genvarRef g') =>
       if g' == g then .ok 1 else .error s!"step increments '{g'}', loop genvar is '{g}'"
@@ -5324,6 +5358,88 @@ def genvarSeqExact (env : IEnv) (g : String) (bound : PExpr) (δ : Int) :
             .ok (i :: rest)
 
 mutual
+/-- Generate sequence using the source-shaped step expression. -/
+def genvarSeqStep (env : IEnv) (g : String) (bound step : PExpr) :
+    Nat → Int → Res (List Int)
+  | fuel, i =>
+      match step with
+      | .unary .inc (.genvarRef g') =>
+          if g' == g then genvarSeq env g bound 1 fuel i
+          else genvarSeqStepSeen env g bound step [] fuel i
+      | .unary .dec (.genvarRef g') =>
+          if g' == g then genvarSeq env g bound (-1) fuel i
+          else genvarSeqStepSeen env g bound step [] fuel i
+      | _ => genvarSeqStepSeen env g bound step [] fuel i
+
+private def genvarSeqStepSeen (env : IEnv) (g : String) (bound step : PExpr)
+    (seen : List Int) : Nat → Int → Res (List Int)
+  | 0, _ => .timeout
+  | fuel + 1, i =>
+      if i ∈ seen then .unsupported "generate step repeats a genvar value"
+      else
+      match evalInt (env.bindVal g i) bound with
+      | .error e => .unsupported s!"generate bound: {e}"
+      | .ok v =>
+          if v == 0 then .ok []
+          else match genvarStep env g i step with
+            | .error e => .unsupported e
+            | .ok next => do
+                if next ∈ i :: seen then .unsupported "generate step repeats a genvar value"
+                else do
+                  let rest ← genvarSeqStepSeen env g bound step (i :: seen) fuel next
+                  .ok (i :: rest)
+
+/-- Exact INT-class generate sequence using the source-shaped step. -/
+def genvarSeqExactStep (env : IEnv) (g : String) (bound step : PExpr) :
+    Nat → Int → Res (List Int)
+  | fuel, i =>
+      match step with
+      | .unary .inc (.genvarRef g') =>
+          if g' == g then genvarSeqExact env g bound 1 fuel i
+          else genvarSeqExactStepSeen env g bound step [] fuel i
+      | .unary .dec (.genvarRef g') =>
+          if g' == g then genvarSeqExact env g bound (-1) fuel i
+          else genvarSeqExactStepSeen env g bound step [] fuel i
+      | _ => genvarSeqExactStepSeen env g bound step [] fuel i
+
+private def genvarSeqExactStepSeen (env : IEnv) (g : String) (bound step : PExpr)
+    (seen : List Int) : Nat → Int → Res (List Int)
+  | 0, _ => .timeout
+  | fuel + 1, i =>
+      if i ∈ seen then .unsupported "generate step repeats a genvar value"
+      else
+      match evalConstInt (env.bindVal g i) bound with
+      | .error e => .unsupported s!"generate bound: {e}"
+      | .ok v =>
+          if v == 0 then .ok []
+          else match genvarStepExact env g i step with
+            | .error e => .unsupported e
+            | .ok next => do
+                if next ∈ i :: seen then .unsupported "generate step repeats a genvar value"
+                else do
+                  let rest ← genvarSeqExactStepSeen env g bound step (i :: seen) fuel next
+                  .ok (i :: rest)
+end
+
+/-! §27.4 regression guards for source-shaped constant steps. -/
+#guard (genvarSeqStep ({} : IEnv) "i"
+    (.binary .slt (.genvarRef "i") (.int 10))
+    (.binary (.m0 .add) (.genvarRef "i") (.int 4)) 32 0).toOption == some [0, 4, 8]
+#guard (genvarSeqStep ({} : IEnv) "i"
+    (.binary .sgt (.genvarRef "i") (.int (-1)))
+    (.binary (.m0 .sub) (.genvarRef "i") (.int 3)) 32 9).toOption == some [9, 6, 3, 0]
+#guard (genvarSeqStep ({} : IEnv) "i"
+    (.binary .slt (.genvarRef "i") (.int 16))
+    (.binary (.m0 .mul) (.genvarRef "i") (.int 2)) 32 1).toOption == some [1, 2, 4, 8]
+#guard (genvarSeqStep ({ nvals := [("P", (4, 32, true))] } : IEnv) "i"
+    (.binary .slt (.genvarRef "i") (.int 12))
+    (.binary (.m0 .add) (.genvarRef "i") (.paramRef "P" none)) 32 0).toOption == some [0, 4, 8]
+#guard (genvarSeqStep ({} : IEnv) "i"
+    (.binary .slt (.genvarRef "i") (.int 3))
+    (.binary (.m0 .add) (.genvarRef "i") (.int 0)) 32 0) ==
+  .unsupported "generate step does not move the genvar"
+
+mutual
 /-- Expand one generate item into M0 processes. Generate-local
 declarations are outside this slice (they need per-instance scoping) —
 they arrive as loud unsupported items from the parser. -/
@@ -5346,12 +5462,11 @@ def GenItem.expand (env : IEnv) (iterFuel : Nat) : GenItem → Res (List Process
           if v != 0 then expandScopedList env iterFuel thenB
           else expandScopedList env iterFuel elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ iterFuel i0
+      match evalInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env g bound step iterFuel i0
           expandIters env iterFuel g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 
@@ -5669,12 +5784,12 @@ private def checkGenerateLocals (env : IEnv) (iterFuel : Nat) : Nat → List Gen
         | .error _ => []
       checkGenerateLocals env iterFuel fuel branch ++ checkGenerateLocals env iterFuel fuel rest
   | fuel + 1, .genFor _label g initE bound step _rc body :: rest =>
-      let branch := match evalConstInt env initE, stepDelta g step with
-        | .ok i0, .ok δ =>
-            match (if env.int32 then genvarSeqExact env g bound δ iterFuel i0 else genvarSeq env g bound δ iterFuel i0) with
+      let branch := match evalConstInt env initE with
+        | .ok i0 =>
+            match (if env.int32 then genvarSeqExactStep env g bound step iterFuel i0 else genvarSeqStep env g bound step iterFuel i0) with
             | .ok (i :: _) => checkGenerateLocals (env.bindScopedVal g i) iterFuel fuel body
             | .ok [] | .timeout | .unsupported _ => []
-        | .error _, _ | _, .error _ => []
+        | .error _ => []
       branch ++ checkGenerateLocals env iterFuel fuel rest
   | fuel + 1, _ :: rest => checkGenerateLocals env iterFuel fuel rest
 
@@ -5683,16 +5798,16 @@ private def checkGenerates (env : IEnv) (iterFuel : Nat) : List GenItem → List
   | .genFor label g initE bound step rc? body :: rest =>
       let name := label.getD g
       let here :=
-        match evalConstInt env initE, stepDelta g step with
-        | .ok i0, .ok δ =>
-            match (if env.int32 then genvarSeqExact env g bound δ iterFuel i0 else genvarSeq env g bound δ iterFuel i0), rc? with
+        match evalConstInt env initE with
+        | .ok i0 =>
+            match (if env.int32 then genvarSeqExactStep env g bound step iterFuel i0 else genvarSeqStep env g bound step iterFuel i0), rc? with
             | .ok vs, some rc =>
                 if vs.length == rc then []
                 else [s!"generate '{name}': our count {vs.length} ≠ resolved {rc}"]
             | .ok _, none => []
             | .timeout, _ => [s!"generate '{name}': iteration fuel exhausted"]
             | .unsupported e, _ => [s!"generate '{name}': {e}"]
-        | .error e, _ | _, .error e => [s!"generate '{name}': {e}"]
+        | .error e => [s!"generate '{name}': {e}"]
       here ++ checkGenerateLocals env iterFuel 64 [.genFor label g initE bound step rc? body] ++
         checkGenerates env iterFuel rest
   | .genIf cond thenB elseB :: rest =>

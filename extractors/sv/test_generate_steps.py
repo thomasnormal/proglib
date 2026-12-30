@@ -1,14 +1,9 @@
-"""Assignment spellings of the generate-for step (WP-L1).
+"""Source-shaped constant expressions for generate-for steps.
 
-IEEE 1800-2023 27.4 lets a genvar step be `g++`, `++g`, `g--`, `--g` or an
-assignment (`g = g + 1`, `g += 1`). The symbolic lowering used to keep every
-assignment step as an `Unsupported` `AssignmentExpression`, so the adder
-`for (i = 0; i < N; i = i + 1)` was refused although `i++` was fine (the
-svGolf READMEs called it "an ls-sv gap, not a rule"). The plus-or-minus-1
-assignment forms (`g = g + 1`, `g = 1 + g`, `g += 1`, `g = g - 1`, `g -= 1`,
-parenthesised or not, with the plain signed integer literal 1) now lower to
-THE SAME `Unary` `++` / `--` node as `g++` / `g--`; every other assignment
-step is the loud `GenerateFor:step`.
+IEEE 1800-2023 27.4 evaluates a constant assignment expression after binding
+the current genvar. The +/-1 assignment forms retain the established Unary
+`++` / `--` node, while arbitrary constant arithmetic remains source-shaped
+for the semantic evaluator. Nonconstant steps stay the loud `GenerateFor:step`.
 """
 import json
 import re
@@ -93,23 +88,22 @@ class GenerateSteps(unittest.TestCase):
                 self.assertEqual(got["step"]["op"], "--")
                 self.assertEqual(unspanned(got), unspanned(base))
 
-    def test_other_assignment_steps_stay_loud(self):
-        # not +/-1, not the genvar, a parameter amount, a narrower or unsigned
-        # amount (it changes the arithmetic type), a mixed compound operator.
-        for step in ("i += 2", "i = i + 2", "i -= 2", "i = i * 2", "i = i + K",
-                     "i = 1 - i", "i = i + 0", "i = i + 1'b1", "i = N - 1 - i",
-                     "i = i", "i = 0", "i = i + 1 + 0", "i = i + 'd1"):
+    def test_constant_assignment_steps_are_retained(self):
+        for step, op in (("i += 2", "+"), ("i = i + 2", "+"), ("i -= 2", "-"),
+                         ("i = i * 2", "*"), ("i = i + K", "+"), ("i += 0", "+")):
             with self.subTest(step=step):
                 got = self.loop("0", "i < N", step)
-                self.assertEqual(got["step"]["kind"], "Unsupported")
-                self.assertEqual(got["step"]["sv_kind"], "GenerateFor:step")
-                self.assertIn("is not a +/-1 step", got["step"]["text"])
-                self.assertIn(step, got["step"]["text"])
+                self.assertEqual(got["step"]["kind"], "Binary")
+                self.assertEqual(got["step"]["op"], op)
 
-    def test_parameter_amount_is_not_folded_to_one(self):
-        # K = 1 at the defaults: still never read as `i++` (folded at one point only)
-        got = self.loop("0", "i < N", "i = i + K")
+    def test_nonconstant_assignment_step_stays_loud(self):
+        got = self.loop("0", "i < N", "i = i + a")
+        self.assertEqual(got["step"]["kind"], "Unsupported")
         self.assertEqual(got["step"]["sv_kind"], "GenerateFor:step")
+
+    def test_parameter_amount_is_retained(self):
+        got = self.loop("0", "i < N", "i = i + K")
+        self.assertEqual(got["step"]["kind"], "Binary")
 
     def test_nested_loops_and_inline_genvars(self):
         source = (

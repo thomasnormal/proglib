@@ -6363,18 +6363,19 @@
                     "kind": "Binary",
                     "span": {
                       "line": 2255,
-                      "col": 34,
+                      "col": 36,
                       "end_line": 2255,
                       "end_col": 39
                     },
+                    "width": 32,
                     "op": "+",
                     "left": {
                       "kind": "GenvarRef",
                       "span": {
                         "line": 2255,
-                        "col": 34,
+                        "col": 36,
                         "end_line": 2255,
-                        "end_col": 39
+                        "end_col": 37
                       },
                       "name": "i"
                     },
@@ -22388,18 +22389,19 @@
                           "kind": "Binary",
                           "span": {
                             "line": 208,
-                            "col": 34,
+                            "col": 38,
                             "end_line": 208,
                             "end_col": 41
                           },
+                          "width": 32,
                           "op": "+",
                           "left": {
                             "kind": "GenvarRef",
                             "span": {
                               "line": 208,
-                              "col": 34,
+                              "col": 38,
                               "end_line": 208,
-                              "end_col": 41
+                              "end_col": 39
                             },
                             "name": "i"
                           },

@@ -682,12 +682,11 @@ def GenItem.expandH (cb : ChildInst) (env : IEnv) (elems : List (String × Nat))
           if v != 0 then expandListH cb env elems F thenB
           else expandListH cb env elems F elseB
   | .genFor _label g initE bound step _rc body =>
-      match evalInt env initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env g bound δ F i0
+      match evalInt env initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env g bound step F i0
           expandItersH cb env elems F g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
   decreasing_by all_goals (simp_wf; omega)
 

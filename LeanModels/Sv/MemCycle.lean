@@ -309,12 +309,11 @@ def memExpandItem (env : IEnv) (iterFuel : Nat) (vals : List (String × Int)) :
                  else memExpandList env iterFuel vals elseB
   | .genFor _label g initE bound step _rc body =>
       let env' := memBindVals env vals
-      match evalInt env' initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← genvarSeq env' g bound δ iterFuel i0
+      match evalInt env' initE with
+      | .ok i0 => do
+          let vs ← genvarSeqStep env' g bound step iterFuel i0
           memExpandIters env iterFuel vals g vs body
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
   termination_by it => (sizeOf it, 0)
 
 def memExpandList (env : IEnv) (iterFuel : Nat) (vals : List (String × Int)) :

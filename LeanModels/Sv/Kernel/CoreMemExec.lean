@@ -439,10 +439,10 @@ def coreMemTypeWidth (env : IEnv) (ty : PType) : Except String Nat :=
   | .error e => .error e
   | .ok ty' => if env.exactLoops then ty'.widthExact env else ty'.width env
 
-def coreMemGenvarSeq (env : IEnv) (g : String) (bound : PExpr) (δ : Int)
+def coreMemGenvarSeq (env : IEnv) (g : String) (bound step : PExpr)
     (iterFuel : Nat) (i0 : Int) : Res (List Int) :=
-  if env.exactLoops then genvarSeqExact env g bound δ iterFuel i0
-  else genvarSeq env g bound δ iterFuel i0
+  if env.exactLoops then genvarSeqExactStep env g bound step iterFuel i0
+  else genvarSeqStep env g bound step iterFuel i0
 
 def instScalarDecl1 (env : IEnv) (pd : PDecl) : Res (Option Decl) :=
   if pd.aggregate?.isSome || !pd.unpackedDims.isEmpty then
@@ -1513,9 +1513,9 @@ def coreMemGeneratedDeclsItem (env : IEnv) (iterFuel : Nat)
               pure ds
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
-      match evalConstInt env' initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← coreMemGenvarSeq env' g bound δ iterFuel i0
+      match evalConstInt env' initE with
+      | .ok i0 => do
+          let vs ← coreMemGenvarSeq env' g bound step iterFuel i0
           vs.foldlM (init := []) fun acc v => do
             let labelName : String := label.getD ""
             let labels := (labelName, v) :: scope.genLabels
@@ -1525,8 +1525,7 @@ def coreMemGeneratedDeclsItem (env : IEnv) (iterFuel : Nat)
               coreMemDirectGeneratedDeclNames body ++ scope.generatedDecls }
             let (ds, _) ← coreMemGeneratedDeclsList env iterFuel scope' body
             .ok (acc ++ ds)
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
 
 def coreMemGeneratedDeclsList (env : IEnv) (iterFuel : Nat)
     (scope : CoreMemScope) : List GenItem → Res (List PDecl × CoreMemScope)
@@ -1574,9 +1573,9 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
               pure ps
   | .genFor label g initE bound step _rc body =>
       let env' := coreMemBindVals env scope
-      match evalConstInt env' initE, stepDelta g step with
-      | .ok i0, .ok δ => do
-          let vs ← coreMemGenvarSeq env' g bound δ iterFuel i0
+      match evalConstInt env' initE with
+      | .ok i0 => do
+          let vs ← coreMemGenvarSeq env' g bound step iterFuel i0
           vs.foldlM (init := []) fun acc v => do
             let labelName : String := label.getD ""
             let labels := (labelName, v) :: scope.genLabels
@@ -1586,8 +1585,7 @@ def coreMemExpandItem (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
               coreMemDirectGeneratedDeclNames body ++ scope.generatedDecls }
             let (ps, _) ← coreMemExpandList env iterFuel scope' body
             .ok (acc ++ ps)
-      | .error e, _ => .unsupported s!"generate for: {e}"
-      | _, .error e => .unsupported s!"generate for: {e}"
+      | .error e => .unsupported s!"generate for: {e}"
 
 def coreMemExpandList (env : IEnv) (iterFuel : Nat) (scope : CoreMemScope) :
     List GenItem → Res (List PProcess × CoreMemScope)
