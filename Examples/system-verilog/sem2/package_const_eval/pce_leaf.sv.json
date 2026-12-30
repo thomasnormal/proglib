@@ -3863,17 +3863,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 18,
-                "col": 3,
-                "end_line": 27,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "package": "pce_cfg",
             "stmts": [
               {
@@ -4399,17 +4388,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 37,
-                "col": 3,
-                "end_line": 44,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "package": "pce_cfg",
             "stmts": [
               {
@@ -4845,17 +4823,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 48,
-                "col": 3,
-                "end_line": 55,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "package": "pce_cfg",
             "stmts": [
               {
@@ -5638,17 +5605,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 10,
-                "col": 3,
-                "end_line": 15,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "stmts": [
               {
                 "kind": "FnDecl",

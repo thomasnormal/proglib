@@ -4054,7 +4054,10 @@ def coreMemFnOwn (f : PFunction) : List String × List String :=
       let bound := bound ++ coreMemFnStmtDeclsList ss
       ((coreMemFnStmtNamesList ss).filter (!bound.contains ·),
        coreMemCallsOf (PFnStmt.constDepsList ss))
-  | none => ((coreMemSignalNames f.body).filter (!bound.contains ·), coreMemCallsOf f.body.constDeps)
+  | none =>
+      let reads := f.body.map coreMemSignalNames |>.getD []
+      let calls := f.body.map (fun body => coreMemCallsOf body.constDeps) |>.getD []
+      (reads.filter (!bound.contains ·), calls)
 
 /-- The names read by the functions in `pending` and by every function they call, each
 function visited once (`fuel` exceeds every entry that can be pending).  A name that is not
@@ -6154,7 +6157,7 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
         .unsupported s!"SubroutineSymbol:static: function '{name}' is not automatic"
       else if f.formals.any (fun formal => !formal.isInput) then
         .unsupported s!"SubroutineSymbol:formal: function '{name}' formals must be input-only"
-      else if PExpr.hasFunctionNamed f.name f.body ||
+      else if (f.body.map (PExpr.hasFunctionNamed f.name) |>.getD false) ||
           (f.stmts.map (PFnStmt.hasFunctionNamedList f.name)).getD false then
         .unsupported s!"SubroutineSymbol:recursive: function '{name}' calls itself"
       else
@@ -6185,10 +6188,13 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
                     | some value => .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
                     | none => .unsupported s!"SubroutineSymbol:return: function '{name}' has no result variable"
             | none =>
-                let bindings := f.formals.zip values |>.map fun (formal, value) => (formal.name, value)
-                let value ← E.evalFunctionMemoryExpr functionEnv elems st
-                  (fun expr => E.evalScalarLocals functionEnv elems st (some returnWidth) bindings expr) f.body
-                .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
+                match f.body with
+                | none => .unsupported s!"SubroutineSymbol:body: function '{name}' has no expression body"
+                | some body =>
+                    let bindings := f.formals.zip values |>.map fun (formal, value) => (formal.name, value)
+                    let value ← E.evalFunctionMemoryExpr functionEnv elems st
+                      (fun expr => E.evalScalarLocals functionEnv elems st (some returnWidth) bindings expr) body
+                    .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
 
 /-! `$test$plusargs` takes a source string pattern.  String literals are
     represented by the parser as known packed vectors, with the first source

@@ -40914,13 +40914,13 @@ def _sym_function_node(sm, subroutine):
         if body is None or body.get("kind") == "Unsupported":
             if stmts is None:
                 return unsupported(sm, subroutine, "SubroutineSymbol:body")
-            body = unsupported(sm, subroutine, "SubroutineSymbol:body",
-                               "the function body is not one return expression; "
-                               "its statements are retained for constant evaluation")
+            body = None
         node = {"kind": "Function", "span": sym_span(sm, subroutine),
                 "name": function_name, "automatic": automatic,
                 "return_type": dtype, "signed": bool(getattr(subroutine.returnType, "isSigned", False)),
-                "formals": formal_nodes, "body": body}
+                "formals": formal_nodes}
+        if body is not None:
+            node["body"] = body
         if "::" in function_name:
             node["package"] = function_name.split("::")[0]
         if stmts is not None:

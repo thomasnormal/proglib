@@ -9,6 +9,33 @@ import extract
 
 
 class FunctionCallStatement(unittest.TestCase):
+    def test_complete_procedural_body_has_no_expression_placeholder(self):
+        source = """
+module top(input logic [3:0] a, output logic [3:0] y);
+  function automatic logic [3:0] step(input logic [3:0] value);
+    begin
+      step = value;
+      step = step + 4'd1;
+    end
+  endfunction
+  assign y = step(a);
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "top.sv"
+            output_path = Path(directory) / "top.json"
+            source_path.write_text(source)
+            extract.process_symbolic("top", [str(source_path)], [], str(output_path),
+                                     retain_proc_rewrites=True)
+            design = json.loads(output_path.read_text())["design"]
+
+        function = design["modules"][0]["functions"][0]
+        self.assertNotIn("body", function)
+        self.assertTrue(function.get("stmts"))
+        assignment = design["modules"][0]["processes"][0]
+        self.assertEqual(assignment["kind"], "Assign")
+        self.assertEqual(assignment["value"]["kind"], "FunctionCall")
+
     def test_side_effecting_call_is_a_named_refusal(self):
         source = """
 module top(input logic src, output logic dst);
@@ -43,7 +70,6 @@ endmodule
                     visit(value)
 
         visit(design)
-        self.assertIn("SubroutineSymbol:body", refusals)
         self.assertIn("ExpressionStatement:CallExpression", refusals)
 
 

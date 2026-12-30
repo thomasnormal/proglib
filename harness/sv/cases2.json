@@ -65292,7 +65292,7 @@
         "observed": "Icarus 13.0 devel (s20250103-64-gdad78d525) aborts in vvp while evaluating the automatic function local initializer chain and implicit return; the same failure was observed through the phase-2 differential harness.",
         "retirement_condition": "A successful Icarus simulation of this exact source and generated testbench must fail this declaration until it is retired after review.",
         "source_sha256": "4a89593f7a3be78a8ed5809337dfac1d60daebd21fefbf0b24e99822c69b9374",
-        "envelope_sha256": "d0f673244b2574c53ed817eebb3ee028f1ffaa1f57fbb37c69802c9cb1aee36e",
+        "envelope_sha256": "486910f69e5c965ec7092a7874cf6cf2eac4a5040d503296f9103cc4e91854aa",
         "case_sha256": "226a0900eec900305fae0f3789aaed0f182f4dba8346140353e74ca4e25a1a3c",
         "testbench_sha256": "52f44682c11dde80ad780312c30052c2764ca5605dee096f4bfeeb2db1d9663d",
         "failures": [

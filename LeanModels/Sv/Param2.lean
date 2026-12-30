@@ -1512,7 +1512,13 @@ def substFunction (bindings : List (String × PExpr)) : PExpr → PExpr
 def expandFunctionCallsGo (env : IEnv) : PExpr → PExpr
   | .functionCall name args =>
       match env.functions.find? (fun f => f.name == name) with
-      | some f => substFunction (f.formals.zip args |>.map fun (formal, actual) => (formal.name, actual)) f.body
+      | some f =>
+          match f.body with
+          | some body =>
+              substFunction (f.formals.zip args |>.map fun (formal, actual) => (formal.name, actual)) body
+          | none =>
+              .unsupported "SubroutineSymbol:body"
+                s!"function '{name}' has a retained statement body; expression substitution is refused"
       | none => .functionCall name args
   | .unary op a => .unary op (expandFunctionCallsGo env a)
   | .binary op l r => .binary op (expandFunctionCallsGo env l) (expandFunctionCallsGo env r)
@@ -4666,7 +4672,7 @@ mutual
     | (ps, s) :: rest => PExpr.bitIndexExprsList ps ++ s.bitIndexExprs ++ PFnStmt.bitIndexExprsItems rest
 end
 def PFunction.bitIndexExprs (f : PFunction) : List PExpr :=
-  f.body.bitIndexExprs ++ match f.stmts with
+  (f.body.map PExpr.bitIndexExprs |>.getD []) ++ match f.stmts with
     | none => []
     | some ss => ss.flatMap PFnStmt.bitIndexExprs
 
@@ -4749,6 +4755,21 @@ private def pSelectGen : PDesign :=
 -- constant-select indices must use the same 32-bit INT reading as the route.
 #guard (pSelectProc.int32ConstChecks [2147483647]).length == 1
 #guard (pSelectGen.int32ConstChecks [2147483647]).length == 1
+
+private def retainedStmtFunction : PFunction :=
+  { name := "retained_stmt"
+    formals := []
+    returnType := .packed [] (some 1)
+    body := none
+    stmts := some [] }
+
+private def retainedStmtEnv : IEnv := { functions := [retainedStmtFunction] }
+
+-- A retained statement body must never become a synthetic value in the
+-- continuous-assignment expansion route.
+#guard match expandFunctionCalls retainedStmtEnv (.functionCall "retained_stmt" []) with
+  | .unsupported "SubroutineSymbol:body" _ => true
+  | _ => false
 
 
 end LeanModels.Sv

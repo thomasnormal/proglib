@@ -14,17 +14,17 @@ def unsignedIndexFormal : PDecl :=
 def returnType : PType := .packed [⟨.int 3, .int 0⟩] (some 4)
 def readFunction : PFunction :=
   { name := "read", formals := [indexFormal], returnType := returnType,
-    body := .arrayElem "memory" [.ident "idx"] }
+    body := some (.arrayElem "memory" [.ident "idx"]) }
 def readUnsignedFunction : PFunction :=
   { name := "read_unsigned", formals := [unsignedIndexFormal], returnType := returnType,
-    body := .arrayElem "memory" [.ident "idx"] }
+    body := some (.arrayElem "memory" [.ident "idx"]) }
 def readStatementFunction : PFunction :=
   { name := "read_stmt", formals := [indexFormal], returnType := returnType,
-    body := .ident "read_stmt",
+    body := none,
     stmts := some [.assign (.ident "read_stmt") (.arrayElem "memory" [.ident "idx"])] }
 def readUnsignedStatementFunction : PFunction :=
   { name := "read_unsigned_stmt", formals := [unsignedIndexFormal], returnType := returnType,
-    body := .ident "read_unsigned_stmt",
+    body := none,
     stmts := some [.assign (.ident "read_unsigned_stmt") (.arrayElem "memory" [.ident "idx"])] }
 def design : CoreMemDesign :=
   { name := "signed_function_memory_index", env :=

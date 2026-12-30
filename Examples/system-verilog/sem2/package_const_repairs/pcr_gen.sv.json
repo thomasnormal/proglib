@@ -745,17 +745,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 3,
-                "col": 3,
-                "end_line": 7,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "package": "pcr",
             "stmts": [
               {
@@ -936,17 +925,6 @@
                 "signed": false
               }
             ],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 22,
-                "col": 3,
-                "end_line": 25,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "package": "pcr",
             "stmts": [
               {

@@ -374,17 +374,6 @@
             },
             "signed": true,
             "formals": [],
-            "body": {
-              "kind": "Unsupported",
-              "span": {
-                "line": 10,
-                "col": 3,
-                "end_line": 15,
-                "end_col": 14
-              },
-              "sv_kind": "SubroutineSymbol:body",
-              "text": "the function body is not one return expression; its statements are retained for constant evaluation"
-            },
             "stmts": [
               {
                 "kind": "FnDecl",

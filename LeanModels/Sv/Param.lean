@@ -632,15 +632,16 @@ inductive PFnStmt where
   | unsupported (svKind : String) (text : String)
 deriving Repr, BEq, Inhabited
 
-/-! A source-shaped function declaration.  `body` is the one return
-expression of the E function rung (automatic input-only functions; a body the
-extractor cannot give as one expression is an `unsupported` node there).
-`stmts` is the body as written; the constant evaluator executes it. -/
+/-! A source-shaped function declaration.  `body` is the optional one-return
+expression of the E function rung.  A function with a retained statement body
+has no expression body at all, so callers must choose the statement evaluator
+or refuse by name.  `stmts` is the body as written; the constant evaluator
+executes it. -/
 structure PFunction where
   name : String
   formals : List PDecl
   returnType : PType
-  body : PExpr
+  body : Option PExpr
   /-- Signedness of the function's integral return type. -/
   isSigned : Bool := false
   automatic : Bool := true
@@ -3084,7 +3085,7 @@ def PFunction.constDeps (f : PFunction) : List ConstDep :=
   f.returnType.constDeps ++ f.formals.flatMap (·.type.constDeps) ++
     (match f.stmts with
      | some ss => PFnStmt.constDepsList ss
-     | none => f.body.constDeps)
+     | none => f.body.map PExpr.constDeps |>.getD [])
 
 /-- The dependencies of the functions `names`, and of every function they
 call; the count bounds the chain as in `constCallAt`. -/
@@ -3168,7 +3169,9 @@ def constCallAt (d : Nat) (active : List String) (env : IEnv) (exact : Bool) (na
           .error s!"function '{name}': the call chain is longer than the number of functions (a recursive constant function is not modelled)"
       | d + 1 =>
           let denv := env.declEnv
-          if active.contains name then
+          if f.stmts.isNone && f.body.isNone then
+            .error s!"SubroutineSymbol:body: function '{name}' has neither an expression body nor retained statements"
+          else if active.contains name then
             .error s!"function '{name}' calls itself, directly or through other functions: a recursive constant function is not modelled"
           else if f.formals.length != args.length then
             .error s!"function '{name}' argument count mismatch"
@@ -3187,7 +3190,7 @@ def constCallAt (d : Nat) (active : List String) (env : IEnv) (exact : Bool) (na
                   retName := f.name, retWidth := rw }
               let stmts := match f.stmts with
                 | some ss => ss
-                | none => [PFnStmt.ret (some f.body)]
+                | none => [PFnStmt.ret f.body]
               let result : CVar := { v := init, signed := f.isSigned, dims := rdims }
               match ← execFnStmts c ((f.name, result) :: σ) stmts with
               | .returned v => pure (v, f.isSigned)
@@ -6568,7 +6571,7 @@ private def u32 : PType := .packed [⟨.int 31, .int 0⟩] (some 32)
 private def fIn (n : String) : PDecl := { name := n, type := u32, isInput := true }
 /-- `sum(n)`: a local, a `for` loop, `return`. -/
 private def fnSum : PFunction :=
-  { name := "sum", formals := [fIn "n"], returnType := u32, body := .unsupported "body" "",
+  { name := "sum", formals := [fIn "n"], returnType := u32, body := some (.unsupported "body" ""),
     stmts := some
       [ .decl "t" u32 false true none,
         .forLoop [.decl "i" u32 false true (some (.int 0))]
@@ -6577,16 +6580,16 @@ private def fnSum : PFunction :=
         .ret (some (.ident "t")) ] }
 /-- A loop that never ends. -/
 private def fnSpin : PFunction :=
-  { name := "spin", formals := [], returnType := u32, body := .unsupported "body" "",
+  { name := "spin", formals := [], returnType := u32, body := some (.unsupported "body" ""),
     stmts := some [.forLoop [] (.int 1) [] (.block []), .ret (some (.int 0))] }
 /-- `rec(n) = rec(n)`. -/
 private def fnRec : PFunction :=
   { name := "rec", formals := [fIn "n"], returnType := u32,
-    body := .functionCall "rec" [.ident "n"] }
+    body := some (.functionCall "rec" [.ident "n"]) }
 /-- A `case` with an x item, the result assigned to the function name, no `return`. -/
 private def fnCase : PFunction :=
   { name := "dec", formals := [{ name := "s", type := .packed [⟨.int 1, .int 0⟩] (some 2) }],
-    returnType := .packed [⟨.int 3, .int 0⟩] (some 4), body := .unsupported "body" "",
+    returnType := .packed [⟨.int 3, .int 0⟩] (some 4), body := some (.unsupported "body" ""),
     stmts := some
       [ .caseStmt (.ident "s")
           [([litB "00"], .assign (.ident "dec") (litB "0001")),
@@ -6595,7 +6598,7 @@ private def fnCase : PFunction :=
 /-- A table `[3:0][7:0]` filled element by element, then one element read back. -/
 private def fnTab : PFunction :=
   { name := "tab", formals := [fIn "k"], returnType := .packed [⟨.int 7, .int 0⟩] (some 8),
-    body := .unsupported "body" "",
+    body := some (.unsupported "body" ""),
     stmts := some
       [ .decl "t" (.packed [⟨.int 3, .int 0⟩, ⟨.int 7, .int 0⟩] (some 32)) false false none,
         .assign (.ident "t") (.fill .l0),
@@ -6608,10 +6611,16 @@ private def s32 : PType := .packed [⟨.int 31, .int 0⟩] (some 32)
 /-- `readsK(x) = x + K`, `K` a constant of the declaring scope. -/
 private def fnReadsK : PFunction :=
   { name := "readsK", formals := [{ name := "x", type := s32, isSigned := true, isInput := true }],
-    returnType := s32, isSigned := true, body := .binary (.m0 .add) (.cast true (.ident "x")) (.paramRef "K" none) }
+    returnType := s32, isSigned := true, body := some (.binary (.m0 .add) (.cast true (.ident "x")) (.paramRef "K" none)) }
 /-- `sum` with an `int` result (the INT class of `evalInt`). -/
 private def fnSumS : PFunction := { fnSum with name := "sumS", isSigned := true }
 private def fnEnv : IEnv := { functions := [fnSum, fnSpin, fnRec, fnCase, fnTab, fnSumS] }
+/-! A malformed function with neither representation is a named refusal. -/
+private def fnMissingBody : PFunction :=
+  { name := "missing", formals := [], returnType := .packed [⟨.int 0, .int 0⟩] (some 1),
+    body := none, stmts := none }
+private def fnMissingBodyEnv : IEnv := { functions := [fnMissingBody] }
+#guard refuses (constCallAt 1 [] fnMissingBodyEnv false "missing" []) "SubroutineSymbol:body"
 private def callIs (e : PExpr) (s : String) : Bool :=
   match constCalls fnEnv e with
   | .ok (.cast _ (.lit v)) => v.toBinString == s

@@ -7583,7 +7583,8 @@
       "tag": "SubroutineSymbol:body",
       "group": "statements",
       "layers": [
-        "extractor"
+        "extractor",
+        "lean-model"
       ],
       "trigger": "source-shaped clean-room boundary",
       "why": "Block-local function body metadata remains outside the admitted source-shaped function subset.",
@@ -7595,9 +7596,17 @@
       "kinds": {
         "extractor": [
           "SubroutineSymbol:body"
+        ],
+        "lean": [
+          "SubroutineSymbol:body"
         ]
       },
-      "where": [],
+      "where": [
+        {
+          "file": "LeanModels/Sv/Param2.lean",
+          "fn": "expandFunctionCallsGo"
+        }
+      ],
       "evidence": "current symbolic extractor and loader boundary",
       "verified_by_run": false,
       "notes": "Named loud refusal; no semantics is claimed.",

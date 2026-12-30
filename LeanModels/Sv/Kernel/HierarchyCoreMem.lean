@@ -224,7 +224,7 @@ private def hParamGenList (vals : List (String × PExpr)) : List GenItem → Lis
 end
 
 private def hParamFunction (vals : List (String × PExpr)) (f : PFunction) : PFunction :=
-  { f with formals := f.formals.map (hParamDecl vals), returnType := hParamType vals f.returnType, body := hParamExpr vals f.body }
+  { f with formals := f.formals.map (hParamDecl vals), returnType := hParamType vals f.returnType, body := f.body.map (hParamExpr vals) }
 
 private def hParamEnum (vals : List (String × PExpr)) (e : PEnumType) : PEnumType :=
   { e with base := hParamType vals e.base }

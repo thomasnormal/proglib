@@ -1354,7 +1354,9 @@ def parseModule2 (j : Json) : Except String PDesign :=
         | _ => false
       let returnType ← withCtx s!"function '{fname}' return type" (parsePType (← getField fj "return_type"))
       let formals ← (← (← getField fj "formals").getArr?).toList.mapM parsePDecl
-      let body ← withCtx s!"function '{fname}' body" (parsePExpr (← getField fj "body"))
+      let body ← match getOptField fj "body" with
+        | none | some Json.null => pure none
+        | some bj => withCtx s!"function '{fname}' body" (some <$> parsePExpr bj)
       let stmts ← match getOptField fj "stmts" with
         | none | some Json.null => pure none
         | some sj => withCtx s!"function '{fname}' statements" do
