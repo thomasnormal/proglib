@@ -689,6 +689,23 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
           throwError "sv_equations: {what}\n{e.toMessageData}"
         unless (← getGoals).isEmpty do
           throwError "sv_equations: {what}"
+      let closeBound : TacticM Unit := do
+        setGoals [← find `hbound]
+        let sites ← listElemExprs (mkApp (mkConst ``LeanModels.Sv.CombView.Summary.lsites) (toExpr s))
+        let mut facts : Array (TSyntax ``Lean.Parser.Tactic.simpLemma) := #[]
+        for i in [0:sites.size] do
+          let site := sites[i]!
+          let lhs := mkApp (mkConst ``LeanModels.Sv.CombView.TSite.vnames)
+            (mkApp (mkConst ``LeanModels.Sv.CombView.LSite.site) site)
+          let rhs := toExpr s.lsites[i]!.site.vnames
+          let lhsT ← Term.exprToSyntax lhs
+          let rhsT ← Term.exprToSyntax rhs
+          let id := mkIdent (Name.mkSimple s!"svEqVnamesFact_{i}")
+          evalTactic (← `(tactic| have $id:ident : $lhsT = $rhsT := by rfl))
+          facts := facts.push (← `(Lean.Parser.Tactic.simpLemma| $id:ident))
+        evalTactic (← `(tactic| simp [TypedConstBound, $facts,*, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
+        unless (← getGoals).isEmpty do
+          throwError "sv_equations: a value-position parameter is not bound in the exact instantiation environment"
       let closeDecide (n : Name) (what : String) : TacticM Unit := do
         setGoals [← find n]
         try
@@ -706,9 +723,7 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
         (← `(tactic| rfl))
-      closeWith `hbound "a value-position parameter is not bound in the exact instantiation environment"
-        (← `(tactic| simp [TypedConstBound, TSite.vnames, LeanModels.Sv.PProcess.vnames,
-          LeanModels.Sv.PExpr.vnames, LeanModels.Sv.PExpr.vnamesList, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
+      closeBound
       closeDecide `hok "the structural check failed"
       let paramRd? : Option String := if vrOk then none else
         s.lsites.findSome? fun ls => (LeanModels.Sv.CombEq.rhsOf ls.site.proc).paramRdName?
