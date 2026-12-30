@@ -2684,6 +2684,12 @@ unsafe def closeParamEnvComp (tac : String) (g : MVarId) : TacticM Bool := do
               let env' := mkAppN (mkConst ``LeanModels.Sv.IEnv.bindNVal)
                 #[env, mkApp (mkConst ``LeanModels.Sv.PLocalParam.name) lp, nd.v, toExpr (32 : Nat), toExpr true]
               pure (hk, env')
+        -- Typed and fallback bindings both contribute a node for later localparams.
+        -- Keep the node evaluator optional so typed forms outside its fragment retain the fast path.
+        try
+          let (nd, _) ← PC.node env leaves 2 exprE
+          lpNodes := (nm, nd) :: lpNodes
+        catch _ => pure ()
         steps := steps.push (mkAppN (mkConst ``bindLocals_cons_ok) #[env, env', lp, tail, hk])
         env := env'
       let mut hL := mkApp (mkConst ``bindLocals_nil) env
