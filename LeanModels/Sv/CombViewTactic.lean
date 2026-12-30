@@ -677,7 +677,8 @@ def int32Bound : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_emod_of_lt,
+      LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds]) <;> omega)))
 
 /-- **A decision of the parameter stage** (`p` or `¬ p`, the proposition of a stuck `Decidable` instance: the sign test of
@@ -691,7 +692,8 @@ def int32Decide : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_emod_of_lt,
+      LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds]) <;> omega)))
 
 /-- **`int32Decide`, the hypotheses normalized too** (the fallback of the parameter stage's decisions): the same rewrites,
@@ -710,10 +712,21 @@ def int32DecideAll : Lean.Elab.Tactic.TacticM Unit := do
       LeanModels.Sv.CombView.canonInt32_add_l, LeanModels.Sv.CombView.canonInt32_add_r,
       LeanModels.Sv.CombView.canonInt32_sub_l, LeanModels.Sv.CombView.canonInt32_sub_r, LeanModels.Sv.CombView.canonInt32_mul_l,
       LeanModels.Sv.CombView.canonInt32_mul_r, LeanModels.Sv.CombView.canonInt32_neg, LeanModels.Sv.CombView.canonInt32_idem,
-      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
+      LeanModels.Sv.CombView.emod_eq_hmod, LeanModels.Sv.CombView.clog2_emod_of_lt,
+      LeanModels.Sv.CombView.clog2_ediv_emod_of_lt, LeanModels.Sv.CombView.shr_pattern_of_bounds,
       LeanModels.Sv.CombView.shr_pattern_canon, LeanModels.Sv.CombView.canonInt32_of_bounds] at *)))
   unless (← Lean.Elab.Tactic.getGoals).isEmpty do
     Lean.Elab.Tactic.evalTactic (← `(tactic| omega))
+
+/-- Normalize the closed 32-bit conversion shell around a parameter decision before collecting facts about its
+`$clog2` atoms.  In particular, a wrapped `N + 1` must expose the unwrapped argument so `addClog2Facts` can derive
+the smallest power-of-two upper bound from the caller's range hypotheses. -/
+def normalizeInt32Decision : Lean.Elab.Tactic.TacticM Unit := do
+  Lean.Elab.Tactic.evalTactic (← `(tactic| (try simp (disch := omega) only [
+    LeanModels.Sv.convertConst, Nat.max_self, Bool.and_self, ↓reduceIte,
+    Int.ofNat_eq_natCast, Int.toNat_natCast, Int.toNat_add, Int.reduceToNat,
+    Int.reducePow, Int.reduceMod, Int.reduceMul,
+    LeanModels.Sv.CombView.emod_eq_hmod, Int.emod_eq_of_lt])))
 
 end LeanModels.Sv.CombView
 
@@ -2855,8 +2868,10 @@ unsafe def closeParamEnv (tac : String) (g : MVarId) (lift : Bool := false) (com
         let m ← gN.withContext (mkFreshExprSyntheticOpaqueMVar q)
         let st ← saveState
         setGoals [m.mvarId!]
-        addClog2Facts #[q]
-        addPowFacts #[q]
+        normalizeInt32Decision
+        let q' ← instantiateMVars (← (← getMainGoal).getType)
+        addClog2Facts #[q']
+        addPowFacts #[q']
         let gq ← getMainGoal
         try
           int32Decide
@@ -2942,8 +2957,10 @@ unsafe def closeParamEnv (tac : String) (g : MVarId) (lift : Bool := false) (com
       let (bs, _, _) ← gN.withContext do forallMetaTelescopeReducing (← inferType pfFn)
       for b in bs do
         setGoals [b.mvarId!]
-        addClog2Facts #[x]
-        addPowFacts #[x]
+        normalizeInt32Decision
+        let x' ← instantiateMVars (← (← getMainGoal).getType)
+        addClog2Facts #[x']
+        addPowFacts #[x']
         let gb ← getMainGoal
         -- the fallback: the facts normalized with the goal (`int32DecideAll`)
         let boundOrAll : TacticM Unit := do
@@ -2971,8 +2988,10 @@ unsafe def closeParamEnv (tac : String) (g : MVarId) (lift : Bool := false) (com
         let m ← gN.withContext (mkFreshExprSyntheticOpaqueMVar q)
         let st ← saveState
         setGoals [m.mvarId!]
-        addClog2Facts #[q]
-        addPowFacts #[q]
+        normalizeInt32Decision
+        let q' ← instantiateMVars (← (← getMainGoal).getType)
+        addClog2Facts #[q']
+        addPowFacts #[q']
         let gq ← getMainGoal
         try
           int32Bound
