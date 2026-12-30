@@ -2509,6 +2509,28 @@ def procLoopIterator : PExpr → Option String
   | .resize _ (.genvarRef g) | .signedResize _ (.genvarRef g) => some g
   | _ => none
 
+/-! A loop condition may use a source-shaped affine expression of the iterator,
+such as `k + 1 < N` (§12.7).  Keep that expression intact and record its
+constant offset for the closed-form fuel calculation.  The trip evaluator still
+evaluates the original condition at every iterator value. -/
+def procLoopAffine (env : IEnv) : PExpr → Except String (String × Int)
+  | .genvarRef g => .ok (g, 0)
+  | .resize _ e | .signedResize _ e => procLoopAffine env e
+  | .binary (.m0 .add) (.genvarRef g) amount =>
+      (evalInt env amount).map (fun n => (g, n))
+  | .binary (.m0 .sub) (.genvarRef g) amount =>
+      (evalInt env amount).map (fun n => (g, -n))
+  | _ => .error "for condition is not a source-shaped affine iterator comparison"
+
+def procLoopAffineExact (env : IEnv) : PExpr → Except String (String × Int)
+  | .genvarRef g => .ok (g, 0)
+  | .resize _ e | .signedResize _ e => procLoopAffineExact env e
+  | .binary (.m0 .add) (.genvarRef g) amount =>
+      (evalConstInt env amount).map (fun n => (g, n))
+  | .binary (.m0 .sub) (.genvarRef g) amount =>
+      (evalConstInt env amount).map (fun n => (g, -n))
+  | _ => .error "for condition is not a source-shaped affine iterator comparison"
+
 /-! Exact procedural-loop step evaluation. This is a separate entry point so
 the historical `procStepDelta2` and its theorem keep their original meaning. -/
 def procStepDelta2Exact (env : IEnv) (iterator : String) : PExpr → Except String Int
@@ -2570,10 +2592,10 @@ def forFuel2 (env : IEnv) (iterator : String) (init condition step : PExpr) :
     throw "for step is zero"
   match condition with
   | .binary op left rhs =>
-      let some g := procLoopIterator left
-        | throw "for condition is not a source-shaped iterator comparison"
+      let (g, offset) ← procLoopAffine env left
       if g != iterator then throw "for condition reads a different iterator"
       let bound ← evalInt env rhs
+      let start := start + offset
       let trips : Int ← match op with
         | .m0 .lt | .slt =>
             if delta > 0 then
@@ -2648,10 +2670,10 @@ def forFuel2Exact (env : IEnv) (iterator : String) (init condition step : PExpr)
   if delta == 0 then throw "for step is zero"
   match condition with
   | .binary op left rhs =>
-      let some g := procLoopIterator left
-        | throw "for condition is not a source-shaped iterator comparison"
+      let (g, offset) ← procLoopAffineExact env left
       if g != iterator then throw "for condition reads a different iterator"
       let bound ← evalConstInt env rhs
+      let start := start + offset
       let trips : Int ← match op with
         | .m0 .lt | .slt => if delta > 0 then if start < bound then .ok ((bound-start+delta-1).tdiv delta) else .ok 0 else .ok 0
         | .m0 .le | .sle => if delta > 0 then if start ≤ bound then .ok ((bound-start).tdiv delta+1) else .ok 0 else .ok 0
@@ -2732,7 +2754,10 @@ def forLoopCert (env : IEnv) (iterator : String) (init condition step : PExpr) :
   (env.vals.lookup iterator).isNone && (env.nvals.lookup iterator).isNone &&
   match condition with
   | .binary op left rhs =>
-      loopCmpCert op && procLoopIterator left == some iterator &&
+      loopCmpCert op &&
+        (match procLoopAffine env left with
+         | .ok (g, _) => g == iterator
+         | .error _ => false) &&
       match evalInt env init, evalConstInt env init, evalInt env rhs, evalConstInt env rhs,
           procStepDelta2 env iterator step, procStepDelta2Exact env iterator step with
       | .ok s, .ok s', .ok b, .ok b', .ok d, .ok d' =>
@@ -2856,7 +2881,11 @@ end
     sizes the comparison at a common type; refuse that shape until the route
     uses one common-type evaluator. -/
 def forLoopGuardIsInt (env : IEnv) : PExpr → Bool
-  | .binary _ left right => left.isInt env && right.isInt env
+  | .binary _ left right =>
+      let operandIsInt : PExpr → Bool
+        | .resize 32 e | .signedResize 32 e => e.isInt env
+        | e => e.isInt env
+      operandIsInt left && operandIsInt right
   | _ => false
 
 /-! The executable scalar route opts into exact INT-class constant evaluation; without it the header

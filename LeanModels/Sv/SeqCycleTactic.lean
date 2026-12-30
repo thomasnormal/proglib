@@ -689,18 +689,18 @@ theorem forValues2_up_of_evalInt {env : IEnv} {it : String} {rhs step : PExpr} {
     rcases hc with rfl | rfl
     · by_cases hsb : s < B
       · have h1 : ¬ (B - s < 0) := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, procLoopAffine, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
       · have h1 : (B - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, procLoopAffine, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
     · by_cases hsb : s ≤ B
       · have h1 : ¬ (B - s + 1 < 0) := by omega
         have h2 : B + 1 - s = B - s + 1 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1, h2]
+        simp [forFuel2, procLoopIterator, procLoopAffine, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1, h2]
         rfl
       · have h1 : (B + 1 - s).toNat = 0 := by omega
-        simp [forFuel2, procLoopIterator, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
+        simp [forFuel2, procLoopIterator, procLoopAffine, Cmp.op, Cmp.bound, hb, hstep, Gen2.except_ok_bind, hsb, h1]
         rfl
   rw [forValues2]
   simp only [hf]

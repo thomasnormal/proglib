@@ -50,6 +50,41 @@ endmodule
         self.assertEqual(loop["iterator"], "i")
         self.assertNotEqual(loop["body"]["kind"], "Unsupported")
 
+    def test_unsigned_iterator_affine_parameter_bound_is_retained(self):
+        source = """
+module top #(parameter int N = 4) (input logic [7:0] src, output logic dst);
+  always_comb begin
+    dst = 1'b0;
+    for (int unsigned k = 0; k + 1 < N; k++) dst = dst | src[k];
+  end
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "top.sv"
+            output_path = Path(directory) / "top.json"
+            source_path.write_text(source)
+            extract.process_symbolic("top", [str(source_path)], [], str(output_path),
+                                     retain_loops=True)
+            design = json.loads(output_path.read_text())["design"]
+        loop = design["modules"][0]["processes"][0]["body"]["stmts"][1]
+        self.assertEqual(loop["kind"], "For")
+        self.assertTrue(loop["symbolic_for_parameter"])
+        self.assertEqual(loop["condition"]["left"]["op"], "+")
+
+    def test_unsigned_iterator_affine_subtraction_is_refused(self):
+        design = self._extract_loop("i - 1 < 4")
+        statements = design["modules"][0]["processes"][0]["body"]["stmts"][0]["stmts"]
+        loop = statements[1]
+        self.assertEqual(loop["kind"], "Unsupported")
+        self.assertEqual(loop["sv_kind"], "ForLoopStatement")
+
+    def test_unsigned_iterator_affine_literal_bound_that_wraps_is_refused(self):
+        design = self._extract_loop("i + 1 < 64'd4294967296")
+        statements = design["modules"][0]["processes"][0]["body"]["stmts"][0]["stmts"]
+        loop = statements[1]
+        self.assertEqual(loop["kind"], "Unsupported")
+        self.assertEqual(loop["sv_kind"], "ForLoopStatement")
+
     def test_unsigned_iterator_rejects_bound_that_wraps_after_increment(self):
         design = self._extract_loop("i < 64'sd4294967296")
         statements = design["modules"][0]["processes"][0]["body"]["stmts"][0]["stmts"]

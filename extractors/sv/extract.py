@@ -25273,7 +25273,25 @@ def _sym_loop_condition_signed(statement, symbol):
     condition = getattr(statement, "stopExpr", None)
     if type(condition).__name__ != "BinaryExpression":
         return False
-    if not _sym_same_symbol(getattr(condition, "left", None), symbol):
+    left = getattr(condition, "left", None)
+    # Keep the source-shaped affine iterator expression.  A header such as
+    # ``k + 1 < N`` still has the same iterator and comparison signedness as
+    # the direct ``k < N`` form.  Param2 evaluates the complete expression at
+    # each trip, so this recognition does not lower the source construct.
+    while type(left).__name__ == "ConversionExpression":
+        left = getattr(left, "operand", None)
+    left_base = left
+    affine_op = None
+    if type(left).__name__ == "BinaryExpression":
+        op = str(getattr(left, "op", "")).split(".")[-1]
+        if op in ("Add", "Plus", "Subtract", "Minus"):
+            if (_sym_same_symbol(getattr(left, "left", None), symbol)
+                    and _sym_parameter_constant(getattr(left, "right", None))):
+                left_base = getattr(left, "left", None)
+                affine_op = op
+            else:
+                return False
+    if not _sym_same_symbol(left_base, symbol):
         return False
     try:
         # An explicit unsigned cast changes the comparison type even when its
@@ -25297,9 +25315,26 @@ def _sym_loop_condition_signed(statement, symbol):
             op = str(getattr(condition, "op", "")).split(".")[-1]
             if op not in ("LessThan", "LessEqual") or list(getattr(statement, "loopVars", ())) != [symbol]:
                 return False
+            # An unsigned iterator minus a constant wraps before the first
+            # test when the initializer is zero.  The retained evaluator's
+            # Int affine fuel cannot stand in for IEEE 1800 unsigned wrap,
+            # so keep that source shape refused.
+            if affine_op in ("Subtract", "Minus"):
+                return False
             initial = _literal_integral_value(getattr(symbol, "initializer", None))
             delta = _sym_for_delta(statement, symbol)
-            return initial is not None and initial >= 0 and delta is not None and delta > 0
+            if initial is None or initial < 0 or delta is None or delta <= 0:
+                return False
+            bound_expr = getattr(condition, "right", None)
+            bound = _literal_integral_value(bound_expr)
+            if bound is None:
+                return _sym_parameter_constant(bound_expr)
+            if bound < 0:
+                return False
+            limit = 1 << 32
+            if op == "LessThan":
+                return bound + delta <= limit
+            return bound + delta < limit
         # OpenTitan's source-shaped ``for (int i = 1; i < N; i++)`` uses a
         # signed 32-bit iterator with an unsigned ``int unsigned`` parameter.
         # IEEE 1800-2023 §11.8.1 converts the comparison to unsigned, but the
@@ -25311,6 +25346,8 @@ def _sym_loop_condition_signed(statement, symbol):
             op = str(getattr(condition, "op", "")).split(".")[-1]
             if op not in ("LessThan", "LessEqual") or list(getattr(statement, "loopVars", ())) != [symbol]:
                 return False
+            if affine_op in ("Subtract", "Minus"):
+                return False
             initial = _literal_integral_value(getattr(symbol, "initializer", None))
             delta = _sym_for_delta(statement, symbol)
             return initial is not None and initial >= 0 and delta is not None and delta > 0
@@ -25318,12 +25355,21 @@ def _sym_loop_condition_signed(statement, symbol):
             op = str(getattr(condition, "op", "")).split(".")[-1]
             if op not in ("LessThan", "LessEqual", "LessThanEqual") or list(getattr(statement, "loopVars", ())) != [symbol]:
                 return False
+            if affine_op in ("Subtract", "Minus"):
+                return False
             initial = _literal_integral_value(getattr(symbol, "initializer", None))
-            bound = _literal_integral_value(getattr(condition, "right", None))
+            bound_expr = getattr(condition, "right", None)
+            bound = _literal_integral_value(bound_expr)
             delta = _sym_for_delta(statement, symbol)
-            if initial is None or initial < 0 or bound is None or bound < 0:
+            if initial is None or initial < 0:
                 return False
             if delta is None or delta <= 0:
+                return False
+            # A parameter bound is checked at the concrete point by Param2.
+            # Literal bounds retain the existing overflow check here.
+            if bound is None:
+                return _sym_parameter_constant(bound_expr)
+            if bound < 0:
                 return False
             limit = 1 << 32
             if op == "LessThan":
@@ -25612,8 +25658,19 @@ def _sym_for_parameter_shape(sm, statement):
     if not _sym_loop_plain_int(symbol):
         return None
     condition = getattr(statement, "stopExpr", None)
-    if (type(condition).__name__ != "BinaryExpression"
-            or not _sym_same_symbol(getattr(condition, "left", None), symbol)):
+    if type(condition).__name__ != "BinaryExpression":
+        return None
+    left = getattr(condition, "left", None)
+    while type(left).__name__ == "ConversionExpression":
+        left = getattr(left, "operand", None)
+    if type(left).__name__ == "BinaryExpression":
+        op = str(getattr(left, "op", "")).split(".")[-1]
+        if op not in ("Add", "Plus", "Subtract", "Minus"):
+            return None
+        if (not _sym_same_symbol(getattr(left, "left", None), symbol)
+                or not _sym_parameter_constant(getattr(left, "right", None))):
+            return None
+    elif not _sym_same_symbol(left, symbol):
         return None
     if not _sym_loop_condition_signed(statement, symbol):
         return None

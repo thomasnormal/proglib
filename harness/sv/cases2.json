@@ -72126,6 +72126,39 @@
       "measured": "2026-12-05: parameters N=5 and S=2 loop rows agree between canonical run2, Icarus Verilog 13.0 (s20250103-64-gdad78d525), and Xcelium 24.03-s004 on all four source rows, including X input; its checked parameter point also agrees."
     },
     {
+      "name": "for_parameter_affine_e",
+      "example": "sem2/for_parameter_affine_e",
+      "top": "for_parameter_affine_e",
+      "params": {
+        "N": 4
+      },
+      "signals": [
+        "a",
+        "y"
+      ],
+      "stimulus": [
+        {
+          "a": "00000000"
+        },
+        {
+          "a": "00000001"
+        },
+        {
+          "a": "00000100"
+        },
+        {
+          "a": "10100101"
+        },
+        {
+          "a": "xxxx0101"
+        },
+        {
+          "a": "zzzz0101"
+        }
+      ],
+      "measured": "2026-12-29: affine parameter-bound procedural loop k + 1 < N admitted by canonical E at N=4. Icarus Verilog 13.0 and Xcelium 24.03-s004 agree on 0, 1, 1, 1, 1, 1 for the six x/z rows."
+    },
+    {
       "name": "symbolic_nested_parameter_for",
       "example": "sem2/symbolic_nested_parameter_for",
       "top": "symbolic_nested_parameter_for",
