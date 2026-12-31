@@ -276,38 +276,43 @@
                       "name": "$compound:291:member",
                       "two_state": false,
                       "init": {
-                        "kind": "SelectRead",
-                        "span": {
-                          "line": 11,
-                          "col": 5,
-                          "end_line": 11,
-                          "end_col": 25
-                        },
+                        "kind": "Squash2",
+                        "span": null,
                         "width": 8,
-                        "value": {
-                          "kind": "Ident",
-                          "span": {
-                            "line": 11,
-                            "col": 5,
-                            "end_line": 11,
-                            "end_col": 11
-                          },
-                          "width": 16,
-                          "name": "packet"
-                        },
-                        "index": {
-                          "kind": "Literal",
+                        "operand": {
+                          "kind": "SelectRead",
                           "span": {
                             "line": 11,
                             "col": 5,
                             "end_line": 11,
                             "end_col": 25
                           },
-                          "width": 32,
-                          "bits": "00000000000000000000000000001000"
-                        },
-                        "index_signed": false,
-                        "descending": false
+                          "width": 8,
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 11,
+                              "col": 5,
+                              "end_line": 11,
+                              "end_col": 11
+                            },
+                            "width": 16,
+                            "name": "packet"
+                          },
+                          "index": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 11,
+                              "col": 5,
+                              "end_line": 11,
+                              "end_col": 25
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000001000"
+                          },
+                          "index_signed": false,
+                          "descending": false
+                        }
                       },
                       "automatic_compound": true
                     },
@@ -517,38 +522,43 @@
                       "name": "$compound:333:member",
                       "two_state": false,
                       "init": {
-                        "kind": "SelectRead",
-                        "span": {
-                          "line": 12,
-                          "col": 5,
-                          "end_line": 12,
-                          "end_col": 25
-                        },
+                        "kind": "Squash2",
+                        "span": null,
                         "width": 8,
-                        "value": {
-                          "kind": "Ident",
-                          "span": {
-                            "line": 12,
-                            "col": 5,
-                            "end_line": 12,
-                            "end_col": 11
-                          },
-                          "width": 16,
-                          "name": "packet"
-                        },
-                        "index": {
-                          "kind": "Literal",
+                        "operand": {
+                          "kind": "SelectRead",
                           "span": {
                             "line": 12,
                             "col": 5,
                             "end_line": 12,
                             "end_col": 25
                           },
-                          "width": 32,
-                          "bits": "00000000000000000000000000000000"
-                        },
-                        "index_signed": false,
-                        "descending": false
+                          "width": 8,
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 12,
+                              "col": 5,
+                              "end_line": 12,
+                              "end_col": 11
+                            },
+                            "width": 16,
+                            "name": "packet"
+                          },
+                          "index": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 12,
+                              "col": 5,
+                              "end_line": 12,
+                              "end_col": 25
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000000"
+                          },
+                          "index_signed": false,
+                          "descending": false
+                        }
                       },
                       "automatic_compound": true
                     },
@@ -767,38 +777,43 @@
                       "name": "$compound:396:member",
                       "two_state": false,
                       "init": {
-                        "kind": "SelectRead",
-                        "span": {
-                          "line": 13,
-                          "col": 24,
-                          "end_line": 13,
-                          "end_col": 44
-                        },
+                        "kind": "Squash2",
+                        "span": null,
                         "width": 8,
-                        "value": {
-                          "kind": "Ident",
-                          "span": {
-                            "line": 13,
-                            "col": 24,
-                            "end_line": 13,
-                            "end_col": 30
-                          },
-                          "width": 16,
-                          "name": "packet"
-                        },
-                        "index": {
-                          "kind": "Literal",
+                        "operand": {
+                          "kind": "SelectRead",
                           "span": {
                             "line": 13,
                             "col": 24,
                             "end_line": 13,
                             "end_col": 44
                           },
-                          "width": 32,
-                          "bits": "00000000000000000000000000001000"
-                        },
-                        "index_signed": false,
-                        "descending": false
+                          "width": 8,
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 13,
+                              "col": 24,
+                              "end_line": 13,
+                              "end_col": 30
+                            },
+                            "width": 16,
+                            "name": "packet"
+                          },
+                          "index": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 13,
+                              "col": 24,
+                              "end_line": 13,
+                              "end_col": 44
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000001000"
+                          },
+                          "index_signed": false,
+                          "descending": false
+                        }
                       },
                       "automatic_compound": true
                     },
@@ -1187,38 +1202,43 @@
                   "format": "two-state %h %h %h",
                   "args": [
                     {
-                      "kind": "SelectRead",
-                      "span": {
-                        "line": 15,
-                        "col": 35,
-                        "end_line": 15,
-                        "end_col": 45
-                      },
+                      "kind": "Squash2",
+                      "span": null,
                       "width": 16,
-                      "value": {
-                        "kind": "Ident",
-                        "span": {
-                          "line": 15,
-                          "col": 35,
-                          "end_line": 15,
-                          "end_col": 41
-                        },
-                        "width": 16,
-                        "name": "packet"
-                      },
-                      "index": {
-                        "kind": "Literal",
+                      "operand": {
+                        "kind": "SelectRead",
                         "span": {
                           "line": 15,
                           "col": 35,
                           "end_line": 15,
                           "end_col": 45
                         },
-                        "width": 32,
-                        "bits": "00000000000000000000000000000000"
-                      },
-                      "index_signed": false,
-                      "descending": false
+                        "width": 16,
+                        "value": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 15,
+                            "col": 35,
+                            "end_line": 15,
+                            "end_col": 41
+                          },
+                          "width": 16,
+                          "name": "packet"
+                        },
+                        "index": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 15,
+                            "col": 35,
+                            "end_line": 15,
+                            "end_col": 45
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "index_signed": false,
+                        "descending": false
+                      }
                     },
                     {
                       "kind": "Ident",

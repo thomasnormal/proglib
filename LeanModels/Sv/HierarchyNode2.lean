@@ -155,11 +155,11 @@ def projectOutput (parent : SvState) (child : SvState) : PConn → SvState
       | none => parent
   | _ => parent
 
-def hasUnconnectedInput (ports : List PConn) (name : String) : Bool :=
-  ports.any fun c =>
+def unconnectedInputNet (ports : List PConn) (name : String) : Option Bool :=
+  ports.findSome? fun c =>
     match c with
-    | .input port none _ => port == name
-    | _ => false
+    | .input port none net => if port == name then some net else none
+    | _ => none
 
 def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Res SvState := do
   let inputs ← ports.mapM (directInput parent)
@@ -169,10 +169,10 @@ def childState (parent : SvState) (decls : Array Decl) (ports : List PConn) : Re
       match inputs.find? (fun x => x.map (·.1) == some dc.name) with
       | some (some (_, v)) => st := st ++ [(dc.name, v)]
       | _ =>
-          if hasUnconnectedInput ports dc.name then
-            .unsupported "PortConnection:unconnected-net-input"
-          else
-            st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
+          match unconnectedInputNet ports dc.name with
+          | some true => st := st ++ [(dc.name, LVec.replicate dc.width .lz)]
+          | some false => st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
+          | none => st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
     else st := st ++ [(dc.name, dc.init.getD (LVec.xVec dc.width))]
   return st
 

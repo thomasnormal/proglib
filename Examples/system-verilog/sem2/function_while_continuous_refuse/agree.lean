@@ -23,7 +23,7 @@ def rows : Res (List String) := do
   .ok (states.map fun s => SvState.showSignal (CoreMemState.view d s) "q")
 
 #guard match rows with
-  | .unsupported msg => msg.contains "Statement:WhileLoopStatement"
+  | .unsupported msg => msg.contains "SubroutineSymbol:body"
   | _ => false
 
 end Examples.«system-verilog».sem2.function_while_continuous_refuse

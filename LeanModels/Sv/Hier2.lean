@@ -498,8 +498,11 @@ def connProcs (env : IEnv) (elems : List (String × Nat)) (pfx : String)
                     [.unsupported "PortConn:context-width"
                       s!"input port '{dc.name}' ({dc.width} bits) connected to a narrower context-sensitive expression: Icarus/Yosys zero-pad its self-determined value, the LRM evaluates it at the port width"]
         | none =>
-            [.unsupported "PortConnection:unconnected-net-input"
-              s!"input port '{dc.name}' is unconnected before child execution (IEEE 1800-2017 §23.3.3; variable-input defaults are not admitted yet)"]
+            if dc.isNet then
+              []
+            else
+              [.unsupported "PortConnection:unconnected-net-input"
+                s!"input port '{dc.name}' is an unconnected variable before child execution (IEEE 1800-2023 §23.3.3; its initial value is not yet carried)"]
   | some (.output _ target) =>
       if !dc.isOutput then
         [.unsupported "PortConn:direction" s!"port '{dc.name}' is not an output"]
@@ -1214,6 +1217,9 @@ private def pAnd : PExpr := .binary (.m0 .and) (.ident "p") (.ident "q")
         | [.assign (.ident "u.x") (.resize 4 (.ident "p"))] => true | _ => false)
 #guard loudKind (connProcs cwEnv cwElems "u." [.input "x" none true] (cwPort 3)) ==
   some "PortConnection:unconnected-net-input"
+private def cwNetPort : Decl := { name := "x", width := 3, isInput := true, isNet := true }
+#guard (match connProcs cwEnv cwElems "u." [.input "x" none true] cwNetPort with
+  | [] => true | _ => false)
 #guard loudKind (connProcs cwEnv cwElems "u." [.input "x" none false] (cwPort 3)) ==
   some "PortConnection:unconnected-net-input"
 #guard loudKind (connProcs cwEnv cwElems "u." [] (cwPort 3)) == some "PortConn:missing"

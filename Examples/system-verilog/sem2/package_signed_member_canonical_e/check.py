@@ -45,13 +45,13 @@ def rows(text):
 
 def main():
     with tempfile.NamedTemporaryFile(suffix=".json") as fresh:
-        run(["python3", "extractors/sv/extract.py", "--top", TOP, "-o",
+        run(["python3", "extractors/sv/extract.py", "--top", TOP, "--retain-proc-rewrites", "-o",
              fresh.name, str(POSITIVE.relative_to(ROOT))])
         if Path(fresh.name).read_bytes() != POSITIVE_ENV.read_bytes():
             raise RuntimeError("positive envelope is stale")
     with tempfile.NamedTemporaryFile(suffix=".json") as fresh:
         run(["python3", "extractors/sv/extract.py", "--top",
-             "package_signed_member_canonical_e", "-o", fresh.name,
+             "package_signed_member_canonical_e", "--retain-proc-rewrites", "-o", fresh.name,
              str(SIGNED.relative_to(ROOT))])
         if Path(fresh.name).read_bytes() != SIGNED_ENV.read_bytes():
             raise RuntimeError("signed envelope is stale")

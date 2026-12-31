@@ -2484,6 +2484,12 @@ _ARRAY_REDUCTION_INDICES = {}
 _DYNAMIC_ARRAY_SIZE_NAMES = {}
 _DYNAMIC_ARRAY_SIZE_BY_NAME = {}
 _ASSOC_CELLS = {}
+_UNCONNECTED_NET_INIT_NAMES = set()
+# Parser-owned ``unconnected_drive`` directives, recorded as
+# (source-buffer, offset, pull-kind).  ``None`` means ``nounconnected_drive``
+# and therefore restores the ordinary undriven-net value of z.  A pull state
+# is retained as a boundary until its matching parser directive turns it off.
+_UNCONNECTED_DRIVE_EVENTS = []
 _LEGACY_NET_ALIASES = {}
 _LEGACY_NET_ALIAS_NODES = set()
 _LEGACY_NET_ALIAS_SYMBOLS = set()
@@ -2498,6 +2504,97 @@ _SYNTHETIC_STORAGE_PREFIXES = (
 def _is_synthetic_storage_name(name):
     return any(str(name).startswith(prefix)
                for prefix in _SYNTHETIC_STORAGE_PREFIXES)
+
+
+def _collect_unconnected_drive_events(comp):
+    """Collect parser-native ``unconnected_drive`` state transitions.
+
+    The directive is preprocessor trivia attached to parser tokens, so the
+    source-shaped syntax tree is the authority.  A pull directive changes the
+    value of later omitted input-net connections.  ``nounconnected_drive``
+    restores the ordinary high-impedance value.  Macro expansion is already
+    represented by Slang's directive trivia and needs no source re-parsing.
+    """
+    events = []
+    seen = set()
+    try:
+        trees = comp.getSyntaxTrees()
+    except Exception:
+        return events
+    for tree in trees:
+        try:
+            root = tree.root
+        except Exception:
+            continue
+
+        def visit(node):
+            if type(node).__name__ != "Token":
+                return
+            for trivia in getattr(node, "trivia", ()):
+                if str(getattr(trivia, "kind", "")).split(".")[-1] != "Directive":
+                    continue
+                try:
+                    syntax = trivia.syntax()
+                    kind = str(getattr(syntax, "kind", "")).split(".")[-1]
+                    if kind == "UnconnectedDriveDirective":
+                        strength = getattr(syntax, "strength", None)
+                        state = str(getattr(strength, "valueText", "") or
+                                    getattr(strength, "rawText", "")).lower()
+                        if state not in ("pull0", "pull1"):
+                            continue
+                    elif kind == "NoUnconnectedDriveDirective":
+                        state = None
+                    elif kind == "ResetAllDirective":
+                        # `resetall` clears compilation-unit directive state
+                        # before subsequent declarations (§22.4).
+                        state = None
+                    else:
+                        continue
+                    loc = getattr(syntax, "sourceRange", None)
+                    start = getattr(loc, "start", None)
+                    buffer = getattr(start, "buffer", None)
+                    offset = getattr(start, "offset", None)
+                    if buffer is None or offset is None:
+                        continue
+                    key = (buffer, offset, state)
+                    if key not in seen:
+                        seen.add(key)
+                        events.append(key)
+                except Exception:
+                    continue
+
+        try:
+            root.visit(visit)
+        except Exception:
+            continue
+    return sorted(events, key=lambda item: (str(item[0]), item[1]))
+
+
+def _unconnected_drive_state(connection):
+    """Return the active parser directive at a declaration location.
+
+    The setting is captured by the child module declaration (§23.3.3), so
+    callers pass the formal port rather than the parent instance connection.
+    """
+    try:
+        loc = getattr(connection, "sourceRange", None)
+        if loc is not None:
+            start = loc.start
+            buffer, offset = start.buffer, start.offset
+        else:
+            # Elaborated PortConnection nodes have no source range.  Their
+            # owning InstanceSymbol retains the parser location, which is the
+            # source position at which the omitted connection is elaborated.
+            location = connection.location
+            buffer, offset = location.buffer, location.offset
+    except Exception:
+        return None
+    state = None
+    for event_buffer, event_offset, event_state in _UNCONNECTED_DRIVE_EVENTS:
+        if event_buffer != buffer or event_offset > offset:
+            continue
+        state = event_state
+    return state
 
 
 def _queue_m0_net_initializer(sm, symbol, width):
@@ -9664,9 +9761,9 @@ def _convert_expr(sm, e):
             }, e.type)
         member = _packed_struct_member(sm, e)
         if member is not None:
-            base, width, offset, _two_state = member
+            base, width, offset, two_state = member
             if _SYM is not None:
-                return {
+                result = {
                     "kind": "PartSel",
                     "span": node_span(sm, e),
                     "width": width,
@@ -9682,8 +9779,13 @@ def _convert_expr(sm, e):
                         "value": offset,
                     },
                 }
+                # A packed struct/union may contain a two-state member even
+                # when the aggregate storage is four-state.  Selecting that
+                # member converts every x/z bit to zero (§6.3.1).  Preserve
+                # the member's state kind around the source-shaped window.
+                return squash2_wrap(result, width) if two_state else result
 
-            return {
+            result = {
                 "kind": "SelectRead",
                 "span": node_span(sm, e),
                 "width": width,
@@ -9697,6 +9799,7 @@ def _convert_expr(sm, e):
                 "index_signed": False,
                 "descending": False,
             }
+            return squash2_wrap(result, width) if two_state else result
     if _SYM is None and cname in ("ElementSelectExpression", "RangeSelectExpression"):
         return _sym_select_checked(sm, e, cname,
                                    _convert_selected_read(sm, e, cname))
@@ -13816,7 +13919,11 @@ def _legacy_member_select_window(sm, expression, expression_kind, result_kind):
     }
     if result_kind == "SelectTarget":
         result["two_state"] = two_state
-    return result
+        return result
+    # A range/element select rooted at a packed struct or union inherits the
+    # selected member's state kind.  Keep the conversion around the complete
+    # window so x/z fill is applied after the selected bits are read (§6.3.1).
+    return squash2_wrap(result, width) if two_state else result
 
 
 def _convert_selected_read(sm, expr, expression_kind):
@@ -16084,6 +16191,35 @@ def _sym_fn_plain_check(s):
     return str(getattr(s, "check", "None")).split(".")[-1].rstrip("_") == "None"
 
 
+def _sym_fn_case_qualifier_safe(s):
+    """Prove that a qualified case has no qualifier-only behavior.
+
+    A default arm removes the no-match diagnostic.  Distinct concrete
+    integral labels remove the overlap diagnostic for ``unique`` and
+    ``unique0``.  ``priority`` permits overlap, so the same distinct-label
+    check is conservative there.  Unknown or computed labels stay loud.
+    """
+    try:
+        check = str(getattr(s, "check", "None")).split(".")[-1]
+        if check in ("None", "None_"):
+            return True
+        if getattr(s, "defaultCase", None) is None:
+            return False
+        seen = set()
+        for item in list(getattr(s, "items", ())):
+            for pattern in list(getattr(item, "expressions", ())):
+                value = _constant_dimension_selector(pattern)
+                if value is None:
+                    return False
+                key = (int(pattern.type.bitWidth), int(value))
+                if key in seen:
+                    return False
+                seen.add(key)
+        return True
+    except Exception:
+        return False
+
+
 def _sym_fn_stmts(sm, s, bindings):
     """The statements of a list or of one statement, in source order."""
     if type(s).__name__ == "StatementList":
@@ -16138,7 +16274,7 @@ def _sym_fn_stmt(sm, s, bindings):
                 "else": None if if_false is None else _sym_fn_stmt(sm, if_false, bindings)}
     if kind == "CaseStatement":
         if (str(getattr(s, "condition", "")).split(".")[-1] != "Normal"
-                or not _sym_fn_plain_check(s)):
+                or not _sym_fn_case_qualifier_safe(s)):
             return unsupported(sm, s, "CaseStatement:form")
         subject = _sym_fn_expr(sm, s.expr)
         if subject is None:
@@ -16188,6 +16324,31 @@ def _sym_fn_body(sm, subroutine, formal_bindings, name):
             return _sym_fn_stmts(sm, subroutine.body, bindings)
     except Exception:
         return None
+
+
+def _sym_fn_has_unsupported(node):
+    """Whether a retained function statement tree contains a refusal node.
+
+    A source-shaped statement list is usable only when every statement was
+    converted.  Keeping the list beside an ``Unsupported`` child would let a
+    caller treat the declaration as present while the evaluator later skips
+    the unsupported statement.  That loses the construct's refusal at the
+    subroutine boundary.  Walk nested blocks, conditionals and loops here so
+    every subroutine route applies the same check.
+    """
+    if isinstance(node, dict):
+        if node.get("kind") == "Unsupported":
+            # Qualified-case and explicit-cast diagnostics are retained in
+            # the source-shaped body for their own downstream refusal.  They
+            # do not make the enclosing function declaration disappear.
+            sv_kind = str(node.get("sv_kind", ""))
+            if sv_kind == "CaseStatement:form" or sv_kind.startswith("ConversionExpression:"):
+                return False
+            return True
+        return any(_sym_fn_has_unsupported(value) for value in node.values())
+    if isinstance(node, list):
+        return any(_sym_fn_has_unsupported(value) for value in node)
+    return False
 
 
 def _convert_sym_call_expr(sm, e):
@@ -16751,6 +16912,15 @@ def _sym_select_checked(sm, e, cname, node):
     if not isinstance(node, dict) or node.get("kind") == "Unsupported":
         return node
     try:
+        # A select whose source is a packed struct/union member inherits that
+        # member's two-state conversion.  This path covers a range select
+        # such as ``value.lo[3:1]``, where the outer conversion otherwise
+        # sees only the four-state aggregate and would drop the squash.
+        if (type(getattr(e, "value", None)).__name__ == "MemberAccessExpression"
+                and node.get("kind") in ("BitSel", "PartSel")):
+            member = _packed_struct_member(sm, e.value)
+            if member is not None and bool(member[3]):
+                node = squash2_wrap(node, node.get("width"))
         expected = _safe_width(e)
         width = node.get("width")
         if isinstance(expected, int) and isinstance(width, int) and width != expected:
@@ -33755,15 +33925,22 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
         expression = getattr(connection, "expression", None)
         if width is None:
             return [], unsupported(sm, connection, "PortConnection:shape", pname)
-        if expression is None:
-            if backing_kind == "NetSymbol" and direction == "In":
-                return [], unsupported(sm, connection,
-                                       "PortConnection:unconnected-net-input", pname)
-            continue
-        if type(expression).__name__ == "EmptyArgumentExpression":
-            if backing_kind == "NetSymbol" and direction == "In":
-                return [], unsupported(sm, connection,
-                                       "PortConnection:unconnected-net-input", pname)
+        if expression is None or type(expression).__name__ == "EmptyArgumentExpression":
+            # IEEE 1800 §23.3.3 leaves an omitted input connection open.  The
+            # flattened self-check envelope has no child net object, so carry
+            # the open net as one source-shaped z assignment before the child
+            # process. Variable inputs retain their declared initial value.
+            # An active ``unconnected_drive pull0/pull1`` directive changes
+            # that specified value.  Its strength and macro/undefine history
+            # are not represented by this flat assignment, so keep that form
+            # loud instead of manufacturing z (§23.3.3).
+            if direction == "In" and (_sym_port_is_net(formal)
+                                      or backing_kind == "NetSymbol"):
+                if _unconnected_drive_state(formal) is not None:
+                    return [], unsupported(sm, connection,
+                                           "PortConnection:unconnected-drive", pname)
+                child_name = _hierarchy_binding_name(owner_name, route, backing)
+                _UNCONNECTED_NET_INIT_NAMES.add(child_name)
             continue
         child_name = _hierarchy_binding_name(owner_name, route, backing)
         child_value = {"kind": "Ident", "span": sym_span(sm, port),
@@ -34185,7 +34362,8 @@ def _subroutine_is_referenced_in_functional_members(scope, subroutine):
 
 
 def convert_module(sm, inst):
-    global _M0_NET_PENDING
+    global _M0_NET_PENDING, _UNCONNECTED_NET_INIT_NAMES
+    _UNCONNECTED_NET_INIT_NAMES = set()
     _M0_NET_PENDING = []
     if not getattr(inst, "isModule", False):
         kind = str(getattr(inst, "kind", "")).split(".")[-1]
@@ -34246,10 +34424,15 @@ def convert_module(sm, inst):
                             decls.append(declaration)
                     else:
                         declaration = convert_var(sm, backing)
-                        if isinstance(declaration, list):
-                            decls.extend(declaration)
-                        else:
-                            decls.append(declaration)
+                        declarations = declaration if isinstance(declaration, list) else [declaration]
+                        for item in declarations:
+                            if (isinstance(item, dict)
+                                    and item.get("name") in _UNCONNECTED_NET_INIT_NAMES
+                                    and item.get("init") is None):
+                                item["init"] = {"kind": "Literal", "span": None,
+                                                "width": item.get("width", 1),
+                                                "bits": "z" * item.get("width", 1)}
+                        decls.extend(declarations)
                 else:
                     ports.append(convert_port(sm, m))
             elif k in ("Variable", "Net"):
@@ -35041,14 +35224,18 @@ def convert_design(sm, comp):
     global _PACKAGE_BINDINGS, _PACKAGE_SCOPES, _MIN_TYP_MAX
     global _ELAB_BINDINGS, _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE
     global _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES
+    global _UNCONNECTED_NET_INIT_NAMES, _UNCONNECTED_DRIVE_EVENTS
     previous = (_PACKAGE_BINDINGS, _PACKAGE_SCOPES, _ELAB_BINDINGS,
                 _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE,
-                _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES)
+                _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES,
+                _UNCONNECTED_NET_INIT_NAMES, _UNCONNECTED_DRIVE_EVENTS)
     _MIN_TYP_MAX = {MinTypMax.Min: "min", MinTypMax.Typ: "typ", MinTypMax.Max: "max"}[
         comp.options.minTypMax]
     _ELAB_BINDINGS, _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE = {}, set(), set(), ""
     _ASSOC_CELLS = {}
     _DYNAMIC_ARRAY_SIZE_NAMES = {}
+    _UNCONNECTED_NET_INIT_NAMES = set()
+    _UNCONNECTED_DRIVE_EVENTS = _collect_unconnected_drive_events(comp)
     # Compilation-unit parameters are elaboration constants, not runtime
     # storage.  Register their declaration identities before module bodies
     # are converted so a reference in a legacy self-check expression follows
@@ -35069,7 +35256,8 @@ def convert_design(sm, comp):
     finally:
         (_PACKAGE_BINDINGS, _PACKAGE_SCOPES, _ELAB_BINDINGS,
          _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE,
-         _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES) = previous
+         _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES,
+         _UNCONNECTED_NET_INIT_NAMES, _UNCONNECTED_DRIVE_EVENTS) = previous
 
 
 def _selected_compilation_barriers(sm, comp):
@@ -40917,6 +41105,8 @@ def _sym_port_conn(sm, m, pc):
             net = _sym_port_is_net(port)
             if net is None:
                 return unsupported(sm, m, "PortConnection:kind", pname)
+            if net and _unconnected_drive_state(port) is not None:
+                return unsupported(sm, m, "PortConnection:unconnected-drive", pname)
             node["expr"] = None
             node["net"] = net
         else:
@@ -41596,9 +41786,9 @@ def _sym_function_node(sm, subroutine):
                                      "cond": condition, "then": arm_value,
                                      "else": value}
                         body = value
+        if (stmts is None or _sym_fn_has_unsupported(stmts)):
+            return unsupported(sm, subroutine, "SubroutineSymbol:body")
         if body is None or body.get("kind") == "Unsupported":
-            if stmts is None:
-                return unsupported(sm, subroutine, "SubroutineSymbol:body")
             body = None
         node = {"kind": "Function", "span": sym_span(sm, subroutine),
                 "name": function_name, "automatic": automatic,
@@ -42313,8 +42503,10 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
     source-preserving WP-PROC boundary mode. In-process AST inspection can
     retain diagnostic nodes; the CLI explicitly selects strict extraction."""
     global _SYM, _SOURCE_BYTES, _RETAIN_LOOPS, _RETAIN_PROC_REWRITES
+    global _UNCONNECTED_DRIVE_EVENTS
     previous_retain_loops = _RETAIN_LOOPS
     previous_retain_proc_rewrites = _RETAIN_PROC_REWRITES
+    previous_unconnected_drive_events = _UNCONNECTED_DRIVE_EVENTS
     # Symbolic mode reads sources from `source_map`, never from the M0-mode
     # global: clear it so an earlier `process_file` in the same process cannot
     # make Unsupported texts slice the wrong source (a fresh process has None).
@@ -42350,6 +42542,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
         tree = SyntaxTree.fromFiles(list(sources))
     comp = _sym_top_compilation(top)
     comp.addSyntaxTree(tree)
+    _UNCONNECTED_DRIVE_EVENTS = _collect_unconnected_drive_events(comp)
     sm = tree.sourceManager
 
     nerr = _check_compilation_diagnostics(comp, sm, allow_errors)
@@ -42496,6 +42689,7 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
         _SYM = None
         _RETAIN_LOOPS = previous_retain_loops
         _RETAIN_PROC_REWRITES = previous_retain_proc_rewrites
+        _UNCONNECTED_DRIVE_EVENTS = previous_unconnected_drive_events
 
     if out_path is None:
         # Default: next to the source file that defines the top module.

@@ -164,10 +164,54 @@ class ModuleHierarchy(unittest.TestCase):
                   'child u(.x(y)); endmodule')
         self.assertIn('PortConnection:driver', walls(d))
 
-    def test_unconnected_input_net_remains_loud(self):
+    def test_unconnected_input_net_is_admitted(self):
         d = lower('module child(input wire x); endmodule '
                   'module top; child u(); endmodule')
-        self.assertIn('PortConnection:unconnected-net-input', walls(d))
+        self.assertNotIn('PortConnection:unconnected-net-input', walls(d))
+
+    def test_unconnected_input_logic_default_net_is_admitted(self):
+        d = lower('module child(input logic [3:0] x); endmodule '
+                  'module top; child u(); endmodule')
+        self.assertNotIn('PortConnection:unconnected-net-input', walls(d))
+
+    def test_unconnected_drive_pull_forms_remain_loud(self):
+        for directive in ('`unconnected_drive pull0',
+                          '`unconnected_drive pull1'):
+            with self.subTest(directive=directive):
+                d = lower(directive + '\n'
+                          'module child(input wire x); endmodule '
+                          'module top; child u(); endmodule')
+                self.assertIn('PortConnection:unconnected-drive', walls(d))
+
+    def test_nounconnected_drive_restores_undriven_z_admission(self):
+        d = lower('`unconnected_drive pull0\n`nounconnected_drive\n'
+                  'module child(input wire x); endmodule '
+                  'module top; child u(); endmodule')
+        self.assertNotIn('PortConnection:unconnected-drive', walls(d))
+        self.assertEqual(d['modules'][0]['decls'][0]['init'], None)
+
+    def test_child_captures_pull_before_parent_nounconnected_drive(self):
+        d = lower('`unconnected_drive pull0\n'
+                  'module child(input wire x); endmodule\n'
+                  '`nounconnected_drive\n'
+                  'module top; child u(); endmodule')
+        self.assertIn('PortConnection:unconnected-drive', walls(d))
+
+    def test_resetall_clears_pull_before_child_declaration(self):
+        d = lower('`unconnected_drive pull1\n`resetall\n'
+                  'module child(input wire x); endmodule\n'
+                  'module top; child u(); endmodule')
+        self.assertNotIn('PortConnection:unconnected-drive', walls(d))
+        self.assertEqual(d['modules'][0]['decls'][0]['init'], None)
+
+    def test_unconnected_drive_state_is_scoped_by_source_buffer_and_order(self):
+        d = lower('`unconnected_drive pull0\n'
+                  'module pulled(input wire x); endmodule\n'
+                  '`nounconnected_drive\n'
+                  'module plain(input wire x); endmodule\n'
+                  'module top; pulled p(); plain q(); endmodule')
+        self.assertIn('PortConnection:unconnected-drive', walls(d))
+        self.assertEqual(d['modules'][0]['decls'][0]['init'], None)
 
     def test_self_driven_input_net_remains_loud(self):
         d = lower('module child(input wire x); assign x = 1\'b0; endmodule '
@@ -234,7 +278,7 @@ class ModuleHierarchy(unittest.TestCase):
                 self.assertIn('PortConnection:net-kind', walls(d))
 
     def test_unconnected_variable_child_ports_keep_storage_without_drivers(self):
-        d = lower('module child(input logic x, output logic y); assign y=x; '
+        d = lower('module child(input var logic x, output logic y); assign y=x; '
                   'endmodule module top; child u(); endmodule')
         self.assertFalse(walls(d))
         self.assertEqual(len(declarations(d)), 2)

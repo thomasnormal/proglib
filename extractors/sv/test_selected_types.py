@@ -1,6 +1,7 @@
 """Packed selected reads preserve the whole source's state kind."""
 import unittest
 
+from test_division import symbolic
 from test_packed_assignment_targets import extract_source, nodes
 
 
@@ -11,6 +12,22 @@ class SelectedTypes(unittest.TestCase):
             "initial result = " + expression + "; endmodule")
         statement, = [n for n in nodes(design) if n.get("kind") == "BlockingAssign"]
         return design, statement["value"]
+
+    def test_symbolic_two_state_packed_member_reads_squash(self):
+        for expression, width in (("value.lo", 4), ("value.lo[3:1]", 3)):
+            with self.subTest(expression=expression):
+                design = symbolic(
+                    "module divider; struct packed { logic [3:0] hi; "
+                    "bit [3:0] lo; } value; logic [3:0] result; "
+                    "initial result = " + expression + "; endmodule")
+                statement, = [n for n in nodes(design)
+                              if n.get("kind") == "BlockingAssign"]
+                value = statement["value"]
+                if value["kind"] == "Resize":
+                    value = value["operand"]
+                self.assertEqual(value["kind"], "Squash2")
+                self.assertEqual(value["width"], width)
+                self.assertEqual(value["operand"]["kind"], "PartSel")
 
     def test_two_state_integrals_convert_selected_result(self):
         for declaration in ("bit [7:0] value;", "int value;", "byte value;",

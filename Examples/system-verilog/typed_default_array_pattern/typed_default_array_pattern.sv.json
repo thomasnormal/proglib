@@ -260,27 +260,11 @@
                           "width": 1,
                           "op": "==",
                           "left": {
-                            "kind": "SelectRead",
-                            "span": {
-                              "line": 8,
-                              "col": 9,
-                              "end_line": 8,
-                              "end_col": 23
-                            },
+                            "kind": "Squash2",
+                            "span": null,
                             "width": 32,
-                            "value": {
-                              "kind": "Ident",
-                              "span": {
-                                "line": 8,
-                                "col": 9,
-                                "end_line": 8,
-                                "end_col": 17
-                              },
-                              "width": 64,
-                              "name": "items[0]"
-                            },
-                            "index": {
-                              "kind": "Literal",
+                            "operand": {
+                              "kind": "SelectRead",
                               "span": {
                                 "line": 8,
                                 "col": 9,
@@ -288,10 +272,31 @@
                                 "end_col": 23
                               },
                               "width": 32,
-                              "bits": "00000000000000000000000000100000"
-                            },
-                            "index_signed": false,
-                            "descending": false
+                              "value": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 8,
+                                  "col": 9,
+                                  "end_line": 8,
+                                  "end_col": 17
+                                },
+                                "width": 64,
+                                "name": "items[0]"
+                              },
+                              "index": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 8,
+                                  "col": 9,
+                                  "end_line": 8,
+                                  "end_col": 23
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000100000"
+                              },
+                              "index_signed": false,
+                              "descending": false
+                            }
                           },
                           "right": {
                             "kind": "Literal",
@@ -317,27 +322,11 @@
                           "width": 1,
                           "op": "==",
                           "left": {
-                            "kind": "SelectRead",
-                            "span": {
-                              "line": 8,
-                              "col": 35,
-                              "end_line": 8,
-                              "end_col": 47
-                            },
+                            "kind": "Squash2",
+                            "span": null,
                             "width": 32,
-                            "value": {
-                              "kind": "Ident",
-                              "span": {
-                                "line": 8,
-                                "col": 35,
-                                "end_line": 8,
-                                "end_col": 43
-                              },
-                              "width": 64,
-                              "name": "items[0]"
-                            },
-                            "index": {
-                              "kind": "Literal",
+                            "operand": {
+                              "kind": "SelectRead",
                               "span": {
                                 "line": 8,
                                 "col": 35,
@@ -345,10 +334,31 @@
                                 "end_col": 47
                               },
                               "width": 32,
-                              "bits": "00000000000000000000000000000000"
-                            },
-                            "index_signed": false,
-                            "descending": false
+                              "value": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 8,
+                                  "col": 35,
+                                  "end_line": 8,
+                                  "end_col": 43
+                                },
+                                "width": 64,
+                                "name": "items[0]"
+                              },
+                              "index": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 8,
+                                  "col": 35,
+                                  "end_line": 8,
+                                  "end_col": 47
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000000"
+                              },
+                              "index_signed": false,
+                              "descending": false
+                            }
                           },
                           "right": {
                             "kind": "Literal",
@@ -374,27 +384,11 @@
                         "width": 1,
                         "op": "==",
                         "left": {
-                          "kind": "SelectRead",
-                          "span": {
-                            "line": 9,
-                            "col": 9,
-                            "end_line": 9,
-                            "end_col": 23
-                          },
+                          "kind": "Squash2",
+                          "span": null,
                           "width": 32,
-                          "value": {
-                            "kind": "Ident",
-                            "span": {
-                              "line": 9,
-                              "col": 9,
-                              "end_line": 9,
-                              "end_col": 17
-                            },
-                            "width": 64,
-                            "name": "items[1]"
-                          },
-                          "index": {
-                            "kind": "Literal",
+                          "operand": {
+                            "kind": "SelectRead",
                             "span": {
                               "line": 9,
                               "col": 9,
@@ -402,10 +396,31 @@
                               "end_col": 23
                             },
                             "width": 32,
-                            "bits": "00000000000000000000000000100000"
-                          },
-                          "index_signed": false,
-                          "descending": false
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 9,
+                                "col": 9,
+                                "end_line": 9,
+                                "end_col": 17
+                              },
+                              "width": 64,
+                              "name": "items[1]"
+                            },
+                            "index": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 9,
+                                "col": 9,
+                                "end_line": 9,
+                                "end_col": 23
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000100000"
+                            },
+                            "index_signed": false,
+                            "descending": false
+                          }
                         },
                         "right": {
                           "kind": "Literal",
@@ -432,27 +447,11 @@
                       "width": 1,
                       "op": "==",
                       "left": {
-                        "kind": "SelectRead",
-                        "span": {
-                          "line": 9,
-                          "col": 35,
-                          "end_line": 9,
-                          "end_col": 47
-                        },
+                        "kind": "Squash2",
+                        "span": null,
                         "width": 32,
-                        "value": {
-                          "kind": "Ident",
-                          "span": {
-                            "line": 9,
-                            "col": 35,
-                            "end_line": 9,
-                            "end_col": 43
-                          },
-                          "width": 64,
-                          "name": "items[1]"
-                        },
-                        "index": {
-                          "kind": "Literal",
+                        "operand": {
+                          "kind": "SelectRead",
                           "span": {
                             "line": 9,
                             "col": 35,
@@ -460,10 +459,31 @@
                             "end_col": 47
                           },
                           "width": 32,
-                          "bits": "00000000000000000000000000000000"
-                        },
-                        "index_signed": false,
-                        "descending": false
+                          "value": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 9,
+                              "col": 35,
+                              "end_line": 9,
+                              "end_col": 43
+                            },
+                            "width": 64,
+                            "name": "items[1]"
+                          },
+                          "index": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 9,
+                              "col": 35,
+                              "end_line": 9,
+                              "end_col": 47
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000000"
+                          },
+                          "index_signed": false,
+                          "descending": false
+                        }
                       },
                       "right": {
                         "kind": "Literal",

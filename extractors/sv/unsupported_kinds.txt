@@ -322,6 +322,7 @@ PortConnection:shape
 PortConnection:storage
 PortConnection:target
 PortConnection:unconnected-net-input
+PortConnection:unconnected-drive
 PortConnection:unsized-xz
 PortConnection:width
 PortSymbol:InOut:initializer

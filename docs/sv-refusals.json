@@ -4475,6 +4475,38 @@
       "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
     },
     {
+      "id": "hi-unconnected-drive",
+      "tag": "PortConnection:unconnected-drive",
+      "group": "hierarchy",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "an omitted input-net connection occurs under an active `unconnected_drive pull0/pull1` directive",
+      "why": "Parser-native directive scope is captured at the child formal declaration, but the pull value and its net strength are not represented in the child-state route. Refusing this form avoids manufacturing the ordinary z value for a connection whose standard-defined value is pull0 or pull1.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "exact unconnected_drive pull semantics with differential rows",
+      "plan": "HIERFEAT",
+      "kinds": {
+        "extractor": [
+          "PortConnection:unconnected-drive"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_sym_port_conn"
+        },
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_hierarchy_port_connections"
+        }
+      ],
+      "evidence": "extractors/sv/test_module_hierarchy.py; harness/sv/test_hierarchy_containment.py",
+      "verified_by_run": true,
+      "decided_by": "lead 2026-12-31: contain pull0/pull1 until directive state is modelled"
+    },
+    {
       "id": "hi-port-int-width",
       "tag": "PortConnection:int-width",
       "group": "hierarchy",

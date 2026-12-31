@@ -66,7 +66,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("extractor envelope is stale")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("E: function-body while loop refuses at Statement:WhileLoopStatement")
+    print("E: function-body while loop refuses at SubroutineSymbol:body")
     if not shutil.which("iverilog") or not shutil.which("vvp"):
         raise RuntimeError("Icarus is required")
     actual = simulator_rows("iverilog")

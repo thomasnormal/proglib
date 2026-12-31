@@ -132,7 +132,8 @@
               },
               "name": "f",
               "args": [],
-              "width": 32
+              "width": 32,
+              "symbolic_user_function_retained": true
             },
             "resolved": 5,
             "string": false
@@ -801,5 +802,6 @@
     ],
     "others": []
   },
-  "lean_blocks": []
+  "lean_blocks": [],
+  "retain_proc_rewrites": true
 }
