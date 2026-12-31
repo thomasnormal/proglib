@@ -158,7 +158,11 @@ class SymbolicPackageEnumDefaults(unittest.TestCase):
         self.assertEqual(params["d"]["kind"], "Resize")
         self.assertEqual(params["d"]["operand"]["kind"], "Resize")
         self.assertEqual(params["d"]["operand"]["operand"]["kind"], "EnumRef")
-        for name in ("a", "c", "s", "h", "q", "k"):
+        for name in ("a", "s"):
+            self.assertEqual(params[name]["kind"], "Resize")
+            self.assertEqual(params[name]["operand"]["kind"], "Resize")
+            self.assertEqual(params[name]["operand"]["operand"]["kind"], "Binary")
+        for name in ("c", "h", "q", "k"):
             self.assertEqual(params[name]["kind"], "Unsupported")
             self.assertEqual(params[name]["sv_kind"], "ConversionExpression:Explicit")
 

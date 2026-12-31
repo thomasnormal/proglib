@@ -9222,7 +9222,8 @@ def _contains_unsupported_package_enum_cast(expression):
             # cast path. Preserve that refusal through Slang's outer implicit
             # conversion shell instead of allowing const_literal to fold it.
             if (_contains_package_enum_member(operand)
-                    and not _is_direct_package_enum_member(operand)):
+                    and not _is_direct_package_enum_member(operand)
+                    and not _package_enum_arith_expr(operand)):
                 return True
         node = getattr(node, "operand", None)
         if node is None:
@@ -9233,6 +9234,12 @@ def _contains_unsupported_package_enum_cast(expression):
 
 def _is_direct_package_enum_member(operand):
     """Recognize the sole package-enum source admitted by the cast route."""
+    while type(operand).__name__ in ("ConversionExpression", "ParenthesizedExpression"):
+        operand = getattr(operand, "operand", None) \
+            if type(operand).__name__ == "ConversionExpression" \
+            else getattr(operand, "expression", None)
+        if operand is None:
+            return False
     source_type = getattr(getattr(operand, "type", None), "canonicalType", None)
     if source_type is None or type(source_type).__name__ != "EnumType":
         return False
@@ -9264,6 +9271,64 @@ def _contains_package_enum_member(expression):
     except Exception:
         return False
     return found
+
+
+def _package_enum_arith_expr(expression):
+    """Recognize the narrow arithmetic constant tier for package enums.
+
+    An explicit size cast may surround arithmetic over known package enum
+    members.  The existing constant evaluator already handles the retained
+    enum references and binary nodes, so this source-shaped case need not be
+    rejected as a compound enum cast.  Calls, selects and other expressions
+    stay on the named refusal path.
+    """
+    kind = type(expression).__name__
+    if kind == "NamedValueExpression":
+        return _is_known_enum_member(expression)
+    if kind in ("IntegerLiteral", "UnbasedUnsizedIntegerLiteral"):
+        value = getattr(expression, "value", None)
+        return (not getattr(expression, "bad", False)
+                and not getattr(value, "hasUnknown", False))
+    if kind == "ParenthesizedExpression":
+        return _package_enum_arith_expr(getattr(expression, "expression", None))
+    if kind == "ConversionExpression":
+        return _package_enum_arith_expr(getattr(expression, "operand", None))
+    if kind == "UnaryExpression":
+        op = str(getattr(expression, "op", "")).split(".")[-1]
+        return op in ("Plus", "Minus", "BitwiseNot") and \
+            _package_enum_arith_expr(getattr(expression, "operand", None))
+    if kind == "BinaryExpression":
+        op = str(getattr(expression, "op", "")).split(".")[-1]
+        if op not in ("Add", "Subtract", "Multiply", "Divide", "Mod",
+                      "BitwiseAnd", "BitwiseOr", "BitwiseXor"):
+            return False
+        return (_package_enum_arith_expr(getattr(expression, "left", None))
+                and _package_enum_arith_expr(getattr(expression, "right", None)))
+    return False
+
+
+def _is_known_enum_member(operand):
+    """Recognize an enum member after Slang's implicit conversion shells."""
+    while type(operand).__name__ in ("ConversionExpression", "ParenthesizedExpression"):
+        operand = getattr(operand, "operand", None) \
+            if type(operand).__name__ == "ConversionExpression" \
+            else getattr(operand, "expression", None)
+        if operand is None:
+            return False
+    source_type = getattr(getattr(operand, "type", None), "canonicalType", None)
+    if source_type is None or type(source_type).__name__ != "EnumType":
+        return False
+    try:
+        if _enum_name_of(operand.type)[1] is None:
+            return False
+    except Exception:
+        return False
+    return (type(operand).__name__ == "NamedValueExpression"
+            and type(getattr(operand, "symbol", None)).__name__ == "EnumValueSymbol"
+            and getattr(getattr(getattr(operand, "symbol", None), "value", None),
+                        "value", None) is not None
+            and not getattr(getattr(getattr(operand, "symbol", None),
+                                    "value", None), "value", None).hasUnknown)
 
 def _convert_unpacked_aggregate_member(sm, expression):
     """Retain Slang's source-shaped unpacked aggregate path.
@@ -10142,6 +10207,16 @@ def _convert_integral_cast_node(sm, expr):
     aggregate casts, and unresolved signed/type casts remain loud."""
     source_width, _, source_reason = type_width_2s(expr.operand.type)
     target_width, two_state, target_reason = type_width_2s(expr.type)
+    if (_SYM is not None and _package_enum_arith_expr(expr.operand)
+            and source_width is not None and target_width is not None
+            and source_reason is None and target_reason is None
+            and source_width > 0 and target_width > 0
+            and expr.type.isIntegral and _cast_size_is_fixed(expr)):
+        operand = _convert_expr(sm, expr.operand)
+        if operand is not None and operand.get("kind") != "Unsupported":
+            return {"kind": "Resize", "span": node_span(sm, expr),
+                    "width": target_width, "operand": operand,
+                    "explicit": True}
 
     # A typedef enum can have fixed explicit member values while its packed
     # base still depends on a module parameter.  The default-point width in
