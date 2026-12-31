@@ -1924,6 +1924,22 @@ def coreMemPProcessAllReadNames : PProcess → List String
   | .assignL target value => coreMemLhsReadNames target ++ coreMemSignalNames value
   | _ => []
 
+/-! A same-region event-source race requires an implicit combinational writer
+whose own sensitivity reads the edge source it writes. Continuous assignments,
+primitive outputs, and child-port propagation are separate propagation
+boundaries and do not satisfy this condition. -/
+def coreMemEventSourceSameRegionWriterProcess : PProcess → Bool
+  | .alwaysImplicit _ => true
+  | _ => false
+
+def coreMemEventSourceSameRegionWriter
+    (processes : List PProcess) (edge : PProcess) : Bool :=
+  let edgeSources := coreMemPProcessEdgeSources edge
+  processes.any (fun p =>
+    coreMemEventSourceSameRegionWriterProcess p &&
+      (coreMemPProcessAllReadNames p).any edgeSources.contains &&
+      (coreMemProcWrites p).any edgeSources.contains)
+
 def coreMemReactiveDriverSources (processes : List PProcess) (target : String) : List String :=
   processes.flatMap fun p =>
     match p with
@@ -2349,6 +2365,8 @@ def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
         coreMemStartupRaceForEdgeQuick allProcesses d.primitives edge
   let startupEdgeChainRace :=
     coreMemStartupEdgeChainRace allProcesses d.primitives
+  let eventSourceWriter :=
+    allProcesses.any (coreMemEventSourceSameRegionWriter allProcesses)
   let topCombGlitch := generated.isEmpty &&
     d.processes.countP (fun p =>
       match p with
@@ -2372,7 +2390,7 @@ def coreMemEdgeBlockingReadRaceViol (d : PDesign) (generated : List PProcess) :
      activation of distinct startup writers open at time zero.  Refuse when
      one writer changes an edge source, the edge process reads a value reached
      by a second writer, and no fixed statement order can connect those writes. -/
-  if timeZeroRace || startupEdgeChainRace || topCombGlitch || (!hasRegionOrder &&
+  if eventSourceWriter || timeZeroRace || startupEdgeChainRace || topCombGlitch || (!hasRegionOrder &&
       (coreMemEdgeBlockingReadRaceThroughAssign allProcesses ||
         coreMemDerivedClockBlockingRace allProcesses)) then
     some ("Event:edge-blocking-race",
@@ -10967,6 +10985,25 @@ private def auditEdgeCombDriverProcesses : List PProcess :=
 
 #guard coreMemReadNamesThroughDrivers auditEdgeCombDriverProcesses 32 ["w"] |>.contains "a"
 #guard coreMemEdgeBlockingReadRaceThroughAssign auditEdgeCombDriverProcesses
+
+private def auditSameRegionEventWriterDesign : PDesign :=
+  { name := "audit_same_region_event_writer", params := [], localParams := [], enums := [],
+    decls := [],
+    processes :=
+      [.alwaysImplicit (.blockingAssign "g" (.ident "g")),
+       .alwaysEvent [{ signal := "g", edge := .posedge }]
+         (.nbaAssign "q" (.ident "d"))], generates := [] }
+
+private def auditPropagatedEventWriterDesign : PDesign :=
+  { name := "audit_propagated_event_writer", params := [], localParams := [], enums := [],
+    decls := [],
+    processes :=
+      [.assign "g" (.ident "clk"),
+       .alwaysEvent [{ signal := "g", edge := .posedge }]
+         (.nbaAssign "q" (.ident "d"))], generates := [] }
+
+#guard (coreMemEdgeBlockingReadRaceViol auditPropagatedEventWriterDesign []).isNone
+#guard (coreMemEdgeBlockingReadRaceViol auditSameRegionEventWriterDesign []).isSome
 
 private def auditEventSelfWriteProcesses : List PProcess :=
   [.alwaysEvent [{ signal := "a", edge := .any }, { signal := "t", edge := .any }]
