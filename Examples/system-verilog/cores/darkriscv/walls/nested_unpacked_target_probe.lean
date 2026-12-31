@@ -9,5 +9,4 @@ def admission : String :=
   | .ok _ => "admitted"
   | .timeout => "instantiate-timeout"
   | .unsupported msg => "instantiate-unsupported: " ++ msg
-#guard admission ==
-  "instantiate-unsupported: decl 'weights': nested unpacked memory rank outside E (UnpackedDecl:rank)"
+#guard admission == "admitted"

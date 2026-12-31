@@ -126,6 +126,11 @@ def commitMemV (mv : MemV) : MemQV → MemV
 def CoreMemDecl.readV (md : CoreMemDecl) (mv : MemV) (signed : Bool) (idx : LVec) : LVec :=
   memRd mv md.source.name (md.shape.index? signed idx) md.shape.elemWidth
 
+/-- `MemBlock.readPath` on the memory view for fixed unpacked dimensions. -/
+def CoreMemDecl.readPathV (md : CoreMemDecl) (mv : MemV)
+    (signedIndices : List Bool) (indices : List LVec) : LVec :=
+  memRd mv md.source.name (md.shape.pathIndex? signedIndices indices) md.shape.elemWidth
+
 /-- `MemState.issueNba` on the memory view: the records a nonblocking write to an element issues. -/
 def CoreMemDecl.issueV (md : CoreMemDecl) (signed : Bool) (idx x : LVec) : MemQV :=
   memIss md.source.name (md.shape.index? signed idx) (md.shape.convert x)
@@ -362,6 +367,21 @@ theorem CoreMemDesign.readIndexId_V {E : CoreMemDesign} {m : MemState} (hmc : E.
   | none => rfl
   | some k => simp [memRd, CoreMemDesign.memOf, hmd', hb]
 
+/-- On a coherent memory state, a fixed-rank path read is the same through the memory view. -/
+theorem CoreMemDesign.readPathId_V {E : CoreMemDesign} {m : MemState} (hmc : E.MemCoherent m) {n : String}
+    {md : CoreMemDecl} (hmd : E.memDecl? n = some md) (signedIndices : List Bool)
+    (indices : List LVec) :
+    m.readPathId md.shape.id signedIndices indices =
+      some (md.readPathV (E.memOf m) signedIndices indices) := by
+  obtain ⟨hmem, hname⟩ := CoreMemDesign.memDecl?_some hmd
+  obtain ⟨blk, hb, -, hs, -⟩ := hmc.blocks md hmem
+  have hmd' : E.memDecl? md.source.name = some md := by rw [hname]; exact hmd
+  simp only [MemState.readPathId, hb, Option.map_some, Option.some.injEq,
+    MemBlock.readPath, hs, CoreMemDecl.readPathV]
+  cases md.shape.pathIndex? signedIndices indices with
+  | none => rfl
+  | some k => simp [memRd, CoreMemDesign.memOf, hmd', hb]
+
 /-! ## The route's expression evaluator on a view -/
 
 /-- The evaluation width table `evalScalarLocals` uses. -/
@@ -383,6 +403,15 @@ def CoreMemDesign.evalIdxV (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
   | .error _ => E.evalV env elems v mv none e
 termination_by 2 * sizeOf e + 1
 
+def CoreMemDesign.evalIdxListV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (v : SvState) (mv : MemV) : List PExpr → Res (List LVec)
+  | [] => .ok []
+  | e :: es => do
+      let x ← E.evalIdxV env elems v mv e
+      let xs ← E.evalIdxListV env elems v mv es
+      .ok (x :: xs)
+termination_by es => 2 * sizeOf es + 1
+
 /-- `evalExprLocals` on a view and a memory view: the same arms in the same order; a one-rank element read of a memory
 is its read equation (`readV`), other ranks and part selects of a memory the route's refusals. -/
 def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat)) (v : SvState)
@@ -400,10 +429,12 @@ def CoreMemDesign.evalV (E : CoreMemDesign) (env : IEnv) (elems : List (String �
               | .timeout => .timeout
               | .unsupported msg => .unsupported msg
           | none => E.evalScalarV env elems v ctx e
-  | e@(.arrayElem name _) =>
-      if (E.memDecl? name).isSome then
-        .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
-      else E.evalScalarV env elems v ctx e
+  | e@(.arrayElem name indices) =>
+      match E.memDecl? name with
+      | some md => do
+          let idxs ← E.evalIdxListV env elems v mv indices
+          .ok (md.readPathV mv (indices.map (PExpr.indexSigned env)) idxs)
+      | none => E.evalScalarV env elems v ctx e
   | e@(.arrayPart name _ _ _ _) =>
       match E.memDecl? name with
       | some _ => .unsupported s!"ArraySel:part: memory '{name}' part select is outside this E slice"
@@ -534,6 +565,18 @@ theorem CoreMemDesign.evalIdx_eq {E : CoreMemDesign} {st : CoreMemState} (hmc : 
       | ok i => rfl
       | error m => exact CoreMemDesign.evalExprLocals_eq_evalV hmc env elems none e h
 
+theorem CoreMemDesign.evalIndexList_eq {E : CoreMemDesign} {st : CoreMemState}
+    (hmc : E.MemCoherent st.memory) (env : IEnv) (elems : List (String × Nat)) :
+    ∀ (es : List PExpr), LeanModels.Sv.PExpr.hasFunctionCallList es = false →
+      E.evalIndexLocalsList env elems st [] es =
+        E.evalIdxListV env elems (E.scalar.view st.scalar) (E.memOf st.memory) es
+  | [], _ => by simp [CoreMemDesign.evalIndexLocalsList, CoreMemDesign.evalIdxListV]
+  | e :: es, h => by
+      simp only [LeanModels.Sv.PExpr.hasFunctionCallList, Bool.or_eq_false_iff] at h
+      simp only [CoreMemDesign.evalIndexLocalsList, CoreMemDesign.evalIdxListV]
+      rw [CoreMemDesign.evalIdx_eq hmc env elems e h.1,
+        CoreMemDesign.evalIndexList_eq hmc env elems es h.2]
+
 /-- **The route's evaluator is `evalV` on the view and the memory view**, on a coherent memory state, for a
 function-free expression. -/
 theorem CoreMemDesign.evalExprLocals_eq_evalV {E : CoreMemDesign} {st : CoreMemState} (hmc : E.MemCoherent st.memory)
@@ -587,7 +630,14 @@ theorem CoreMemDesign.evalExprLocals_eq_evalV {E : CoreMemDesign} {st : CoreMemS
       cases indices with
       | nil =>
           unfold CoreMemDesign.evalExprLocals CoreMemDesign.evalV
-          split <;> simp [CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf]
+          cases hmd : E.memDecl? name with
+          | none => simp [hmd, CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV,
+              CoreMemDesign.widthsOf]
+          | some md =>
+              simp only [hmd]
+              simp [CoreMemDesign.readPathId_V hmc hmd, CoreMemDesign.evalIndexLocalsList,
+                CoreMemDesign.evalIdxListV, CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV,
+                CoreMemDesign.widthsOf]
       | cons i is =>
           cases is with
           | nil =>
@@ -614,8 +664,19 @@ theorem CoreMemDesign.evalExprLocals_eq_evalV {E : CoreMemDesign} {st : CoreMemS
                   | timeout => rfl
                   | unsupported m => rfl
           | cons j js =>
+              simp only [LeanModels.Sv.PExpr.hasFunctionCall, LeanModels.Sv.PExpr.hasFunctionCallList,
+                Bool.or_false] at h
+              have hlist : LeanModels.Sv.PExpr.hasFunctionCallList (i :: j :: js) = false := by
+                simpa [LeanModels.Sv.PExpr.hasFunctionCallList, Bool.or_eq_false_iff] using h
               unfold CoreMemDesign.evalExprLocals CoreMemDesign.evalV
-              split <;> simp [CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV, CoreMemDesign.widthsOf]
+              cases hmd : E.memDecl? name with
+              | none =>
+                  simp [hmd, CoreMemDesign.evalScalarLocals, CoreMemDesign.evalScalarV,
+                    CoreMemDesign.widthsOf]
+              | some md =>
+                  simp only [hmd]
+                  rw [CoreMemDesign.evalIndexList_eq hmc env elems _ hlist]
+                  simp [CoreMemDesign.readPathId_V hmc hmd]
   | ctx, .arrayPart name indices mode a b, _ => by
       unfold CoreMemDesign.evalExprLocals CoreMemDesign.evalV
       cases hmd : E.memDecl? name <;>

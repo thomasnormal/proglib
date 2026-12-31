@@ -43,6 +43,9 @@ structure MemShape where
   elemWidth : Nat
   msb : Int
   lsb : Int
+  /-- Fixed unpacked dimensions, outermost first.  An empty list retains the
+      historical one-rank shape represented by `msb`/`lsb`. -/
+  dims : List (Int × Int) := []
   /-- Structured source identity; old root shapes use the default identity. -/
   id : MemId := {}
   /-- Element signedness, retained at the memory boundary for typed writes. -/
@@ -54,6 +57,37 @@ structure MemShape where
 deriving Repr, DecidableEq, Inhabited
 
 /-- A label belongs to `[msb:lsb]`, in either ascending or descending order. -/
+def MemShape.dimCount (d : Int × Int) : Nat :=
+  (Int.natAbs (d.1 - d.2)) + 1
+
+def MemShape.storageCount (m : MemShape) : Nat :=
+  match m.dims with
+  | [] => MemShape.dimCount (m.msb, m.lsb)
+  | ds => ds.foldl (fun n d => n * MemShape.dimCount d) 1
+
+def MemShape.labelInRange (left right k : Int) : Bool :=
+  (left ≤ right && left ≤ k && k ≤ right) ||
+    (right < left && right ≤ k && k ≤ left)
+
+def MemShape.labelOffset? (left right k : Int) : Option Nat :=
+  if left ≤ right then
+    if left ≤ k && k ≤ right then some (k - left).toNat else none
+  else if right ≤ k && k ≤ left then some (left - k).toNat else none
+
+def MemShape.flatLabels? : List (Int × Int) → List Int → Option Nat
+  | [], [] => some 0
+  | (left, right) :: ds, k :: ks => do
+      let offset ← MemShape.labelOffset? left right k
+      let tail ← MemShape.flatLabels? ds ks
+      let stride := ds.foldl (fun n d => n * MemShape.dimCount d) 1
+      some (offset * stride + tail)
+  | _, _ => none
+
+def MemShape.oobIndex (m : MemShape) : Int :=
+  match m.dims with
+  | [] => if m.lsb ≤ m.msb then m.msb + 1 else m.msb - 1
+  | _ => Int.ofNat m.storageCount
+
 def MemShape.inRange (m : MemShape) (k : Int) : Prop :=
   (m.lsb ≤ m.msb ∧ m.lsb ≤ k ∧ k ≤ m.msb) ∨
     (m.msb < m.lsb ∧ m.msb ≤ k ∧ k ≤ m.lsb)
@@ -197,6 +231,25 @@ def MemShape.index? (m : MemShape) (signedIndex : Bool) (idx : LVec) : Option In
   | some k => if m.inRange k then some k else none
   | none => none
 
+def MemShape.pathIndex? (m : MemShape) (signedIndices : List Bool)
+    (indices : List LVec) : Option Int :=
+  if m.dims.isEmpty then
+    match signedIndices, indices with
+    | [signedIndex], [idx] => m.index? signedIndex idx
+    | _, _ => none
+  else if signedIndices.length != m.dims.length || indices.length != m.dims.length then
+    none
+  else
+    let labels := (signedIndices.zip indices).map fun (signedIndex, idx) =>
+      let raw := if signedIndex then idx.toInt? else idx.toNat?.map Int.ofNat
+      raw
+    if labels.any Option.isNone then none
+    else
+      let values := labels.filterMap (fun x => x)
+      match Int.ofNat <$> MemShape.flatLabels? m.dims values with
+      | some k => if m.inRange k then some k else none
+      | none => none
+
 /-- Read a run-time selected cell.  Unknown and out-of-range indices return
 all x at the element width (§11.5.1). -/
 def MemBlock.readIndex (m : MemBlock) (signedIndex : Bool) (idx : LVec) : LVec :=
@@ -208,6 +261,18 @@ def MemBlock.readIndex (m : MemBlock) (signedIndex : Bool) (idx : LVec) : LVec :
 caller; an unknown or out-of-range index is a no-op (§11.5.1). -/
 def MemBlock.writeIndex (m : MemBlock) (signedIndex : Bool) (idx value : LVec) : MemBlock :=
   match m.shape.index? signedIndex idx with
+  | some k => m.write k value
+  | none => m
+
+def MemBlock.readPath (m : MemBlock) (signedIndices : List Bool)
+    (indices : List LVec) : LVec :=
+  match m.shape.pathIndex? signedIndices indices with
+  | some k => m.read k
+  | none => LVec.xVec m.shape.elemWidth
+
+def MemBlock.writePath (m : MemBlock) (signedIndices : List Bool)
+    (indices : List LVec) (value : LVec) : MemBlock :=
+  match m.shape.pathIndex? signedIndices indices with
   | some k => m.write k value
   | none => m
 
@@ -342,6 +407,14 @@ def MemState.writeIndexId (s : MemState) (id : MemId) (signedIndex : Bool)
     (idx value : LVec) : Option MemState :=
   (s.lookupId id).map fun m => s.setId id (m.writeIndex signedIndex idx value)
 
+def MemState.readPathId (s : MemState) (id : MemId) (signedIndices : List Bool)
+    (indices : List LVec) : Option LVec :=
+  (s.lookupId id).map fun m => m.readPath signedIndices indices
+
+def MemState.writePathId (s : MemState) (id : MemId) (signedIndices : List Bool)
+    (indices : List LVec) (value : LVec) : Option MemState :=
+  (s.lookupId id).map fun m => s.setId id (m.writePath signedIndices indices value)
+
 /-- Copy one source-shaped one-rank memory into another declaration at a
     module-port connection.  The unpacked labels are part of the port type,
     so a connection with different bounds is refused; packed element width
@@ -448,6 +521,21 @@ def MemState.issueNba (s : MemState) (id : MemId) (signedIndex : Bool)
       | none => .noOp
       | some label => .queued
           { id := id, label := label, value := m.shape.convert value }
+
+def MemState.issuePathNba (s : MemState) (id : MemId) (signedIndices : List Bool)
+    (indices : List LVec) (value : LVec) : MemIssue :=
+  match s.lookupId id with
+  | none => .missing
+  | some m =>
+      if m.shape.dims.isEmpty then
+        match signedIndices, indices with
+        | [sg], [idx] => s.issueNba id sg idx value
+        | _, _ => .noOp
+      else
+        match m.shape.pathIndex? signedIndices indices with
+        | none => .noOp
+        | some label => .queued
+            { id := id, label := label, value := m.shape.convert value }
 
 /-- Commit records in issue order.  A later record to the same cell therefore
 wins, while records for different cells remain independent. -/

@@ -3533,11 +3533,12 @@ def _fixed_array_dimensions(array_type, max_cells=1024):
 def _sym_source_shaped_fixed_array(symbol):
     """Whether ``symbol`` is a fixed memory with a retained dynamic NBA.
 
-    A fixed one-rank integral variable only needs the source-shaped memory
+    A fixed integral variable with one or more unpacked dimensions needs the
+    source-shaped memory
     route when a procedural nonblocking assignment selects it with a
     run-time index.  This is the IEEE 1800-2023 §10.4/§10.5 shape used by
     real register files; constant-only, blocking-only, aggregate,
-    initialized, port, nested, and otherwise unsupported declarations keep
+    initialized, port, and otherwise unsupported declarations keep
     their established finite-cell or loud paths.  The parser's
     ``ArraySel``/``UnpackedDecl`` nodes then let E apply the §7.4.6 and
     §11.5.1 index rules without a source rewrite.
@@ -3563,7 +3564,7 @@ def _sym_source_shaped_fixed_array(symbol):
             return False
         shape = _fixed_array_dimensions(symbol.type.canonicalType,
                                         max_cells=None)
-        if shape is None or len(shape[0]) != 1:
+        if shape is None or len(shape[0]) < 1:
             return False
         width, _two_state, reason = type_width_2s(shape[1])
         if width is None or reason is not None:
@@ -3651,9 +3652,6 @@ def _sym_genvar_indexed_array(expression):
                     return False
                 source_type = getattr(symbol.type, "canonicalType", None)
                 if type(source_type).__name__ != "FixedSizeUnpackedArrayType":
-                    return False
-                if (type(source_type.elementType.canonicalType).__name__
-                        == "FixedSizeUnpackedArrayType"):
                     return False
                 shape = _fixed_array_dimensions(source_type, max_cells=None)
                 if shape is None:
@@ -37955,7 +37953,7 @@ def convert_var_sym(sm, m):
         try:
             fixed = _fixed_array_dimensions(m.type.canonicalType,
                                             max_cells=None)
-            retain_fixed = fixed is not None and len(fixed[0]) == 1
+            retain_fixed = fixed is not None and len(fixed[0]) >= 1
         except Exception:
             retain_fixed = False
     if _sym_array_point_dependent(sm, m) or retain_fixed:
@@ -38004,12 +38002,12 @@ def _convert_unpacked_decl_sym(sm, m, direction=None, isym=None):
         shape_is_parametric = _sym_array_point_dependent(sm, symbol)
         if not shape_is_parametric:
             # `--retain-proc-rewrites` is the source-shaped canonical-E
-            # memory route.  Keep a fixed one-rank declaration there too;
+            # memory route.  Keep a fixed declaration there too;
             # the non-retained route continues to flatten it into cells.
             fixed = _fixed_array_dimensions(array_type, max_cells=None)
             if not (_sym_source_shaped_fixed_array(symbol)
                     or (_RETAIN_PROC_REWRITES and fixed is not None
-                        and len(fixed[0]) == 1)):
+                        and len(fixed[0]) >= 1)):
                 return None
         shape = _fixed_array_dimensions(array_type, max_cells=None)
         if shape is None:

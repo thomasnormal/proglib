@@ -88,15 +88,14 @@
             }
           },
           {
-            "kind": "Port",
+            "kind": "UnpackedDecl",
             "span": {
               "line": 5,
               "col": 22,
               "end_line": 5,
               "end_col": 34
             },
-            "name": "a[0][0]",
-            "dir": "out",
+            "name": "a",
             "width": {
               "kind": "PackedType",
               "packed": [
@@ -126,212 +125,58 @@
                 }
               ],
               "resolved": 8
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
-              "line": 5,
-              "col": 22,
-              "end_line": 5,
-              "end_col": 34
             },
-            "name": "a[0][1]",
-            "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 17,
-                      "end_line": 5,
-                      "end_col": 18
-                    },
-                    "value": 7,
-                    "resolved_width": null
+            "unpacked": [
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 5,
+                    "col": 25,
+                    "end_line": 5,
+                    "end_col": 26
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 19,
-                      "end_line": 5,
-                      "end_col": 20
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
-              "line": 5,
-              "col": 22,
-              "end_line": 5,
-              "end_col": 34
-            },
-            "name": "a[0][2]",
-            "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 17,
-                      "end_line": 5,
-                      "end_col": 18
-                    },
-                    "value": 7,
-                    "resolved_width": null
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 5,
+                    "col": 27,
+                    "end_line": 5,
+                    "end_col": 28
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 19,
-                      "end_line": 5,
-                      "end_col": 20
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
+                  "value": 1,
+                  "resolved_width": null
                 }
-              ],
-              "resolved": 8
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
-              "line": 5,
-              "col": 22,
-              "end_line": 5,
-              "end_col": 34
-            },
-            "name": "a[1][0]",
-            "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 17,
-                      "end_line": 5,
-                      "end_col": 18
-                    },
-                    "value": 7,
-                    "resolved_width": null
+              },
+              {
+                "msb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 5,
+                    "col": 30,
+                    "end_line": 5,
+                    "end_col": 31
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 19,
-                      "end_line": 5,
-                      "end_col": 20
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
-              "line": 5,
-              "col": 22,
-              "end_line": 5,
-              "end_col": 34
-            },
-            "name": "a[1][1]",
-            "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 17,
-                      "end_line": 5,
-                      "end_col": 18
-                    },
-                    "value": 7,
-                    "resolved_width": null
+                  "value": 0,
+                  "resolved_width": null
+                },
+                "lsb": {
+                  "kind": "Int",
+                  "span": {
+                    "line": 5,
+                    "col": 32,
+                    "end_line": 5,
+                    "end_col": 33
                   },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 19,
-                      "end_line": 5,
-                      "end_col": 20
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
+                  "value": 2,
+                  "resolved_width": null
                 }
-              ],
-              "resolved": 8
-            }
-          },
-          {
-            "kind": "Port",
-            "span": {
-              "line": 5,
-              "col": 22,
-              "end_line": 5,
-              "end_col": 34
-            },
-            "name": "a[1][2]",
-            "dir": "out",
-            "width": {
-              "kind": "PackedType",
-              "packed": [
-                {
-                  "msb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 17,
-                      "end_line": 5,
-                      "end_col": 18
-                    },
-                    "value": 7,
-                    "resolved_width": null
-                  },
-                  "lsb": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 5,
-                      "col": 19,
-                      "end_line": 5,
-                      "end_col": 20
-                    },
-                    "value": 0,
-                    "resolved_width": null
-                  }
-                }
-              ],
-              "resolved": 8
-            }
+              }
+            ],
+            "dir": "out"
           }
         ],
         "decls": [],

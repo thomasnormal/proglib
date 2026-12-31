@@ -523,7 +523,7 @@
               "name": "q"
             },
             "value": {
-              "kind": "BitSel",
+              "kind": "ArraySel",
               "span": {
                 "line": 26,
                 "col": 14,
@@ -531,43 +531,33 @@
                 "end_col": 27
               },
               "width": 8,
-              "value": {
-                "kind": "ArraySel",
-                "span": {
-                  "line": 26,
-                  "col": 14,
-                  "end_line": 26,
-                  "end_col": 24
+              "name": "weights",
+              "indices": [
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 26,
+                    "col": 22,
+                    "end_line": 26,
+                    "end_col": 23
+                  },
+                  "value": 0,
+                  "resolved_width": 32
                 },
-                "width": 0,
-                "name": "weights",
-                "indices": [
-                  {
-                    "kind": "Int",
-                    "span": {
-                      "line": 26,
-                      "col": 22,
-                      "end_line": 26,
-                      "end_col": 23
-                    },
-                    "value": 0,
-                    "resolved_width": 32
-                  }
-                ],
-                "part": null,
-                "unpacked": true
-              },
-              "index": {
-                "kind": "Int",
-                "span": {
-                  "line": 26,
-                  "col": 25,
-                  "end_line": 26,
-                  "end_col": 26
-                },
-                "value": 0,
-                "resolved_width": 32
-              }
+                {
+                  "kind": "Int",
+                  "span": {
+                    "line": 26,
+                    "col": 25,
+                    "end_line": 26,
+                    "end_col": 26
+                  },
+                  "value": 0,
+                  "resolved_width": 32
+                }
+              ],
+              "part": null,
+              "unpacked": true
             }
           }
         ],
@@ -773,26 +763,114 @@
                             }
                           },
                           "then": {
-                            "kind": "Unsupported",
+                            "kind": "NonblockingAssign",
                             "span": {
                               "line": 19,
                               "col": 13,
                               "end_line": 19,
                               "end_col": 37
                             },
-                            "sv_kind": "ElementSelect:default-point-index",
-                            "text": "weights[row][col] <= '0;"
+                            "target": {
+                              "kind": "ArraySel",
+                              "span": {
+                                "line": 19,
+                                "col": 13,
+                                "end_line": 19,
+                                "end_col": 30
+                              },
+                              "width": 8,
+                              "name": "weights",
+                              "indices": [
+                                {
+                                  "kind": "GenvarRef",
+                                  "span": {
+                                    "line": 19,
+                                    "col": 21,
+                                    "end_line": 19,
+                                    "end_col": 24
+                                  },
+                                  "name": "row"
+                                },
+                                {
+                                  "kind": "GenvarRef",
+                                  "span": {
+                                    "line": 19,
+                                    "col": 26,
+                                    "end_line": 19,
+                                    "end_col": 29
+                                  },
+                                  "name": "col"
+                                }
+                              ],
+                              "part": null,
+                              "unpacked": true
+                            },
+                            "value": {
+                              "kind": "Fill",
+                              "span": {
+                                "line": 19,
+                                "col": 34,
+                                "end_line": 19,
+                                "end_col": 36
+                              },
+                              "bit": "0",
+                              "resolved_width": 8
+                            }
                           },
                           "else": {
-                            "kind": "Unsupported",
+                            "kind": "NonblockingAssign",
                             "span": {
                               "line": 21,
                               "col": 13,
                               "end_line": 21,
                               "end_col": 36
                             },
-                            "sv_kind": "ElementSelect:default-point-index",
-                            "text": "weights[row][col] <= d;"
+                            "target": {
+                              "kind": "ArraySel",
+                              "span": {
+                                "line": 21,
+                                "col": 13,
+                                "end_line": 21,
+                                "end_col": 30
+                              },
+                              "width": 8,
+                              "name": "weights",
+                              "indices": [
+                                {
+                                  "kind": "GenvarRef",
+                                  "span": {
+                                    "line": 21,
+                                    "col": 21,
+                                    "end_line": 21,
+                                    "end_col": 24
+                                  },
+                                  "name": "row"
+                                },
+                                {
+                                  "kind": "GenvarRef",
+                                  "span": {
+                                    "line": 21,
+                                    "col": 26,
+                                    "end_line": 21,
+                                    "end_col": 29
+                                  },
+                                  "name": "col"
+                                }
+                              ],
+                              "part": null,
+                              "unpacked": true
+                            },
+                            "value": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 21,
+                                "col": 34,
+                                "end_line": 21,
+                                "end_col": 35
+                              },
+                              "width": 8,
+                              "name": "d"
+                            }
                           }
                         }
                       ]

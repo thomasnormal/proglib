@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential receipt for a nested unpacked-memory rank refusal."""
+"""Differential receipt for fixed nested unpacked-memory rank admission."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -60,7 +60,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("canonical E: exact nested unpacked-memory rank refusal")
+    print("canonical E: fixed nested unpacked-memory rank admitted")
     for simulator in ["iverilog"] + (["xrun"] if shutil.which("xrun") else []):
         with tempfile.TemporaryDirectory(prefix="sv-nested-memory-rank-") as work:
             work = Path(work)

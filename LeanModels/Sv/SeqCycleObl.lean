@@ -450,6 +450,12 @@ def CoreMemDesign.readsIdxV (E : CoreMemDesign) (env : IEnv) (elems : List (Stri
   | .error _ => E.readsV env elems none e
 termination_by 2 * sizeOf e + 1
 
+def CoreMemDesign.readsIdxListV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat)) :
+    List PExpr → List String
+  | [] => []
+  | e :: es => E.readsIdxV env elems e ++ E.readsIdxListV env elems es
+termination_by es => 2 * sizeOf es + 1
+
 /-- **The names `evalV` reads on the view**, arm by arm: a compiled scalar subexpression reads its compiled
 identifiers, a memory element read reads its index (the memory view is not a name). -/
 def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
@@ -461,7 +467,10 @@ def CoreMemDesign.readsV (E : CoreMemDesign) (env : IEnv) (elems : List (String 
           match E.netArrayElemWidth? name with
           | some _ => E.readsIdxV env elems index ++ E.netArrayElemReads name
           | none => (instExpr2 env (E.widthsOf elems) ctx e).idents
-  | e@(.arrayElem _ _) => (instExpr2 env (E.widthsOf elems) ctx e).idents
+  | e@(.arrayElem name indices) =>
+      match E.memDecl? name with
+      | some _ => E.readsIdxListV env elems indices
+      | none => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | e@(.arrayPart _ _ _ _ _) => (instExpr2 env (E.widthsOf elems) ctx e).idents
   | .aggregateMember .. => []
   | e@(.bitSel base index) =>
@@ -1117,6 +1126,18 @@ theorem CoreMemDesign.evalIdxV_congr {E : CoreMemDesign} {env : IEnv} {elems : L
           rw [he] at h
           exact CoreMemDesign.evalV_congr none e h
 
+theorem CoreMemDesign.evalIdxListV_congr {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
+    {v v' : SvState} {mv : MemV} :
+    ∀ (es : List PExpr),
+      (∀ x ∈ E.readsIdxListV env elems es, SvState.lookup v x = SvState.lookup v' x) →
+      E.evalIdxListV env elems v mv es = E.evalIdxListV env elems v' mv es
+  | [], _ => by simp [CoreMemDesign.evalIdxListV]
+  | e :: es, h => by
+      simp only [CoreMemDesign.readsIdxListV, List.mem_append] at h
+      simp only [CoreMemDesign.evalIdxListV]
+      rw [CoreMemDesign.evalIdxV_congr e (fun x hx => h x (Or.inl hx)),
+        CoreMemDesign.evalIdxListV_congr es (fun x hx => h x (Or.inr hx))]
+
 /-- **`evalV` reads the view only at `readsV`**: two views that agree there give the same value. -/
 theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List (String × Nat)}
     {v v' : SvState} {mv : MemV} :
@@ -1217,10 +1238,14 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
       cases indices with
       | nil =>
           simp only [CoreMemDesign.readsV] at h
-          by_cases hm : (E.memDecl? name).isSome
-          · simp [CoreMemDesign.evalV, hm]
-          · simp only [CoreMemDesign.evalV, hm, Bool.not_eq_true]
-            exact CoreMemDesign.evalScalarV_congr h
+          cases hmd : E.memDecl? name with
+          | none =>
+              simp only [CoreMemDesign.readsV, hmd] at h
+              simp only [CoreMemDesign.evalV, hmd]
+              exact CoreMemDesign.evalScalarV_congr h
+          | some md =>
+              simp [CoreMemDesign.evalV, hmd, CoreMemDesign.evalIdxListV,
+                CoreMemDecl.readPathV]
       | cons i is =>
           cases is with
           | nil =>
@@ -1254,10 +1279,15 @@ theorem CoreMemDesign.evalV_congr {E : CoreMemDesign} {env : IEnv} {elems : List
                   rw [CoreMemDesign.evalIdxV_congr i h]
           | cons j js =>
               simp only [CoreMemDesign.readsV] at h
-              by_cases hm : (E.memDecl? name).isSome
-              · simp [CoreMemDesign.evalV, hm]
-              · simp only [CoreMemDesign.evalV, hm, Bool.not_eq_true]
-                exact CoreMemDesign.evalScalarV_congr h
+              cases hmd : E.memDecl? name with
+              | none =>
+                  simp only [CoreMemDesign.readsV, hmd] at h
+                  simp only [CoreMemDesign.evalV, hmd]
+                  exact CoreMemDesign.evalScalarV_congr h
+              | some md =>
+                  simp only [CoreMemDesign.readsV, hmd] at h
+                  simp only [CoreMemDesign.evalV, hmd]
+                  rw [CoreMemDesign.evalIdxListV_congr (i :: j :: js) h]
   | ctx, .arrayPart name indices mode a b, h => by
       simp only [CoreMemDesign.readsV] at h
       simp only [CoreMemDesign.evalV]

@@ -5,11 +5,12 @@ import LeanModels.Sv.Kernel.CoreMem
 # Retained declaration to E-memory bridge
 
 **Status: derived elaboration bridge.**  `UnpackedDecl` keeps the source
-declaration and symbolic bounds in the envelope.  This module evaluates one
-unpacked dimension at a concrete parameter point and creates the corresponding
-native E memory shape/state.  It deliberately admits only one unpacked rank,
-which is the shape used by FIFO storage; nested memories remain a named loud
-boundary until their row-major state is specified.
+  declaration and symbolic bounds in the envelope.  This module evaluates fixed
+  unpacked dimensions at a concrete parameter point and creates the corresponding
+  native E memory shape/state.  One-rank shapes retain the historical
+  label-indexed representation.  Nested fixed dimensions use the same native
+  memory block with row-major flattened storage.  Dynamic, associative, queue
+  and aggregate forms remain named loud boundaries.
 -/
 
 namespace LeanModels.Sv
@@ -19,11 +20,22 @@ open Kernel
 def evalMemDim (env : IEnv) (d : PDim) : Except String (Int × Int) := do
   return (← evalConstInt env d.msb, ← evalConstInt env d.lsb)
 
+def evalMemDims (env : IEnv) : List PDim → Except String (List (Int × Int))
+  | [] => .ok []
+  | d :: rest => do
+      let head ← evalMemDim env d
+      let tail ← evalMemDims env rest
+      .ok (head :: tail)
+
+def memDimProduct : List (Int × Int) → Nat
+  | [] => 1
+  | d :: rest => MemShape.dimCount d * memDimProduct rest
+
 def PDecl.memShapeWithId? (env : IEnv) (pd : PDecl) (id : MemId) :
     Except String (Option MemShape) :=
   match pd.unpackedDims with
   | [] => .ok none
-  | [d] => do
+  | dims => do
       -- Declaration types may contain constant-function calls in their
       -- packed bounds (§13.4.3).  Close those calls through the existing
       -- evaluator before reading the memory element width, just as the
@@ -31,13 +43,19 @@ def PDecl.memShapeWithId? (env : IEnv) (pd : PDecl) (id : MemId) :
       -- exact-int path used by the executable loop tier.
       let ty ← closeTypeCalls env pd.type
       let w ← if env.exactLoops then ty.widthExact env else ty.width env
-      let (msb, lsb) ← evalMemDim env d
+      let evaluated ← evalMemDims env dims
       if w == 0 then
         .error s!"decl '{pd.name}': zero-width unpacked element"
       else
-        .ok (some ({ name := pd.name, elemWidth := w, msb := msb, lsb := lsb, id := id, signed := pd.isSigned, twoState := pd.twoState, isNet := pd.isNet } : MemShape))
-  | _ :: _ :: _ =>
-      .error s!"decl '{pd.name}': nested unpacked memory rank outside E (UnpackedDecl:rank)"
+        match evaluated with
+        | [(msb, lsb)] =>
+            .ok (some ({ name := pd.name, elemWidth := w, msb := msb, lsb := lsb, id := id, signed := pd.isSigned, twoState := pd.twoState, isNet := pd.isNet } : MemShape))
+        | _ =>
+            let total := memDimProduct evaluated
+            if total == 0 then
+              .error s!"decl '{pd.name}': zero-width unpacked dimension"
+            else
+              .ok (some ({ name := pd.name, elemWidth := w, msb := 0, lsb := Int.ofNat total - 1, dims := evaluated, id := id, signed := pd.isSigned, twoState := pd.twoState, isNet := pd.isNet } : MemShape))
 
 /-- Compatibility view for source-shaped adapters that do not carry a scope
 path.  Canonical elaboration uses `memShapeWithId?` with the declaration's
@@ -73,15 +91,23 @@ def PDecl.memTarget? (env : IEnv) (pd : PDecl) (target : PLhs) :
   let some shape ← pd.memShape? env
     | .error s!"decl '{pd.name}': target is not an unpacked memory"
   match target with
-  | .arrayElem n [index] =>
+  | .arrayElem n indices =>
       if n != pd.name then
         .error s!"array target '{n}' does not name declaration '{pd.name}'"
       else
-        match evalInt env index with
-        | .ok i => .ok (some (shape, i))
-        | .error e => .error s!"array target '{n}' index: {e}"
-  | .arrayElem n _ =>
-      .error s!"array target '{n}' has rank outside E (UnpackedDecl:rank)"
+        let expected := if shape.dims.isEmpty then 1 else shape.dims.length
+        if indices.length != expected then
+          .error s!"array target '{n}' has {indices.length} indices for {expected} unpacked dimensions"
+        else
+          let labels ← indices.mapM fun index =>
+            match evalInt env index with
+            | .ok i => .ok i
+            | .error e => .error s!"array target '{n}' index: {e}"
+          if shape.dims.isEmpty then
+            .ok (some (shape, labels.head?.getD shape.oobIndex))
+          else
+            let flat := MemShape.flatLabels? shape.dims labels |>.map Int.ofNat
+            .ok (some (shape, flat.getD shape.oobIndex))
   | .arrayPart n _ _ _ _ =>
       .error s!"array part target '{n}' is outside the one-cell E memory fragment"
   | _ => .error s!"target '{pd.name}' is not an unpacked array element"

@@ -5835,20 +5835,16 @@ mutual
 def CoreMemDesign.evalFunctionMemoryExprRewrite (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState)
     (ordinary : PExpr → Res LVec) : PExpr → Res PExpr
-  | .arrayElem name [index] => do
-      let index' ← E.evalFunctionMemoryExprRewrite env elems st ordinary index
-      match E.memDecl? name with
-      | some md =>
-          let iv ← ordinary index'
-          let some value := st.memory.readIndexId md.shape.id (PExpr.indexSigned env index') iv
-            | .unsupported s!"ArraySel: memory identity for '{name}' is not present"
-          .ok (.lit value)
-      | none => .ok (.arrayElem name [index'])
   | .arrayElem name indices => do
       let indices' ← E.evalFunctionMemoryExprRewriteList env elems st ordinary indices
-      if E.memDecl? name |>.isSome then
-        .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
-      else .ok (.arrayElem name indices')
+      match E.memDecl? name with
+      | some md =>
+          let values ← indices'.mapM ordinary
+          let signs := indices'.map (PExpr.indexSigned env)
+          let some value := st.memory.readPathId md.shape.id signs values
+            | .unsupported s!"ArraySel: memory identity for '{name}' is not present"
+          .ok (.lit value)
+      | none => .ok (.arrayElem name indices')
   | .bitSel base index => do
       let base' ← E.evalFunctionMemoryExprRewrite env elems st ordinary base
       let index' ← E.evalFunctionMemoryExprRewrite env elems st ordinary index
@@ -6348,6 +6344,15 @@ def CoreMemDesign.evalIndexLocals (E : CoreMemDesign) (env : IEnv) (elems : List
   | .error _ => E.evalExprLocals env elems st none locals e
 termination_by 2 * sizeOf e + 1
 
+def CoreMemDesign.evalIndexLocalsList (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
+    (st : CoreMemState) (locals : SvState) : List PExpr → Res (List LVec)
+  | [] => .ok []
+  | e :: es => do
+      let x ← E.evalIndexLocals env elems st locals e
+      let xs ← E.evalIndexLocalsList env elems st locals es
+      .ok (x :: xs)
+termination_by es => 2 * sizeOf es + 1
+
 def CoreMemDesign.evalAggPath (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) :
     List (Option String × Option PExpr) → Res AggPath
@@ -6388,12 +6393,16 @@ def CoreMemDesign.evalExprLocals (E : CoreMemDesign) (env : IEnv) (elems : List 
           if E.netArrayElemWidth? name |>.isSome then
             let iv ← E.evalIndexLocals env elems st locals index
             E.evalNetArrayElemV (locals ++ E.scalar.view st.scalar) name iv
-          else
-            E.evalScalarLocals env elems st ctx locals e
-  | e@(.arrayElem name _) =>
-      if E.memDecl? name |>.isSome then
-        .unsupported s!"ArraySel:rank: memory '{name}' is not a one-rank element select"
-      else E.evalScalarLocals env elems st ctx locals e
+          else E.evalScalarLocals env elems st ctx locals e
+  | e@(.arrayElem name indices) => do
+      match E.memDecl? name with
+      | some md =>
+          let idxs ← E.evalIndexLocalsList env elems st locals indices
+          let signs := indices.map (PExpr.indexSigned env)
+          match st.memory.readPathId md.shape.id signs idxs with
+          | some v => .ok v
+          | none => .unsupported s!"ArraySel: memory identity for '{name}' is not present"
+      | none => E.evalScalarLocals env elems st ctx locals e
   | e@(.arrayPart name _ _ _ _) =>
       match E.memDecl? name with
       | some _ =>
@@ -6836,28 +6845,24 @@ def CoreMemDesign.issueTarget (E : CoreMemDesign) (env : IEnv) (elems : List (St
                   | .missing => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
                   | .noOp => .ok ([], [])
                   | .queued u => .ok ([], [u])
-          | _ => .unsupported s!"11.5.1: memory NBA target '{name}' is not one-rank"
+          | _ => do
+              let idxs ← indices.mapM (E.evalIndex env elems st)
+              let signs := indices.map (PExpr.indexSigned env)
+              match st.memory.issuePathNba md.shape.id signs idxs value with
+              | .missing => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
+              | .noOp => .ok ([], [])
+              | .queued u => .ok ([], [u])
   | target => E.issueScalarTarget env elems st target value
 
 def CoreMemDesign.writeMemoryAssign (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (target : PLhs)
     (md : CoreMemDecl) (value : LVec) : Res CoreMemState :=
   match target with
-  | .arrayElem _ [(.int k)] =>
-      match st.memory.lookupId md.shape.id with
-      | some block =>
-          let converted := md.shape.convert value
-          if block.read k == converted then .ok st
-          else
-            match LeanModels.Sv.MemState.writeTarget env md.source target value st.memory with
-            | .error msg => .unsupported msg
-            | .ok none => .unsupported "10.3: continuous target is not one-rank"
-            | .ok (some memory) => .ok { st with memory }
-      | none => .unsupported s!"10.3: memory identity for '{md.source.name}' is not present"
-  | .arrayElem name [index] =>
+  | .arrayElem name indices =>
       do
-        let idx ← E.evalIndex env elems st index
-        match st.memory.writeIndexId md.shape.id (PExpr.indexSigned env index) idx value with
+        let idxs ← indices.mapM (E.evalIndex env elems st)
+        let signs := indices.map (PExpr.indexSigned env)
+        match st.memory.writePathId md.shape.id signs idxs value with
         | some memory => .ok { st with memory }
         | none => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
   | _ =>
@@ -7023,14 +7028,13 @@ def CoreMemDesign.writeInitialCell (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState)
     (target : PLhs) (name : String) (md : CoreMemDecl) (value : LVec) : Res CoreMemState :=
   match target with
-  | .arrayElem _ [index] =>
+  | .arrayElem _ indices =>
       do
-        let idx ← E.evalIndex env elems st index
-        match st.memory.writeIndexId md.shape.id (PExpr.indexSigned env index) idx value with
+        let idxs ← indices.mapM (E.evalIndex env elems st)
+        let signs := indices.map (PExpr.indexSigned env)
+        match st.memory.writePathId md.shape.id signs idxs value with
         | some memory => .ok { st with memory }
         | none => .unsupported s!"11.5.1: memory identity for '{name}' is not present"
-  | .arrayElem _ _ => .unsupported
-      s!"11.5.1: memory initial target '{name}' is not one-rank"
   | _ => .unsupported "11.5.1: packed or concatenated initial target is outside this E slice"
 
 def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
@@ -7052,14 +7056,12 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
           | some width => do
               let v ← E.evalAssignExprLocals env elems st (some width) [] value
               .ok (E.setScalarState st name v)
-      | .arrayElem name [_] =>
+      | .arrayElem name indices =>
           match E.memDecl? name with
           | none => .unsupported s!"11.5.1: memory initial target '{name}' is undeclared"
           | some md => do
               let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) [] value
               E.writeInitialCell env elems st target name md v
-      | .arrayElem name _ =>
-          .unsupported s!"11.5.1: memory initial target '{name}' is not one-rank"
       | .bitSel .. | .partSel .. =>
           E.execScalarTarget env elems st target value
       | _ => .unsupported "11.5.1: packed or concatenated initial target is outside this E slice"
@@ -7191,15 +7193,13 @@ def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
               | some width => do
                   let v ← E.evalAssignExprLocals env elems st (some width) locals value
                   .ok (E.setScalarState st name v, locals)
-      | .arrayElem name [_] =>
+      | .arrayElem name indices =>
           match E.memDecl? name with
           | none => .unsupported s!"9.2.2.2: memory implicit target '{name}' is undeclared"
           | some md => do
               let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) locals value
               let st' ← E.writeInitialCell env elems st target name md v
               .ok (st', locals)
-      | .arrayElem name _ =>
-          .unsupported s!"9.2.2.2: memory implicit target '{name}' is not one-rank"
       | .bitSel .. => do
           let v ← E.evalExprLocals env elems st none locals value
           let st' ← E.execScalarTarget env elems st target (PExpr.lit v)
@@ -7366,7 +7366,7 @@ def CoreMemDesign.execCombStmtFuelAssign (E : CoreMemDesign) (env : IEnv)
       match target with
       | .ident name =>
           E.execCombStmtFuelAssign env elems st view locals assignmentCtx fuel (.blockingAssign name value)
-      | .arrayElem name [_] =>
+      | .arrayElem name indices =>
           match E.memDecl? name with
           | none => do
               let st' ← E.execScalarTarget env elems st target value
@@ -7377,8 +7377,6 @@ def CoreMemDesign.execCombStmtFuelAssign (E : CoreMemDesign) (env : IEnv)
               else E.evalCombAssignExprLocals assignmentCtx env elems st (some md.shape.elemWidth) locals value
               let st' ← E.writeInitialCell env elems st target name md v
               .ok (st', view, locals)
-      | .arrayElem name _ =>
-          .unsupported s!"9.2.2.2: memory always_comb target '{name}' is not one-rank"
       | .partSel name msb lsb => do
           let hi ← E.evalIndex env elems st msb
           let lo ← E.evalIndex env elems st lsb
@@ -7489,7 +7487,7 @@ def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
       match target with
       | .ident name =>
           E.execCombStmtFuel env elems st view locals fuel (.blockingAssign name value)
-      | .arrayElem name [_] =>
+      | .arrayElem name indices =>
           match E.memDecl? name with
           | none => do
               let st' ← E.execScalarTarget env elems st target value
@@ -7500,8 +7498,6 @@ def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
               else E.evalExprLocals env elems st (some md.shape.elemWidth) locals value
               let st' ← E.writeInitialCell env elems st target name md v
               .ok (st', view, locals)
-      | .arrayElem name _ =>
-          .unsupported s!"9.2.2.2: memory always_comb target '{name}' is not one-rank"
       | .partSel name msb lsb => do
           let hi ← E.evalIndex env elems st msb
           let lo ← E.evalIndex env elems st lsb
@@ -7962,11 +7958,9 @@ def CoreMemDesign.execBlockingTargetAssign (E : CoreMemDesign) (env : IEnv)
       match E.memDecl? name with
       | none => E.execScalarTarget env elems st (.arrayElem name indices) value
       | some md =>
-          match indices with
-          | [_] => do
-              let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) [] value
-              E.writeInitialCell env elems st target name md v
-          | _ => .unsupported s!"9.2.2.1: memory edge target '{name}' is not one-rank"
+          do
+            let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) [] value
+            E.writeInitialCell env elems st target name md v
   | target => E.execScalarTarget env elems st target value
 
 def CoreMemDesign.execBlockingIdentLocalAssign (E : CoreMemDesign) (env : IEnv)
@@ -8016,11 +8010,9 @@ def CoreMemDesign.execStmtFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : L
               let v ← E.evalAssignExprLocals env elems st (some width) locals value
               CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueScalarTarget env elems st target v))
           | some md =>
-              match indices with
-              | [_] => do
-                  let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) locals value
-                  CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
-              | _ => .unsupported s!"11.5.1: memory target '{name}' is not one-rank"
+              do
+                let v ← E.evalAssignExprLocals env elems st (some md.shape.elemWidth) locals value
+                CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
       | target => do
           let (_, width) ← E.scalarLhs2 env elems target
           let v ← E.evalAssignExprLocals env elems st (some width) locals value
@@ -8105,11 +8097,9 @@ def CoreMemDesign.execBlockingTarget (E : CoreMemDesign) (env : IEnv)
       match E.memDecl? name with
       | none => E.execScalarTarget env elems st (.arrayElem name indices) value
       | some md =>
-          match indices with
-          | [_] => do
-              let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
-              E.writeInitialCell env elems st target name md v
-          | _ => .unsupported s!"9.2.2.1: memory edge target '{name}' is not one-rank"
+          do
+            let v ← E.evalExpr env elems st (some md.shape.elemWidth) value
+            E.writeInitialCell env elems st target name md v
   | target => E.execScalarTarget env elems st target value
 
 def CoreMemDesign.execBlockingIdentLocal (E : CoreMemDesign) (env : IEnv)
@@ -8159,11 +8149,9 @@ def CoreMemDesign.execStmtFuel (E : CoreMemDesign) (env : IEnv) (elems : List (S
               let v ← E.evalExprLocals env elems st (some width) locals value
               CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueScalarTarget env elems st target v))
           | some md =>
-              match indices with
-              | [_] => do
-                  let v ← E.evalExprLocals env elems st (some md.shape.elemWidth) locals value
-                  CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
-              | _ => .unsupported s!"11.5.1: memory target '{name}' is not one-rank"
+              do
+                let v ← E.evalExprLocals env elems st (some md.shape.elemWidth) locals value
+                CoreMemExec.withLocals locals (CoreMemExec.fromQueue st (E.issueTarget env elems st target v))
       | target => do
           let (_, width) ← E.scalarLhs2 env elems target
           let v ← E.evalExprLocals env elems st (some width) locals value

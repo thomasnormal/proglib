@@ -13,8 +13,6 @@ def initialResult : Res String := do
   let _ ← d.initialState
   .ok "ok"
 
-#guard match initialResult with
-  | .unsupported msg => msg == "decl 'tree': nested unpacked memory rank outside E (UnpackedDecl:rank)"
-  | .ok _ | .timeout => false
+#guard initialResult == .ok "ok"
 
 end Examples.«system-verilog».sem2.nested_memory_rank_refuse_e
