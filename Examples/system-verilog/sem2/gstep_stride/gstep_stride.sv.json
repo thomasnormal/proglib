@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "Examples/system-verilog/sem2/gstep_stride/gstep_stride.sv",
-      "sha256": "1ac8d646776250310ca2c43fa2530aa006cdbe6cbb9ed214dbe62f1198963912"
+      "sha256": "1d0150391f7e1e23156d03053ceb5eba1230a94aaa21b31ca2cbbe32b31057a0"
     }
   ],
   "packages": [],
@@ -20,9 +20,9 @@
       {
         "kind": "Module",
         "span": {
-          "line": 5,
+          "line": 7,
           "col": 1,
-          "end_line": 14,
+          "end_line": 16,
           "end_col": 10
         },
         "name": "gstep_stride",
@@ -31,9 +31,9 @@
           {
             "kind": "ParameterDecl",
             "span": {
-              "line": 5,
+              "line": 7,
               "col": 37,
-              "end_line": 5,
+              "end_line": 7,
               "end_col": 42
             },
             "name": "N",
@@ -44,9 +44,9 @@
                   "msb": {
                     "kind": "Int",
                     "span": {
-                      "line": 5,
+                      "line": 7,
                       "col": 37,
-                      "end_line": 5,
+                      "end_line": 7,
                       "end_col": 42
                     },
                     "value": 31,
@@ -55,9 +55,9 @@
                   "lsb": {
                     "kind": "Int",
                     "span": {
-                      "line": 5,
+                      "line": 7,
                       "col": 37,
-                      "end_line": 5,
+                      "end_line": 7,
                       "end_col": 42
                     },
                     "value": 0,
@@ -70,9 +70,9 @@
             "default": {
               "kind": "Int",
               "span": {
-                "line": 5,
+                "line": 7,
                 "col": 41,
-                "end_line": 5,
+                "end_line": 7,
                 "end_col": 42
               },
               "value": 4,
@@ -87,9 +87,9 @@
           {
             "kind": "Port",
             "span": {
-              "line": 6,
+              "line": 8,
               "col": 24,
-              "end_line": 6,
+              "end_line": 8,
               "end_col": 25
             },
             "name": "a",
@@ -101,9 +101,9 @@
                   "msb": {
                     "kind": "Binary",
                     "span": {
-                      "line": 6,
+                      "line": 8,
                       "col": 17,
-                      "end_line": 6,
+                      "end_line": 8,
                       "end_col": 20
                     },
                     "width": null,
@@ -111,9 +111,9 @@
                     "left": {
                       "kind": "ParamRef",
                       "span": {
-                        "line": 6,
+                        "line": 8,
                         "col": 17,
-                        "end_line": 6,
+                        "end_line": 8,
                         "end_col": 18
                       },
                       "name": "N"
@@ -121,9 +121,9 @@
                     "right": {
                       "kind": "Int",
                       "span": {
-                        "line": 6,
+                        "line": 8,
                         "col": 19,
-                        "end_line": 6,
+                        "end_line": 8,
                         "end_col": 20
                       },
                       "value": 1,
@@ -133,9 +133,9 @@
                   "lsb": {
                     "kind": "Int",
                     "span": {
-                      "line": 6,
+                      "line": 8,
                       "col": 21,
-                      "end_line": 6,
+                      "end_line": 8,
                       "end_col": 22
                     },
                     "value": 0,
@@ -149,9 +149,9 @@
           {
             "kind": "Port",
             "span": {
-              "line": 7,
+              "line": 9,
               "col": 24,
-              "end_line": 7,
+              "end_line": 9,
               "end_col": 25
             },
             "name": "y",
@@ -163,9 +163,9 @@
                   "msb": {
                     "kind": "Binary",
                     "span": {
-                      "line": 7,
+                      "line": 9,
                       "col": 17,
-                      "end_line": 7,
+                      "end_line": 9,
                       "end_col": 20
                     },
                     "width": null,
@@ -173,9 +173,9 @@
                     "left": {
                       "kind": "ParamRef",
                       "span": {
-                        "line": 7,
+                        "line": 9,
                         "col": 17,
-                        "end_line": 7,
+                        "end_line": 9,
                         "end_col": 18
                       },
                       "name": "N"
@@ -183,9 +183,9 @@
                     "right": {
                       "kind": "Int",
                       "span": {
-                        "line": 7,
+                        "line": 9,
                         "col": 19,
-                        "end_line": 7,
+                        "end_line": 9,
                         "end_col": 20
                       },
                       "value": 1,
@@ -195,9 +195,9 @@
                   "lsb": {
                     "kind": "Int",
                     "span": {
-                      "line": 7,
+                      "line": 9,
                       "col": 21,
-                      "end_line": 7,
+                      "end_line": 9,
                       "end_col": 22
                     },
                     "value": 0,
@@ -215,9 +215,9 @@
           {
             "kind": "GenerateFor",
             "span": {
-              "line": 10,
+              "line": 12,
               "col": 5,
-              "end_line": 12,
+              "end_line": 14,
               "end_col": 8
             },
             "label": "g",
@@ -225,9 +225,9 @@
             "init": {
               "kind": "Int",
               "span": {
-                "line": 10,
+                "line": 12,
                 "col": 21,
-                "end_line": 10,
+                "end_line": 12,
                 "end_col": 22
               },
               "value": 0,
@@ -236,9 +236,9 @@
             "bound": {
               "kind": "Binary",
               "span": {
-                "line": 10,
+                "line": 12,
                 "col": 24,
-                "end_line": 10,
+                "end_line": 12,
                 "end_col": 29
               },
               "width": 1,
@@ -246,9 +246,9 @@
               "left": {
                 "kind": "GenvarRef",
                 "span": {
-                  "line": 10,
+                  "line": 12,
                   "col": 24,
-                  "end_line": 10,
+                  "end_line": 12,
                   "end_col": 25
                 },
                 "name": "i"
@@ -256,9 +256,9 @@
               "right": {
                 "kind": "ParamRef",
                 "span": {
-                  "line": 10,
+                  "line": 12,
                   "col": 28,
-                  "end_line": 10,
+                  "end_line": 12,
                   "end_col": 29
                 },
                 "name": "N"
@@ -267,18 +267,18 @@
             "step": {
               "kind": "Binary",
               "span": {
-                "line": 10,
+                "line": 12,
                 "col": 31,
-                "end_line": 10,
+                "end_line": 12,
                 "end_col": 37
               },
               "op": "+",
               "left": {
                 "kind": "GenvarRef",
                 "span": {
-                  "line": 10,
+                  "line": 12,
                   "col": 31,
-                  "end_line": 10,
+                  "end_line": 12,
                   "end_col": 32
                 },
                 "name": "i"
@@ -286,9 +286,9 @@
               "right": {
                 "kind": "Int",
                 "span": {
-                  "line": 10,
+                  "line": 12,
                   "col": 36,
-                  "end_line": 10,
+                  "end_line": 12,
                   "end_col": 37
                 },
                 "value": 2,
@@ -300,26 +300,26 @@
               {
                 "kind": "Assign",
                 "span": {
-                  "line": 11,
+                  "line": 13,
                   "col": 14,
-                  "end_line": 11,
+                  "end_line": 13,
                   "end_col": 25
                 },
                 "target": {
                   "kind": "BitSel",
                   "span": {
-                    "line": 11,
+                    "line": 13,
                     "col": 14,
-                    "end_line": 11,
+                    "end_line": 13,
                     "end_col": 18
                   },
                   "width": 1,
                   "value": {
                     "kind": "Ident",
                     "span": {
-                      "line": 11,
+                      "line": 13,
                       "col": 14,
-                      "end_line": 11,
+                      "end_line": 13,
                       "end_col": 15
                     },
                     "width": 4,
@@ -328,9 +328,9 @@
                   "index": {
                     "kind": "GenvarRef",
                     "span": {
-                      "line": 11,
+                      "line": 13,
                       "col": 16,
-                      "end_line": 11,
+                      "end_line": 13,
                       "end_col": 17
                     },
                     "name": "i"
@@ -339,18 +339,18 @@
                 "value": {
                   "kind": "BitSel",
                   "span": {
-                    "line": 11,
+                    "line": 13,
                     "col": 21,
-                    "end_line": 11,
+                    "end_line": 13,
                     "end_col": 25
                   },
                   "width": 1,
                   "value": {
                     "kind": "Ident",
                     "span": {
-                      "line": 11,
+                      "line": 13,
                       "col": 21,
-                      "end_line": 11,
+                      "end_line": 13,
                       "end_col": 22
                     },
                     "width": 4,
@@ -359,9 +359,9 @@
                   "index": {
                     "kind": "GenvarRef",
                     "span": {
-                      "line": 11,
+                      "line": 13,
                       "col": 23,
-                      "end_line": 11,
+                      "end_line": 13,
                       "end_col": 24
                     },
                     "name": "i"

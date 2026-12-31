@@ -1,7 +1,9 @@
-// REFUSED (loud, `GenerateFor:step`; WP-L1): a stride-2 genvar step. It is legal
-// SystemVerilog (IEEE 1800-2023 27.4) and every simulator evaluates it, but ls-sv's
-// generate vocabulary is the +/-1 step (the semantic tier, the proof tactics): the
-// step is outside the tier, and so are `g = g * 2` and a parameter amount.
+// SUPPORTED (IEEE 1800-2023 27.4): a stride-2 genvar step is evaluated as a
+// constant source-shaped step and drives the even lanes. Xcelium 24.03-s004
+// reports x in the undriven output-variable bits, while Icarus 13.0 reports z
+// after lowering the partially driven output logic to a net. The named Icarus
+// disagreement is bound in harness/sv/cases2.json as
+// `iverilog-gstep-stride-undriven-output`.
 module gstep_stride #(parameter int N = 4) (
   input  logic [N-1:0] a,
   output logic [N-1:0] y

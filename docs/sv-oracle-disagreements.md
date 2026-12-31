@@ -150,6 +150,13 @@ independent elements. Under §23.2.2.3 an explicitly typed `output logic`
 defaults to a variable. The packed struct and union declarations in the
 member cases are also variables.
 
+`sem2/gstep_stride` has the same boundary with a stride-2 generate loop
+(IEEE 1800-2023 §27.4). The model and Xcelium 24.03-s004 produce
+`x1x1 / x0x0 / x1x1` for the three inputs, while Icarus 13.0 produces
+`z1z1 / z0z0 / z1z1` after lowering the partially driven output logic to a
+net. The hash-bound declaration is
+`iverilog-gstep-stride-undriven-output` in `harness/sv/cases2.json`.
+
 The affected exact fixtures are `bit_select_assign`,
 `noncanonical_bit_assign`, `packed_member_subrange`, `packed_member_bit`,
 `packed_union_subrange`, `packed_union_bit`, `nested_member_bit`,
