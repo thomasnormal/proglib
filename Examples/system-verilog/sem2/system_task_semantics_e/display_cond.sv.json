@@ -1,0 +1,234 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "display_cond",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/system_task_semantics_e/display_cond.sv",
+      "sha256": "050c9360a9f6745e3521bf313ac99d3c9b4aca2d357ebeb6425cc496f53c90ad"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 8,
+          "end_col": 10
+        },
+        "name": "display_cond",
+        "imports": [],
+        "params": [],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 33,
+              "end_line": 1,
+              "end_col": 36
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 50,
+              "end_line": 1,
+              "end_col": 54
+            },
+            "name": "fire",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 69,
+              "end_line": 1,
+              "end_col": 70
+            },
+            "name": "q",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 2,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 6
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 3,
+                "col": 5,
+                "end_line": 6,
+                "end_col": 24
+              },
+              "stmts": [
+                {
+                  "kind": "If",
+                  "span": {
+                    "line": 3,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 24
+                  },
+                  "cond": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 3,
+                      "col": 9,
+                      "end_line": 3,
+                      "end_col": 13
+                    },
+                    "width": 1,
+                    "name": "fire"
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "span": {
+                      "line": 3,
+                      "col": 15,
+                      "end_line": 6,
+                      "end_col": 8
+                    },
+                    "stmts": [
+                      {
+                        "kind": "SysCall",
+                        "span": {
+                          "line": 4,
+                          "col": 7,
+                          "end_line": 4,
+                          "end_col": 37
+                        },
+                        "name": "$display",
+                        "format": "%m fire=%0d",
+                        "args": [
+                          {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 4,
+                              "col": 31,
+                              "end_line": 4,
+                              "end_col": 35
+                            },
+                            "width": 1,
+                            "name": "fire"
+                          }
+                        ],
+                        "arg_signed": [
+                          false
+                        ]
+                      },
+                      {
+                        "kind": "NonblockingAssign",
+                        "span": {
+                          "line": 5,
+                          "col": 7,
+                          "end_line": 5,
+                          "end_col": 17
+                        },
+                        "target": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 5,
+                            "col": 7,
+                            "end_line": 5,
+                            "end_col": 8
+                          },
+                          "width": 1,
+                          "name": "q"
+                        },
+                        "value": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 5,
+                            "col": 12,
+                            "end_line": 5,
+                            "end_col": 16
+                          },
+                          "width": 1,
+                          "bits": "1"
+                        }
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "NonblockingAssign",
+                    "span": {
+                      "line": 6,
+                      "col": 14,
+                      "end_line": 6,
+                      "end_col": 24
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 6,
+                        "col": 14,
+                        "end_line": 6,
+                        "end_col": 15
+                      },
+                      "width": 1,
+                      "name": "q"
+                    },
+                    "value": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 6,
+                        "col": 19,
+                        "end_line": 6,
+                        "end_col": 23
+                      },
+                      "width": 1,
+                      "bits": "0"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

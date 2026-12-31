@@ -28,7 +28,7 @@ def main():
         if Path(generated.name).read_bytes() != ENVELOPE.read_bytes():
             raise RuntimeError("stale envelope")
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
-    print("ordinary route: SysCall:$error:arguments is a named refusal")
+    print("ordinary route: SysCall:$error:side-effect is a named refusal")
     print("reason: argument evaluation can execute a side-effecting function")
 
 

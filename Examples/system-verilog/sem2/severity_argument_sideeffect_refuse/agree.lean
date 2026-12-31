@@ -13,7 +13,7 @@ load_design_sv2 severityArgumentSideeffect
    state-changing function therefore cannot be admitted as a state-preserving
    severity task.  The ordinary route must refuse before producing a state. -/
 #guard match severityArgumentSideeffect.pdesign.processes with
-  | [.alwaysFF _ (.block [_, .ifStmt _ (.unsupported "SysCall:$error:arguments" _) _])] => true
+  | [.alwaysFF _ (.block [_, .ifStmt _ (.unsupported "SysCall:$error:side-effect" _) _])] => true
   | _ => false
 
 private def stimulus : List SvState :=
@@ -26,7 +26,7 @@ private def outputs : Res (List CoreMemState) := do
   runCoreMemRows d initial stimulus
 
 #guard match outputs with
-  | .unsupported msg => msg.contains "SysCall:$error:arguments"
+  | .unsupported msg => msg.contains "SysCall:$error:side-effect"
   | _ => false
 
 end Examples.«system-verilog».sem2.severity_argument_sideeffect_refuse

@@ -7,7 +7,8 @@ list. The canonical E memory executor carries that parser-shaped `SysCall` as
 a state-preserving no-op and emits a status that the design contains
 simulation-only checks. Calls with evaluated arguments are refused as
 `SysCall:<task>:arguments` because their expressions can change design state.
-`$fatal` remains a loud refusal until termination is modeled.
+`$fatal` is retained as a named termination task. The canonical E route returns a
+named termination result when it is reached.
 
 The source row is guarded by `if (fire)` in an `always_ff` process. Icarus
 Verilog 13.0 and Xcelium 24.03-s004 both accept the source. The receipt also

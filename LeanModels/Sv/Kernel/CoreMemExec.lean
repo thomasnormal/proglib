@@ -210,13 +210,41 @@ not a scalar `Design2` coercion: memory declarations remain source-shaped
 `MemShape`s, and the process check is deliberately only an admission check.
 Equation tactics must add their own memory-aware obligations before claiming a
 settled result. -/
-/-- IEEE 1800-2023 §20.10 severity tasks and §21.2 display tasks report diagnostics outside the
-canonical design state.  Their source-shaped nodes are retained as loud
-metadata, and the memory executor carries them as state-preserving no-ops.
-`$fatal` is deliberately excluded because it terminates simulation. -/
+/-! System-task classification is shared by the structural guard, every
+statement executor, and the initial-process scan.  Ingest2 appends
+`:arguments` to a retained task kind, so classification accepts the exact task
+name and that suffix while rejecting similarly prefixed names. -/
+inductive SimulationTaskClass where
+  | severity
+  | terminate
+  | other
+deriving Repr, BEq, DecidableEq, Inhabited
+
+def simulationTaskName (kind task : String) : Bool :=
+  kind == "SysCall:" ++ task || kind == "SysCall:" ++ task ++ ":arguments"
+
+/-! IEEE 1800-2023 §§20.10 and 21.2.  Diagnostic tasks have no design-state
+effect.  `$fatal`, `$finish`, and `$stop` terminate the simulation when reached
+and therefore remain a named non-value result. -/
+def classifySimulationTask (kind : String) : SimulationTaskClass :=
+  if simulationTaskName kind "$display" || simulationTaskName kind "$write" ||
+      simulationTaskName kind "$info" || simulationTaskName kind "$warning" ||
+      simulationTaskName kind "$error" then
+    .severity
+  else if simulationTaskName kind "$fatal" || simulationTaskName kind "$finish" ||
+      simulationTaskName kind "$stop" then
+    .terminate
+  else
+    .other
+
 def isSimulationSeverityTask (kind : String) : Bool :=
-  kind == "SysCall:$error" || kind == "SysCall:$warning" || kind == "SysCall:$info" ||
-  kind == "SysCall:$display"
+  classifySimulationTask kind == .severity
+
+def isSimulationTerminationTask (kind : String) : Bool :=
+  classifySimulationTask kind == .terminate
+
+def simulationTaskTerminationMessage (kind text : String) : String :=
+  s!"SimulationTerminated:{kind}: {text}"
 
 mutual
 
@@ -261,7 +289,9 @@ def CoreMemDesign.simulationSeverityStatus (d : CoreMemDesign) : Option String :
 def coreMemSupportedB : List CoreMemProc → Bool
   | [] => true
   | .unsupported kind _ :: rest =>
-      if isSimulationSeverityTask kind then coreMemSupportedB rest else false
+      match classifySimulationTask kind with
+      | .severity | .terminate => coreMemSupportedB rest
+      | .other => false
   | _ :: rest => coreMemSupportedB rest
 
 def coreMemNamesUniqueB : List String → Bool
@@ -3136,7 +3166,10 @@ The parser kind is retained only in the refusal message (IEEE 1800-2023
 §§10.3 and 11.5.1). -/
 mutual
 def coreMemUnsupportedStmt : PStmt → Option String
-  | .unsupported kind _ => some kind
+  | .unsupported kind _ =>
+      match classifySimulationTask kind with
+      | .severity | .terminate => none
+      | .other => some kind
   | .ifStmt _ yes none => coreMemUnsupportedStmt yes
   | .ifStmt _ yes (some no) =>
       (coreMemUnsupportedStmt yes).orElse (fun _ => coreMemUnsupportedStmt no)
@@ -3162,6 +3195,8 @@ def coreMemUnsupportedProcViol : List PProcess → Option String
   | .alwaysLatch body :: rest =>
       (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
   | .alwaysImplicit body :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | .alwaysEvent _ body :: rest =>
       (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
   | _ :: rest => coreMemUnsupportedProcViol rest
 end
@@ -7026,8 +7061,10 @@ def CoreMemDesign.execInitialStmt (E : CoreMemDesign) (env : IEnv)
       .unsupported "10.4.2: nonblocking assignment in a time-zero initializer"
   | fuel + 1, .caseStmt .. => .unsupported "12.5: case in a time-zero initializer is outside this slice"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then .ok st
-      else .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok st
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execInitialStmts (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → List PStmt → Res CoreMemState
@@ -7182,8 +7219,10 @@ def CoreMemDesign.execImplicitStmtFuel (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in implicit memory body"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then .ok (st, locals)
-      else .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok (st, locals)
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execImplicitStmtsFuel (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (locals : SvState) :
@@ -7375,8 +7414,10 @@ def CoreMemDesign.execCombStmtFuelAssign (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in always_comb body"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then .ok (st, view, locals)
-      else .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok (st, view, locals)
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execCombStmtsFuelAssign (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState)
@@ -7496,8 +7537,10 @@ def CoreMemDesign.execCombStmtFuel (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, .nbaAssign .. | fuel + 1, .nbaAssignL .. =>
       .unsupported "10.4.2: nonblocking assignment in always_comb body"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then .ok (st, view, locals)
-      else .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok (st, view, locals)
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execCombStmtsFuel (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (view locals : SvState) :
@@ -8005,10 +8048,10 @@ def CoreMemDesign.execStmtFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : L
           else
             .unsupported s!"12.5.3: {caseCheckName qualifier}"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then
-        .ok { state := st, scalarQ := [], memoryQ := [], locals }
-      else
-        .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execStmtsFuelAssign (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
@@ -8147,9 +8190,10 @@ def CoreMemDesign.execStmtFuel (E : CoreMemDesign) (env : IEnv) (elems : List (S
             | some body => E.execStmtFuel env elems st locals fuel body
           else .unsupported s!"12.5.3: {caseCheckName qualifier}"
   | fuel + 1, .unsupported kind text =>
-      if isSimulationSeverityTask kind then
-        .ok { state := st, scalarQ := [], memoryQ := [], locals }
-      else .unsupported s!"{kind}: {text}"
+      match classifySimulationTask kind with
+      | .severity => .ok { state := st, scalarQ := [], memoryQ := [], locals }
+      | .terminate => .unsupported (simulationTaskTerminationMessage kind text)
+      | .other => .unsupported s!"{kind}: {text}"
 
 def CoreMemDesign.execStmtsFuel (E : CoreMemDesign) (env : IEnv) (elems : List (String × Nat))
     (st : CoreMemState) (locals : SvState) : Nat → List PStmt → CoreMemExec
@@ -9732,7 +9776,10 @@ mutual
 
 def initialRuntimeTask : PStmt → Option String
   | .unsupported kind text =>
-      if kind.startsWith "SysCall:" then some s!"{kind}: {text}" else none
+      match classifySimulationTask kind with
+      | .severity => none
+      | .terminate => some (simulationTaskTerminationMessage kind text)
+      | .other => if kind.startsWith "SysCall:" then some s!"{kind}: {text}" else none
   | .block body => initialRuntimeTaskList body
   | .ifStmt _ yes no =>
       match initialRuntimeTask yes with

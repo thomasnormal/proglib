@@ -73,9 +73,9 @@ def main():
     run(["python3", "extractors/sv/extract.py", "--top", "wall_simulation_error",
          "-o", fatal_env.name, fatal_source.name])
     fatal = run(["python3", "harness/sv/refusal_census.py", "ordinary", fatal_env.name])
-    if "SysCall:$fatal" not in fatal.stdout:
-        raise RuntimeError(f"$fatal was not refused: {fatal.stdout}")
-    print("$fatal: named refusal retained until termination is modeled")
+    if "SysCall:$fatal" in fatal.stdout:
+        raise RuntimeError(f"$fatal remained a structural refusal: {fatal.stdout}")
+    print("$fatal: named termination task admitted; reached execution is a non-value result")
 
 
 if __name__ == "__main__":

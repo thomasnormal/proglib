@@ -809,8 +809,14 @@ partial def parsePStmt (j : Json) : Except String PStmt := do
               | .ok xs => !xs.isEmpty
               | .error _ => true
           | none => false
+        let hasSideEffectArgs := match getOptField j "args" with
+          | some args => match args.getArr? with
+              | .ok xs => xs.any (fun x => (getKind x).toOption == some "FunctionCall")
+              | .error _ => true
+          | none => false
         let kind := "SysCall:" ++ if fatal then "$fatal" else name
-        let kind := if hasArgs then kind ++ ":arguments" else kind
+        let kind := if hasSideEffectArgs then kind ++ ":side-effect"
+          else if hasArgs then kind ++ ":arguments" else kind
         return .unsupported kind
           "system task is outside the frozen procedural statement tier"
     | "LocalDecl" =>
