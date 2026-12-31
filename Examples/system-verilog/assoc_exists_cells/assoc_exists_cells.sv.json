@@ -158,7 +158,8 @@
                       },
                       "width": 1,
                       "name": "$assoc:present:$local_array:114:score[string:616e73776572]",
-                      "assoc_exists": true
+                      "assoc_exists": true,
+                      "signed": false
                     },
                     "right": {
                       "kind": "Ident",
@@ -170,7 +171,8 @@
                       },
                       "width": 1,
                       "name": "$assoc:present:$local_array:145:code[int:7]",
-                      "assoc_exists": true
+                      "assoc_exists": true,
+                      "signed": false
                     }
                   },
                   "then": {
@@ -473,7 +475,8 @@
                           },
                           "width": 1,
                           "name": "$assoc:present:$local_array:114:score[string:616e73776572]",
-                          "assoc_exists": true
+                          "assoc_exists": true,
+                          "signed": false
                         },
                         "right": {
                           "kind": "Ident",
@@ -485,7 +488,8 @@
                           },
                           "width": 1,
                           "name": "$assoc:present:$local_array:145:code[int:7]",
-                          "assoc_exists": true
+                          "assoc_exists": true,
+                          "signed": false
                         }
                       },
                       "right": {

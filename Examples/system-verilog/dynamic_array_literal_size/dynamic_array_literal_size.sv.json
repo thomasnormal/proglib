@@ -29,6 +29,25 @@
               "end_line": 3,
               "end_col": 15
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 7,
+              "end_line": 3,
+              "end_col": 15
+            },
             "name": "values[0]",
             "width": 32,
             "init": {
@@ -131,14 +150,49 @@
               },
               "stmts": [
                 {
-                  "kind": "Empty",
+                  "kind": "Block",
                   "span": {
                     "line": 6,
                     "col": 5,
                     "end_line": 6,
                     "end_col": 20
                   },
-                  "dynamic_array_allocation_lowered": true
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 6,
+                        "col": 5,
+                        "end_line": 6,
+                        "end_col": 20
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 5,
+                          "end_line": 6,
+                          "end_col": 20
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 6,
+                          "col": 5,
+                          "end_line": 6,
+                          "end_col": 20
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000100"
+                      },
+                      "dynamic_array_size_update": true
+                    }
+                  ],
+                  "dynamic_array_allocation_lowered": true,
+                  "dynamic_array_size_update": true
                 },
                 {
                   "kind": "BlockingAssign",
@@ -165,7 +219,7 @@
                     "span": null,
                     "width": 32,
                     "operand": {
-                      "kind": "Literal",
+                      "kind": "Ident",
                       "span": {
                         "line": 7,
                         "col": 14,
@@ -173,9 +227,10 @@
                         "end_col": 27
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000000000100",
-                      "dynamic_array_literal_size": true,
-                      "signed": true
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true,
+                      "dynamic_array_literal_size": true
                     }
                   }
                 },

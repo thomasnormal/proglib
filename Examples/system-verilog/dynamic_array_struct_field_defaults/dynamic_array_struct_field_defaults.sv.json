@@ -29,6 +29,25 @@
               "end_line": 14,
               "end_col": 15
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 14,
+              "col": 10,
+              "end_line": 14,
+              "end_col": 15
+            },
             "name": "dst[0].id",
             "width": 32,
             "init": {
@@ -153,14 +172,49 @@
               },
               "stmts": [
                 {
-                  "kind": "Empty",
+                  "kind": "Block",
                   "span": {
                     "line": 17,
                     "col": 5,
                     "end_line": 17,
                     "end_col": 17
                   },
-                  "dynamic_array_allocation_lowered": true
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 17,
+                        "col": 5,
+                        "end_line": 17,
+                        "end_col": 17
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 17,
+                          "col": 5,
+                          "end_line": 17,
+                          "end_col": 17
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 17,
+                          "col": 5,
+                          "end_line": 17,
+                          "end_col": 17
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000010"
+                      },
+                      "dynamic_array_size_update": true
+                    }
+                  ],
+                  "dynamic_array_allocation_lowered": true,
+                  "dynamic_array_size_update": true
                 },
                 {
                   "kind": "If",
@@ -181,7 +235,7 @@
                     "width": 1,
                     "op": "!=",
                     "left": {
-                      "kind": "Literal",
+                      "kind": "Ident",
                       "span": {
                         "line": 19,
                         "col": 9,
@@ -189,9 +243,10 @@
                         "end_col": 19
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000000000010",
-                      "dynamic_array_literal_size": true,
-                      "signed": true
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true,
+                      "dynamic_array_literal_size": true
                     },
                     "right": {
                       "kind": "Literal",
@@ -226,7 +281,7 @@
                         "format": "FAIL: size=%0d",
                         "args": [
                           {
-                            "kind": "Literal",
+                            "kind": "Ident",
                             "span": {
                               "line": 20,
                               "col": 34,
@@ -234,9 +289,10 @@
                               "end_col": 44
                             },
                             "width": 32,
-                            "bits": "00000000000000000000000000000010",
-                            "dynamic_array_literal_size": true,
-                            "signed": true
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true,
+                            "dynamic_array_literal_size": true
                           }
                         ],
                         "arg_signed": [

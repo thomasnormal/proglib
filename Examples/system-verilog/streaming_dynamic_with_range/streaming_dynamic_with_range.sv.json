@@ -29,6 +29,26 @@
               "end_line": 9,
               "end_col": 18
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true,
+            "static_local_storage": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 9,
+              "col": 9,
+              "end_line": 9,
+              "end_col": 18
+            },
             "name": "$local_array:278:payload[0]",
             "width": 32,
             "init": {
@@ -181,162 +201,541 @@
                   }
                 },
                 {
-                  "kind": "Empty",
+                  "kind": "Block",
                   "span": {
                     "line": 13,
                     "col": 5,
                     "end_line": 13,
                     "end_col": 21
                   },
-                  "dynamic_array_allocation_lowered": true
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 13,
+                        "col": 5,
+                        "end_line": 13,
+                        "end_col": 21
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000100"
+                      },
+                      "dynamic_array_size_update": true
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 13,
+                        "col": 5,
+                        "end_line": 13,
+                        "end_col": 21
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 12
+                        },
+                        "width": 32,
+                        "name": "$local_array:278:payload[0]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 13,
+                        "col": 5,
+                        "end_line": 13,
+                        "end_col": 21
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 12
+                        },
+                        "width": 32,
+                        "name": "$local_array:278:payload[1]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 13,
+                        "col": 5,
+                        "end_line": 13,
+                        "end_col": 21
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 12
+                        },
+                        "width": 32,
+                        "name": "$local_array:278:payload[2]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 13,
+                        "col": 5,
+                        "end_line": 13,
+                        "end_col": 21
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 12
+                        },
+                        "width": 32,
+                        "name": "$local_array:278:payload[3]"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 13,
+                          "col": 5,
+                          "end_line": 13,
+                          "end_col": 21
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000000"
+                      }
+                    }
+                  ],
+                  "dynamic_array_allocation_lowered": true,
+                  "dynamic_array_size_update": true
                 },
                 {
-                  "kind": "BlockingAssign",
+                  "kind": "If",
                   "span": {
                     "line": 14,
                     "col": 5,
                     "end_line": 14,
-                    "end_col": 21
+                    "end_col": 20
                   },
-                  "target": {
-                    "kind": "Ident",
+                  "cond": {
+                    "kind": "Binary",
                     "span": {
                       "line": 14,
                       "col": 5,
                       "end_line": 14,
-                      "end_col": 15
+                      "end_col": 20
                     },
-                    "width": 32,
-                    "name": "$local_array:278:payload[0]"
-                  },
-                  "value": {
-                    "kind": "Squash2",
-                    "span": null,
-                    "width": 32,
-                    "operand": {
-                      "kind": "Literal",
+                    "width": 1,
+                    "op": ">",
+                    "left": {
+                      "kind": "Ident",
                       "span": {
                         "line": 14,
-                        "col": 18,
+                        "col": 5,
                         "end_line": 14,
                         "end_col": 20
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000001100011"
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true
+                    },
+                    "right": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 14,
+                        "col": 5,
+                        "end_line": 14,
+                        "end_col": 20
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000000"
+                    },
+                    "dynamic_array_size_guard": true
+                  },
+                  "then": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 14,
+                      "col": 5,
+                      "end_line": 14,
+                      "end_col": 21
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 14,
+                        "col": 5,
+                        "end_line": 14,
+                        "end_col": 15
+                      },
+                      "width": 32,
+                      "name": "$local_array:278:payload[0]"
+                    },
+                    "value": {
+                      "kind": "Squash2",
+                      "span": null,
+                      "width": 32,
+                      "operand": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 14,
+                          "col": 18,
+                          "end_line": 14,
+                          "end_col": 20
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000001100011"
+                      }
+                    },
+                    "dynamic_array_cell_lowered": true
+                  },
+                  "else": {
+                    "kind": "Empty",
+                    "span": {
+                      "line": 14,
+                      "col": 5,
+                      "end_line": 14,
+                      "end_col": 20
                     }
                   },
-                  "dynamic_array_cell_lowered": true
+                  "dynamic_array_size_guard": true
                 },
                 {
-                  "kind": "BlockingAssign",
+                  "kind": "If",
                   "span": {
                     "line": 14,
                     "col": 22,
                     "end_line": 14,
-                    "end_col": 38
+                    "end_col": 37
                   },
-                  "target": {
-                    "kind": "Ident",
+                  "cond": {
+                    "kind": "Binary",
                     "span": {
                       "line": 14,
                       "col": 22,
                       "end_line": 14,
-                      "end_col": 32
+                      "end_col": 37
                     },
-                    "width": 32,
-                    "name": "$local_array:278:payload[1]"
-                  },
-                  "value": {
-                    "kind": "Squash2",
-                    "span": null,
-                    "width": 32,
-                    "operand": {
-                      "kind": "Literal",
+                    "width": 1,
+                    "op": ">",
+                    "left": {
+                      "kind": "Ident",
                       "span": {
                         "line": 14,
-                        "col": 35,
+                        "col": 22,
                         "end_line": 14,
                         "end_col": 37
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000001100011"
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true
+                    },
+                    "right": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 14,
+                        "col": 22,
+                        "end_line": 14,
+                        "end_col": 37
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000001"
+                    },
+                    "dynamic_array_size_guard": true
+                  },
+                  "then": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 14,
+                      "col": 22,
+                      "end_line": 14,
+                      "end_col": 38
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 14,
+                        "col": 22,
+                        "end_line": 14,
+                        "end_col": 32
+                      },
+                      "width": 32,
+                      "name": "$local_array:278:payload[1]"
+                    },
+                    "value": {
+                      "kind": "Squash2",
+                      "span": null,
+                      "width": 32,
+                      "operand": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 14,
+                          "col": 35,
+                          "end_line": 14,
+                          "end_col": 37
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000001100011"
+                      }
+                    },
+                    "dynamic_array_cell_lowered": true
+                  },
+                  "else": {
+                    "kind": "Empty",
+                    "span": {
+                      "line": 14,
+                      "col": 22,
+                      "end_line": 14,
+                      "end_col": 37
                     }
                   },
-                  "dynamic_array_cell_lowered": true
+                  "dynamic_array_size_guard": true
                 },
                 {
-                  "kind": "BlockingAssign",
+                  "kind": "If",
                   "span": {
                     "line": 14,
                     "col": 39,
                     "end_line": 14,
-                    "end_col": 55
+                    "end_col": 54
                   },
-                  "target": {
-                    "kind": "Ident",
+                  "cond": {
+                    "kind": "Binary",
                     "span": {
                       "line": 14,
                       "col": 39,
                       "end_line": 14,
-                      "end_col": 49
+                      "end_col": 54
                     },
-                    "width": 32,
-                    "name": "$local_array:278:payload[2]"
-                  },
-                  "value": {
-                    "kind": "Squash2",
-                    "span": null,
-                    "width": 32,
-                    "operand": {
-                      "kind": "Literal",
+                    "width": 1,
+                    "op": ">",
+                    "left": {
+                      "kind": "Ident",
                       "span": {
                         "line": 14,
-                        "col": 52,
+                        "col": 39,
                         "end_line": 14,
                         "end_col": 54
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000001100011"
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true
+                    },
+                    "right": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 14,
+                        "col": 39,
+                        "end_line": 14,
+                        "end_col": 54
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000010"
+                    },
+                    "dynamic_array_size_guard": true
+                  },
+                  "then": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 14,
+                      "col": 39,
+                      "end_line": 14,
+                      "end_col": 55
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 14,
+                        "col": 39,
+                        "end_line": 14,
+                        "end_col": 49
+                      },
+                      "width": 32,
+                      "name": "$local_array:278:payload[2]"
+                    },
+                    "value": {
+                      "kind": "Squash2",
+                      "span": null,
+                      "width": 32,
+                      "operand": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 14,
+                          "col": 52,
+                          "end_line": 14,
+                          "end_col": 54
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000001100011"
+                      }
+                    },
+                    "dynamic_array_cell_lowered": true
+                  },
+                  "else": {
+                    "kind": "Empty",
+                    "span": {
+                      "line": 14,
+                      "col": 39,
+                      "end_line": 14,
+                      "end_col": 54
                     }
                   },
-                  "dynamic_array_cell_lowered": true
+                  "dynamic_array_size_guard": true
                 },
                 {
-                  "kind": "BlockingAssign",
+                  "kind": "If",
                   "span": {
                     "line": 14,
                     "col": 56,
                     "end_line": 14,
-                    "end_col": 72
+                    "end_col": 71
                   },
-                  "target": {
-                    "kind": "Ident",
+                  "cond": {
+                    "kind": "Binary",
                     "span": {
                       "line": 14,
                       "col": 56,
                       "end_line": 14,
-                      "end_col": 66
+                      "end_col": 71
                     },
-                    "width": 32,
-                    "name": "$local_array:278:payload[3]"
-                  },
-                  "value": {
-                    "kind": "Squash2",
-                    "span": null,
-                    "width": 32,
-                    "operand": {
-                      "kind": "Literal",
+                    "width": 1,
+                    "op": ">",
+                    "left": {
+                      "kind": "Ident",
                       "span": {
                         "line": 14,
-                        "col": 69,
+                        "col": 56,
                         "end_line": 14,
                         "end_col": 71
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000001100011"
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
+                      "signed": true
+                    },
+                    "right": {
+                      "kind": "Literal",
+                      "span": {
+                        "line": 14,
+                        "col": 56,
+                        "end_line": 14,
+                        "end_col": 71
+                      },
+                      "width": 32,
+                      "bits": "00000000000000000000000000000011"
+                    },
+                    "dynamic_array_size_guard": true
+                  },
+                  "then": {
+                    "kind": "BlockingAssign",
+                    "span": {
+                      "line": 14,
+                      "col": 56,
+                      "end_line": 14,
+                      "end_col": 72
+                    },
+                    "target": {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 14,
+                        "col": 56,
+                        "end_line": 14,
+                        "end_col": 66
+                      },
+                      "width": 32,
+                      "name": "$local_array:278:payload[3]"
+                    },
+                    "value": {
+                      "kind": "Squash2",
+                      "span": null,
+                      "width": 32,
+                      "operand": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 14,
+                          "col": 69,
+                          "end_line": 14,
+                          "end_col": 71
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000001100011"
+                      }
+                    },
+                    "dynamic_array_cell_lowered": true
+                  },
+                  "else": {
+                    "kind": "Empty",
+                    "span": {
+                      "line": 14,
+                      "col": 56,
+                      "end_line": 14,
+                      "end_col": 71
                     }
                   },
-                  "dynamic_array_cell_lowered": true
+                  "dynamic_array_size_guard": true
                 },
                 {
                   "kind": "BlockingAssign",
@@ -517,7 +916,7 @@
                           "width": 1,
                           "op": "===",
                           "left": {
-                            "kind": "Ident",
+                            "kind": "Ternary",
                             "span": {
                               "line": 21,
                               "col": 9,
@@ -525,7 +924,66 @@
                               "end_col": 19
                             },
                             "width": 32,
-                            "name": "$local_array:278:payload[0]",
+                            "cond": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 21,
+                                "col": 9,
+                                "end_line": 21,
+                                "end_col": 19
+                              },
+                              "width": 1,
+                              "op": ">",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 21,
+                                  "col": 9,
+                                  "end_line": 21,
+                                  "end_col": 19
+                                },
+                                "width": 32,
+                                "name": "__proglib_dyn_size_0",
+                                "dynamic_array_size_read": true,
+                                "signed": true
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 21,
+                                  "col": 9,
+                                  "end_line": 21,
+                                  "end_col": 19
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000000"
+                              },
+                              "dynamic_array_size_guard": true
+                            },
+                            "then": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 21,
+                                "col": 9,
+                                "end_line": 21,
+                                "end_col": 19
+                              },
+                              "width": 32,
+                              "name": "$local_array:278:payload[0]",
+                              "signed": true
+                            },
+                            "else": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 21,
+                                "col": 9,
+                                "end_line": 21,
+                                "end_col": 19
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000000"
+                            },
+                            "dynamic_array_size_guard": true,
                             "signed": true
                           },
                           "right": {
@@ -551,7 +1009,7 @@
                           "width": 1,
                           "op": "===",
                           "left": {
-                            "kind": "Ident",
+                            "kind": "Ternary",
                             "span": {
                               "line": 21,
                               "col": 29,
@@ -559,7 +1017,66 @@
                               "end_col": 39
                             },
                             "width": 32,
-                            "name": "$local_array:278:payload[1]",
+                            "cond": {
+                              "kind": "Binary",
+                              "span": {
+                                "line": 21,
+                                "col": 29,
+                                "end_line": 21,
+                                "end_col": 39
+                              },
+                              "width": 1,
+                              "op": ">",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 21,
+                                  "col": 29,
+                                  "end_line": 21,
+                                  "end_col": 39
+                                },
+                                "width": 32,
+                                "name": "__proglib_dyn_size_0",
+                                "dynamic_array_size_read": true,
+                                "signed": true
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 21,
+                                  "col": 29,
+                                  "end_line": 21,
+                                  "end_col": 39
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000001"
+                              },
+                              "dynamic_array_size_guard": true
+                            },
+                            "then": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 21,
+                                "col": 29,
+                                "end_line": 21,
+                                "end_col": 39
+                              },
+                              "width": 32,
+                              "name": "$local_array:278:payload[1]",
+                              "signed": true
+                            },
+                            "else": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 21,
+                                "col": 29,
+                                "end_line": 21,
+                                "end_col": 39
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000000"
+                            },
+                            "dynamic_array_size_guard": true,
                             "signed": true
                           },
                           "right": {
@@ -586,7 +1103,7 @@
                         "width": 1,
                         "op": "===",
                         "left": {
-                          "kind": "Ident",
+                          "kind": "Ternary",
                           "span": {
                             "line": 21,
                             "col": 49,
@@ -594,7 +1111,66 @@
                             "end_col": 59
                           },
                           "width": 32,
-                          "name": "$local_array:278:payload[2]",
+                          "cond": {
+                            "kind": "Binary",
+                            "span": {
+                              "line": 21,
+                              "col": 49,
+                              "end_line": 21,
+                              "end_col": 59
+                            },
+                            "width": 1,
+                            "op": ">",
+                            "left": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 21,
+                                "col": 49,
+                                "end_line": 21,
+                                "end_col": 59
+                              },
+                              "width": 32,
+                              "name": "__proglib_dyn_size_0",
+                              "dynamic_array_size_read": true,
+                              "signed": true
+                            },
+                            "right": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 21,
+                                "col": 49,
+                                "end_line": 21,
+                                "end_col": 59
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000010"
+                            },
+                            "dynamic_array_size_guard": true
+                          },
+                          "then": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 21,
+                              "col": 49,
+                              "end_line": 21,
+                              "end_col": 59
+                            },
+                            "width": 32,
+                            "name": "$local_array:278:payload[2]",
+                            "signed": true
+                          },
+                          "else": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 21,
+                              "col": 49,
+                              "end_line": 21,
+                              "end_col": 59
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000000"
+                          },
+                          "dynamic_array_size_guard": true,
                           "signed": true
                         },
                         "right": {
@@ -621,7 +1197,7 @@
                       "width": 1,
                       "op": "===",
                       "left": {
-                        "kind": "Ident",
+                        "kind": "Ternary",
                         "span": {
                           "line": 21,
                           "col": 70,
@@ -629,7 +1205,66 @@
                           "end_col": 80
                         },
                         "width": 32,
-                        "name": "$local_array:278:payload[3]",
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 21,
+                            "col": 70,
+                            "end_line": 21,
+                            "end_col": 80
+                          },
+                          "width": 1,
+                          "op": ">",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 21,
+                              "col": 70,
+                              "end_line": 21,
+                              "end_col": 80
+                            },
+                            "width": 32,
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 21,
+                              "col": 70,
+                              "end_line": 21,
+                              "end_col": 80
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000011"
+                          },
+                          "dynamic_array_size_guard": true
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 21,
+                            "col": 70,
+                            "end_line": 21,
+                            "end_col": 80
+                          },
+                          "width": 32,
+                          "name": "$local_array:278:payload[3]",
+                          "signed": true
+                        },
+                        "else": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 21,
+                            "col": 70,
+                            "end_line": 21,
+                            "end_col": 80
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "dynamic_array_size_guard": true,
                         "signed": true
                       },
                       "right": {
@@ -670,7 +1305,7 @@
                     "format": "FAIL: %0d %0d %0d %0d",
                     "args": [
                       {
-                        "kind": "Ident",
+                        "kind": "Ternary",
                         "span": {
                           "line": 24,
                           "col": 41,
@@ -678,11 +1313,70 @@
                           "end_col": 51
                         },
                         "width": 32,
-                        "name": "$local_array:278:payload[0]",
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 24,
+                            "col": 41,
+                            "end_line": 24,
+                            "end_col": 51
+                          },
+                          "width": 1,
+                          "op": ">",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 24,
+                              "col": 41,
+                              "end_line": 24,
+                              "end_col": 51
+                            },
+                            "width": 32,
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 24,
+                              "col": 41,
+                              "end_line": 24,
+                              "end_col": 51
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000000"
+                          },
+                          "dynamic_array_size_guard": true
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 24,
+                            "col": 41,
+                            "end_line": 24,
+                            "end_col": 51
+                          },
+                          "width": 32,
+                          "name": "$local_array:278:payload[0]",
+                          "signed": true
+                        },
+                        "else": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 24,
+                            "col": 41,
+                            "end_line": 24,
+                            "end_col": 51
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "dynamic_array_size_guard": true,
                         "signed": true
                       },
                       {
-                        "kind": "Ident",
+                        "kind": "Ternary",
                         "span": {
                           "line": 24,
                           "col": 53,
@@ -690,11 +1384,70 @@
                           "end_col": 63
                         },
                         "width": 32,
-                        "name": "$local_array:278:payload[1]",
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 24,
+                            "col": 53,
+                            "end_line": 24,
+                            "end_col": 63
+                          },
+                          "width": 1,
+                          "op": ">",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 24,
+                              "col": 53,
+                              "end_line": 24,
+                              "end_col": 63
+                            },
+                            "width": 32,
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 24,
+                              "col": 53,
+                              "end_line": 24,
+                              "end_col": 63
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000001"
+                          },
+                          "dynamic_array_size_guard": true
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 24,
+                            "col": 53,
+                            "end_line": 24,
+                            "end_col": 63
+                          },
+                          "width": 32,
+                          "name": "$local_array:278:payload[1]",
+                          "signed": true
+                        },
+                        "else": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 24,
+                            "col": 53,
+                            "end_line": 24,
+                            "end_col": 63
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "dynamic_array_size_guard": true,
                         "signed": true
                       },
                       {
-                        "kind": "Ident",
+                        "kind": "Ternary",
                         "span": {
                           "line": 24,
                           "col": 65,
@@ -702,11 +1455,70 @@
                           "end_col": 75
                         },
                         "width": 32,
-                        "name": "$local_array:278:payload[2]",
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 24,
+                            "col": 65,
+                            "end_line": 24,
+                            "end_col": 75
+                          },
+                          "width": 1,
+                          "op": ">",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 24,
+                              "col": 65,
+                              "end_line": 24,
+                              "end_col": 75
+                            },
+                            "width": 32,
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 24,
+                              "col": 65,
+                              "end_line": 24,
+                              "end_col": 75
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000010"
+                          },
+                          "dynamic_array_size_guard": true
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 24,
+                            "col": 65,
+                            "end_line": 24,
+                            "end_col": 75
+                          },
+                          "width": 32,
+                          "name": "$local_array:278:payload[2]",
+                          "signed": true
+                        },
+                        "else": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 24,
+                            "col": 65,
+                            "end_line": 24,
+                            "end_col": 75
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "dynamic_array_size_guard": true,
                         "signed": true
                       },
                       {
-                        "kind": "Ident",
+                        "kind": "Ternary",
                         "span": {
                           "line": 24,
                           "col": 77,
@@ -714,7 +1526,66 @@
                           "end_col": 87
                         },
                         "width": 32,
-                        "name": "$local_array:278:payload[3]",
+                        "cond": {
+                          "kind": "Binary",
+                          "span": {
+                            "line": 24,
+                            "col": 77,
+                            "end_line": 24,
+                            "end_col": 87
+                          },
+                          "width": 1,
+                          "op": ">",
+                          "left": {
+                            "kind": "Ident",
+                            "span": {
+                              "line": 24,
+                              "col": 77,
+                              "end_line": 24,
+                              "end_col": 87
+                            },
+                            "width": 32,
+                            "name": "__proglib_dyn_size_0",
+                            "dynamic_array_size_read": true,
+                            "signed": true
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 24,
+                              "col": 77,
+                              "end_line": 24,
+                              "end_col": 87
+                            },
+                            "width": 32,
+                            "bits": "00000000000000000000000000000011"
+                          },
+                          "dynamic_array_size_guard": true
+                        },
+                        "then": {
+                          "kind": "Ident",
+                          "span": {
+                            "line": 24,
+                            "col": 77,
+                            "end_line": 24,
+                            "end_col": 87
+                          },
+                          "width": 32,
+                          "name": "$local_array:278:payload[3]",
+                          "signed": true
+                        },
+                        "else": {
+                          "kind": "Literal",
+                          "span": {
+                            "line": 24,
+                            "col": 77,
+                            "end_line": 24,
+                            "end_col": 87
+                          },
+                          "width": 32,
+                          "bits": "00000000000000000000000000000000"
+                        },
+                        "dynamic_array_size_guard": true,
                         "signed": true
                       }
                     ],

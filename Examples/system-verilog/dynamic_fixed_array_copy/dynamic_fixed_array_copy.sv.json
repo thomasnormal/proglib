@@ -119,6 +119,25 @@
               "end_line": 10,
               "end_col": 32
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000101"
+            },
+            "dynamic_array_size_hidden": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 10,
+              "col": 7,
+              "end_line": 10,
+              "end_col": 32
+            },
             "name": "dynamic_values[0]",
             "width": 32,
             "init": {
@@ -371,35 +390,83 @@
                           "kind": "Binary",
                           "span": {
                             "line": 12,
-                            "col": 48,
+                            "col": 33,
                             "end_line": 12,
-                            "end_col": 49
+                            "end_col": 60
                           },
                           "width": 1,
-                          "op": "===",
+                          "op": "&&",
                           "left": {
-                            "kind": "Ident",
+                            "kind": "Binary",
                             "span": {
                               "line": 12,
                               "col": 48,
                               "end_line": 12,
                               "end_col": 49
                             },
-                            "width": 32,
-                            "name": "i",
-                            "signed": true
+                            "width": 1,
+                            "op": "===",
+                            "left": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 12,
+                                "col": 48,
+                                "end_line": 12,
+                                "end_col": 49
+                              },
+                              "width": 32,
+                              "name": "i",
+                              "signed": true
+                            },
+                            "right": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 12,
+                                "col": 48,
+                                "end_line": 12,
+                                "end_col": 49
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000000"
+                            }
                           },
                           "right": {
-                            "kind": "Literal",
+                            "kind": "Binary",
                             "span": {
                               "line": 12,
-                              "col": 48,
+                              "col": 33,
                               "end_line": 12,
-                              "end_col": 49
+                              "end_col": 60
                             },
-                            "width": 32,
-                            "bits": "00000000000000000000000000000000"
-                          }
+                            "width": 1,
+                            "op": ">",
+                            "left": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 12,
+                                "col": 33,
+                                "end_line": 12,
+                                "end_col": 60
+                              },
+                              "width": 32,
+                              "name": "__proglib_dyn_size_0",
+                              "dynamic_array_size_read": true,
+                              "signed": true
+                            },
+                            "right": {
+                              "kind": "Literal",
+                              "span": {
+                                "line": 12,
+                                "col": 33,
+                                "end_line": 12,
+                                "end_col": 60
+                              },
+                              "width": 32,
+                              "bits": "00000000000000000000000000000000"
+                            },
+                            "dynamic_array_size_guard": true
+                          },
+                          "dynamic_array_size_guard": true
                         },
                         "then": {
                           "kind": "BlockingAssign",
@@ -472,35 +539,83 @@
                             "kind": "Binary",
                             "span": {
                               "line": 12,
-                              "col": 48,
+                              "col": 33,
                               "end_line": 12,
-                              "end_col": 49
+                              "end_col": 60
                             },
                             "width": 1,
-                            "op": "===",
+                            "op": "&&",
                             "left": {
-                              "kind": "Ident",
+                              "kind": "Binary",
                               "span": {
                                 "line": 12,
                                 "col": 48,
                                 "end_line": 12,
                                 "end_col": 49
                               },
-                              "width": 32,
-                              "name": "i",
-                              "signed": true
+                              "width": 1,
+                              "op": "===",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 12,
+                                  "col": 48,
+                                  "end_line": 12,
+                                  "end_col": 49
+                                },
+                                "width": 32,
+                                "name": "i",
+                                "signed": true
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 12,
+                                  "col": 48,
+                                  "end_line": 12,
+                                  "end_col": 49
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000001"
+                              }
                             },
                             "right": {
-                              "kind": "Literal",
+                              "kind": "Binary",
                               "span": {
                                 "line": 12,
-                                "col": 48,
+                                "col": 33,
                                 "end_line": 12,
-                                "end_col": 49
+                                "end_col": 60
                               },
-                              "width": 32,
-                              "bits": "00000000000000000000000000000001"
-                            }
+                              "width": 1,
+                              "op": ">",
+                              "left": {
+                                "kind": "Ident",
+                                "span": {
+                                  "line": 12,
+                                  "col": 33,
+                                  "end_line": 12,
+                                  "end_col": 60
+                                },
+                                "width": 32,
+                                "name": "__proglib_dyn_size_0",
+                                "dynamic_array_size_read": true,
+                                "signed": true
+                              },
+                              "right": {
+                                "kind": "Literal",
+                                "span": {
+                                  "line": 12,
+                                  "col": 33,
+                                  "end_line": 12,
+                                  "end_col": 60
+                                },
+                                "width": 32,
+                                "bits": "00000000000000000000000000000001"
+                              },
+                              "dynamic_array_size_guard": true
+                            },
+                            "dynamic_array_size_guard": true
                           },
                           "then": {
                             "kind": "BlockingAssign",
@@ -573,35 +688,83 @@
                               "kind": "Binary",
                               "span": {
                                 "line": 12,
-                                "col": 48,
+                                "col": 33,
                                 "end_line": 12,
-                                "end_col": 49
+                                "end_col": 60
                               },
                               "width": 1,
-                              "op": "===",
+                              "op": "&&",
                               "left": {
-                                "kind": "Ident",
+                                "kind": "Binary",
                                 "span": {
                                   "line": 12,
                                   "col": 48,
                                   "end_line": 12,
                                   "end_col": 49
                                 },
-                                "width": 32,
-                                "name": "i",
-                                "signed": true
+                                "width": 1,
+                                "op": "===",
+                                "left": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 12,
+                                    "col": 48,
+                                    "end_line": 12,
+                                    "end_col": 49
+                                  },
+                                  "width": 32,
+                                  "name": "i",
+                                  "signed": true
+                                },
+                                "right": {
+                                  "kind": "Literal",
+                                  "span": {
+                                    "line": 12,
+                                    "col": 48,
+                                    "end_line": 12,
+                                    "end_col": 49
+                                  },
+                                  "width": 32,
+                                  "bits": "00000000000000000000000000000010"
+                                }
                               },
                               "right": {
-                                "kind": "Literal",
+                                "kind": "Binary",
                                 "span": {
                                   "line": 12,
-                                  "col": 48,
+                                  "col": 33,
                                   "end_line": 12,
-                                  "end_col": 49
+                                  "end_col": 60
                                 },
-                                "width": 32,
-                                "bits": "00000000000000000000000000000010"
-                              }
+                                "width": 1,
+                                "op": ">",
+                                "left": {
+                                  "kind": "Ident",
+                                  "span": {
+                                    "line": 12,
+                                    "col": 33,
+                                    "end_line": 12,
+                                    "end_col": 60
+                                  },
+                                  "width": 32,
+                                  "name": "__proglib_dyn_size_0",
+                                  "dynamic_array_size_read": true,
+                                  "signed": true
+                                },
+                                "right": {
+                                  "kind": "Literal",
+                                  "span": {
+                                    "line": 12,
+                                    "col": 33,
+                                    "end_line": 12,
+                                    "end_col": 60
+                                  },
+                                  "width": 32,
+                                  "bits": "00000000000000000000000000000010"
+                                },
+                                "dynamic_array_size_guard": true
+                              },
+                              "dynamic_array_size_guard": true
                             },
                             "then": {
                               "kind": "BlockingAssign",
@@ -674,35 +837,83 @@
                                 "kind": "Binary",
                                 "span": {
                                   "line": 12,
-                                  "col": 48,
+                                  "col": 33,
                                   "end_line": 12,
-                                  "end_col": 49
+                                  "end_col": 60
                                 },
                                 "width": 1,
-                                "op": "===",
+                                "op": "&&",
                                 "left": {
-                                  "kind": "Ident",
+                                  "kind": "Binary",
                                   "span": {
                                     "line": 12,
                                     "col": 48,
                                     "end_line": 12,
                                     "end_col": 49
                                   },
-                                  "width": 32,
-                                  "name": "i",
-                                  "signed": true
+                                  "width": 1,
+                                  "op": "===",
+                                  "left": {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 12,
+                                      "col": 48,
+                                      "end_line": 12,
+                                      "end_col": 49
+                                    },
+                                    "width": 32,
+                                    "name": "i",
+                                    "signed": true
+                                  },
+                                  "right": {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 12,
+                                      "col": 48,
+                                      "end_line": 12,
+                                      "end_col": 49
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000011"
+                                  }
                                 },
                                 "right": {
-                                  "kind": "Literal",
+                                  "kind": "Binary",
                                   "span": {
                                     "line": 12,
-                                    "col": 48,
+                                    "col": 33,
                                     "end_line": 12,
-                                    "end_col": 49
+                                    "end_col": 60
                                   },
-                                  "width": 32,
-                                  "bits": "00000000000000000000000000000011"
-                                }
+                                  "width": 1,
+                                  "op": ">",
+                                  "left": {
+                                    "kind": "Ident",
+                                    "span": {
+                                      "line": 12,
+                                      "col": 33,
+                                      "end_line": 12,
+                                      "end_col": 60
+                                    },
+                                    "width": 32,
+                                    "name": "__proglib_dyn_size_0",
+                                    "dynamic_array_size_read": true,
+                                    "signed": true
+                                  },
+                                  "right": {
+                                    "kind": "Literal",
+                                    "span": {
+                                      "line": 12,
+                                      "col": 33,
+                                      "end_line": 12,
+                                      "end_col": 60
+                                    },
+                                    "width": 32,
+                                    "bits": "00000000000000000000000000000011"
+                                  },
+                                  "dynamic_array_size_guard": true
+                                },
+                                "dynamic_array_size_guard": true
                               },
                               "then": {
                                 "kind": "BlockingAssign",
@@ -775,35 +986,83 @@
                                   "kind": "Binary",
                                   "span": {
                                     "line": 12,
-                                    "col": 48,
+                                    "col": 33,
                                     "end_line": 12,
-                                    "end_col": 49
+                                    "end_col": 60
                                   },
                                   "width": 1,
-                                  "op": "===",
+                                  "op": "&&",
                                   "left": {
-                                    "kind": "Ident",
+                                    "kind": "Binary",
                                     "span": {
                                       "line": 12,
                                       "col": 48,
                                       "end_line": 12,
                                       "end_col": 49
                                     },
-                                    "width": 32,
-                                    "name": "i",
-                                    "signed": true
+                                    "width": 1,
+                                    "op": "===",
+                                    "left": {
+                                      "kind": "Ident",
+                                      "span": {
+                                        "line": 12,
+                                        "col": 48,
+                                        "end_line": 12,
+                                        "end_col": 49
+                                      },
+                                      "width": 32,
+                                      "name": "i",
+                                      "signed": true
+                                    },
+                                    "right": {
+                                      "kind": "Literal",
+                                      "span": {
+                                        "line": 12,
+                                        "col": 48,
+                                        "end_line": 12,
+                                        "end_col": 49
+                                      },
+                                      "width": 32,
+                                      "bits": "00000000000000000000000000000100"
+                                    }
                                   },
                                   "right": {
-                                    "kind": "Literal",
+                                    "kind": "Binary",
                                     "span": {
                                       "line": 12,
-                                      "col": 48,
+                                      "col": 33,
                                       "end_line": 12,
-                                      "end_col": 49
+                                      "end_col": 60
                                     },
-                                    "width": 32,
-                                    "bits": "00000000000000000000000000000100"
-                                  }
+                                    "width": 1,
+                                    "op": ">",
+                                    "left": {
+                                      "kind": "Ident",
+                                      "span": {
+                                        "line": 12,
+                                        "col": 33,
+                                        "end_line": 12,
+                                        "end_col": 60
+                                      },
+                                      "width": 32,
+                                      "name": "__proglib_dyn_size_0",
+                                      "dynamic_array_size_read": true,
+                                      "signed": true
+                                    },
+                                    "right": {
+                                      "kind": "Literal",
+                                      "span": {
+                                        "line": 12,
+                                        "col": 33,
+                                        "end_line": 12,
+                                        "end_col": 60
+                                      },
+                                      "width": 32,
+                                      "bits": "00000000000000000000000000000100"
+                                    },
+                                    "dynamic_array_size_guard": true
+                                  },
+                                  "dynamic_array_size_guard": true
                                 },
                                 "then": {
                                   "kind": "BlockingAssign",

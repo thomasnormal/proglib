@@ -20,7 +20,27 @@
         },
         "name": "empty_dynamic_dimension_queries",
         "ports": [],
-        "decls": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 9,
+              "col": 7,
+              "end_line": 9,
+              "end_col": 13
+            },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true
+          }
+        ],
         "processes": [
           {
             "kind": "Initial",
@@ -64,7 +84,7 @@
                       "fixed_dimension_query": "$left"
                     },
                     {
-                      "kind": "Literal",
+                      "kind": "Binary",
                       "span": {
                         "line": 12,
                         "col": 27,
@@ -72,9 +92,28 @@
                         "end_col": 39
                       },
                       "width": 32,
-                      "bits": "11111111111111111111111111111111",
-                      "signed": true,
-                      "fixed_dimension_query": "$right"
+                      "op": "-",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 12,
+                          "col": 27,
+                          "end_line": 12,
+                          "end_col": 39
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0",
+                        "dynamic_array_size_read": true,
+                        "signed": true
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": null,
+                        "width": 32,
+                        "bits": "00000000000000000000000000000001"
+                      },
+                      "fixed_dimension_query": "$right",
+                      "signed": true
                     },
                     {
                       "kind": "Literal",
@@ -90,7 +129,7 @@
                       "fixed_dimension_query": "$low"
                     },
                     {
-                      "kind": "Literal",
+                      "kind": "Binary",
                       "span": {
                         "line": 12,
                         "col": 53,
@@ -98,12 +137,31 @@
                         "end_col": 64
                       },
                       "width": 32,
-                      "bits": "11111111111111111111111111111111",
-                      "signed": true,
-                      "fixed_dimension_query": "$high"
+                      "op": "-",
+                      "left": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 12,
+                          "col": 53,
+                          "end_line": 12,
+                          "end_col": 64
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0",
+                        "dynamic_array_size_read": true,
+                        "signed": true
+                      },
+                      "right": {
+                        "kind": "Literal",
+                        "span": null,
+                        "width": 32,
+                        "bits": "00000000000000000000000000000001"
+                      },
+                      "fixed_dimension_query": "$high",
+                      "signed": true
                     },
                     {
-                      "kind": "Literal",
+                      "kind": "Ident",
                       "span": {
                         "line": 13,
                         "col": 14,
@@ -111,7 +169,8 @@
                         "end_col": 25
                       },
                       "width": 32,
-                      "bits": "00000000000000000000000000000000",
+                      "name": "__proglib_dyn_size_0",
+                      "dynamic_array_size_read": true,
                       "signed": true,
                       "fixed_dimension_query": "$size"
                     },

@@ -445,7 +445,8 @@
                     },
                     "width": 1,
                     "name": "$assoc:present:data[int:-2]",
-                    "assoc_exists": true
+                    "assoc_exists": true,
+                    "signed": false
                   },
                   "then": {
                     "kind": "SysCall",

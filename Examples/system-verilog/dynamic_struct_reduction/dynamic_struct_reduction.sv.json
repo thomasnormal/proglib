@@ -29,6 +29,25 @@
               "end_line": 4,
               "end_col": 17
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 4,
+              "col": 10,
+              "end_line": 4,
+              "end_col": 17
+            },
             "name": "items[0].id",
             "width": 32,
             "init": {
@@ -227,14 +246,49 @@
               },
               "stmts": [
                 {
-                  "kind": "Empty",
+                  "kind": "Block",
                   "span": {
                     "line": 7,
                     "col": 5,
                     "end_line": 7,
                     "end_col": 19
                   },
-                  "dynamic_array_allocation_lowered": true
+                  "stmts": [
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 7,
+                        "col": 5,
+                        "end_line": 7,
+                        "end_col": 19
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 7,
+                          "col": 5,
+                          "end_line": 7,
+                          "end_col": 19
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 7,
+                          "col": 5,
+                          "end_line": 7,
+                          "end_col": 19
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000011"
+                      },
+                      "dynamic_array_size_update": true
+                    }
+                  ],
+                  "dynamic_array_allocation_lowered": true,
+                  "dynamic_array_size_update": true
                 },
                 {
                   "kind": "Block",

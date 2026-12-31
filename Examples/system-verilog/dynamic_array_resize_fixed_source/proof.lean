@@ -11,7 +11,7 @@ def fixtureReceipt : IO Unit := do
   let .ok design := SelfCheck.loadEnvelopeDesign text
     | throw (IO.userError "fixed-source dynamic-array fixture failed to load")
   unless SelfCheck.runSelfCheck design 4096 == .ok ["PASS"] do
-    throw (IO.userError "fixed-source dynamic-array fixture disagrees")
+    throw (IO.userError "dynamic_array_resize_fixed_source fixture disagrees")
 
 #eval fixtureReceipt
 

@@ -923,10 +923,40 @@ def is_inert_2state_dynamic_array_decl(symbol):
     if str(getattr(symbol, "kind", "")) != "SymbolKind.Variable":
         return False
     try:
-        return (not symbol.type.isFourState
-                and type(symbol.type.canonicalType).__name__ == "DynamicArrayType"
-                and getattr(symbol, "initializer", None) is None
-                and _dynamic_array_constant_extent(symbol) is None)
+        if (symbol.type.isFourState
+                or type(symbol.type.canonicalType).__name__ != "DynamicArrayType"
+                or getattr(symbol, "initializer", None) is not None
+                or _dynamic_array_constant_extent(symbol) is not None):
+            return False
+        # A dimension query reads the dynamic extent state even while the
+        # aggregate has no element cells.  Keep the hidden zero-sized slot in
+        # that case so `$left`/`$right`/`$size` and friends can evaluate the
+        # empty-array values required by IEEE 1800-2023 §20.7.  Declarations
+        # with no such observation remain metadata-only.
+        instance = getattr(getattr(symbol, "parentScope", None),
+                           "containingInstance", None)
+        observed = False
+        invalid = False
+        if instance is not None:
+            def inspect(node):
+                nonlocal observed, invalid
+                if type(node).__name__ != "CallExpression":
+                    return
+                arguments = list(getattr(node, "arguments", ()))
+                if not arguments or getattr(arguments[0], "symbol", None) is not symbol:
+                    return
+                name = getattr(node, "subroutineName", None)
+                if name in ("size", "$size", "$left", "$right", "$low",
+                            "$high", "$increment", "$dimensions",
+                            "$unpacked_dimensions"):
+                    observed = True
+                else:
+                    invalid = True
+            try:
+                instance.visit(inspect)
+            except Exception:
+                return False
+        return not observed and not invalid
     except Exception:
         return False
 
@@ -2378,22 +2408,11 @@ def _dimension_query_extent(expression):
             return value if value is not None and value <= 1024 else None
 
         if kind == "DynamicArrayType":
-            initializer = getattr(symbol, "initializer", None)
-            extent = 0 if initializer is None else dynamic_allocation(initializer)
-            if extent is None:
-                # A positional literal initializer has an exact sampled size.
-                elements = (_pattern_source_elements(initializer)
-                            if initializer is not None else None)
-                if (elements is not None
-                        and all(_case_source_expression_ok(
-                            element, packed_members=True)
-                                for element in elements)):
-                    extent = len(elements)
-                else:
-                    extent = None
-            if extent is None:
-                return None
-            parse = dynamic_allocation
+            candidates = _dynamic_array_allocation_candidates(symbol)
+            if not candidates:
+                return 0
+            extent = _dynamic_array_constant_extent(symbol)
+            return extent
         else:
             initializer = getattr(symbol, "initializer", None)
             extent = (0 if initializer is None else queue_literal(initializer))
@@ -2462,6 +2481,8 @@ _ELAB_HIER_VALUES = set()
 _ELAB_CURRENT_SCOPE = ""
 _ARRAY_REDUCTION_VALUES = {}
 _ARRAY_REDUCTION_INDICES = {}
+_DYNAMIC_ARRAY_SIZE_NAMES = {}
+_DYNAMIC_ARRAY_SIZE_BY_NAME = {}
 _ASSOC_CELLS = {}
 _LEGACY_NET_ALIASES = {}
 _LEGACY_NET_ALIAS_NODES = set()
@@ -2592,6 +2613,196 @@ def _array_storage_name(symbol):
         location = symbol.location
         return f"$local_array:{location.offset}:{symbol.name}"
     return _storage_name(symbol)
+
+
+def _dynamic_array_size_name(symbol):
+    """Return a collision-free internal state key for one dynamic array."""
+    existing = _DYNAMIC_ARRAY_SIZE_NAMES.get(symbol)
+    if existing is not None:
+        return existing
+    instance = getattr(getattr(symbol, "parentScope", None),
+                       "containingInstance", None)
+    symbols = []
+    if instance is not None:
+        def collect(node):
+            if str(getattr(node, "kind", "")) in (
+                    "SymbolKind.Variable", "SymbolKind.Net", "SymbolKind.Port"):
+                symbols.append(node)
+        try:
+            instance.visit(collect)
+        except Exception:
+            symbols = []
+    user_names = {str(getattr(node, "name", "")) for node in symbols}
+    dynamic = [node for node in symbols
+               if type(getattr(getattr(node, "type", None), "canonicalType", None)).__name__
+               == "DynamicArrayType"]
+    dynamic.sort(key=lambda node: (
+        getattr(getattr(getattr(node, "location", None), "buffer", None), "id", -1),
+        getattr(getattr(node, "location", None), "offset", -1),
+        str(getattr(node, "name", ""))))
+    used = set(_DYNAMIC_ARRAY_SIZE_NAMES.values())
+    for ordinal, candidate_symbol in enumerate(dynamic):
+        if candidate_symbol in _DYNAMIC_ARRAY_SIZE_NAMES:
+            continue
+        index = ordinal
+        while True:
+            candidate = f"__proglib_dyn_size_{index}"
+            if candidate not in user_names and candidate not in used:
+                break
+            index += 1
+        _DYNAMIC_ARRAY_SIZE_NAMES[candidate_symbol] = candidate
+        _DYNAMIC_ARRAY_SIZE_BY_NAME[str(getattr(candidate_symbol, "name", ""))] = candidate
+        used.add(candidate)
+    result = _DYNAMIC_ARRAY_SIZE_NAMES.get(symbol)
+    if result is None:
+        result = _DYNAMIC_ARRAY_SIZE_BY_NAME.get(str(getattr(symbol, "name", "")))
+        if result is not None:
+            _DYNAMIC_ARRAY_SIZE_NAMES[symbol] = result
+    if result is None:
+        for candidate_symbol, candidate_name in _DYNAMIC_ARRAY_SIZE_NAMES.items():
+            if (getattr(candidate_symbol, "name", None) == getattr(symbol, "name", None)
+                    and type(getattr(getattr(candidate_symbol, "type", None),
+                                    "canonicalType", None)).__name__
+                    == "DynamicArrayType"):
+                result = candidate_name
+                _DYNAMIC_ARRAY_SIZE_NAMES[symbol] = candidate_name
+                break
+    return result
+
+
+def _dynamic_array_is_procedural(symbol):
+    try:
+        value = bool(getattr(getattr(symbol, "parentScope", None),
+                             "isProceduralContext", False))
+        return value
+    except Exception:
+        return False
+
+
+def _dynamic_array_legacy_extent(symbol):
+    try:
+        if str(symbol.kind) != "SymbolKind.Variable":
+            return None
+        if type(symbol.type.canonicalType).__name__ != "DynamicArrayType":
+            return None
+        candidates = []
+        initializer = getattr(symbol, "initializer", None)
+        if initializer is not None:
+            candidates.append(initializer)
+        instance = symbol.parentScope.containingInstance
+        if instance is None:
+            return None
+        whole_assignments = []
+        def inspect(node):
+            if type(node).__name__ != "AssignmentExpression":
+                return
+            lhs = getattr(node, "left", None)
+            if (type(lhs).__name__ == "NamedValueExpression"
+                    and getattr(lhs, "symbol", None) is symbol):
+                whole_assignments.append(node.right)
+        instance.visit(inspect)
+        candidates.extend(whole_assignments)
+        if len(candidates) == 2:
+            first, second = candidates
+            def allocation_parts(node):
+                while type(node).__name__ == "ConversionExpression":
+                    node = getattr(node, "operand", None)
+                if type(node).__name__ != "NewArrayExpression":
+                    return None
+                size = getattr(node, "sizeExpr", None)
+                if (type(size).__name__ != "IntegerLiteral"
+                        or getattr(size, "bad", False)):
+                    return None
+                return int(getattr(size, "value", -1)), getattr(node, "initExpr", None)
+            first_parts = allocation_parts(first)
+            second_parts = allocation_parts(second)
+            if first_parts is None or second_parts is None:
+                return None
+            first_count, first_init = first_parts
+            second_count, second_init = second_parts
+            while type(second_init).__name__ == "ConversionExpression":
+                second_init = getattr(second_init, "operand", None)
+            if (first_count <= 0 or second_count <= 0
+                    or first_count > 1024 or second_count > 1024
+                    or first_init is not None):
+                return None
+            element = symbol.type.canonicalType.elementType
+            width, _two, reason = type_width_2s(element)
+            if width is None or reason is not None:
+                return None
+            if type(second_init).__name__ == "NamedValueExpression":
+                if getattr(second_init, "symbol", None) is not symbol:
+                    return None
+            elif second_init is not None:
+                return None
+            return second_count
+        if len(candidates) != 1:
+            return None
+        allocation = candidates[0]
+        if type(allocation).__name__ == "ConversionExpression":
+            allocation = getattr(allocation, "operand", None)
+        if type(allocation).__name__ != "NewArrayExpression":
+            # A direct assignment from a fixed unpacked array gives the
+            # dynamic destination the source's extent (§7.6).
+            shape = _fixed_array_assignment_shape(allocation)
+            if shape is None:
+                return None
+            _name, _width, _two, positions = shape
+            return len(positions) if 0 < len(positions) <= 1024 else None
+        size = getattr(allocation, "sizeExpr", None)
+        if type(size).__name__ != "IntegerLiteral" or getattr(size, "bad", False):
+            return None
+        count = int(getattr(size, "value", -1))
+        return count if 0 < count <= 1024 else None
+    except Exception:
+        return None
+
+
+def _dynamic_array_size_ident(sm, symbol, span_node=None):
+    name = _dynamic_array_size_name(symbol)
+    if name is None:
+        return None
+    return {"kind": "Ident", "span": node_span(sm, span_node or symbol),
+            "width": 32, "name": name,
+            "dynamic_array_size_read": True, "signed": True}
+
+
+def _dynamic_array_size_update(sm, symbol, new_length, span_node=None):
+    """Emit the one flat-state update for a dynamic array's sampled length.
+
+    Every admitted whole-array write goes through this helper.  The cell
+    expansion remains responsible for the element values, while this node
+    keeps the run-time extent in sync for ``size``/dimension queries and
+    guarded element accesses.
+    """
+    name = _dynamic_array_size_name(symbol)
+    if name is None:
+        return None
+    if isinstance(new_length, int):
+        value = {"kind": "Literal", "span": node_span(sm, span_node),
+                 "width": 32,
+                 "bits": format(new_length & 0xffffffff, "032b")}
+    elif isinstance(new_length, dict):
+        value = new_length
+    else:
+        return None
+    return {"kind": "BlockingAssign", "span": node_span(sm, span_node),
+            "target": {"kind": "Ident", "span": node_span(sm, span_node),
+                       "width": 32, "name": name},
+            "value": value,
+            "dynamic_array_size_update": True}
+
+
+def _dynamic_array_active_guard(sm, symbol, position, span_node=None):
+    size = _dynamic_array_size_ident(sm, symbol, span_node)
+    if size is None:
+        return None
+    return {"kind": "Binary", "span": node_span(sm, span_node or symbol),
+            "width": 1, "op": ">", "left": size,
+            "right": {"kind": "Literal", "span": node_span(sm, span_node),
+                      "width": 32,
+                      "bits": format(int(position) & 0xffffffff, "032b")},
+            "dynamic_array_size_guard": True}
 
 
 def _assoc_key_binding(expression, symbol, kind):
@@ -3278,6 +3489,10 @@ def _convert_assoc_exists(sm, expression, cell):
     return {
         "kind": "Ident", "span": node_span(sm, expression), "width": 1,
         "name": cell["presence"], "assoc_exists": True,
+        # The presence bit is a resolved one-bit logical value.  Keep its
+        # signedness on the converted node so formatting uses the value's
+        # resolved type rather than the frontend's context-sized call type.
+        "signed": False,
     }
 
 
@@ -4159,6 +4374,26 @@ def _unpacked_struct_decls(sm, symbol):
         return None
 
 
+def _dynamic_array_allocation_candidates(symbol):
+    """Return declaration/procedural whole-array assignment candidates."""
+    candidates = []
+    initializer = getattr(symbol, "initializer", None)
+    if initializer is not None:
+        candidates.append(initializer)
+    instance = getattr(getattr(symbol, "parentScope", None),
+                       "containingInstance", None)
+    if instance is not None:
+        def inspect(node):
+            if type(node).__name__ != "AssignmentExpression":
+                return
+            lhs = getattr(node, "left", None)
+            if (type(lhs).__name__ == "NamedValueExpression"
+                    and getattr(lhs, "symbol", None) is symbol):
+                candidates.append(node.right)
+        instance.visit(inspect)
+    return candidates
+
+
 def _dynamic_array_constant_extent(symbol):
     """Find the one constant ``new[N]`` allocation of a dynamic array.
 
@@ -4173,61 +4408,13 @@ def _dynamic_array_constant_extent(symbol):
             return None
         if type(symbol.type.canonicalType).__name__ != "DynamicArrayType":
             return None
-        candidates = []
-        initializer = getattr(symbol, "initializer", None)
-        if initializer is not None:
-            candidates.append(initializer)
-        instance = symbol.parentScope.containingInstance
-        if instance is None:
-            return None
-        whole_assignments = []
-
-        def inspect(node):
-            if type(node).__name__ != "AssignmentExpression":
-                return
-            lhs = getattr(node, "left", None)
-            if (type(lhs).__name__ == "NamedValueExpression"
-                    and getattr(lhs, "symbol", None) is symbol):
-                whole_assignments.append(node.right)
-
-        instance.visit(inspect)
-        candidates.extend(whole_assignments)
-        if len(candidates) == 2:
-            first, second = candidates
-            def allocation_parts(node):
-                while type(node).__name__ == "ConversionExpression":
-                    node = getattr(node, "operand", None)
-                if type(node).__name__ != "NewArrayExpression":
-                    return None
-                size = getattr(node, "sizeExpr", None)
-                if (type(size).__name__ != "IntegerLiteral"
-                        or getattr(size, "bad", False)):
-                    return None
-                return int(getattr(size, "value", -1)), getattr(node, "initExpr", None)
-            first_parts = allocation_parts(first)
-            second_parts = allocation_parts(second)
-            if first_parts is None or second_parts is None:
-                return None
-            first_count, first_init = first_parts
-            second_count, second_init = second_parts
-            while type(second_init).__name__ == "ConversionExpression":
-                second_init = getattr(second_init, "operand", None)
-            if (first_count <= 0 or second_count <= 0
-                    or first_count > 1024 or second_count > 1024
-                    or first_init is not None):
-                return None
-            element = symbol.type.canonicalType.elementType
-            width, _two, reason = type_width_2s(element)
-            if width is None or reason is not None:
-                return None
-            if type(second_init).__name__ == "NamedValueExpression":
-                if getattr(second_init, "symbol", None) is not symbol:
-                    return None
-            elif second_init is not None:
-                return None
-            return second_count
+        candidates = _dynamic_array_allocation_candidates(symbol)
         if len(candidates) != 1:
+            legacy = _dynamic_array_legacy_extent(symbol)
+            if legacy is not None:
+                return legacy
             return None
+        initializer = getattr(symbol, "initializer", None)
         allocation = candidates[0]
         if type(allocation).__name__ == "ConversionExpression":
             allocation = getattr(allocation, "operand", None)
@@ -4365,47 +4552,14 @@ def _dynamic_array_constant_extent(symbol):
                        for element in elements):
                     return None
                 return count
-            # A scalar dynamic array may be allocated from one other sampled
-            # scalar dynamic array.  The copy itself is lowered at the
-            # assignment site; this branch only exposes the fresh destination
-            # extent to declaration/selection lowering.  Keep the source and
-            # destination distinct so the later cell writes cannot overwrite
-            # values that have not yet been copied.
-            # Declaration-time initializers are converted by ``convert_var``;
-            # this procedural assignment helper is the only place that emits
-            # the source-cell copy, so do not expose an unmodelled declaration
-            # copy as a sampled extent.
-            if getattr(symbol, "initializer", None) is not None:
-                return None
-            source_expression = initializer
-            while type(source_expression).__name__ == "ConversionExpression":
-                source_expression = getattr(source_expression, "operand", None)
-                if source_expression is None:
-                    return None
-            if type(source_expression).__name__ != "NamedValueExpression":
-                return None
-            source = getattr(source_expression, "symbol", None)
-            if source is None or source is symbol:
-                return None
-            source_type = type(source.type.canonicalType).__name__
-            if source_type == "DynamicArrayType":
-                if _dynamic_array_constant_extent(source) is None:
-                    return None
-            elif source_type == "FixedSizeUnpackedArrayType":
-                source_shape = _fixed_array_shape(source_expression)
-                if source_shape is None:
-                    return None
-            else:
-                return None
-            source_element = source.type.canonicalType.elementType
-            destination_element = symbol.type.canonicalType.elementType
-            source_width, _source_two, source_reason = type_width_2s(source_element)
-            destination_width, _destination_two, destination_reason = type_width_2s(
-                destination_element)
-            if (source_width is None or destination_width is None
-                    or source_reason is not None or destination_reason is not None
-                    or source_width != destination_width):
-                return None
+            # A scalar ``new[N](old)`` has a known sampled extent.  The
+            # resize/copy lowering validates the source shape separately.
+            if type(initializer).__name__ == "NamedValueExpression":
+                size = getattr(allocation, "sizeExpr", None)
+                if type(size).__name__ == "IntegerLiteral" and not getattr(size, "bad", False):
+                    count = int(getattr(size, "value", -1))
+                    return count if 0 < count <= 1024 else None
+            return None
         size = getattr(allocation, "sizeExpr", None)
         if (type(size).__name__ != "IntegerLiteral"
                 or getattr(size, "bad", False)):
@@ -5279,6 +5433,11 @@ def _fixed_array_dynamic_read(sm, expression):
         }
         step = 1 if right >= left else -1
         mask = (1 << index_width) - 1
+        array_symbol = getattr(expression.value, "symbol", None)
+        dynamic_array = (array_symbol is not None
+                         and type(getattr(getattr(expression.value, "type", None),
+                                         "canonicalType", None)).__name__
+                         == "DynamicArrayType")
         for position in reversed(list(range(left, right + step, step))):
             literal = {
                 "kind": "Literal",
@@ -5286,18 +5445,26 @@ def _fixed_array_dynamic_read(sm, expression):
                 "width": index_width,
                 "bits": format(position & mask, f"0{index_width}b"),
             }
+            condition = {
+                "kind": "Binary",
+                "span": node_span(sm, index),
+                "width": 1,
+                "op": "===",
+                "left": converted_index,
+                "right": literal,
+            }
+            if dynamic_array:
+                guard = _dynamic_array_active_guard(sm, array_symbol, position, expression)
+                if guard is not None:
+                    condition = {"kind": "Binary", "span": node_span(sm, expression),
+                                 "width": 1, "op": "&&", "left": condition,
+                                 "right": guard,
+                                 "dynamic_array_size_guard": True}
             result = {
                 "kind": "Ternary",
                 "span": node_span(sm, expression),
                 "width": width,
-                "cond": {
-                    "kind": "Binary",
-                    "span": node_span(sm, index),
-                    "width": 1,
-                    "op": "===",
-                    "left": converted_index,
-                    "right": literal,
-                },
+                "cond": condition,
                 "then": {
                     "kind": "Ident",
                     "span": node_span(sm, expression.value),
@@ -5813,17 +5980,29 @@ def _fixed_array_dynamic_assignment(sm, expr):
                 "width": index_width,
                 "bits": format(position & mask, f"0{index_width}b"),
             }
+            condition = {
+                "kind": "Binary",
+                "span": node_span(sm, index),
+                "width": 1,
+                "op": "===",
+                "left": converted_index,
+                "right": literal,
+            }
+            array_symbol = getattr(geometry.get("array"), "symbol", None)
+            if (array_symbol is not None
+                    and type(getattr(getattr(geometry.get("array"), "type", None),
+                                    "canonicalType", None)).__name__
+                    == "DynamicArrayType"):
+                guard = _dynamic_array_active_guard(sm, array_symbol, position, expr)
+                if guard is not None:
+                    condition = {"kind": "Binary", "span": node_span(sm, expr),
+                                 "width": 1, "op": "&&", "left": condition,
+                                 "right": guard,
+                                 "dynamic_array_size_guard": True}
             result = {
                 "kind": "If",
                 "span": node_span(sm, expr),
-                "cond": {
-                    "kind": "Binary",
-                    "span": node_span(sm, index),
-                    "width": 1,
-                    "op": "===",
-                    "left": converted_index,
-                    "right": literal,
-                },
+                "cond": condition,
                 "then": branch,
                 "else": result,
             }
@@ -5964,16 +6143,98 @@ def _dynamic_array_allocation_assignment(sm, expr):
         symbol = getattr(expr.left, "symbol", None)
         if symbol is None or type(symbol.type.canonicalType).__name__ != "DynamicArrayType":
             return None
+        if _dynamic_array_is_procedural(symbol):
+            allocation = expr.right
+            while type(allocation).__name__ == "ConversionExpression":
+                allocation = getattr(allocation, "operand", None)
+            if type(allocation).__name__ != "NewArrayExpression":
+                return None
+            if getattr(allocation, "initExpr", None) is not None:
+                return None
+            size = getattr(allocation, "sizeExpr", None)
+            if type(size).__name__ != "IntegerLiteral" or getattr(size, "bad", False):
+                return None
+            if getattr(size, "value", None) == 0:
+                return {"kind": "Empty", "span": node_span(sm, expr),
+                        "empty_dynamic_array_allocation_noop": True}
+            if _dynamic_array_legacy_extent(symbol) is None:
+                return None
+            instance = symbol.parentScope.containingInstance
+            allocations = []
+            if instance is not None:
+                def inspect(node):
+                    if (type(node).__name__ == "AssignmentExpression"
+                            and getattr(getattr(node, "left", None), "symbol", None)
+                            is symbol):
+                        allocations.append(node)
+                instance.visit(inspect)
+            if allocations and allocations[0] is expr:
+                element = symbol.type.canonicalType.elementType
+                width, two_state, reason = type_width_2s(element)
+                count = int(getattr(size, "value", -1))
+                if width is not None and reason is None and 0 < count <= 1024:
+                    base = _array_storage_name(symbol)
+                    span = node_span(sm, expr)
+                    size_write = _dynamic_array_size_update(sm, symbol, count, expr)
+                    if size_write is None:
+                        return None
+                    default_bits = ("0" if two_state else "x") * width
+                    return {"kind": "Block", "span": span,
+                            "stmts": [size_write] + [{
+                                "kind": "BlockingAssign", "span": span,
+                                "target": {"kind": "Ident", "span": node_span(sm, expr.left),
+                                           "width": width, "name": f"{base}[{index}]"},
+                                "value": {"kind": "Literal", "span": span, "width": width,
+                                          "bits": default_bits}}
+                                       for index in range(count)],
+                            "dynamic_array_allocation_lowered": True,
+                            "dynamic_array_size_update": True}
+            if (len(allocations) == 2 and allocations[1] is expr
+                    and getattr(allocations[0].right, "initExpr", None) is None):
+                first = allocations[0].right
+                while type(first).__name__ == "ConversionExpression":
+                    first = getattr(first, "operand", None)
+                first_size = getattr(first, "sizeExpr", None)
+                if (type(first).__name__ == "NewArrayExpression"
+                        and type(first_size).__name__ == "IntegerLiteral"
+                        and not getattr(first_size, "bad", False)):
+                    element = symbol.type.canonicalType.elementType
+                    width, two_state, reason = type_width_2s(element)
+                    count = int(getattr(size, "value", -1))
+                    if width is not None and reason is None and 0 < count <= 1024:
+                        base = _array_storage_name(symbol)
+                        default_bits = ("0" if two_state else "x") * width
+                        span = node_span(sm, expr)
+                        size_name = _dynamic_array_size_name(symbol)
+                        reset = []
+                        size_write = _dynamic_array_size_update(sm, symbol, count, expr)
+                        if size_write is not None:
+                            reset.append(size_write)
+                        return {"kind": "Block", "span": span,
+                                "stmts": reset + [{"kind": "BlockingAssign", "span": span,
+                                           "target": {"kind": "Ident", "span": node_span(sm, expr.left),
+                                                      "width": width, "name": f"{base}[{index}]"},
+                                           "value": {"kind": "Literal", "span": span,
+                                                     "width": width, "bits": default_bits}}
+                                          for index in range(count)],
+                                "dynamic_array_reinitialization_lowered": True}
+            return {"kind": "Empty", "span": node_span(sm, expr),
+                    "dynamic_array_allocation_lowered": True}
         allocation = expr.right
         if type(allocation).__name__ == "ConversionExpression":
             allocation = getattr(allocation, "operand", None)
         if type(allocation).__name__ != "NewArrayExpression":
             return None
+        candidates = _dynamic_array_allocation_candidates(symbol)
+        if len(candidates) > 1 and _dynamic_array_legacy_extent(symbol) is None:
+            return unsupported(sm, expr,
+                               "AssignmentExpression:dynamic-array-multiple-allocation")
         if getattr(allocation, "initExpr", None) is not None:
             return None
         size = getattr(allocation, "sizeExpr", None)
         if type(size).__name__ != "IntegerLiteral" or getattr(size, "bad", False):
-            return None
+            return unsupported(sm, expr,
+                               "AssignmentExpression:dynamic-array-dynamic-size")
         if getattr(size, "value", None) == 0:
             return {"kind": "Empty", "span": node_span(sm, expr),
                     "empty_dynamic_array_allocation_noop": True}
@@ -6011,10 +6272,13 @@ def _dynamic_array_allocation_assignment(sm, expr):
                     base = _array_storage_name(symbol)
                     default_bits = ("0" if two_state else "x") * width
                     span = node_span(sm, expr)
+                    size_write = _dynamic_array_size_update(sm, symbol, count, expr)
+                    if size_write is None:
+                        return None
                     return {
                         "kind": "Block",
                         "span": span,
-                        "stmts": [{
+                        "stmts": [size_write] + [{
                             "kind": "BlockingAssign",
                             "span": span,
                             "target": {
@@ -6032,8 +6296,14 @@ def _dynamic_array_allocation_assignment(sm, expr):
                         } for index in range(count)],
                         "dynamic_array_reinitialization_lowered": True,
                     }
-        return {"kind": "Empty", "span": node_span(sm, expr),
-                "dynamic_array_allocation_lowered": True}
+        size_write = _dynamic_array_size_update(
+            sm, symbol, int(getattr(size, "value", 0)), expr)
+        if size_write is None:
+            return None
+        return {"kind": "Block", "span": node_span(sm, expr),
+                "stmts": [size_write],
+                "dynamic_array_allocation_lowered": True,
+                "dynamic_array_size_update": True}
     except Exception:
         return None
 
@@ -6174,8 +6444,74 @@ def _dynamic_array_resize_copy_assignment(sm, expr):
                 },
                 "value": value,
             })
-        return {"kind": "Block", "span": span, "stmts": prefix + statements,
-                "dynamic_array_resize_copy_lowered": True}
+        size_write = _dynamic_array_size_update(
+            sm, destination, destination_count, expr)
+        if size_write is None:
+            return None
+        return {"kind": "Block", "span": span,
+                "stmts": prefix + statements + [size_write],
+                "dynamic_array_resize_copy_lowered": True,
+                "dynamic_array_size_update": True}
+    except Exception:
+        return None
+
+
+def _dynamic_array_fixed_copy_assignment(sm, expr):
+    """Lower ``dynamic = fixed`` and publish the copied extent (§7.6)."""
+    try:
+        if (type(expr).__name__ != "AssignmentExpression" or expr.op is not None
+                or expr.timingControl is not None or expr.isNonBlocking
+                or type(expr.left).__name__ != "NamedValueExpression"):
+            return None
+        destination = getattr(expr.left, "symbol", None)
+        if (destination is None
+                or type(destination.type.canonicalType).__name__ != "DynamicArrayType"):
+            return None
+        source = expr.right
+        while type(source).__name__ == "ConversionExpression":
+            source = getattr(source, "operand", None)
+            if source is None:
+                return None
+        shape = _fixed_array_assignment_shape(source)
+        if shape is None:
+            return None
+        source_base, source_width, source_two, positions = shape
+        destination_element = destination.type.canonicalType.elementType
+        destination_width, destination_two, destination_reason = type_width_2s(
+            destination_element)
+        if (destination_width is None or destination_reason is not None
+                or source_width != destination_width or not positions
+                or len(positions) > 1024
+                or not _case_source_expression_ok(source, packed_members=True)):
+            return None
+        destination_base = _array_storage_name(destination)
+        span = node_span(sm, expr)
+        size_write = _dynamic_array_size_update(sm, destination, len(positions), expr)
+        if size_write is None:
+            return None
+        statements = []
+        for position, source_position in enumerate(positions):
+            value = {"kind": "Ident", "span": node_span(sm, source),
+                     "width": source_width,
+                     "name": f"{source_base}[{source_position}]"}
+            if destination_two and not source_two:
+                value = squash2_wrap(value, destination_width)
+            statements.append({
+                "kind": "BlockingAssign", "span": span,
+                "target": {"kind": "Ident", "span": node_span(sm, expr.left),
+                           "width": destination_width,
+                           "name": f"{destination_base}[{position}]"},
+                "value": value,
+            })
+        # Publish the destination extent after the element writes.  The
+        # fixed-source assignment changes both the cells and the run-time
+        # length under IEEE 1800 §7.6.  Omitting this write leaves size() at
+        # its declaration value even though the copied cells are present.
+        return {"kind": "Block", "span": span,
+                "stmts": statements + [size_write],
+                "dynamic_array_fixed_copy_lowered": True,
+                "dynamic_array_resize_copy_lowered": True,
+                "dynamic_array_size_update": True}
     except Exception:
         return None
 
@@ -6260,12 +6596,15 @@ def _dynamic_array_new_pattern_assignment(sm, expr):
                 value = squash2_wrap(value, width)
             values.append(value)
         span = node_span(sm, expr)
+        size_write = _dynamic_array_size_update(sm, lhs.symbol, count, expr)
+        if size_write is None:
+            return None
         return {"kind": "Block", "span": span, "stmts": [{
             "kind": "BlockingAssign", "span": span,
             "target": {"kind": "Ident", "span": node_span(sm, lhs),
                        "width": width, "name": f"{base}[{index}]"},
             "value": value,
-        } for index, value in enumerate(values)],
+        } for index, value in enumerate(values)] + [size_write],
                 "dynamic_array_new_pattern_lowered": True}
     except Exception:
         return None
@@ -6324,14 +6663,18 @@ def _dynamic_array_pattern_assignment(sm, expr):
             if two_state:
                 value = squash2_wrap(value, width)
             values.append(value)
-        return {"kind": "Block", "span": node_span(sm, expr),
+        span = node_span(sm, expr)
+        size_write = _dynamic_array_size_update(sm, lhs.symbol, len(values), expr)
+        if size_write is None:
+            return None
+        return {"kind": "Block", "span": span,
                 "stmts": [{
                     "kind": "BlockingAssign",
                     "span": node_span(sm, expr),
                     "target": {"kind": "Ident", "span": node_span(sm, lhs),
                                "width": width, "name": f"{base}[{index}]"},
                     "value": value,
-                } for index, value in enumerate(values)],
+                } for index, value in enumerate(values)] + [size_write],
                 "dynamic_array_pattern_lowered": True}
     except Exception:
         return None
@@ -6442,9 +6785,12 @@ def _dynamic_array_concat_assignment(sm, expr):
         if not flatten(rhs) or len(values) != extent:
             return None
         span = node_span(sm, expr)
+        size_write = _dynamic_array_size_update(sm, lhs.symbol, len(values), expr)
+        if size_write is None:
+            return None
         return {
             "kind": "Block", "span": span,
-            "stmts": [{
+            "stmts": [size_write] + [{
                 "kind": "BlockingAssign", "span": span,
                 "target": {"kind": "Ident", "span": node_span(sm, lhs),
                            "width": width, "name": f"{destination}[{index}]"},
@@ -8682,6 +9028,25 @@ def _convert_dimension_query(sm, expression):
             "$increment": (-1 if dimensions[dimension - 1] is None
                            else (1 if left >= right else -1)),
         }[expression.subroutineName]
+    dynamic_symbol = (getattr(argument, "symbol", None)
+                      if type(argument.type.canonicalType).__name__
+                      == "DynamicArrayType" else None)
+    if dynamic_symbol is not None and not count_query and selected is None:
+        size_expr = _dynamic_array_size_ident(sm, dynamic_symbol, expression)
+        if size_expr is None:
+            return unsupported(sm, expression, "CallExpression:dimension:argument")
+        if expression.subroutineName == "$size":
+            value_expr = size_expr
+        elif expression.subroutineName in ("$high", "$right"):
+            value_expr = {"kind": "Binary", "span": node_span(sm, expression),
+                          "width": 32, "op": "-", "left": size_expr,
+                          "right": {"kind": "Literal", "span": None,
+                                     "width": 32, "bits": format(1, "032b")}}
+        else:
+            value_expr = None
+        if value_expr is not None:
+            value_expr["fixed_dimension_query"] = expression.subroutineName
+            return signed_metadata(value_expr, expression.type)
     return {
         "kind": "Literal",
         "span": node_span(sm, expression),
@@ -13419,13 +13784,44 @@ def _convert_selected_read(sm, expr, expression_kind):
             }
         cell = _fixed_array_cell(sm, expr)
         if cell is not None:
-            name, width, _two_state = cell
-            return signed_metadata({
+            name, width, two_state = cell
+            selected = signed_metadata({
                 "kind": "Ident",
                 "span": node_span(sm, expr),
                 "width": width,
                 "name": name,
             }, expr.type)
+            # A constant dynamic-array cell is physically flattened, but its
+            # validity is still determined by the hidden run-time size.  A
+            # read before allocation or beyond the current extent returns the
+            # element default (§7.4.6), so retain the state guard instead of
+            # exposing the preallocated flat cell directly.
+            base = getattr(expr, "value", None)
+            symbol = getattr(base, "symbol", None)
+            if (symbol is not None
+                    and type(getattr(getattr(base, "type", None),
+                                     "canonicalType", None)).__name__
+                    == "DynamicArrayType"):
+                position = _constant_dimension_selector(expr.selector)
+                if position is not None:
+                    guard = _dynamic_array_active_guard(sm, symbol, position, expr)
+                    if guard is not None:
+                        default = {
+                            "kind": "Literal",
+                            "span": node_span(sm, expr),
+                            "width": width,
+                            "bits": ("0" if two_state else "x") * width,
+                        }
+                        return signed_metadata({
+                            "kind": "Ternary",
+                            "span": node_span(sm, expr),
+                            "width": width,
+                            "cond": guard,
+                            "then": selected,
+                            "else": default,
+                            "dynamic_array_size_guard": True,
+                        }, expr.type)
+            return selected
         dynamic_array = _fixed_array_dynamic_read(sm, expr)
         if dynamic_array is not None:
             return dynamic_array
@@ -15107,8 +15503,11 @@ def _convert_sformatf_call(sm, expression):
             "span": node_span(sm, expression),
             "format": format_expr.value,
             "operand": converted,
+            # Formatting follows the converted operand's resolved type.  In
+            # particular, assoc.exists() is a logical presence bit even when
+            # the surrounding call expression is context-sized as signed.
             "signed": (False if string_format
-                       else bool(getattr(operand.type, "isSigned", False))),
+                        else bool(converted.get("signed", False))),
         }
     except Exception:
         return unsupported(sm, expression, "CallExpression:$sformatf")
@@ -18890,11 +19289,10 @@ def _convert_associative_empty_endpoint(sm, expression):
 
 
 def _dynamic_array_literal_size_method(expression):
-    """Recognize ``size()`` after one sampled literal dynamic-array resize.
+    """Recognize a dynamic-array ``size()`` query from the parser AST.
 
-    The flat store already expands a constant ``new[N]`` allocation into
-    independent cells.  Its length is therefore an exact scalar fact, while
-    later resizes, dynamic receivers, and other array methods remain loud.
+    The hidden extent is runtime state, so element reads/writes and queries in
+    any process are allowed. Other array methods remain outside this slice.
     """
     try:
         if (type(expression).__name__ != "CallExpression"
@@ -18912,22 +19310,25 @@ def _dynamic_array_literal_size_method(expression):
         symbol = getattr(receiver, "symbol", None)
         if symbol is None:
             return False
-        count = _dynamic_array_constant_extent(symbol)
-        if count is None:
+        if (_dynamic_array_constant_extent(symbol) is None
+                and _dynamic_array_allocation_candidates(symbol)):
             return False
-        source = _SOURCE_BYTES.decode("utf-8", errors="replace") if _SOURCE_BYTES else ""
-        name = re.escape(getattr(symbol, "name", ""))
-        if not name or not source:
+        instance = getattr(getattr(symbol, "parentScope", None),
+                           "containingInstance", None)
+        if instance is None:
             return False
-        # Keep the receiver source-pure: the one allocation and size queries
-        # are the only whole-array uses allowed by this object-free lowering.
-        methods = list(re.finditer(
-            r"(?<![A-Za-z0-9_$])" + name
-            + r"\s*\.\s*([A-Za-z_$][A-Za-z0-9_$]*)"
-            + r"(?:\s*\(\s*\))?", source))
-        if not methods or any(m.group(1) != "size" for m in methods):
-            return False
-        return True
+        valid = True
+        def inspect(node):
+            nonlocal valid
+            if type(node).__name__ != "CallExpression":
+                return
+            arguments = list(getattr(node, "arguments", []))
+            if (arguments and type(arguments[0]).__name__ == "NamedValueExpression"
+                    and getattr(arguments[0], "symbol", None) is symbol
+                    and getattr(node, "subroutineName", None) not in ("size", "$size")):
+                valid = False
+        instance.visit(inspect)
+        return valid and _dynamic_array_size_name(symbol) is not None
     except Exception:
         return False
 
@@ -18936,16 +19337,15 @@ def _convert_dynamic_array_literal_size(sm, expression):
     if not _dynamic_array_literal_size_method(expression):
         return unsupported(sm, expression, "CallExpression:dynamic-array-size")
     receiver = expression.arguments[0]
-    count = _dynamic_array_constant_extent(receiver.symbol)
     width = getattr(expression.type, "bitWidth", None)
-    if count is None or width is None or width <= 0:
+    if width is None or width <= 0:
         return unsupported(sm, expression, "CallExpression:dynamic-array-size")
-    return signed_metadata({
-        "kind": "Literal", "span": node_span(sm, expression),
-        "width": width,
-        "bits": format(count & ((1 << width) - 1), f"0{width}b"),
-        "dynamic_array_literal_size": True,
-    }, expression.type)
+    value = _dynamic_array_size_ident(sm, receiver.symbol, expression)
+    if value is None:
+        return unsupported(sm, expression, "CallExpression:dynamic-array-size")
+    value["width"] = width
+    value["dynamic_array_literal_size"] = True
+    return signed_metadata(value, expression.type)
 
 
 def _semaphore_zero_method(expression):
@@ -22130,9 +22530,15 @@ def _fixed_array_ordering_method(sm, expression):
                            "name": f"{_array_storage_name(symbol)}[{position}]"},
                 "value": value,
             })
+        if dynamic:
+            size_write = _dynamic_array_size_update(sm, symbol, count, expression)
+            if size_write is None:
+                return None
+            statements.insert(0, size_write)
         return {"kind": "Block", "span": node_span(sm, expression),
                 "stmts": statements,
-                "fixed_array_ordering_lowered": expression.subroutineName}
+                "fixed_array_ordering_lowered": expression.subroutineName,
+                "dynamic_array_size_update": dynamic}
     except Exception:
         return None
 
@@ -26679,6 +27085,11 @@ def _lower_stateful_processes(processes):
 def _case_skip_call_purity(node, packed_members):
     if _SYM is None and _time_call(node):
         return len(node.arguments) == 0
+    # A finite associative ``exists`` query is a pure presence-bit read.  It
+    # may appear beneath a formatting call, so let the converted node carry
+    # its resolved one-bit type through the purity check.
+    if _SYM is None and _finite_assoc_exists_cell(None, node) is not None:
+        return True
     if _SYM is None and _fopen_invalid_mode_call(node):
         return True
     if _SYM is None and _clog2_call(node):
@@ -27491,6 +27902,32 @@ def _convert_compound_assignment(sm, expression, span_node=None):
                 "compound_assignment_lowered": True}
     target, admitted = legacy_blocking_target(sm, lhs, True)
     suffix = []
+    # A packed part-select of a constant dynamic-array element is already a
+    # flat cell in the self-check state.  Reuse the ordinary SelectTarget
+    # read-modify-write path for its indexed [base +: width]/[base -: width]
+    # form instead of classifying the legal op= as a generic compound target
+    # refusal (§10.4.1, §11.5.1).
+    if (not admitted and type(lhs).__name__ == "RangeSelectExpression"
+            and type(getattr(lhs, "value", None)).__name__ == "ElementSelectExpression"):
+        cell = _fixed_array_cell(sm, lhs.value)
+        selection = str(getattr(lhs, "selectionKind", "")).split(".")[-1]
+        if cell is not None and selection in ("IndexedUp", "IndexedDown"):
+            cell_name, cell_width, cell_two = cell
+            width = int(lhs.type.bitWidth)
+            index = convert_expr(sm, lhs.left)
+            index_width, _index_two, index_reason = type_width_2s(lhs.left.type)
+            if (width > 0 and index is not None
+                    and index.get("kind") != "Unsupported"
+                    and index_width is not None and index_reason is None
+                    and _case_expression_ok(index)):
+                target = {"kind": "SelectTarget", "span": span,
+                          "width": width,
+                          "value": {"kind": "Ident", "span": node_span(sm, lhs.value),
+                                    "width": cell_width, "name": cell_name},
+                          "index": index, "index_signed": bool(lhs.left.type.isSigned),
+                          "descending": selection == "IndexedDown",
+                          "two_state": bool(cell_two)}
+                admitted = True
     if not admitted and type(lhs).__name__ in ("ElementSelectExpression", "RangeSelectExpression"):
         member = lhs.value
         shape = _packed_struct_member(sm, member)
@@ -28017,6 +28454,9 @@ def _convert_assignment_expr(sm, expr, span_node=None):
         dynamic_pattern = _dynamic_array_pattern_assignment(sm, expr)
         if dynamic_pattern is not None:
             return dynamic_pattern
+        dynamic_fixed_copy = _dynamic_array_fixed_copy_assignment(sm, expr)
+        if dynamic_fixed_copy is not None:
+            return dynamic_fixed_copy
         dynamic_resize_copy = _dynamic_array_resize_copy_assignment(sm, expr)
         if dynamic_resize_copy is not None:
             return dynamic_resize_copy
@@ -28148,7 +28588,7 @@ def _convert_assignment_expr(sm, expr, span_node=None):
                         and width_of(value) == width):
                     if two_state:
                         value = squash2_wrap(value, width)
-                    return {
+                    assignment = {
                         "kind": "NonblockingAssign" if expr.isNonBlocking else "BlockingAssign",
                         "span": node_span(sm, span_node or expr),
                         "target": {"kind": "Ident", "span": node_span(sm, expr.left),
@@ -28156,6 +28596,19 @@ def _convert_assignment_expr(sm, expr, span_node=None):
                         "value": value,
                         "dynamic_array_cell_lowered": True,
                     }
+                    position = _constant_dimension_selector(expr.left.selector)
+                    symbol = getattr(base, "symbol", None)
+                    if (position is not None and symbol is not None
+                            and type(getattr(getattr(base, "type", None),
+                                            "canonicalType", None)).__name__
+                            == "DynamicArrayType"):
+                        guard = _dynamic_array_active_guard(sm, symbol, position, expr)
+                        if guard is not None:
+                            return {"kind": "If", "span": node_span(sm, expr),
+                                    "cond": guard, "then": assignment,
+                                    "else": {"kind": "Empty", "span": node_span(sm, expr)},
+                                    "dynamic_array_size_guard": True}
+                    return assignment
         target, ok = legacy_blocking_target(sm, expr.left)
     else:
         if _sym_runtime_unpacked_lhs(expr.left) and not _RETAIN_PROC_REWRITES:
@@ -28946,6 +29399,14 @@ def _convert_syscall(sm, s, e):
         # by value-position empty pops while erasing only this void statement.
         return {"kind": "Empty", "span": node_span(sm, s),
                 "queue_empty_pop_statement": e.subroutineName}
+    if _SYM is None and getattr(e, "subroutineName", None) == "delete":
+        arguments = list(getattr(e, "arguments", []))
+        receiver = arguments[0] if arguments else None
+        canonical = getattr(getattr(getattr(receiver, "type", None),
+                                   "canonicalType", None), "__class__", None)
+        if getattr(canonical, "__name__", None) == "DynamicArrayType":
+            if not _empty_aggregate_delete_method(e):
+                return unsupported(sm, s, "ExpressionStatement:dynamic-array-delete")
     if _SYM is None and _empty_aggregate_delete_method(e):
         # Deleting an already-empty queue or an uninitialized dynamic array
         # has no represented state effect. Keep the source-history and
@@ -32167,6 +32628,28 @@ def convert_fixed_array_vars(sm, m):
     try:
         array_type = m.type.canonicalType
         if type(array_type).__name__ == "DynamicArrayType":
+            def has_size_observation():
+                instance = getattr(getattr(m, "parentScope", None),
+                                   "containingInstance", None)
+                if instance is None:
+                    return False
+                observed = False
+                def inspect(node):
+                    nonlocal observed
+                    if type(node).__name__ != "CallExpression":
+                        return
+                    args = list(getattr(node, "arguments", ()))
+                    if (args and getattr(args[0], "symbol", None) is m
+                            and getattr(node, "subroutineName", None)
+                            in ("size", "$size", "$left", "$right", "$low",
+                                "$high", "$increment", "$dimensions",
+                                "$unpacked_dimensions")):
+                        observed = True
+                try:
+                    instance.visit(inspect)
+                except Exception:
+                    return False
+                return observed
             # Keep the dynamic allocation itself out of the flat state, but
             # materialize its sampled constant extent as ordinary cells. An
             # uninitialized or later-resized dynamic array has no fixed shape
@@ -32174,8 +32657,57 @@ def convert_fixed_array_vars(sm, m):
             # arrays are equally representable: their cells start at x,
             # while the existing two-state branch below still starts at 0.
             count = _dynamic_array_constant_extent(m)
+            declaration_initializer = getattr(m, "initializer", None)
+            if declaration_initializer is not None:
+                probe = declaration_initializer
+                while type(probe).__name__ == "ConversionExpression":
+                    probe = getattr(probe, "operand", None)
+                if (type(probe).__name__ == "NewArrayExpression"
+                        and getattr(probe, "initExpr", None) is not None):
+                    init_probe = getattr(probe, "initExpr", None)
+                    while type(init_probe).__name__ == "ConversionExpression":
+                        init_probe = getattr(init_probe, "operand", None)
+                    if type(init_probe).__name__ == "NamedValueExpression":
+                        # Declaration-time aggregate copies have no admitted
+                        # initialization transition.  Keep the original loud
+                        # boundary even though the allocation size is known.
+                        return None
             if count is None:
+                # Keep the extent state declared even when the element shape
+                # is outside the admitted cell slice.  A size/dimension read
+                # is still a real read of this state, and omitting the slot
+                # turns a valid route into an undeclared-identifier refusal.
+                # Unsupported aggregate writes remain loud at their own
+                # assignment boundary.
+                if (getattr(m, "initializer", None) is not None
+                        and not has_size_observation()):
+                    return None
+                count = 0
+            if count == 0 and getattr(m, "initializer", None) is not None \
+                    and not has_size_observation():
                 return None
+            if (count == 0 and getattr(m, "initializer", None) is None
+                    and getattr(array_type.elementType, "isFourState", True)
+                    and not has_size_observation()):
+                return None
+            # A declaration initializer at module scope is already live at
+            # time zero. Only procedural-context declarations need their
+            # hidden size slot to start at zero and be updated by the
+            # source-shaped allocation statement.
+            procedural_dynamic = _dynamic_array_is_procedural(m)
+            size_name = _dynamic_array_size_name(m)
+            if size_name is None:
+                return None
+            size_value = (count if getattr(m, "initializer", None) is not None
+                          and not procedural_dynamic else 0)
+            size_decl = signed_metadata({
+                "kind": "Var", "span": sym_span(sm, m),
+                "name": size_name, "width": 32,
+                "two_state": True,
+                "init": {"kind": "Literal", "span": None, "width": 32,
+                         "bits": format(size_value & 0xffffffff, "032b")},
+                "dynamic_array_size_hidden": True,
+            }, m.type)
             element_type = array_type.elementType
             element_leaf = element_type.canonicalType
             nested_shape = _fixed_array_dimensions(element_type, max_cells=1024)
@@ -32194,7 +32726,7 @@ def convert_fixed_array_vars(sm, m):
                                  for prefix in positions
                                  for position in range(left, right + step, step)]
                 base = _array_storage_name(m)
-                return [signed_metadata({
+                cells = [signed_metadata({
                     "kind": "Var", "span": sym_span(sm, m),
                     "name": base + "".join(f"[{position}]" for position in indexes),
                     "width": width,
@@ -32202,6 +32734,7 @@ def convert_fixed_array_vars(sm, m):
                               "width": width, "bits": "0" * width}
                              if two else None),
                 }, leaf_type) for indexes in positions]
+                return [size_decl] + cells
             if type(element_leaf).__name__ == "UnpackedStructType":
                 # A struct element is represented by one cell per integral
                 # field. ``new[N]`` creates N default-valued elements, so
@@ -32227,7 +32760,7 @@ def convert_fixed_array_vars(sm, m):
                             "width": width,
                             "init": init,
                         }, field_type))
-                return declarations
+                return [size_decl] + declarations
             width, two, reason = type_width_2s(element_type)
             if width is None or reason is not None:
                 return None
@@ -32243,7 +32776,7 @@ def convert_fixed_array_vars(sm, m):
                     sm, initializer, base, width, count)
                 if values is None:
                     return None
-            return [signed_metadata({
+            cells = [signed_metadata({
                 "kind": "Var",
                 "span": sym_span(sm, m),
                 "name": f"{base}[{position}]",
@@ -32255,6 +32788,7 @@ def convert_fixed_array_vars(sm, m):
                             "width": width, "bits": "0" * width}
                            if two else None)),
             }, element_type) for index, position in enumerate(range(count))]
+            return [size_decl] + cells
         if type(array_type).__name__ != "FixedSizeUnpackedArrayType":
             return None
         dimensions_shape = _fixed_array_dimensions(array_type)
@@ -33652,7 +34186,6 @@ def convert_module(sm, inst):
                             or is_fixed_string_array_decl(m)
                             or is_invalid_packed_dimension_decl(m)
                             or is_inert_2state_queue_decl(m)
-                            or is_inert_empty_dynamic_array_decl(m)
                             or is_inert_2state_dynamic_array_decl(m)
                             or is_inert_2state_associative_array_decl(m)):
                         continue
@@ -34423,14 +34956,15 @@ def convert_design(sm, comp):
     # (escaped identifiers themselves may contain :: or punctuation).
     global _PACKAGE_BINDINGS, _PACKAGE_SCOPES, _MIN_TYP_MAX
     global _ELAB_BINDINGS, _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE
-    global _ASSOC_CELLS
+    global _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES
     previous = (_PACKAGE_BINDINGS, _PACKAGE_SCOPES, _ELAB_BINDINGS,
                 _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE,
-                _MIN_TYP_MAX, _ASSOC_CELLS)
+                _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES)
     _MIN_TYP_MAX = {MinTypMax.Min: "min", MinTypMax.Typ: "typ", MinTypMax.Max: "max"}[
         comp.options.minTypMax]
     _ELAB_BINDINGS, _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE = {}, set(), set(), ""
     _ASSOC_CELLS = {}
+    _DYNAMIC_ARRAY_SIZE_NAMES = {}
     # Compilation-unit parameters are elaboration constants, not runtime
     # storage.  Register their declaration identities before module bodies
     # are converted so a reference in a legacy self-check expression follows
@@ -34451,7 +34985,7 @@ def convert_design(sm, comp):
     finally:
         (_PACKAGE_BINDINGS, _PACKAGE_SCOPES, _ELAB_BINDINGS,
          _ELAB_PARAMETERS, _ELAB_HIER_VALUES, _ELAB_CURRENT_SCOPE,
-         _MIN_TYP_MAX, _ASSOC_CELLS) = previous
+         _MIN_TYP_MAX, _ASSOC_CELLS, _DYNAMIC_ARRAY_SIZE_NAMES) = previous
 
 
 def _selected_compilation_barriers(sm, comp):

@@ -99,7 +99,8 @@ class ArrayReductions(unittest.TestCase):
                   "total = values.sum with (item + item.index()); end endmodule")
         d = lower(source)
         self.assertFalse(walls(d))
-        self.assertTrue(any(n.get('array_reduction_index') for n in nodes(d)))
+        self.assertTrue(any(n.get("array_reduction_lowered") == "sum"
+                            for n in nodes(d)))
 
     def test_with_effects_remain_loud(self):
         self.assertIn('ArrayReduction:storage-or-effects',walls(fixture('effect')))

@@ -346,7 +346,8 @@
                           },
                           "width": 1,
                           "name": "$assoc:present:seeded[string:73656564]",
-                          "assoc_exists": true
+                          "assoc_exists": true,
+                          "signed": false
                         }
                       },
                       "right": {
@@ -613,7 +614,8 @@
                           },
                           "width": 1,
                           "name": "$assoc:present:seeded[string:73656564]",
-                          "assoc_exists": true
+                          "assoc_exists": true,
+                          "signed": false
                         }
                       },
                       "right": {
@@ -966,7 +968,8 @@
                         },
                         "width": 1,
                         "name": "$assoc:present:data[string:6d697373696e67]",
-                        "assoc_exists": true
+                        "assoc_exists": true,
+                        "signed": false
                       },
                       "right": {
                         "kind": "Binary",
@@ -1289,7 +1292,8 @@
                       },
                       "width": 1,
                       "name": "$assoc:present:data[string:6d697373696e67]",
-                      "assoc_exists": true
+                      "assoc_exists": true,
+                      "signed": false
                     }
                   },
                   "then": {

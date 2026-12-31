@@ -195,7 +195,8 @@
                       },
                       "width": 1,
                       "name": "$assoc:present:score[int:1]",
-                      "assoc_exists": true
+                      "assoc_exists": true,
+                      "signed": false
                     },
                     "right": {
                       "kind": "Binary",

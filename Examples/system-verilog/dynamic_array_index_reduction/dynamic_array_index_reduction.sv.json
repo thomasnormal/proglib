@@ -29,6 +29,25 @@
               "end_line": 3,
               "end_col": 15
             },
+            "name": "__proglib_dyn_size_0",
+            "width": 32,
+            "two_state": true,
+            "init": {
+              "kind": "Literal",
+              "span": null,
+              "width": 32,
+              "bits": "00000000000000000000000000000000"
+            },
+            "dynamic_array_size_hidden": true
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 7,
+              "end_line": 3,
+              "end_col": 15
+            },
             "name": "values[0]",
             "width": 32,
             "init": {
@@ -228,6 +247,38 @@
                           "bits": "00000000000000000000000000011110"
                         }
                       }
+                    },
+                    {
+                      "kind": "BlockingAssign",
+                      "span": {
+                        "line": 6,
+                        "col": 5,
+                        "end_line": 6,
+                        "end_col": 35
+                      },
+                      "target": {
+                        "kind": "Ident",
+                        "span": {
+                          "line": 6,
+                          "col": 5,
+                          "end_line": 6,
+                          "end_col": 35
+                        },
+                        "width": 32,
+                        "name": "__proglib_dyn_size_0"
+                      },
+                      "value": {
+                        "kind": "Literal",
+                        "span": {
+                          "line": 6,
+                          "col": 5,
+                          "end_line": 6,
+                          "end_col": 35
+                        },
+                        "width": 32,
+                        "bits": "00000000000000000000000000000011"
+                      },
+                      "dynamic_array_size_update": true
                     }
                   ],
                   "dynamic_array_new_pattern_lowered": true

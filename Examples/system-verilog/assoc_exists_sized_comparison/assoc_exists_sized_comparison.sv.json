@@ -441,7 +441,8 @@
                               },
                               "width": 1,
                               "name": "$assoc:present:$local_array:256:values[int:5]",
-                              "assoc_exists": true
+                              "assoc_exists": true,
+                              "signed": false
                             },
                             "assoc_exists_sized": true
                           },
@@ -486,7 +487,8 @@
                               },
                               "width": 1,
                               "name": "$assoc:present:$local_array:256:values[int:99]",
-                              "assoc_exists": true
+                              "assoc_exists": true,
+                              "signed": false
                             },
                             "assoc_exists_sized": true
                           },
@@ -532,7 +534,8 @@
                             },
                             "width": 1,
                             "name": "$assoc:present:$local_array:277:named[string:616e73776572]",
-                            "assoc_exists": true
+                            "assoc_exists": true,
+                            "signed": false
                           },
                           "assoc_exists_sized": true
                         },
@@ -578,7 +581,8 @@
                           },
                           "width": 1,
                           "name": "$assoc:present:$local_array:277:named[string:6d697373696e67]",
-                          "assoc_exists": true
+                          "assoc_exists": true,
+                          "signed": false
                         },
                         "assoc_exists_sized": true
                       },

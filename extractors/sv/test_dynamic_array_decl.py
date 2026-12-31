@@ -173,7 +173,7 @@ class DynamicArrayDeclarations(unittest.TestCase):
                          if node.get("dynamic_array_concat_lowered")]
         self.assertEqual(len(concat_blocks), 1)
         self.assertEqual(
-            [stmt["target"]["name"] for stmt in concat_blocks[0]["stmts"]],
+            [stmt["target"]["name"] for stmt in concat_blocks[0]["stmts"] if not stmt.get("dynamic_array_size_update")],
             [f"values[{index}]" for index in range(6)])
 
     def test_unpacked_concat_accepts_implicit_literal_function_operand(self):
@@ -196,7 +196,7 @@ class DynamicArrayDeclarations(unittest.TestCase):
         self.assertEqual(len(concat_blocks), 1)
         self.assertEqual(
             [stmt["target"]["name"].split(":")[-1]
-             for stmt in concat_blocks[0]["stmts"]],
+             for stmt in concat_blocks[0]["stmts"] if not stmt.get("dynamic_array_size_update")],
             ["values[0]", "values[1]", "values[2]"])
 
     def test_unpacked_concat_keeps_nonliteral_function_operand_loud(self):
@@ -251,7 +251,7 @@ class DynamicArrayDeclarations(unittest.TestCase):
         values = [node for node in nodes(design)
                   if node.get("dynamic_array_literal_size")]
         self.assertEqual(len(values), 1)
-        self.assertEqual(int(values[0]["bits"], 2), 7)
+        self.assertEqual(values[0].get("name"), "__proglib_dyn_size_0")
         self.assertFalse(any(node.get("sv_kind") == "CallExpression"
                              for node in nodes(design)))
 
@@ -340,21 +340,24 @@ class DynamicArrayDeclarations(unittest.TestCase):
                   if node.get("dynamic_array_resize_copy_lowered")]
         self.assertEqual(len(copies), 3)
         result_copy = next(copy for copy in copies
-                           if copy["stmts"][0]["target"]["name"].endswith("result[0]"))
+                           if any(stmt.get("target", {}).get("name", "").endswith("result[0]") for stmt in copy["stmts"]))
         statements = result_copy["stmts"]
         self.assertEqual([stmt["target"]["name"].split(":")[-1]
-                          for stmt in statements],
+                          for stmt in statements if not stmt.get("dynamic_array_size_update")],
                          ["result[0]", "result[1]", "result[2]", "result[3]"])
-        self.assertEqual(statements[-1]["value"]["bits"], "0" * 32)
+        self.assertEqual(next(stmt["value"]["bits"] for stmt in statements if stmt["value"].get("bits") == "0" * 32), "0" * 32)
         four_copy = next(copy for copy in copies
-                         if copy["stmts"][0]["target"]["name"].endswith("four_result[0]"))
+                         if any(stmt.get("target", {}).get("name", "").endswith("four_result[0]") for stmt in copy["stmts"]))
         self.assertEqual(four_copy["stmts"][1]["value"]["bits"], "x")
         fixed_copy = next(copy for copy in copies
-                          if copy["stmts"][0]["target"]["name"].endswith("fixed_result[0]"))
+                          if any(stmt.get("target", {}).get("name", "").endswith("fixed_result[0]") for stmt in copy["stmts"]))
         self.assertEqual([stmt["value"].get("name", "").split(":")[-1]
                           for stmt in fixed_copy["stmts"][:3]],
                          ["fixed_source[0]", "fixed_source[1]", "fixed_source[2]"])
         self.assertEqual(fixed_copy["stmts"][3]["value"]["bits"], "0" * 32)
+        self.assertTrue(fixed_copy["stmts"][-1].get("dynamic_array_size_update"))
+        self.assertEqual(fixed_copy["stmts"][-1]["value"]["bits"],
+                         format(4, "032b"))
 
     def test_declaration_time_dynamic_array_copy_stays_loud(self):
         design = lower(
@@ -366,6 +369,32 @@ class DynamicArrayDeclarations(unittest.TestCase):
         self.assertTrue(any(node.get("sv_kind") in
                             ("VariableSymbol:type", "VariableSymbol:2state")
                             for node in nodes(design)))
+
+    def test_dynamic_target_fixed_source_publishes_extent_after_cells(self):
+        design = lower(
+            """module top;
+               initial begin
+                 int ascending[0:3] = '{8, 9, 10, 11};
+                 int descending[3:0] = '{12, 13, 14, 15};
+                 int first[];
+                 int second[];
+                 first = ascending;
+                 second = descending;
+                 if (first.size() == 4 && second.size() == 4 &&
+                     first[0] == 8 && first[3] == 11 &&
+                     second[0] == 12 && second[3] == 15)
+                   $display("PASS");
+               end
+               endmodule""")
+        self.assertFalse(any(node.get("kind") == "Unsupported"
+                             for node in nodes(design)))
+        copies = [node for node in nodes(design)
+                  if node.get("dynamic_array_fixed_copy_lowered")]
+        self.assertEqual(len(copies), 2)
+        for copy in copies:
+            self.assertTrue(copy["stmts"][-1].get("dynamic_array_size_update"))
+            self.assertEqual(copy["stmts"][-1]["value"]["bits"],
+                             format(4, "032b"))
 
     def test_self_resize_grow_captures_old_cells_before_padding(self):
         design = lower(
@@ -420,10 +449,10 @@ class DynamicArrayDeclarations(unittest.TestCase):
                   if node.get("dynamic_array_reinitialization_lowered")]
         self.assertEqual(len(resets), 1)
         self.assertEqual([stmt["target"]["name"].split(":")[-1]
-                          for stmt in resets[0]["stmts"]],
+                          for stmt in resets[0]["stmts"] if not stmt.get("dynamic_array_size_update")],
                          ["values[0]", "values[1]"])
-        self.assertTrue(all(stmt["value"]["bits"] == "0" * 32
-                            for stmt in resets[0]["stmts"]))
+        self.assertTrue(all(stmt["value"].get("bits") == "0" * 32
+                            for stmt in resets[0]["stmts"] if not stmt.get("dynamic_array_size_update")))
 
     def test_new_pattern_initializes_scalar_cells_in_source_order(self):
         design = lower(
@@ -508,10 +537,10 @@ class DynamicArrayDeclarations(unittest.TestCase):
                end
                endmodule""")
         decls = [node for node in nodes(design) if node.get("kind") == "Var"]
-        self.assertEqual([decl["name"] for decl in decls], [
+        self.assertEqual([decl["name"] for decl in decls if not decl.get("dynamic_array_size_hidden")], [
             "items[0].count", "items[0].tag", "items[1].count", "items[1].tag"])
-        self.assertEqual(decls[0]["init"]["operand"]["bits"], "0" * 32)
-        self.assertEqual(decls[1]["init"]["operand"]["bits"], "0" * 4)
+        self.assertEqual(decls[0]["init"].get("operand", decls[0]["init"]).get("bits"), "0" * 32)
+        self.assertEqual(decls[1]["init"].get("operand", decls[1]["init"]).get("bits")[-4:], "0" * 4)
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 

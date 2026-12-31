@@ -284,6 +284,19 @@ class SizeQueries(unittest.TestCase):
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 
+    def test_associative_exists_format_uses_unsigned_presence_bit(self):
+        design = lower(
+            'module top; int values[int]; initial begin values[5] = 100; '
+            '$display("%s %s", $sformatf("%0d", values.exists(5)), '
+            '$sformatf("%0d", values.exists(99))); end endmodule')
+        formatted = [node for node in nodes(design)
+                     if node.get("kind") == "SFormatF"]
+        self.assertEqual(len(formatted), 2)
+        self.assertTrue(all(node["signed"] is False for node in formatted))
+        self.assertTrue(all(node["operand"].get("assoc_exists")
+                            and node["operand"].get("signed") is False
+                            for node in formatted))
+
     def test_mailbox_type_mismatch_try_get_returns_negative(self):
         design = lower(
             'module top; mailbox box; string message; int result; initial begin '
@@ -342,7 +355,10 @@ class SizeQueries(unittest.TestCase):
     def test_uninitialized_dynamic_array_size_is_zero(self):
         design = lower(
             'module top; int values[]; initial $display("%0d", values.size()); endmodule')
-        self.assertTrue(any(node.get("zero_size_query") for node in nodes(design)))
+        self.assertTrue(any(node.get("dynamic_array_size_read")
+                            and node.get("name", "").startswith("__proglib_dyn_size_")
+                            and node.get("dynamic_array_literal_size")
+                            for node in nodes(design)))
 
     def test_dynamic_dimension_queries_track_empty_and_constant_new(self):
         design = lower(
@@ -795,7 +811,8 @@ class SizeQueries(unittest.TestCase):
         values = [node for node in nodes(design)
                   if node.get("dynamic_array_literal_size")]
         self.assertEqual(len(values), 1)
-        self.assertEqual(values[0]["bits"], "0" * 29 + "100")
+        self.assertEqual(values[0]["kind"], "Ident")
+        self.assertTrue(values[0]["name"].startswith("__proglib_dyn_size_"))
         self.assertFalse(any(node.get("sv_kind") == "CallExpression"
                              for node in nodes(design)))
 

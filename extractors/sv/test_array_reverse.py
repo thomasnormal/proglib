@@ -142,7 +142,8 @@ class ArrayReverse(unittest.TestCase):
         self.assertEqual([node["fixed_array_ordering_lowered"] for node in lowered],
                          ["sort", "rsort"])
         self.assertEqual(
-            [[write["value"]["operand"]["bits"] for write in node["stmts"]]
+            [[write["value"]["operand"]["bits"] for write in node["stmts"]
+              if not write.get("dynamic_array_size_update")]
              for node in lowered],
             [[format(value, "032b") for value in (1, 2, 3, 4)],
              [format(value, "032b") for value in (4, 3, 2, 1)]])

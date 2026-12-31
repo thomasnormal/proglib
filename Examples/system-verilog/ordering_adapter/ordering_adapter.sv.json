@@ -421,7 +421,8 @@
                       }
                     }
                   ],
-                  "fixed_array_ordering_lowered": "sort"
+                  "fixed_array_ordering_lowered": "sort",
+                  "dynamic_array_size_update": false
                 },
                 {
                   "kind": "Block",
@@ -577,7 +578,8 @@
                       }
                     }
                   ],
-                  "fixed_array_ordering_lowered": "rsort"
+                  "fixed_array_ordering_lowered": "rsort",
+                  "dynamic_array_size_update": false
                 },
                 {
                   "kind": "If",

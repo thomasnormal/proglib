@@ -31,8 +31,9 @@ class EmptyAggregateDelete(unittest.TestCase):
         for source in sources:
             with self.subTest(source=source):
                 design = lower(source, require_valid=False)
-                self.assertTrue(any(node.get("sv_kind") ==
-                                    "ExpressionStatement:CallExpression"
+                self.assertTrue(any(node.get("sv_kind") in (
+                                    "ExpressionStatement:CallExpression",
+                                    "ExpressionStatement:dynamic-array-delete")
                                     for node in nodes(design)))
 
     def test_effectful_delete_argument_and_symbolic_mode_stay_loud(self):
