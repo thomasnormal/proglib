@@ -593,7 +593,7 @@
               "width": 7,
               "op": "u>>",
               "left": {
-                "kind": "PartSel",
+                "kind": "ArraySel",
                 "span": {
                   "line": 15,
                   "col": 21,
@@ -601,60 +601,53 @@
                   "end_col": 29
                 },
                 "width": 7,
-                "value": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 15,
-                    "col": 21,
-                    "end_line": 15,
-                    "end_col": 22
-                  },
-                  "width": 8,
-                  "name": "a",
-                  "signed": true
-                },
-                "msb": {
-                  "kind": "Binary",
-                  "span": {
-                    "line": 15,
-                    "col": 23,
-                    "end_line": 15,
-                    "end_col": 26
-                  },
-                  "width": 32,
-                  "op": "-",
+                "name": "a",
+                "indices": [],
+                "part": {
+                  "mode": "range",
                   "left": {
-                    "kind": "ParamRef",
+                    "kind": "Binary",
                     "span": {
                       "line": 15,
                       "col": 23,
                       "end_line": 15,
-                      "end_col": 24
+                      "end_col": 26
                     },
-                    "name": "W"
+                    "width": 32,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 15,
+                        "col": 23,
+                        "end_line": 15,
+                        "end_col": 24
+                      },
+                      "name": "W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 15,
+                        "col": 25,
+                        "end_line": 15,
+                        "end_col": 26
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
                   },
                   "right": {
                     "kind": "Int",
                     "span": {
                       "line": 15,
-                      "col": 25,
+                      "col": 27,
                       "end_line": 15,
-                      "end_col": 26
+                      "end_col": 28
                     },
                     "value": 1,
                     "resolved_width": 32
                   }
-                },
-                "lsb": {
-                  "kind": "Int",
-                  "span": {
-                    "line": 15,
-                    "col": 27,
-                    "end_line": 15,
-                    "end_col": 28
-                  },
-                  "value": 1,
-                  "resolved_width": 32
                 }
               },
               "right": {

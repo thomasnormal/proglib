@@ -17465,11 +17465,14 @@ def _sym_tree_static(node):
 
 
 def _sym_packed_dims_count(declared_type):
-    """Dimension count of a 4-state unsigned packed array of scalars, else
-    None (structs, unions, enums and signed/2-state types keep their own
-    encodings)."""
+    """Dimension count of a 4-state packed array of scalars, else None.
+
+    A packed part-select is unsigned regardless of the signedness of its
+    source expression (IEEE 1800-2023 11.8.1).  Geometry therefore does not
+    reject a signed source.  Signedness remains checked on a dynamic BASE.
+    """
     try:
-        if not declared_type.isFourState or declared_type.isSigned:
+        if not declared_type.isFourState:
             return None
         current = declared_type.canonicalType
         count = 0

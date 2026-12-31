@@ -194,7 +194,7 @@
                 "name": "y"
               },
               "value": {
-                "kind": "BitSel",
+                "kind": "ArraySel",
                 "span": {
                   "line": 6,
                   "col": 19,
@@ -202,50 +202,42 @@
                   "end_col": 25
                 },
                 "width": 1,
-                "value": {
-                  "kind": "Ident",
-                  "span": {
-                    "line": 6,
-                    "col": 19,
-                    "end_line": 6,
-                    "end_col": 20
-                  },
-                  "width": 8,
-                  "name": "a",
-                  "signed": true
-                },
-                "index": {
-                  "kind": "Binary",
-                  "span": {
-                    "line": 6,
-                    "col": 21,
-                    "end_line": 6,
-                    "end_col": 24
-                  },
-                  "width": 32,
-                  "op": "-",
-                  "left": {
-                    "kind": "ParamRef",
+                "name": "a",
+                "indices": [
+                  {
+                    "kind": "Binary",
                     "span": {
                       "line": 6,
                       "col": 21,
                       "end_line": 6,
-                      "end_col": 22
-                    },
-                    "name": "W"
-                  },
-                  "right": {
-                    "kind": "Int",
-                    "span": {
-                      "line": 6,
-                      "col": 23,
-                      "end_line": 6,
                       "end_col": 24
                     },
-                    "value": 1,
-                    "resolved_width": 32
+                    "width": 32,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 6,
+                        "col": 21,
+                        "end_line": 6,
+                        "end_col": 22
+                      },
+                      "name": "W"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 23,
+                        "end_line": 6,
+                        "end_col": 24
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
                   }
-                }
+                ],
+                "part": null
               }
             }
           }

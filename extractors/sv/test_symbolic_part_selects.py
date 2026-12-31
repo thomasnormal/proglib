@@ -160,6 +160,21 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(module["processes"][0]["value"]["kind"], "ArraySel")
         self.assertEqual(module["processes"][0]["value"]["part"]["mode"], "up")
 
+    def test_generate_indexed_select_from_signed_source_is_source_shaped(self):
+        # A part-select is unsigned by rule even when its packed source is
+        # signed.  The generate label is an instance-local constant, so the
+        # symbolic envelope must retain the window for per-point lowering.
+        module = self.extract(
+            "module top #(parameter int N = 2, parameter int W = 4)"
+            " (input logic signed [N*W-1:0] v,"
+            " output logic [W-1:0] y);"
+            " for (genvar i = 0; i < N; i++) begin : g"
+            " assign y = v[i*W +: W]; end endmodule")
+        self.assertNotIn("Unsupported", kinds(module))
+        value = strip(module["generates"][0]["body"][0]["value"])
+        self.assertEqual(value["kind"], "ArraySel")
+        self.assertEqual(value["part"]["mode"], "up")
+
     def test_signed_runtime_base_is_loud(self):
         module = self.extract(
             "module top (input logic [7:0] v, input logic [2:0] sel,"
