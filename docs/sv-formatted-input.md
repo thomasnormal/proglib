@@ -34,7 +34,10 @@ complete independent execution transcripts, including continuation with
 another conversion to expose exactly what was consumed.
 
 Packed input is read most-significant byte first, with each NUL byte
-acting as a space. Known empty or whitespace-only input has zero matches.
+acting as a space. Known empty input ends before the first conversion and
+returns EOF (`-1`) while leaving destinations unchanged, as specified by
+IEEE 1800-2023 §21.3.4.3. Whitespace-only input has zero matches after its
+whitespace is consumed.
 There is exactly one output argument per unsuppressed conversion. Unknown
 packed bits, a literal mismatch requiring diagnostics, and invalid
 strength scalars refuse at runtime. Additional output arguments remain an

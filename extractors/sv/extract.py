@@ -27718,12 +27718,16 @@ def _convert_scan_assignment(sm, expression):
         text = source.value
         if (any(ord(c) > 127 for c in text)
                 or _contains_disputed_string_escape(source)
-                or source.type.bitWidth != max(8, len(text) * 8)):
+                or (text and source.type.bitWidth != len(text) * 8)):
             return unsupported(sm, call, "Scanf:input-encoding")
-        width = max(8, len(text) * 8)
+        # An empty string has no input characters.  Keep it as a zero-width
+        # literal so §21.3.4.3 can distinguish EOF before the first
+        # conversion from a known NUL/space character in a packed value.
+        width = len(text) * 8
         value = int.from_bytes(text.encode("ascii"), "big")
         input_node = {"kind": "Literal", "span": node_span(sm, source),
-                      "width": width, "bits": format(value, "0%db" % width)}
+                      "width": width,
+                      "bits": "" if width == 0 else format(value, "0%db" % width)}
     else:
         width, _, reason = type_width_2s(source.type)
         input_node = convert_expr(sm, source)

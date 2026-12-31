@@ -167,6 +167,12 @@ def scan (input : LVec) (format : List Token) (widths : List Nat) :
     Except String (Nat × List LVec) := do
   if destinations format != widths.length then
     throw "Scanf: output arity requires diagnostics"
+  -- IEEE 1800-2023 §21.3.4.3 returns EOF (-1) when the input ends before
+  -- the first conversion.  A zero-width string literal is the only admitted
+  -- representation of that empty input.  Whitespace-only input remains a
+  -- matching failure with count zero after its whitespace is consumed.
+  if input.width == 0 then
+    return (2 ^ 32 - 1, [])
   walk format widths (← packedCharacters input) 0 []
 
 end LeanModels.Sv.FormattedInput

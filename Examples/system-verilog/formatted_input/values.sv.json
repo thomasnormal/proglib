@@ -1581,8 +1581,8 @@
                       "end_line": 14,
                       "end_col": 25
                     },
-                    "width": 8,
-                    "bits": "00000000"
+                    "width": 0,
+                    "bits": ""
                   },
                   "format": "%d",
                   "outputs": [
@@ -3870,8 +3870,8 @@
                       "end_line": 32,
                       "end_col": 37
                     },
-                    "width": 8,
-                    "bits": "00000000"
+                    "width": 0,
+                    "bits": ""
                   },
                   "format": "%*d%d",
                   "outputs": [

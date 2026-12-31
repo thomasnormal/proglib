@@ -29,6 +29,12 @@ class FormattedInput(unittest.TestCase):
         self.assertEqual(int(statement["input"]["bits"], 2), int.from_bytes(b"12 34", "big"))
         self.assertEqual([t["name"] for t in statement["outputs"]], ["a", "b"])
 
+    def test_empty_literal_retains_zero_length_for_eof(self):
+        statement, = scans(lower(source('$sscanf("", "%d", a)')))
+        self.assertEqual(statement["input"]["kind"], "Literal")
+        self.assertEqual(statement["input"]["width"], 0)
+        self.assertEqual(statement["input"]["bits"], "")
+
     def test_runtime_input_retains_expression(self):
         statement, = scans(lower(source('$sscanf(data, "%d", a)', 'logic [63:0] data;')))
         self.assertEqual(statement["input"]["kind"], "Ident")
