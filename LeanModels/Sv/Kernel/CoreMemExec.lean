@@ -3208,6 +3208,14 @@ def coreMemUnsupportedCase : List (List PExpr × PStmt) → Option String
 
 def coreMemUnsupportedProcViol : List PProcess → Option String
   | [] => none
+  | .alwaysFF _ body :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | .alwaysFFNegedge _ body :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | .alwaysPlain _ body :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
+  | .alwaysFFR _ _ body _ :: rest =>
+      (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
   | .alwaysComb body :: rest =>
       (coreMemUnsupportedStmt body).orElse (fun _ => coreMemUnsupportedProcViol rest)
   | .alwaysLatch body :: rest =>

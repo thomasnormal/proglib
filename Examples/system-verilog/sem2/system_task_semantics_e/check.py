@@ -13,6 +13,7 @@ CASES = (
     ("display_event", ("event-display", "q=1")),
     ("fatal_not_reached", ("q=1",)),
     ("fatal_reached", ("simulation-only termination",)),
+    ("fatal_after", ("stop 1",)),
 )
 
 
@@ -32,7 +33,7 @@ def iverilog_row(name):
         exe = Path(tmp) / "sim"
         run(["iverilog", "-g2012", "-s", "tb", "-o", str(exe), str(source)])
         result = run(["vvp", str(exe)], check=False)
-        if name != "fatal_reached" and result.returncode:
+        if name not in {"fatal_reached", "fatal_after"} and result.returncode:
             raise RuntimeError(f"{name}: Icarus exited {result.returncode}\n{result.stdout}")
         return result
 
@@ -61,8 +62,10 @@ def main():
             output = result.stdout
             if any(needle not in output for needle in needles):
                 raise RuntimeError(f"{name} {simulator}: missing row\n{output}")
-            if name == "fatal_reached" and "fatal" not in output.lower():
+            if name in {"fatal_reached", "fatal_after"} and "fatal" not in output.lower():
                 raise RuntimeError(f"{name} {simulator}: no termination report\n{output}")
+            if name == "fatal_after" and "AFTER" in output:
+                raise RuntimeError(f"{name} {simulator}: statement after $fatal executed\n{output}")
             print(f"{name} {simulator}: MATCH")
     print("severity tasks preserve state; reached termination tasks return a named result")
 
