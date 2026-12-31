@@ -7053,3 +7053,316 @@ private def pkgArrayEnv : IEnv :=
 #guard vecIs (evalPart {} true (.concat [.squash2 2 (.fill .lx), .resize 2 (.fill .lx), litB "1"])) "00xx1"
 
 end LeanModels.Sv
+
+namespace LeanModels.Sv
+
+def samePackageFields (a b : IEnv) : Prop :=
+  a.vals = b.vals ∧ a.stringVals = b.stringVals ∧ a.widths = b.widths ∧
+  a.declSigned = b.declSigned ∧ a.enums = b.enums ∧ a.members = b.members ∧
+  a.functions = b.functions ∧ a.pwidths = b.pwidths ∧ a.dims = b.dims ∧
+  a.nvals = b.nvals ∧ a.stale = b.stale ∧ a.int32 = b.int32 ∧
+  a.exactLoops = b.exactLoops ∧ a.pdims = b.pdims ∧
+  a.scopedVals = b.scopedVals ∧ a.scopedNVals = b.scopedNVals
+
+theorem exceptBind_ok2 {α β} {x : Except String α} {f : α → Except String β} {y}
+    (h : x.bind f = .ok y) : ∃ a, x = .ok a ∧ f a = .ok y := by
+  cases x with
+  | error e => cases h
+  | ok a => exact ⟨a, rfl, h⟩
+
+theorem agg_array_same (env : IEnv) (pkg : String) (p : PParam)
+    (msb lsb : PExpr) (elem : PAggType) (rows : List (List (String × PExpr))) (out : IEnv)
+    (hp : p.aggregate? = some (.array msb lsb elem))
+    (hd : p.aggregateDefault? = some rows)
+    (h : bindPackageAggregate env pkg p = .ok out) : samePackageFields out env := by
+  unfold bindPackageAggregate at h
+  simp only [hp, hd] at h
+  change (do
+    let (m, l) ← packageAggIndices env msb lsb
+    let expected := (m - l).natAbs + 1
+    if rows.length != expected then .error "assignment pattern array count mismatch"
+    else
+      let values ← rows.mapM (packageAggElement env)
+      let value ← packageAggValueFromElements env (.array msb lsb elem) values
+      .ok (env.bindPackageAgg pkg p.name
+        { msb := m, lsb := l, elements := values, isAggregate := true, value := some value })) = .ok out at h
+  obtain ⟨pair, hp', hr⟩ := exceptBind_ok2 h
+  by_cases hc : rows.length = (pair.fst - pair.snd).natAbs + 1
+  · simp [hc] at hr
+    obtain ⟨values, hv, hr⟩ := exceptBind_ok2 hr
+    obtain ⟨value, hval, hout⟩ := exceptBind_ok2 hr
+    have he : env.bindPackageAgg pkg p.name
+        { msb := pair.fst, lsb := pair.snd, elements := values, isAggregate := true,
+          value := some value } = out := Except.ok.inj hout
+    rw [← he]
+    simp [samePackageFields, IEnv.bindPackageAgg]
+  · simp [hc] at hr
+
+theorem bindPackageConst_same (env : IEnv) (pkg n : String) (v : LVec) (w : Nat) (s : Bool) :
+    samePackageFields (env.bindPackageConst pkg n v w s) env := by
+  unfold IEnv.bindPackageConst
+  split
+  · simp [samePackageFields, IEnv.bindPackageFVal]
+  · split <;> simp [samePackageFields, IEnv.bindPackageFVal,
+      IEnv.bindPackageVal, IEnv.bindPackageNVal]
+
+theorem bindPackageAggregateBits_same (env : IEnv) (pkg n : String)
+    (shape : PAggType) (bits : LVec) (out : IEnv)
+    (h : bindPackageAggregateBits env pkg n shape bits = .ok out) :
+    samePackageFields out env := by
+  change (do
+    let ty ← packageAggType env shape
+    let value ← packageAggValueFromBits ty bits
+    let fields ← packageAggFieldWidths env shape
+    .ok (env.bindPackageAgg pkg n
+      { msb := 0, lsb := 0, elements := [bits], isAggregate := true,
+        fieldWidths := fields, value := some value })) = .ok out at h
+  obtain ⟨ty, hty, hr⟩ := exceptBind_ok2 h
+  obtain ⟨value, hv, hr⟩ := exceptBind_ok2 hr
+  obtain ⟨fields, hf, hout⟩ := exceptBind_ok2 hr
+  have he : env.bindPackageAgg pkg n
+      { msb := 0, lsb := 0, elements := [bits], isAggregate := true,
+        fieldWidths := fields, value := some value } = out := Except.ok.inj hout
+  rw [← he]
+  simp [samePackageFields, IEnv.bindPackageAgg]
+
+theorem samePackageFields_trans {a b c : IEnv} (h1 : samePackageFields a b)
+    (h2 : samePackageFields b c) : samePackageFields a c := by
+  rcases h1 with ⟨a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14,a15,a16⟩
+  rcases h2 with ⟨b1,b2,b3,b4,b5,b6,b7,b8,b9,b10,b11,b12,b13,b14,b15,b16⟩
+  exact ⟨a1.trans b1,a2.trans b2,a3.trans b3,a4.trans b4,a5.trans b5,a6.trans b6,
+    a7.trans b7,a8.trans b8,a9.trans b9,a10.trans b10,a11.trans b11,a12.trans b12,
+    a13.trans b13,a14.trans b14,a15.trans b15,a16.trans b16⟩
+
+theorem aggregateFill_same (env : IEnv) (pkg name : String) (shape : PAggType)
+    (bit : Logic) (out : IEnv)
+    (h : (do
+      let w ← packageAggTypeWidth env shape
+      let fieldWidths ← packageAggFieldWidths env shape
+      let ty ← packageAggType env shape
+      let aggValue ← packageAggValueFromBits ty (LVec.replicate w bit)
+      let env' := env.bindPackageFVal pkg name (LVec.replicate w bit) w false
+      .ok (env'.bindPackageAgg pkg name
+        { msb := 0, lsb := 0, elements := [LVec.replicate w bit], isAggregate := true,
+          fieldWidths := fieldWidths, value := some aggValue })) = .ok out) :
+    samePackageFields out env := by
+  obtain ⟨w, hw, hr⟩ := exceptBind_ok2 h
+  obtain ⟨fields, hf, hr⟩ := exceptBind_ok2 hr
+  obtain ⟨ty, ht, hr⟩ := exceptBind_ok2 hr
+  obtain ⟨aggValue, ha, hout⟩ := exceptBind_ok2 hr
+  have he : (env.bindPackageFVal pkg name (LVec.replicate w bit) w false).bindPackageAgg pkg name
+      { msb := 0, lsb := 0, elements := [LVec.replicate w bit], isAggregate := true,
+        fieldWidths := fields, value := some aggValue } = out := Except.ok.inj hout
+  rw [← he]
+  simp [samePackageFields, IEnv.bindPackageAgg, IEnv.bindPackageFVal]
+
+theorem aggregateStruct_same (env : IEnv) (pkg : String) (p : PParam)
+    (shape : PAggType) (out : IEnv)
+    (h : (do
+      let (bits, w, signed) ← packageConstValue env p
+      let env' := env.bindPackageConst pkg p.name bits w signed
+      bindPackageAggregateBits env' pkg p.name shape bits) = .ok out) :
+    samePackageFields out env := by
+  obtain ⟨triple, hconst, hr⟩ := exceptBind_ok2 h
+  rcases triple with ⟨bits, w, signed⟩
+  have hbits : bindPackageAggregateBits
+      (env.bindPackageConst pkg p.name bits w signed) pkg p.name shape bits = .ok out := by
+    simpa using hr
+  have h1 := bindPackageConst_same env pkg p.name bits w signed
+  have h2 := bindPackageAggregateBits_same
+      (env.bindPackageConst pkg p.name bits w signed) pkg p.name shape bits out hbits
+  exact samePackageFields_trans h2 h1
+
+theorem bindPackageScalarAgg_same (env : IEnv) (pkg name : String)
+    (bits : LVec) (w : Nat) (signed : Bool) (type? : Option PType) (out : IEnv)
+    (h : bindPackageScalarAgg env pkg name bits w signed type? = .ok out) :
+    samePackageFields out env := by
+  change (do
+    let ((msb, lsb), shape) ← packageAggPackedShape env type? w
+    let value ← packageAggValueFromBits shape bits
+    .ok (env.bindPackageAgg pkg name
+      { msb, lsb, elements := [bits], signed, value := some value })) = .ok out at h
+  obtain ⟨spec, hs, hr⟩ := exceptBind_ok2 h
+  rcases spec with ⟨bounds, shape⟩
+  obtain ⟨value, hv, hout⟩ := exceptBind_ok2 hr
+  have he : env.bindPackageAgg pkg name
+      { msb := bounds.fst, lsb := bounds.snd, elements := [bits], signed,
+        value := some value } = out := Except.ok.inj hout
+  rw [← he]
+  simp [samePackageFields, IEnv.bindPackageAgg]
+
+theorem bindPackageAggregate_same (env : IEnv) (pkg : String) (p : PParam)
+    (out : IEnv) (h : bindPackageAggregate env pkg p = .ok out) :
+    samePackageFields out env := by
+  unfold bindPackageAggregate at h
+  cases ha : p.aggregate? with
+  | none => simp [ha] at h
+  | some shape =>
+      cases hd : p.aggregateDefault? with
+      | some rows =>
+          cases shape with
+          | array msb lsb elem =>
+              exact agg_array_same env pkg p msb lsb elem rows out ha hd h
+          | scalar ty signed twoState => simp [ha, hd] at h
+          | struct fields => simp [ha, hd] at h
+      | none =>
+          cases he : p.default? with
+          | none =>
+              cases shape with
+              | struct fields =>
+                  exact aggregateStruct_same env pkg p (.struct fields) out (by
+                    simpa [ha, hd, he] using h)
+              | scalar ty signed twoState => simp [ha, hd, he] at h
+              | array msb lsb elem => simp [ha, hd, he] at h
+          | some e =>
+              cases e with
+              | fill bit =>
+                  exact aggregateFill_same env pkg p.name shape bit out (by
+                    simpa [ha, hd, he] using h)
+              | _ =>
+                  cases shape with
+                  | struct fields =>
+                      exact aggregateStruct_same env pkg p (.struct fields) out (by
+                        simpa [ha, hd, he] using h)
+                  | scalar ty signed twoState => simp [ha, hd, he] at h
+                  | array msb lsb elem => simp [ha, hd, he] at h
+
+
+theorem bindPackageScalarAgg_nonaggregate (env : IEnv) (pkg name : String)
+    (bits : LVec) (w : Nat) (signed : Bool) (type? : Option PType) (out : IEnv)
+    (h : bindPackageScalarAgg env pkg name bits w signed type? = .ok out) :
+    (out.packageAgg? pkg name).map (fun a => a.isAggregate) = some false := by
+  change (do
+    let ((msb, lsb), shape) ← packageAggPackedShape env type? w
+    let value ← packageAggValueFromBits shape bits
+    .ok (env.bindPackageAgg pkg name
+      { msb, lsb, elements := [bits], signed, value := some value })) = .ok out at h
+  obtain ⟨spec, hs, hr⟩ := exceptBind_ok2 h
+  rcases spec with ⟨bounds, shape⟩
+  obtain ⟨value, hv, hout⟩ := exceptBind_ok2 hr
+  have he : env.bindPackageAgg pkg name
+      { msb := bounds.fst, lsb := bounds.snd, elements := [bits], signed,
+        value := some value } = out := Except.ok.inj hout
+  rw [← he]
+  simp [IEnv.bindPackageAgg, IEnv.packageAgg?, List.lookup]
+
+theorem bindPackageConstAggregateBits_same (env : IEnv) (pkg name : String)
+    (bits : LVec) (w : Nat) (signed : Bool) (shape : PAggType) (out : IEnv)
+    (h : bindPackageAggregateBits (env.bindPackageConst pkg name bits w signed)
+      pkg name shape bits = .ok out) : samePackageFields out env := by
+  exact samePackageFields_trans
+    (bindPackageAggregateBits_same (env.bindPackageConst pkg name bits w signed)
+      pkg name shape bits out h)
+    (bindPackageConst_same env pkg name bits w signed)
+
+theorem bindPackageConstScalarAgg_same (env : IEnv) (pkg name : String)
+    (bits : LVec) (w : Nat) (signed : Bool) (type? : Option PType) (out : IEnv)
+    (h : bindPackageScalarAgg (env.bindPackageConst pkg name bits w signed)
+      pkg name bits w signed type? = .ok out) : samePackageFields out env := by
+  exact samePackageFields_trans
+    (bindPackageScalarAgg_same (env.bindPackageConst pkg name bits w signed)
+      pkg name bits w signed type? out h)
+    (bindPackageConst_same env pkg name bits w signed)
+
+theorem PkgState.step_samePackageFields (known : List (String × String))
+    (st st' : PkgState) (pkg : String) (p : PParam)
+    (h : PkgState.step known st pkg p = some st') :
+    samePackageFields st'.env st.env := by
+  simp [PkgState.step] at h
+  rcases h with ⟨hdeps, h⟩
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals (first | split at h | skip)
+  all_goals cases h
+  all_goals first
+    | exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    | apply bindPackageAggregate_same <;> assumption
+    | apply bindPackageConstAggregateBits_same <;> assumption
+    | apply bindPackageConstScalarAgg_same <;> assumption
+
+theorem pkgRound_samePackageFields (known : List (String × String))
+    (st st' : PkgState) (ps rest : List (String × PParam))
+    (h : pkgRound known st ps = (st', rest)) :
+    samePackageFields st'.env st.env := by
+  induction ps generalizing st st' rest with
+  | nil =>
+      simp [pkgRound] at h
+      rcases h with ⟨rfl, rfl⟩
+      simp [samePackageFields]
+  | cons item tail ih =>
+      rcases item with ⟨pkg, p⟩
+      cases hs : PkgState.step known st pkg p with
+      | none =>
+          cases hr : pkgRound known st tail with
+          | mk mid deferred =>
+              simp [pkgRound, hs, hr] at h
+              rcases h with ⟨rfl, htail⟩
+              exact ih (st := st) (st' := mid) (rest := deferred) hr
+      | some mid =>
+          simp [pkgRound, hs] at h
+          exact samePackageFields_trans
+            (ih (st := mid) (st' := st') (rest := rest) h)
+            (PkgState.step_samePackageFields known st mid pkg p hs)
+
+theorem pkgCycle_samePackageFields (st : PkgState) (rest : List (String × PParam)) :
+    samePackageFields (pkgCycle st rest).env st.env := by
+  have fold_same : ∀ (f : PkgState → (String × PParam) → PkgState),
+      (∀ s x, samePackageFields (f s x).env s.env) →
+      ∀ (xs : List (String × PParam)) (s : PkgState),
+        samePackageFields (List.foldl f s xs).env s.env := by
+    intro f hf xs
+    induction xs with
+    | nil => intro s; simp [samePackageFields]
+    | cons x xs ih =>
+        intro s
+        exact samePackageFields_trans (ih (f s x)) (hf s x)
+  apply fold_same
+  · intro s x
+    simp [samePackageFields]
+
+theorem pkgRounds_samePackageFields (known : List (String × String))
+    (n : Nat) (st st' : PkgState) (ps : List (String × PParam))
+    (h : pkgRounds known n st ps = st') :
+    samePackageFields st'.env st.env := by
+  induction n generalizing st st' ps with
+  | zero =>
+      cases ps with
+      | nil => simp [pkgRounds] at h; cases h; simp [samePackageFields]
+      | cons item rest =>
+          change pkgCycle st (item :: rest) = st' at h
+          cases h
+          exact pkgCycle_samePackageFields st (item :: rest)
+  | succ n ih =>
+      cases ps with
+      | nil =>
+          simp [pkgRounds] at h
+          cases h
+          simp [samePackageFields]
+      | cons item rest =>
+          cases hr : pkgRound known st (item :: rest) with
+          | mk mid deferred =>
+              have hfields := pkgRound_samePackageFields known st mid (item :: rest) deferred hr
+              simp [pkgRounds, hr] at h
+              split at h
+              · rcases h with rfl
+                exact samePackageFields_trans (pkgCycle_samePackageFields mid deferred) hfields
+              · exact samePackageFields_trans (ih (st := mid) (st' := st')
+                  (ps := deferred) h) hfields
+
+theorem bindPackageParamsState_samePackageFields (env : IEnv)
+    (ps : List (String × PParam)) :
+    samePackageFields (bindPackageParamsState env ps).env env := by
+  apply pkgRounds_samePackageFields
+    (known := ps.map fun (pkg, p) => (pkg, p.name))
+    (n := ps.length) (st := { env := env })
+    (st' := bindPackageParamsState env ps) (ps := ps)
+  rfl
+
+end LeanModels.Sv
