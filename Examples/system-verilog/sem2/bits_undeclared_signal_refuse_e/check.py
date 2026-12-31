@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Receipt for the `$bits` undeclared-signal admission wall."""
+"""Receipt for `$bits` of a declared packed signal."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -54,10 +54,9 @@ def main():
     run(["lake", "env", "lean", str(HERE / "agree.lean")])
     census = run(["python3", "harness/sv/refusal_census.py", "ordinary",
                   str(ENVELOPE)])
-    refusal = "localparam 'W': $bits/$size of undeclared signal 'a'"
-    if refusal not in census:
-        raise RuntimeError(f"missing canonical refusal: {census}")
-    print(f"canonical E: REFUSED — {refusal}")
+    if '"refusals": 0' not in census:
+        raise RuntimeError(f"canonical E refused declared-signal $bits: {census}")
+    print("canonical E: LOADED — declared packed-signal $bits")
 
     with tempfile.TemporaryDirectory(prefix="sv-bits-iverilog-") as work:
         work = Path(work)
