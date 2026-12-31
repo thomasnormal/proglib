@@ -629,6 +629,8 @@ inductive PFnStmt where
   | block (body : List PFnStmt)
   /-- `return e;` or `return;` (§13.4.1). -/
   | ret (value : Option PExpr)
+  /-- Transfer control to the nearest enclosing loop (§12.7.1). -/
+  | breakStmt
   | unsupported (svKind : String) (text : String)
 deriving Repr, BEq, Inhabited
 
@@ -2846,6 +2848,7 @@ variables it leaves, or the function returns a value. -/
 inductive FnFlow where
   | normal (σ : CLocals)
   | returned (v : LVec)
+  | breaked (σ : CLocals)
 
 /-- A `for` loop (§12.7.1): test, body, step, at most `fnLoopBudget` times.
 The count is an elaboration budget whose exhaustion is a refusal. -/
@@ -2856,9 +2859,11 @@ def fnLoop (cond : CLocals → Except String Bool)
       if !(← cond σ) then return .normal σ
       match ← body σ with
       | .returned v => return .returned v
+      | .breaked σ1 => return .normal σ1
       | .normal σ1 =>
           match ← step σ1 with
           | .returned v => return .returned v
+          | .breaked σ2 => return .normal σ2
           | .normal σ2 => fnLoop cond body step n σ2
 
 /-- What a constant-function activation evaluates against: the constants in
@@ -2995,15 +3000,18 @@ def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
   | .forLoop init cnd step body => do
       match ← execFnStmts c σ init with
       | .returned v => return .returned v
+      | .breaked σ1 => return .breaked σ1
       | .normal σ1 =>
           match ← fnLoop (fun s => c.cond s cnd) (fun s => execFnStmt c s body)
               (fun s => execFnStmts c s step) fnLoopBudget σ1 with
           | .returned v => return .returned v
+          | .breaked σ2 => return .normal (σ2.drop (σ2.length - σ.length))
           -- The loop variable's scope ends with the loop.
           | .normal σ2 => return .normal (σ2.drop (σ2.length - σ.length))
   | .block ss => do
       match ← execFnStmts c σ ss with
       | .returned v => return .returned v
+      | .breaked σ' => return .breaked σ'
       -- Variables declared in the block go out of scope at its end.
       | .normal σ' => return .normal (σ'.drop (σ'.length - σ.length))
   | .ret (some e) => do
@@ -3013,6 +3021,7 @@ def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
       match σ.lookup c.retName with
       | some x => .ok (.returned x.v)
       | none => .error "internal: the function result variable is not in scope"
+  | .breakStmt => .ok (.breaked σ)
   | .unsupported k _ => .error s!"statement '{k}' in a constant function is not modelled"
 
 def execFnStmts (c : FnCtx) (σ : CLocals) : List PFnStmt → Except String FnFlow
@@ -3020,6 +3029,7 @@ def execFnStmts (c : FnCtx) (σ : CLocals) : List PFnStmt → Except String FnFl
   | s :: rest => do
       match ← execFnStmt c σ s with
       | .returned v => return .returned v
+      | .breaked σ' => return .breaked σ'
       | .normal σ' => execFnStmts c σ' rest
 
 /-- The first `case` item with a matching expression, in source order. -/
@@ -3069,6 +3079,7 @@ def PFnStmt.constDeps : PFnStmt → List ConstDep
   | .block ss => PFnStmt.constDepsList ss
   | .ret (some e) => e.constDeps
   | .ret none => []
+  | .breakStmt => []
   | .unsupported .. => []
 
 def PFnStmt.constDepsList : List PFnStmt → List ConstDep
@@ -3198,6 +3209,7 @@ def constCallAt (d : Nat) (active : List String) (env : IEnv) (exact : Bool) (na
                   match σ'.lookup f.name with
                   | some x => pure (x.v, f.isSigned)
                   | none => throw "internal: the function result variable is not in scope"
+              | .breaked _ => throw "break occurred outside a constant-function loop"
             : Except String (LVec × Bool)).mapError fun m =>
               -- One prefix, the innermost refused function of the chain.
               if m.startsWith "constant function " then m else s!"constant function '{name}': {m}"
@@ -6729,7 +6741,17 @@ private def fnReadsK : PFunction :=
     returnType := s32, isSigned := true, body := some (.binary (.m0 .add) (.cast true (.ident "x")) (.paramRef "K" none)) }
 /-- `sum` with an `int` result (the INT class of `evalInt`). -/
 private def fnSumS : PFunction := { fnSum with name := "sumS", isSigned := true }
-private def fnEnv : IEnv := { functions := [fnSum, fnSpin, fnRec, fnCase, fnTab, fnSumS] }
+private def fnBreak : PFunction :=
+  { name := "breaky", formals := [], returnType := u32, body := some (.unsupported "body" ""),
+    stmts := some
+      [ .decl "t" u32 false true (some (.int 0)),
+        .decl "i" u32 false true (some (.int 0)),
+        .forLoop [] (.binary (.m0 .lt) (.ident "i") (.int 4)) [.incDec "i" true]
+          (.block [
+            .ifStmt (.binary (.m0 .eq) (.ident "i") (.int 2)) .breakStmt none,
+            .assign (.ident "t") (.binary (.m0 .add) (.ident "t") (.int 1))]),
+        .ret (some (.ident "t")) ] }
+private def fnEnv : IEnv := { functions := [fnSum, fnSpin, fnRec, fnCase, fnTab, fnSumS, fnBreak] }
 /-! A malformed function with neither representation is a named refusal. -/
 private def fnMissingBody : PFunction :=
   { name := "missing", formals := [], returnType := .packed [⟨.int 0, .int 0⟩] (some 1),
@@ -6742,7 +6764,12 @@ private def callIs (e : PExpr) (s : String) : Bool :=
   | _ => false
 
 #guard callIs (.functionCall "sum" [.int 5]) "00000000000000000000000000001010"
+#guard callIs (.functionCall "breaky" []) "00000000000000000000000000000010"
 #guard refuses (constCalls fnEnv (.functionCall "spin" [])) "elaboration budget"
+#guard refuses
+  (fnLoop (fun (_ : CLocals) => .ok true)
+    (fun σ => .ok (.normal σ)) (fun σ => .ok (.normal σ)) 0 [])
+  "elaboration budget"
 #guard refuses (constCalls fnEnv (.functionCall "rec" [.int 1])) "recursive constant function"
 #guard refuses (constCalls fnEnv (.functionCall "nope" [])) "function 'nope' in a constant context"
 -- The unselected arm of a known `?:` is not evaluated: its recursive call does not refuse the value.

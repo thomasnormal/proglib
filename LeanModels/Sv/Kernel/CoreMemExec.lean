@@ -4057,6 +4057,7 @@ def coreMemFnStmtNames : PFnStmt → List String
   | .block ss => coreMemFnStmtNamesList ss
   | .ret (some e) => coreMemSignalNames e
   | .ret none => []
+  | .breakStmt => []
   | .unsupported .. => []
 
 def coreMemFnStmtNamesList : List PFnStmt → List String
@@ -4085,6 +4086,7 @@ def coreMemFnStmtDecls : PFnStmt → List String
   | .forLoop init _ step body =>
       coreMemFnStmtDeclsList init ++ coreMemFnStmtDeclsList step ++ coreMemFnStmtDecls body
   | .block ss => coreMemFnStmtDeclsList ss
+  | .breakStmt => []
   | _ => []
 
 def coreMemFnStmtDeclsList : List PFnStmt → List String
@@ -5949,6 +5951,7 @@ operator rules as the caller.  The subset is deliberately explicit. -/
 inductive RuntimeFnFlow where
   | normal (locals : SvState)
   | returned (value : LVec)
+  | breaked (locals : SvState)
 
 def runtimeFnSubst (locals : SvState) : PExpr → PExpr
   | .ident name => match SvState.lookup locals name with
@@ -6053,6 +6056,7 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, locals, .forLoop init cond step body => do
       match ← E.execRuntimeFnStmts env elems st fuel locals init with
       | .returned value => .ok (.returned value)
+      | .breaked locals => .ok (.breaked locals)
       | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
   | fuel + 1, locals, .caseStmt subject items default? => do
       let value ← E.evalRuntimeFnExpr env elems st locals none subject
@@ -6068,6 +6072,7 @@ def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
       match SvState.lookup locals "" with
       | some value => .ok (.returned value)
       | none => .unsupported "ReturnStatement:value: bare return has no result binding"
+  | fuel + 1, locals, .breakStmt => .ok (.breaked locals)
   | _, _, .unsupported kind text => .unsupported s!"{kind}: {text}"
 termination_by fuel locals stmt => (fuel, sizeOf stmt)
 
@@ -6104,6 +6109,7 @@ def CoreMemDesign.execRuntimeFnStmts (E : CoreMemDesign) (env : IEnv)
   | fuel + 1, locals, stmt :: rest => do
       match ← E.execRuntimeFnStmt env elems st fuel locals stmt with
       | .returned value => .ok (.returned value)
+      | .breaked locals => .ok (.breaked locals)
       | .normal locals => E.execRuntimeFnStmts env elems st fuel locals rest
 termination_by fuel stmts => (fuel, sizeOf stmts)
 
@@ -6115,9 +6121,11 @@ def CoreMemDesign.execRuntimeFnLoop (E : CoreMemDesign) (env : IEnv)
       if !cv.condTrue then .ok (.normal locals)
       else match ← E.execRuntimeFnStmt env elems st fuel locals body with
         | .returned value => .ok (.returned value)
+        | .breaked locals => .ok (.normal locals)
         | .normal locals =>
             match ← E.execRuntimeFnStmts env elems st fuel locals step with
             | .returned value => .ok (.returned value)
+            | .breaked locals => .ok (.normal locals)
             | .normal locals => E.execRuntimeFnLoop env elems st fuel locals cond step body
 termination_by fuel cond step body => (fuel, sizeOf cond + sizeOf step + sizeOf body)
 
@@ -6166,6 +6174,7 @@ def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
       PFnStmt.hasFunctionNamed name body
   | .block body => PFnStmt.hasFunctionNamedList name body
   | .ret value => PExpr.hasFunctionNamedOpt name value
+  | .breakStmt => false
   | .unsupported .. => false
 termination_by structural stmt => stmt
 
@@ -6234,6 +6243,7 @@ def CoreMemDesign.evalFunction (E : CoreMemDesign) (env : IEnv) (elems : List (S
                     match SvState.lookup locals f.name with
                     | some value => .ok (if f.isSigned then value.resizeSigned returnWidth else value.resizeU returnWidth)
                     | none => .unsupported s!"SubroutineSymbol:return: function '{name}' has no result variable"
+                | .breaked _ => .unsupported "BreakStatement: outside loop"
             | none =>
                 match f.body with
                 | none => .unsupported s!"SubroutineSymbol:body: function '{name}' has no expression body"

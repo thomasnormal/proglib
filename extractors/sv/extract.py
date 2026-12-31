@@ -16047,6 +16047,8 @@ def _sym_fn_stmt(sm, s, bindings):
         if value is None:
             return unsupported(sm, s, "ReturnStatement:value")
         return {"kind": "FnReturn", "span": node_span(sm, s), "value": value}
+    if kind == "BreakStatement":
+        return {"kind": "FnBreak", "span": node_span(sm, s)}
     if kind == "ConditionalStatement":
         conditions = list(getattr(s, "conditions", ()))
         if (len(conditions) != 1 or conditions[0].pattern is not None
@@ -41393,13 +41395,13 @@ def _sym_instance_definitions(tree, source_map, top, module):
 def _sym_function_node(sm, subroutine):
     """Retain one parser-shaped pure automatic function declaration.
 
-    The declaration carries its body twice.  `stmts` is the body as written,
-    statement for statement (`_sym_fn_body`): the constant evaluator executes
-    it (IEEE 1800-2023 §13.4.3).  `body` is the one return expression of the
-    first E function rung (input-only formals, one return expression,
-    including the supported local/conditional helpers); a body that is not
-    one expression leaves `body` an Unsupported node.  The call remains a
-    FunctionCall node; the declaration is never erased into the caller.
+    The declaration carries its body in two independent forms.  `stmts` is the
+    body as written, statement for statement (`_sym_fn_body`): the constant
+    evaluator executes it (IEEE 1800-2023 §13.4.3).  `body` is optional and is
+    present only for the one-return-expression rung (input-only formals and
+    the supported local/conditional helpers).  A retained statement body has
+    no expression placeholder.  The call remains a FunctionCall node and the
+    declaration is never erased into the caller.
     """
     try:
         if str(getattr(subroutine, "subroutineKind", "")).split(".")[-1] != "Function":

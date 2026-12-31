@@ -892,6 +892,7 @@ partial def parsePFnStmt (j : Json) : Except String PFnStmt := do
         match getOptField j "value" with
         | none | some Json.null => return .ret none
         | some vj => return .ret (some (← parseConstPExpr vj))
+    | "FnBreak" => return .breakStmt
     | "Unsupported" =>
         let (svKind, text) ← parseUnsupportedFields j
         return .unsupported svKind text

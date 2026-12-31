@@ -4655,6 +4655,7 @@ mutual
           step.flatMap PFnStmt.bitIndexExprs ++ body.bitIndexExprs
     | .block body => PFnStmt.bitIndexExprsList body
     | .ret value => value.toList.flatMap PExpr.bitIndexExprs
+    | .breakStmt => []
     | .unsupported _ _ => []
   def PFnStmt.bitIndexExprsOpt : Option PFnStmt → List PExpr
     | none => []
@@ -4766,6 +4767,18 @@ private def retainedStmtEnv : IEnv := { functions := [retainedStmtFunction] }
 -- continuous-assignment expansion route.
 #guard match expandFunctionCalls retainedStmtEnv (.functionCall "retained_stmt" []) with
   | .unsupported "SubroutineSymbol:body" _ => true
+  | _ => false
+
+-- Exercise the complete continuous-assignment adapter as well.  The missing
+-- expression body remains a named refusal after width fitting, rather than
+-- becoming the x-filled value that the old placeholder representation could
+-- leak into an assignment.
+private def retainedStmtAssignEnv : IEnv :=
+  { retainedStmtEnv with widths := [("y", 1)] }
+
+#guard match instProcess2Functions retainedStmtAssignEnv []
+    (.assign "y" (.functionCall "retained_stmt" [])) with
+  | .assign _ (.unsupported "SubroutineSymbol:body" _) => true
   | _ => false
 
 
