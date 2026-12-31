@@ -9246,6 +9246,12 @@ def _package_aggregate_element(sm, expression):
     symbol = getattr(array, "symbol", None)
     package = _pkg_of(symbol) if symbol is not None else None
     array_type = getattr(getattr(array, "type", None), "canonicalType", None)
+    # A function formal declared in a package inherits that package's lexical
+    # scope, but it is an activation-local aggregate, not a package constant.
+    # Do not turn its element read into `PackageAggElem`, which would bypass
+    # the formal binding relation and look up a nonexistent package member.
+    if type(symbol).__name__ == "FormalArgumentSymbol":
+        return None
     if (symbol is None or package is None
             or type(array_type).__name__ not in (
                 "FixedSizeUnpackedArrayType", "PackedArrayType")):
@@ -16201,27 +16207,28 @@ def _sym_fn_local(sm, sym, bindings, where):
     dtype, reason = _dtype_sym(
         sm, sym.type, _decl_type_syntax(sym), allow_signed=True,
         scope=getattr(sym, "parentScope", None) or _SYM.scope)
+    unpacked_dims = []
     if dtype is None:
         try:
-            dims = []
+            packed_dims = []
             current = sym.type.canonicalType
             while type(current).__name__ == "FixedSizeUnpackedArrayType":
-                dims.append({"msb": {"kind": "Int", "span": None,
-                                      "value": int(current.range.left), "resolved_width": None},
-                             "lsb": {"kind": "Int", "span": None,
-                                      "value": int(current.range.right), "resolved_width": None}})
+                unpacked_dims.append({"msb": {"kind": "Int", "span": None,
+                                               "value": int(current.range.left), "resolved_width": None},
+                                      "lsb": {"kind": "Int", "span": None,
+                                               "value": int(current.range.right), "resolved_width": None}})
                 current = current.elementType.canonicalType
             while type(current).__name__ == "PackedArrayType":
-                dims.append({"msb": {"kind": "Int", "span": None,
-                                      "value": int(current.range.left), "resolved_width": None},
-                             "lsb": {"kind": "Int", "span": None,
-                                      "value": int(current.range.right), "resolved_width": None}})
+                packed_dims.append({"msb": {"kind": "Int", "span": None,
+                                             "value": int(current.range.left), "resolved_width": None},
+                                    "lsb": {"kind": "Int", "span": None,
+                                             "value": int(current.range.right), "resolved_width": None}})
                 current = current.elementType.canonicalType
-            if dims and type(current).__name__ == "ScalarType":
+            if packed_dims and type(current).__name__ == "ScalarType":
                 total = 1
-                for dim in dims:
+                for dim in packed_dims:
                     total *= abs(int(dim["msb"]["value"]) - int(dim["lsb"]["value"])) + 1
-                dtype, reason = {"kind": "PackedType", "packed": dims,
+                dtype, reason = {"kind": "PackedType", "packed": packed_dims,
                                  "resolved": total}, None
         except Exception:
             pass
@@ -16241,7 +16248,8 @@ def _sym_fn_local(sm, sym, bindings, where):
                            "width": local_width, "name": local_name}))
     return {"kind": "FnDecl", "span": sym_span(sm, sym), "name": local_name,
             "type": dtype, "signed": bool(sym.type.isSigned),
-            "two_state": not bool(sym.type.isFourState), "init": init_node}
+            "two_state": not bool(sym.type.isFourState), "init": init_node,
+            **({"unpacked": unpacked_dims} if unpacked_dims else {})}
 
 
 def _sym_fn_plain_check(s):
@@ -16370,6 +16378,8 @@ def _sym_fn_stmt(sm, s, bindings):
 
 def _sym_fn_body(sm, subroutine, formal_bindings, name):
     """The body of a function as written, or None when it cannot be walked."""
+    global _RETAIN_PROC_REWRITES
+    saved_rewrites = _RETAIN_PROC_REWRITES
     try:
         bindings = list(formal_bindings)
         result_var = getattr(subroutine, "returnValVar", None)
@@ -16379,10 +16389,18 @@ def _sym_fn_body(sm, subroutine, formal_bindings, name):
             bindings.append((result_var, {
                 "kind": "Ident", "span": sym_span(sm, subroutine),
                 "width": int(subroutine.returnType.bitWidth), "name": name}))
+        # Function statements are evaluated by the constant-function
+        # executor from their parser-shaped AST.  Keep unpacked formal
+        # selects as `ArraySel` nodes while walking nested expressions too,
+        # rather than letting the ordinary default-point symbolic route
+        # lower them to generated cells or a conditional placeholder.
+        _RETAIN_PROC_REWRITES = True
         with _SymCallBinding(bindings), _SymConstCtx(), _SymPos():
             return _sym_fn_stmts(sm, subroutine.body, bindings)
     except Exception:
         return None
+    finally:
+        _RETAIN_PROC_REWRITES = saved_rewrites
 
 
 def _sym_fn_has_unsupported(node):
@@ -16424,8 +16442,21 @@ def _convert_sym_call_expr(sm, e):
         # order case lookup in the ordinary expression tree; malformed,
         # effectful, or point-dependent forms return their named refusal.
         return _convert_enum_method(sm, e)
+    retained_subroutine = getattr(e, "subroutine", None)
+    retained_parent = getattr(retained_subroutine, "parentScope", None)
+    # A recursive call while walking a retained package body needs the
+    # declaration's qualified identity.  Calls from a module into a package
+    # retain the historical source-level spelling, while the package table
+    # carries the qualified declaration.  The body walker has formal bindings
+    # in scope, which distinguishes that recursive case without reading source
+    # text.
+    retained_name = getattr(retained_subroutine, "name", None) or getattr(e, "subroutineName", "")
+    if (_SYM_CALL_BINDINGS
+            and getattr(retained_parent, "containingInstance", None) is None):
+        retained_name = _sym_function_name(retained_subroutine) or retained_name
     if (_SYM is not None and _RETAIN_PROC_REWRITES
-            and not getattr(e, "isSystemCall", False)):
+            and not getattr(e, "isSystemCall", False)
+            ):
         # Keep user-function calls source-shaped until the retained AST has a
         # call node.  The normal path below performs only the narrow pure
         # inlining contract; this mode must not silently erase that boundary.
@@ -16433,7 +16464,7 @@ def _convert_sym_call_expr(sm, e):
         return {
             "kind": "FunctionCall",
             "span": node_span(sm, e),
-            "name": getattr(getattr(e, "subroutine", None), "name", None)
+            "name": retained_name
                     or getattr(e, "subroutineName", ""),
             "args": args,
             "width": e.type.bitWidth,
@@ -41831,7 +41862,17 @@ def _sym_function_node(sm, subroutine):
         formal_nodes = []
         formal_bindings = []
         for formal in formals:
-            fdtype, freason = _dtype_sym(sm, formal.type,
+            # A fixed unpacked formal's declared value is its packed leaf
+            # type.  Retain the unpacked dimensions separately on the Var
+            # node, while projecting the leaf through the ordinary integral
+            # type classifier.  Passing the container type to `_dtype_sym`
+            # loses the function declaration before the constant evaluator
+            # can bind its source-shaped aggregate actual.
+            formal_type = formal.type
+            while type(getattr(formal_type, "canonicalType", formal_type)).__name__ == \
+                    "FixedSizeUnpackedArrayType":
+                formal_type = formal_type.elementType
+            fdtype, freason = _dtype_sym(sm, formal_type,
                                          _decl_type_syntax(formal), allow_signed=True)
             if fdtype is None:
                 return unsupported(sm, subroutine, "SubroutineSymbol:formal-" + (freason or "type"))
@@ -41839,6 +41880,11 @@ def _sym_function_node(sm, subroutine):
                                  "name": formal.name, "width": fdtype,
                                  "dir": "in", "init": None,
                                  "signed": bool(getattr(formal.type, "isSigned", False))}
+            formal_unpacked = _syntax_unpacked_dims(
+                sm, getattr(formal, "syntax", None),
+                scope=getattr(formal, "parentScope", None) or _SYM.scope)
+            if formal_unpacked:
+                formal_node["unpacked"] = formal_unpacked
             formal_nodes.append(formal_node)
             formal_bindings.append((formal, {"kind": "Ident", "span": sym_span(sm, formal),
                                              "width": fdtype.get("resolved", formal.type.bitWidth),

@@ -617,6 +617,7 @@ have; the constant evaluator (`execFnStmt`) gives each node its meaning. -/
 inductive PFnStmt where
   /-- A local variable declaration with its declared type. -/
   | decl (name : String) (type : PType) (isSigned : Bool) (twoState : Bool) (init : Option PExpr)
+      (unpackedDims : List PDim := [])
   /-- A blocking assignment. -/
   | assign (target : PLhs) (value : PExpr)
   /-- `x++` / `x--` as a statement (§11.4.2). -/
@@ -2346,6 +2347,14 @@ def localsSet : CLocals → String → LVec → CLocals
   | (m, x) :: rest, n, v =>
       if m == n then (m, { x with v := v }) :: rest else (m, x) :: localsSet rest n v
 
+/-- Overwrite a local while preserving source-shaped aggregate storage.  The
+aggregate relation is carried alongside the packed compatibility view in
+`CVar.v`, so assignments to an aggregate leaf must update both views. -/
+def localsSetVar : CLocals → String → CVar → CLocals
+  | [], _, _ => []
+  | (m, old) :: rest, n, x =>
+      if m == n then (m, x) :: rest else (m, old) :: localsSetVar rest n x
+
 /-- A literal index, as the frontend writes a label it has translated. -/
 def PExpr.isLiteralIndex : PExpr → Bool
   | .int _ | .lit _ => true
@@ -2678,6 +2687,25 @@ def constTypeDims (env : IEnv) : PType → Except String (List (Int × Int))
   | .typeRef .. => .ok []
   | .unrecoverable _ => .ok []
 
+private def constAggType (env : IEnv) (ty : PType) (signed : Bool) (unpacked : List PDim) :
+    Except String LeanModels.Sv.Kernel.AggType := do
+  let width ← constTypeWidth env ty
+  let rec wrap : List PDim → LeanModels.Sv.Kernel.AggType → Except String LeanModels.Sv.Kernel.AggType
+    | [], leaf => .ok leaf
+    | d :: rest, leaf => do
+        let msb ← evalSized env d.msb
+        let lsb ← evalSized env d.lsb
+        wrap rest (.array msb lsb leaf)
+  wrap unpacked (.scalar { width := width, signed := signed, fourState := true })
+
+private def unknownAgg (env : IEnv) (ty : PType) (signed : Bool) (unpacked : List PDim) :
+    Except String (Option LeanModels.Sv.Kernel.AggValue) := do
+  if unpacked.isEmpty then
+    .ok none
+  else
+    let aggTy ← constAggType env ty signed unpacked
+    .ok (some (.unknown aggTy))
+
 mutual
 /-- **Close a constant expression** over the local variables `σ` of a
 function activation and over its constant-function calls (§13.4.3, §11.2):
@@ -2783,36 +2811,64 @@ def PExpr.elabConst (env : IEnv) (exact : Bool) (stub : Bool)
   | .cast s a => do .ok (.cast s (← a.elabConst env exact stub call σ))
   | .arrayElem n is => do
       let is' ← PExpr.elabConstList env exact stub call σ is
-      match is' with
-      | [idx] =>
-          match localBase σ (.ident n) with
-          | some x => do
-              let i ← evalAt env (← ctype env idx) idx
-              localSelect x idx.isLiteralIndex i i
+      match localBase σ (.ident n) with
+      | some x =>
+          match x.agg? with
+          | some value => do
+              let value ← readAggPath env value (is'.map fun idx => (none, some idx))
+              .ok (.cast value.ty.signed (.lit value.bits))
           | none =>
+              match is' with
+              | [idx] => do
+                  let i ← evalAt env (← ctype env idx) idx
+                  localSelect x idx.isLiteralIndex i i
+              | _ => .ok (.arrayElem n is')
+      | none =>
+          match is' with
+          | [idx] =>
               match env.packageAggByName? n with
               | some (pkg, _) => .ok (.packageAggElem pkg n idx)
               | none => .ok (.arrayElem n is')
-      | _ => .ok (.arrayElem n is')
+          | _ => .ok (.arrayElem n is')
   | .arrayPart n is mode a b => do
       let is' ← PExpr.elabConstList env exact stub call σ is
       let a' ← a.elabConst env exact stub call σ
       let b' ← b.elabConst env exact stub call σ
-      match is', localBase σ (.ident n) with
-      | [], some x => do
-          let av ← evalAt env (← ctype env a') a'
-          let bv ← evalAt env (← ctype env b') b'
-          match mode with
-          | .range => localSelect x false av bv
-          | .up =>
-              if bv <= 0 then
-                .error "indexed part select has non-positive width"
-              else localSelect x false (av + bv - 1) av
-          | .down =>
-              if bv <= 0 then
-                .error "indexed part select has non-positive width"
-              else localSelect x false av (av - bv + 1)
-      | _, _ => .ok (.arrayPart n is' mode a' b')
+      match localBase σ (.ident n) with
+      | some x =>
+          match x.agg? with
+          | some value => do
+              let leaf ← readAggPath env value (is'.map fun idx => (none, some idx))
+              let av ← evalAt env (← ctype env a') a'
+              let bv ← evalAt env (← ctype env b') b'
+              let (m, l) ← match mode with
+                | .range => pure (av, bv)
+                | .up =>
+                    if bv <= 0 then
+                      throw "indexed part select has non-positive width"
+                    pure (av + bv - 1, av)
+                | .down =>
+                    if bv <= 0 then
+                      throw "indexed part select has non-positive width"
+                    pure (av, av - bv + 1)
+              localSelect { v := leaf.bits, signed := leaf.ty.signed } false m l
+          | none =>
+              match is' with
+              | [] => do
+                  let av ← evalAt env (← ctype env a') a'
+                  let bv ← evalAt env (← ctype env b') b'
+                  match mode with
+                  | .range => localSelect x false av bv
+                  | .up =>
+                      if bv <= 0 then
+                        .error "indexed part select has non-positive width"
+                      else localSelect x false (av + bv - 1) av
+                  | .down =>
+                      if bv <= 0 then
+                        .error "indexed part select has non-positive width"
+                      else localSelect x false av (av - bv + 1)
+              | _ => .ok (.arrayPart n is' mode a' b')
+      | none => .ok (.arrayPart n is' mode a' b')
   | .aggregateMember n path =>
       match σ.lookup n with
       | some x =>
@@ -2906,14 +2962,15 @@ def fnCasePatterns : List (List PExpr × PFnStmt) → List PExpr
 mutual
 /-- **One statement of a constant function** (§13.4.3, §12). -/
 def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
-  | .decl name ty s two init => do
+  | .decl name ty s two init unpackedDims => do
       -- §6.8: an uninitialized variable starts at x (4-state) or 0 (2-state).
       let w ← constTypeWidth c.env ty
       let dims ← constTypeDims c.env ty
       let v ← match init with
         | some e => c.assign σ w e
         | none => pure (if two then LVec.replicate w .l0 else LVec.xVec w)
-      return .normal ((name, { v := v, signed := s, dims := dims }) :: σ)
+      let agg? ← unknownAgg c.env ty s unpackedDims
+      return .normal ((name, { v := v, signed := s, dims := dims, agg? := agg? }) :: σ)
   | .assign target value =>
       match target with
       | .ident n =>
@@ -2943,29 +3000,121 @@ def execFnStmt (c : FnCtx) (σ : CLocals) : PFnStmt → Except String FnFlow
           match σ.lookup n with
           | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
           | some x => do
-              let i ← c.int σ idx
-              let (lo, w, _) ← selWindow x.v.width x.dims idx.isLiteralIndex i i
-              let v ← c.assign σ w value
-              return .normal (localsSet σ n (x.v.insertAt lo v))
+              match x.agg? with
+              | some aggregate => do
+                  let path ← pure [.index (← c.int σ idx)]
+                  let old ← match aggregate.read? path with
+                    | some old => .ok old
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let bits ← c.assign σ old.ty.width value
+                  let replacement := LeanModels.Sv.Kernel.Val.ofLVec old.ty bits
+                  let aggregate' ← match aggregate.write? path replacement with
+                    | some updated => .ok updated
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let packed := aggregate'.packedBits?.getD x.v
+                  return .normal (localsSetVar σ n { x with v := packed, agg? := some aggregate' })
+              | none => do
+                  let i ← c.int σ idx
+                  let (lo, w, _) ← selWindow x.v.width x.dims idx.isLiteralIndex i i
+                  let v ← c.assign σ w value
+                  return .normal (localsSet σ n (x.v.insertAt lo v))
+      | .arrayElem n indices =>
+          match σ.lookup n with
+          | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
+          | some x => do
+              match x.agg? with
+              | some aggregate => do
+                  let path ← indices.mapM fun idx => do
+                    .ok (.index (← c.int σ idx))
+                  let old ← match aggregate.read? path with
+                    | some old => .ok old
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let bits ← c.assign σ old.ty.width value
+                  let replacement := LeanModels.Sv.Kernel.Val.ofLVec old.ty bits
+                  let aggregate' ← match aggregate.write? path replacement with
+                    | some updated => .ok updated
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let packed := aggregate'.packedBits?.getD x.v
+                  return .normal (localsSetVar σ n { x with v := packed, agg? := some aggregate' })
+              | none => .error "packed array assignment requires a single index in the constant-function tier"
       | .arrayPart n [] mode a b =>
           match σ.lookup n with
           | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
           | some x => do
-              let av ← c.int σ a
-              let bv ← c.int σ b
-              let (m, l) ← match mode with
-                | .range => pure (av, bv)
-                | .up =>
-                    if bv <= 0 then
-                      throw "indexed part select has non-positive width"
-                    pure (av + bv - 1, av)
-                | .down =>
-                    if bv <= 0 then
-                      throw "indexed part select has non-positive width"
-                    pure (av, av - bv + 1)
-              let (lo, w, _) ← selWindow x.v.width x.dims false m l
-              let v ← c.assign σ w value
-              return .normal (localsSet σ n (x.v.insertAt lo v))
+              match x.agg? with
+              | some aggregate => do
+                  let path : LeanModels.Sv.Kernel.AggPath := []
+                  let old ← match aggregate.read? path with
+                    | some old => .ok old
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let av ← c.int σ a
+                  let bv ← c.int σ b
+                  let (m, l) ← match mode with
+                    | .range => pure (av, bv)
+                    | .up =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av + bv - 1, av)
+                    | .down =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av, av - bv + 1)
+                  let (lo, w, _) ← selWindow old.ty.width [] false m l
+                  let bits ← c.assign σ w value
+                  let replacement := old.write lo bits
+                  let aggregate' ← match aggregate.write? path replacement with
+                    | some updated => .ok updated
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let packed := aggregate'.packedBits?.getD x.v
+                  return .normal (localsSetVar σ n { x with v := packed, agg? := some aggregate' })
+              | none => do
+                  let av ← c.int σ a
+                  let bv ← c.int σ b
+                  let (m, l) ← match mode with
+                    | .range => pure (av, bv)
+                    | .up =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av + bv - 1, av)
+                    | .down =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av, av - bv + 1)
+                  let (lo, w, _) ← selWindow x.v.width x.dims false m l
+                  let v ← c.assign σ w value
+                  return .normal (localsSet σ n (x.v.insertAt lo v))
+      | .arrayPart n indices mode a b =>
+          match σ.lookup n with
+          | none => .error s!"assignment to '{n}', which is not a variable of the constant function (§13.4.3)"
+          | some x => do
+              match x.agg? with
+              | some aggregate => do
+                  let path ← indices.mapM fun idx => do
+                    .ok (.index (← c.int σ idx))
+                  let old ← match aggregate.read? path with
+                    | some old => .ok old
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let av ← c.int σ a
+                  let bv ← c.int σ b
+                  let (m, l) ← match mode with
+                    | .range => pure (av, bv)
+                    | .up =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av + bv - 1, av)
+                    | .down =>
+                        if bv <= 0 then
+                          throw "indexed part select has non-positive width"
+                        pure (av, av - bv + 1)
+                  let (lo, w, _) ← selWindow old.ty.width [] false m l
+                  let bits ← c.assign σ w value
+                  let replacement := old.write lo bits
+                  let aggregate' ← match aggregate.write? path replacement with
+                    | some updated => .ok updated
+                    | none => .error "aggregate assignment path is missing or out of range"
+                  let packed := aggregate'.packedBits?.getD x.v
+                  return .normal (localsSetVar σ n { x with v := packed, agg? := some aggregate' })
+              | none => .error "packed array part assignment requires aggregate storage in the constant-function tier"
       | _ => .error "assignment target outside the constant-function tier"
   | .incDec n inc =>
       -- §11.4.2: `i++` is `i = i + 1`; an x or z bit makes the result x.
@@ -3046,6 +3195,8 @@ end
 
 /-- The constant dependencies of a function declaration: its types, and its
 body as written. -/
+def PDim.constDeps (d : PDim) : List ConstDep := d.msb.constDeps ++ d.lsb.constDeps
+
 def PType.constDeps : PType → List ConstDep
   | .packed dims _ => dims.flatMap fun d => d.msb.constDeps ++ d.lsb.constDeps
   | .typeRef .. => []
@@ -3065,8 +3216,9 @@ def PLhs.constDeps : PLhs → List ConstDep
 
 mutual
 def PFnStmt.constDeps : PFnStmt → List ConstDep
-  | .decl _ ty _ _ init =>
-      ty.constDeps ++ (match init with | some e => e.constDeps | none => [])
+  | .decl _ ty _ _ init unpackedDims =>
+      ty.constDeps ++ unpackedDims.flatMap PDim.constDeps ++
+        (match init with | some e => e.constDeps | none => [])
   | .assign t v => t.constDeps ++ v.constDeps
   | .incDec .. => []
   | .ifStmt c t el =>
@@ -3093,7 +3245,8 @@ def PFnStmt.constDepsItems : List (List PExpr × PFnStmt) → List ConstDep
 end
 
 def PFunction.constDeps (f : PFunction) : List ConstDep :=
-  f.returnType.constDeps ++ f.formals.flatMap (·.type.constDeps) ++
+  f.returnType.constDeps ++ f.formals.flatMap (fun p =>
+    p.type.constDeps ++ p.unpackedDims.flatMap PDim.constDeps) ++
     (match f.stmts with
      | some ss => PFnStmt.constDepsList ss
      | none => f.body.map PExpr.constDeps |>.getD [])
@@ -3120,7 +3273,6 @@ def bindFormals (denv env : IEnv) (exact : Bool) : List PDecl → List PExpr →
   | f :: fs, a :: as => do
       let w ← constTypeWidth denv f.type
       let dims ← constTypeDims denv f.type
-      let v ← assignVec env exact w a
       let agg? := match a with
         | .paramRef n (some pkg) =>
             match env.packageAgg? pkg n with
@@ -3131,6 +3283,17 @@ def bindFormals (denv env : IEnv) (exact : Bool) : List PDecl → List PExpr →
             | some (_, agg) => agg.value
             | none => none
         | _ => none
+      -- An unpacked aggregate actual is a source-shaped value (§13.5), not
+      -- a scalar expression that can be sent through `ctype`/`assignVec`.
+      -- Keep its full relation in the activation and use its packed view only
+      -- for the legacy scalar slot.  The body evaluator reads aggregate
+      -- elements and members from `CVar.agg?` below.
+      let v ← match agg? with
+        | some agg =>
+            match agg.packedBits? with
+            | some bits => .ok bits
+            | none => assignVec env exact w a
+        | none => assignVec env exact w a
       let rest ← bindFormals denv env exact fs as
       .ok ((f.name, { v := v, signed := f.isSigned, dims := dims, agg? := agg? }) :: rest)
   | _, _ => .ok []

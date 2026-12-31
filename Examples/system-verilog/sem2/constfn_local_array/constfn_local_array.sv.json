@@ -1,0 +1,668 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "constfn_local_array",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/constfn_local_array/constfn_local_array.sv",
+      "sha256": "24e49e0cccebeeb7f6f2273a5d5cf9e5e0e29fc2a79e33423928884995a2220c"
+    }
+  ],
+  "packages": [
+    "constfn_local_array_pkg"
+  ],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 12,
+          "col": 1,
+          "end_line": 14,
+          "end_col": 10
+        },
+        "name": "constfn_local_array",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 12,
+              "col": 44,
+              "end_line": 12,
+              "end_col": 77
+            },
+            "name": "P",
+            "type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "default": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 12,
+                "col": 48,
+                "end_line": 12,
+                "end_col": 77
+              },
+              "name": "P_OK",
+              "from_package": "constfn_local_array_pkg"
+            },
+            "resolved": 1,
+            "string": false
+          }
+        ],
+        "package_params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 2,
+              "col": 27,
+              "end_line": 2,
+              "end_col": 34
+            },
+            "name": "P_N",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 27,
+                      "end_line": 2,
+                      "end_col": 34
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 2,
+                      "col": 27,
+                      "end_line": 2,
+                      "end_col": 34
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "resolved": 2,
+            "string": false,
+            "signed": false,
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 2,
+                "col": 33,
+                "end_line": 2,
+                "end_col": 34
+              },
+              "value": 2,
+              "resolved_width": 32
+            },
+            "package": "constfn_local_array_pkg",
+            "resolved_bits": "00000000000000000000000000000010",
+            "resolved_signed": false
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 3,
+              "col": 24,
+              "end_line": 3,
+              "end_col": 53
+            },
+            "name": "P_ROM",
+            "type": null,
+            "resolved": null,
+            "string": false,
+            "aggregate": {
+              "kind": "array",
+              "msb": {
+                "kind": "Int",
+                "span": null,
+                "value": 0,
+                "resolved_width": null
+              },
+              "lsb": {
+                "kind": "Binary",
+                "span": null,
+                "width": null,
+                "op": "-",
+                "left": {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 3,
+                    "col": 31,
+                    "end_line": 3,
+                    "end_col": 34
+                  },
+                  "name": "P_N",
+                  "from_package": "constfn_local_array_pkg"
+                },
+                "right": {
+                  "kind": "Int",
+                  "span": null,
+                  "value": 1,
+                  "resolved_width": null
+                }
+              },
+              "elem": {
+                "kind": "scalar",
+                "type": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 19,
+                          "end_line": 3,
+                          "end_col": 20
+                        },
+                        "value": 7,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 3,
+                          "col": 21,
+                          "end_line": 3,
+                          "end_col": 22
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 8
+                },
+                "signed": false,
+                "two_state": true
+              }
+            },
+            "aggregate_default": [
+              [
+                {
+                  "name": "",
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 3,
+                      "col": 40,
+                      "end_line": 3,
+                      "end_col": 45
+                    },
+                    "width": 8,
+                    "bits": "00010001"
+                  }
+                }
+              ],
+              [
+                {
+                  "name": "",
+                  "value": {
+                    "kind": "Literal",
+                    "span": {
+                      "line": 3,
+                      "col": 47,
+                      "end_line": 3,
+                      "end_col": 52
+                    },
+                    "width": 8,
+                    "bits": "00000000"
+                  }
+                }
+              ]
+            ],
+            "package": "constfn_local_array_pkg",
+            "resolved_bits": "0001000100000000",
+            "resolved_signed": false
+          },
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 10,
+              "col": 18,
+              "end_line": 10,
+              "end_col": 45
+            },
+            "name": "P_OK",
+            "type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "resolved": 1,
+            "string": false,
+            "default": {
+              "kind": "FunctionCall",
+              "span": {
+                "line": 10,
+                "col": 25,
+                "end_line": 10,
+                "end_col": 45
+              },
+              "name": "constfn_local_array_pkg::first_nonzero",
+              "args": [
+                {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 10,
+                    "col": 39,
+                    "end_line": 10,
+                    "end_col": 44
+                  },
+                  "name": "P_ROM",
+                  "from_package": "constfn_local_array_pkg"
+                }
+              ],
+              "width": 1
+            },
+            "package": "constfn_local_array_pkg",
+            "resolved_bits": "1",
+            "resolved_signed": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 12,
+              "col": 92,
+              "end_line": 12,
+              "end_col": 93
+            },
+            "name": "y",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "functions": [
+          {
+            "kind": "Function",
+            "span": {
+              "line": 4,
+              "col": 3,
+              "end_line": 9,
+              "end_col": 14
+            },
+            "name": "constfn_local_array_pkg::first_nonzero",
+            "automatic": true,
+            "return_type": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            },
+            "signed": false,
+            "formals": [
+              {
+                "kind": "Var",
+                "span": {
+                  "line": 4,
+                  "col": 56,
+                  "end_line": 4,
+                  "end_col": 65
+                },
+                "name": "src",
+                "width": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 4,
+                          "col": 51,
+                          "end_line": 4,
+                          "end_col": 52
+                        },
+                        "value": 7,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 4,
+                          "col": 53,
+                          "end_line": 4,
+                          "end_col": 54
+                        },
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 8
+                },
+                "dir": "in",
+                "init": null,
+                "signed": false,
+                "unpacked": [
+                  {
+                    "msb": {
+                      "kind": "Int",
+                      "span": null,
+                      "value": 0,
+                      "resolved_width": null
+                    },
+                    "lsb": {
+                      "kind": "Binary",
+                      "span": null,
+                      "width": null,
+                      "op": "-",
+                      "left": {
+                        "kind": "ParamRef",
+                        "span": {
+                          "line": 4,
+                          "col": 61,
+                          "end_line": 4,
+                          "end_col": 64
+                        },
+                        "name": "P_N",
+                        "from_package": "constfn_local_array_pkg"
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 1,
+                        "resolved_width": null
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "package": "constfn_local_array_pkg",
+            "stmts": [
+              {
+                "kind": "FnDecl",
+                "span": {
+                  "line": 5,
+                  "col": 15,
+                  "end_line": 5,
+                  "end_col": 30
+                },
+                "name": "local_rom",
+                "type": {
+                  "kind": "PackedType",
+                  "packed": [
+                    {
+                      "msb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 7,
+                        "resolved_width": null
+                      },
+                      "lsb": {
+                        "kind": "Int",
+                        "span": null,
+                        "value": 0,
+                        "resolved_width": null
+                      }
+                    }
+                  ],
+                  "resolved": 8
+                },
+                "signed": false,
+                "two_state": true,
+                "init": null,
+                "unpacked": [
+                  {
+                    "msb": {
+                      "kind": "Int",
+                      "span": null,
+                      "value": 0,
+                      "resolved_width": null
+                    },
+                    "lsb": {
+                      "kind": "Int",
+                      "span": null,
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 6,
+                  "col": 5,
+                  "end_line": 6,
+                  "end_col": 27
+                },
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 6,
+                    "col": 5,
+                    "end_line": 6,
+                    "end_col": 17
+                  },
+                  "name": "local_rom",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 15,
+                        "end_line": 6,
+                        "end_col": 16
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  ]
+                },
+                "value": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 6,
+                    "col": 20,
+                    "end_line": 6,
+                    "end_col": 26
+                  },
+                  "name": "src",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 6,
+                        "col": 24,
+                        "end_line": 6,
+                        "end_col": 25
+                      },
+                      "value": 0,
+                      "resolved_width": 32
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "FnAssign",
+                "span": {
+                  "line": 7,
+                  "col": 5,
+                  "end_line": 7,
+                  "end_col": 27
+                },
+                "target": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 7,
+                    "col": 5,
+                    "end_line": 7,
+                    "end_col": 17
+                  },
+                  "name": "local_rom",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 7,
+                        "col": 15,
+                        "end_line": 7,
+                        "end_col": 16
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
+                  ]
+                },
+                "value": {
+                  "kind": "ArraySel",
+                  "span": {
+                    "line": 7,
+                    "col": 20,
+                    "end_line": 7,
+                    "end_col": 26
+                  },
+                  "name": "src",
+                  "indices": [
+                    {
+                      "kind": "Int",
+                      "span": {
+                        "line": 7,
+                        "col": 24,
+                        "end_line": 7,
+                        "end_col": 25
+                      },
+                      "value": 1,
+                      "resolved_width": 32
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "FnReturn",
+                "span": {
+                  "line": 8,
+                  "col": 5,
+                  "end_line": 8,
+                  "end_col": 32
+                },
+                "value": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 8,
+                    "col": 13,
+                    "end_line": 8,
+                    "end_col": 30
+                  },
+                  "width": 1,
+                  "op": "!=",
+                  "left": {
+                    "kind": "Resize",
+                    "span": {
+                      "line": 8,
+                      "col": 13,
+                      "end_line": 8,
+                      "end_col": 25
+                    },
+                    "width": 32,
+                    "operand": {
+                      "kind": "ArraySel",
+                      "span": {
+                        "line": 8,
+                        "col": 13,
+                        "end_line": 8,
+                        "end_col": 25
+                      },
+                      "width": 8,
+                      "name": "local_rom",
+                      "indices": [
+                        {
+                          "kind": "Int",
+                          "span": {
+                            "line": 8,
+                            "col": 23,
+                            "end_line": 8,
+                            "end_col": 24
+                          },
+                          "value": 0,
+                          "resolved_width": 32
+                        }
+                      ],
+                      "part": null,
+                      "unpacked": true
+                    }
+                  },
+                  "right": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 8,
+                      "col": 29,
+                      "end_line": 8,
+                      "end_col": 30
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              }
+            ],
+            "return_two_state": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Assign",
+            "span": {
+              "line": 13,
+              "col": 10,
+              "end_line": 13,
+              "end_col": 15
+            },
+            "target": {
+              "kind": "Ident",
+              "span": {
+                "line": 13,
+                "col": 10,
+                "end_line": 13,
+                "end_col": 11
+              },
+              "width": 1,
+              "name": "y"
+            },
+            "value": {
+              "kind": "ParamRef",
+              "span": {
+                "line": 13,
+                "col": 14,
+                "end_line": 13,
+                "end_col": 15
+              },
+              "name": "P"
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

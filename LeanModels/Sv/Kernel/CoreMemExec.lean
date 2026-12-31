@@ -4043,7 +4043,7 @@ end
 mutual
 /-- The names a function-body statement reads (locals included). -/
 def coreMemFnStmtNames : PFnStmt → List String
-  | .decl _ _ _ _ init =>
+  | .decl _ _ _ _ init _ =>
       match init with
       | some e => coreMemSignalNames e
       | none => []
@@ -6015,7 +6015,7 @@ mutual
 def CoreMemDesign.execRuntimeFnStmt (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) : Nat → SvState → PFnStmt → Res RuntimeFnFlow
   | 0, _, _ => .unsupported "SubroutineSymbol:function-body:fuel"
-  | fuel + 1, locals, .decl name ty _ two init => do
+  | fuel + 1, locals, .decl name ty _ two init _ => do
       let width ← match ty.width env with
         | .ok width => .ok width
         | .error msg => .unsupported s!"VariableDeclStatement:type: {msg}"
@@ -6170,7 +6170,7 @@ def PExpr.hasFunctionNamedOpt (name : String) : Option PExpr → Bool
 termination_by structural opt => opt
 
 def PFnStmt.hasFunctionNamed (name : String) : PFnStmt → Bool
-  | .decl _ _ _ _ init => PExpr.hasFunctionNamedOpt name init
+  | .decl _ _ _ _ init _ => PExpr.hasFunctionNamedOpt name init
   | .assign _ value => PExpr.hasFunctionNamed name value
   | .incDec .. => false
   | .ifStmt cond yes no => PExpr.hasFunctionNamed name cond ||

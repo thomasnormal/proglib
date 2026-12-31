@@ -9,6 +9,92 @@ import extract
 
 
 class FunctionCallStatement(unittest.TestCase):
+    def test_retained_package_function_call_keeps_qualified_name(self):
+        source = """
+package p;
+  function automatic int fact(input int n);
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+  endfunction
+  localparam int RESULT = fact(5);
+endpackage
+module top(output logic [31:0] y);
+  assign y = p::RESULT;
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "top.sv"
+            output_path = Path(directory) / "top.json"
+            source_path.write_text(source)
+            extract.process_symbolic("top", [str(source_path)], [], str(output_path))
+            design = json.loads(output_path.read_text())["design"]
+
+        function = design["modules"][0]["package_params"][0]["default"]
+        calls = []
+
+        def visit(node):
+            if isinstance(node, dict):
+                if node.get("kind") == "FunctionCall":
+                    calls.append(node)
+                for value in node.values():
+                    visit(value)
+            elif isinstance(node, list):
+                for value in node:
+                    visit(value)
+
+        visit(function)
+        self.assertEqual(function.get("name"), "p::fact")
+
+    def test_constant_function_unpacked_formal_keeps_aggregate_elements(self):
+        source = """
+package p;
+  localparam int N = 2;
+  localparam bit [7:0] ROM[N] = '{8'h10, 8'h00};
+  function automatic bit check(input bit [7:0] values[N]);
+    bit ok;
+    ok = 1'b1;
+    for (int i = 0; i < N; i++) begin
+      if (values[i] == 0) ok = 1'b0;
+    end
+    return ok;
+  endfunction
+  localparam bit RESULT = check(ROM);
+endpackage
+module top #(parameter bit P = p::RESULT)
+    (input logic a, output logic y);
+  assign y = P ? a : 1'b0;
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "top.sv"
+            output_path = Path(directory) / "top.json"
+            source_path.write_text(source)
+            extract.process_symbolic("top", [str(source_path)], [], str(output_path))
+            design = json.loads(output_path.read_text())["design"]
+
+        function = design["modules"][0]["functions"][0]
+        formal = function["formals"][0]
+        self.assertEqual(formal["name"], "values")
+        self.assertTrue(formal.get("unpacked"))
+        nodes = []
+
+        def visit(node):
+            if isinstance(node, dict):
+                nodes.append(node)
+                for value in node.values():
+                    visit(value)
+            elif isinstance(node, list):
+                for value in node:
+                    visit(value)
+
+        visit(function)
+        self.assertTrue(any(node.get("kind") == "ArraySel"
+                            and node.get("name") == "values"
+                            for node in nodes))
+        self.assertFalse(any(node.get("kind") == "PackageAggElem"
+                             and node.get("name") == "values"
+                             for node in nodes))
+
     def test_complete_procedural_body_has_no_expression_placeholder(self):
         source = """
 module top(input logic [3:0] a, output logic [3:0] y);

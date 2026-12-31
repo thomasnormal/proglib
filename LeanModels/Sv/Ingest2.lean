@@ -853,10 +853,13 @@ partial def parsePFnStmt (j : Json) : Except String PFnStmt := do
         let init ← match getOptField j "init" with
           | none | some Json.null => pure none
           | some ij => pure (some (← parseConstPExpr ij))
+        let unpackedDims ← match getOptField j "unpacked" with
+          | none | some Json.null => pure []
+          | some uj => (← uj.getArr?).toList.mapM parsePDim
         let flag (name : String) : Bool :=
           (getOptField j name).bind (·.getBool?.toOption) |>.getD false
         return .decl (← getStrField j "name") (← parsePType (← getField j "type"))
-          (flag "signed") (flag "two_state") init
+          (flag "signed") (flag "two_state") init unpackedDims
     | "FnAssign" =>
         let value ← parseConstPExpr (← getField j "value")
         match ← parseTargetL (← getField j "target") with

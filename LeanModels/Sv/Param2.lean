@@ -4644,7 +4644,7 @@ def PProcess.bitIndexExprs : PProcess → List PExpr
 
 mutual
   def PFnStmt.bitIndexExprs : PFnStmt → List PExpr
-    | .decl _ _ _ _ init => init.toList.flatMap PExpr.bitIndexExprs
+    | .decl _ _ _ _ init _ => init.toList.flatMap PExpr.bitIndexExprs
     | .assign lhs e => lhs.bitIndexExprs ++ e.bitIndexExprs
     | .incDec _ _ => []
     | .ifStmt c t e => c.bitIndexExprs ++ t.bitIndexExprs ++ PFnStmt.bitIndexExprsOpt e

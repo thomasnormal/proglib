@@ -5056,7 +5056,8 @@
                           }
                         }
                       ],
-                      "width": 32
+                      "width": 32,
+                      "symbolic_user_function_retained": true
                     }
                   }
                 }

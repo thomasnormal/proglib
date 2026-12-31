@@ -368,7 +368,7 @@
                   "end_line": 9,
                   "end_col": 52
                 },
-                "name": "wide",
+                "name": "generate_if_const_fn_containment_pkg::wide",
                 "args": [
                   {
                     "kind": "ParamRef",
@@ -381,8 +381,7 @@
                     "name": "N"
                   }
                 ],
-                "width": 40,
-                "symbolic_user_function_retained": true
+                "width": 40
               },
               "right": {
                 "kind": "Int",
@@ -513,6 +512,5 @@
     ],
     "others": []
   },
-  "lean_blocks": [],
-  "retain_proc_rewrites": true
+  "lean_blocks": []
 }
