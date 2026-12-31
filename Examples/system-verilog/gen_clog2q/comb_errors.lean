@@ -29,13 +29,10 @@ example : CombDesign (gen_clog2q_neg.sem 5) := by
   sv_structure
   all_goals (intros; first | omega | sv_pow_omega)
 
-/-!
-The non-literal localparam quotient is admitted by today's evaluator. A concrete
-positive instance exercises that admitted path. The general symbolic theorem is
-left open because its quotient bounds are outside this fixture's proof surface.
--/
+/-! The non-literal localparam quotient is evaluated at concrete parameters. -/
 example : CombDesign (gen_clog2q_div.sem 11 8) := by
   sv_structure
+  all_goals (intros; omega)
 
 /--
 info: 'Examples.«system-verilog».gen_clog2q.comb_errors.gen_clog2q_neg_comb' depends on axioms: [propext, Classical.choice, Quot.sound]

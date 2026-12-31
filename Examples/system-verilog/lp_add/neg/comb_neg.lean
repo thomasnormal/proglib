@@ -29,12 +29,18 @@ load_design_sv2 lp_intdiv from "Examples/system-verilog/lp_add/neg/lp_intdiv.sv.
 load_design_sv2 lp_mulvar from "Examples/system-verilog/lp_add/neg/lp_mulvar.sv.json"
 load_design_sv2 lp_logic from "Examples/system-verilog/lp_add/neg/lp_logic.sv.json"
 
+/-! A concrete nonzero divisor exercises the exact localparam evaluator. -/
+example : CombDesign (lp_divvar.sem 11) := by
+  sv_structure
+  all_goals (intros; omega)
+
+/-! Division by zero remains a named refusal. -/
 /--
-error: sv_structure: outside the supported fragment — localparam `H`: `/` by a non-literal is outside the v1 fragment (a localparam may divide by an integer literal)
+error: sv_structure: the parameter stage (`paramEnv2`) of this design could not be evaluated at a symbolic parameter: the instantiation refuses this design at these parameters: localparam 'H': division by zero
 -/
 #guard_msgs (whitespace := lax) in
-example (N : Nat) (hN : 1 ≤ N) : CombDesign (lp_divvar.sem N) := by
-  sv_structure?
+example : CombDesign (lp_divvar.sem 0) := by
+  sv_structure
 
 /-- The squashed 2-state `int` `H = (N + 1) / 2` is read through its operand (the range premise keeps `N + 1` an `int`). -/
 theorem lp_intdiv_comb (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483647) : CombDesign (lp_intdiv.sem N) := by
