@@ -460,19 +460,51 @@
                           "end_line": 18,
                           "end_col": 12
                         },
-                        "width": 32,
+                        "width": 34,
                         "op": "*",
                         "left": {
-                          "kind": "Ident",
+                          "kind": "Binary",
                           "span": {
                             "line": 18,
                             "col": 11,
                             "end_line": 18,
                             "end_col": 12
                           },
-                          "width": 32,
-                          "name": "i",
-                          "signed": true
+                          "width": 34,
+                          "op": "-",
+                          "left": {
+                            "kind": "SignedResize",
+                            "span": {
+                              "line": 18,
+                              "col": 11,
+                              "end_line": 18,
+                              "end_col": 12
+                            },
+                            "width": 34,
+                            "operand": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 18,
+                                "col": 11,
+                                "end_line": 18,
+                                "end_col": 12
+                              },
+                              "width": 32,
+                              "name": "i",
+                              "signed": true
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 18,
+                              "col": 11,
+                              "end_line": 18,
+                              "end_col": 12
+                            },
+                            "width": 34,
+                            "bits": "0000000000000000000000000000000000"
+                          }
                         },
                         "right": {
                           "kind": "Literal",
@@ -482,8 +514,8 @@
                             "end_line": 18,
                             "end_col": 12
                           },
-                          "width": 32,
-                          "bits": "00000000000000000000000000000100"
+                          "width": 34,
+                          "bits": "0000000000000000000000000000000100"
                         }
                       },
                       "index_signed": true,
@@ -537,19 +569,51 @@
                           "end_line": 19,
                           "end_col": 10
                         },
-                        "width": 32,
+                        "width": 34,
                         "op": "*",
                         "left": {
-                          "kind": "Ident",
+                          "kind": "Binary",
                           "span": {
                             "line": 19,
                             "col": 9,
                             "end_line": 19,
                             "end_col": 10
                           },
-                          "width": 32,
-                          "name": "i",
-                          "signed": true
+                          "width": 34,
+                          "op": "-",
+                          "left": {
+                            "kind": "SignedResize",
+                            "span": {
+                              "line": 19,
+                              "col": 9,
+                              "end_line": 19,
+                              "end_col": 10
+                            },
+                            "width": 34,
+                            "operand": {
+                              "kind": "Ident",
+                              "span": {
+                                "line": 19,
+                                "col": 9,
+                                "end_line": 19,
+                                "end_col": 10
+                              },
+                              "width": 32,
+                              "name": "i",
+                              "signed": true
+                            }
+                          },
+                          "right": {
+                            "kind": "Literal",
+                            "span": {
+                              "line": 19,
+                              "col": 9,
+                              "end_line": 19,
+                              "end_col": 10
+                            },
+                            "width": 34,
+                            "bits": "0000000000000000000000000000000000"
+                          }
                         },
                         "right": {
                           "kind": "Literal",
@@ -559,8 +623,8 @@
                             "end_line": 19,
                             "end_col": 10
                           },
-                          "width": 32,
-                          "bits": "00000000000000000000000000000100"
+                          "width": 34,
+                          "bits": "0000000000000000000000000000000100"
                         }
                       },
                       "index_signed": true,
@@ -850,19 +914,51 @@
                                               "end_line": 20,
                                               "end_col": 46
                                             },
-                                            "width": 32,
+                                            "width": 34,
                                             "op": "*",
                                             "left": {
-                                              "kind": "Ident",
+                                              "kind": "Binary",
                                               "span": {
                                                 "line": 20,
                                                 "col": 45,
                                                 "end_line": 20,
                                                 "end_col": 46
                                               },
-                                              "width": 32,
-                                              "name": "i",
-                                              "signed": true
+                                              "width": 34,
+                                              "op": "-",
+                                              "left": {
+                                                "kind": "SignedResize",
+                                                "span": {
+                                                  "line": 20,
+                                                  "col": 45,
+                                                  "end_line": 20,
+                                                  "end_col": 46
+                                                },
+                                                "width": 34,
+                                                "operand": {
+                                                  "kind": "Ident",
+                                                  "span": {
+                                                    "line": 20,
+                                                    "col": 45,
+                                                    "end_line": 20,
+                                                    "end_col": 46
+                                                  },
+                                                  "width": 32,
+                                                  "name": "i",
+                                                  "signed": true
+                                                }
+                                              },
+                                              "right": {
+                                                "kind": "Literal",
+                                                "span": {
+                                                  "line": 20,
+                                                  "col": 45,
+                                                  "end_line": 20,
+                                                  "end_col": 46
+                                                },
+                                                "width": 34,
+                                                "bits": "0000000000000000000000000000000000"
+                                              }
                                             },
                                             "right": {
                                               "kind": "Literal",
@@ -872,8 +968,8 @@
                                                 "end_line": 20,
                                                 "end_col": 46
                                               },
-                                              "width": 32,
-                                              "bits": "00000000000000000000000000000100"
+                                              "width": 34,
+                                              "bits": "0000000000000000000000000000000100"
                                             }
                                           },
                                           "index_signed": true,

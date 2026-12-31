@@ -94,8 +94,10 @@ class PackedArrayMultidim(unittest.TestCase):
         self.assertEqual(value["kind"], "SelectRead")
         self.assertEqual(value["index"]["kind"], "Binary")
         self.assertEqual(value["index"]["op"], "*")
+        # The scale literal is widened with the full arithmetic expression so
+        # a narrow source index cannot truncate the packed element width.
         self.assertEqual(value["index"]["right"]["bits"],
-                         "00000000000000000000000000000100")
+                         "0000000000000000000000000000000100")
 
     def test_dynamic_index_of_wide_packed_element_write_scales_offset(self):
         design = extract_source(

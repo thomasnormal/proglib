@@ -188,7 +188,7 @@
                   "width": 32,
                   "bits": "00000000000000000000000000000111"
                 },
-                "index_signed": true,
+                "index_signed": false,
                 "descending": true,
                 "two_state": false
               },
@@ -376,7 +376,7 @@
                   "width": 32,
                   "bits": "00000000000000000000000000000101"
                 },
-                "index_signed": true,
+                "index_signed": false,
                 "descending": true,
                 "two_state": false
               },
@@ -564,7 +564,7 @@
                   "width": 32,
                   "bits": "00000000000000000000000000000011"
                 },
-                "index_signed": true,
+                "index_signed": false,
                 "descending": true,
                 "two_state": false
               },
@@ -752,7 +752,7 @@
                   "width": 32,
                   "bits": "00000000000000000000000000000001"
                 },
-                "index_signed": true,
+                "index_signed": false,
                 "descending": true,
                 "two_state": false
               },

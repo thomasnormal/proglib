@@ -688,6 +688,34 @@
           "a": "0101"
         }
       ]
+    },
+    {
+      "name": "packed_select_flat_mapping",
+      "example": "packed_select_flat_mapping",
+      "signals": [
+        "asc",
+        "desc",
+        "nonzero",
+        "index",
+        "mixed",
+        "asc_plus",
+        "asc_minus",
+        "desc_plus",
+        "desc_minus",
+        "mixed_read",
+        "nonzero_plus",
+        "nonzero_minus",
+        "write_result"
+      ],
+      "stimulus": [
+        {
+          "asc": "10110010",
+          "desc": "10110010",
+          "nonzero": "10110010",
+          "index": "0000",
+          "mixed": "11001010"
+        }
+      ]
     }
   ]
 }

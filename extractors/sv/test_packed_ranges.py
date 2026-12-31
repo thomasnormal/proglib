@@ -82,6 +82,50 @@ class PackedRanges(unittest.TestCase):
         self.assertFalse(any(node.get("kind") == "Unsupported"
                              for node in nodes(design)))
 
+    def test_constant_indexed_part_select_ascending_vector_uses_low_flat_end(self):
+        # [0:7] label 0 is the high-side element.  A four-bit `+:` window
+        # therefore starts at flat offset 4, not at the element's offset 7.
+        design = extract_source(
+            "module top; logic [0:7] value; "
+            "initial value[0 +: 4] = 4'b1010; endmodule")
+        targets = [node for node in nodes(design)
+                   if node.get("kind") == "SelectTarget"]
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(int(targets[0]["index"]["bits"], 2), 4)
+        self.assertFalse(targets[0]["descending"])
+
+    def test_constant_indexed_part_select_descending_vector_keeps_base_end(self):
+        design = extract_source(
+            "module top; logic [7:0] value; "
+            "initial value[4 -: 4] = 4'b1010; endmodule")
+        targets = [node for node in nodes(design)
+                   if node.get("kind") == "SelectTarget"]
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(int(targets[0]["index"]["bits"], 2), 4)
+        self.assertTrue(targets[0]["descending"])
+
+    def test_constant_index_uses_nonzero_ascending_declared_bounds(self):
+        design = extract_source(
+            "module top; logic [3:10] value; "
+            "initial value[3] = 1'b1; endmodule")
+        targets = [node for node in nodes(design)
+                   if node.get("kind") == "SelectTarget"]
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(int(targets[0]["index"]["bits"], 2), 7)
+
+    def test_narrow_outer_index_widens_before_wide_element_scaling(self):
+        design = extract_source(
+            "module top; logic [1:0][3:0] value; logic [1:0] index; "
+            "initial value[index +: 1] = 4'hc; endmodule")
+        targets = [node for node in nodes(design)
+                   if node.get("kind") == "SelectTarget"]
+        self.assertEqual(len(targets), 1)
+        index = targets[0]["index"]
+        self.assertEqual(index["op"], "*")
+        self.assertGreaterEqual(index["width"], 32)
+        self.assertEqual(index["left"]["width"], index["right"]["width"])
+        self.assertEqual(index["right"]["bits"].lstrip("0"), "100")
+
     def test_dynamic_part_select_ascending_vector_remains_loud(self):
         design = extract_source(
             "module top; logic [0:7] value; integer index; "

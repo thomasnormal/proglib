@@ -13077,32 +13077,94 @@ def _canonical_packed_select_source(source_type):
         return False
 
 
-def _packed_constant_index(sm, source_type, index):
-    """Normalize an in-range constant packed label to an LVec offset."""
+def _packed_flat_offset(sm, source_type, index):
+    """Map a packed label to the LVec offset used by the selected evaluator.
+
+    ``LVec.bits`` is LSB-first, while a packed declaration may count labels in
+    either direction.  Keep the declared range and the packed element width in
+    this one mapping so constant and runtime selects, including nested packed
+    arrays, cannot silently use different geometry.  Runtime arithmetic is
+    widened before subtraction or scaling.  A constant label is bounds-checked
+    before its offset is represented at the full integer width.
+
+    The result is ``(offset expression, source-index signedness, is-constant)``.
+    """
     try:
         ct = source_type.canonicalType
         if type(ct).__name__ != "PackedArrayType":
             return None
-        position = _constant_dimension_selector(index)
-        if position is None:
+        element_width = int(ct.elementType.canonicalType.bitWidth)
+        if element_width <= 0:
             return None
         left, right = int(ct.range.left), int(ct.range.right)
-        lo, hi = min(left, right), max(left, right)
-        if position < lo or position > hi:
+        position = _constant_dimension_selector(index)
+        if position is not None:
+            # Decide the declared-label bounds before any width conversion or
+            # multiplication.  IEEE 1800-2023 11.5.1 gives an out-of-range
+            # element the source's state default, not a wrapped label.
+            if position < min(left, right) or position > max(left, right):
+                return None
+            offset = ((position - right) if left > right else (right - position)) * element_width
+            width = max(int(index.type.bitWidth), 32,
+                        max(1, int(offset).bit_length() + 1))
+            if offset < 0 or offset >= int(ct.bitWidth) or width <= 0:
+                return None
+            return ({
+                "kind": "Literal",
+                "span": node_span(sm, index),
+                "width": width,
+                "bits": format(offset & ((1 << width) - 1), f"0{width}b"),
+            }, False, True)
+
+        width, _, reason = type_width_2s(index.type)
+        if reason is not None or not _case_source_expression_ok(index):
             return None
-        element_width = int(ct.elementType.canonicalType.bitWidth)
-        offset = ((position - right) if left > right else (right - position)) * element_width
-        width = index.type.bitWidth
-        if offset < 0 or offset >= ct.bitWidth or width <= 0:
+        # Keep the existing one-bit runtime-index admission. Wider and
+        # unsigned runtime index semantics need a separate contract.
+        if element_width == 1 and (int(width) != 32 or not index.type.isSigned):
             return None
-        return {
-            "kind": "Literal",
-            "span": node_span(sm, index),
-            "width": width,
-            "bits": format(offset & ((1 << width) - 1), f"0{width}b"),
-        }, False
+        value = _convert_expr(sm, index)
+        if not _case_expression_ok(value):
+            return None
+
+        # Do all range arithmetic at a width that can represent the source's
+        # declared bounds and the element scale.  The old fixed 32-bit path
+        # wrapped a narrow unsigned index before checking its range.  A
+        # couple of guard bits preserve the sign through subtraction and the
+        # multiplication by the element width.
+        bound_bits = max(abs(left), abs(right), element_width, 1).bit_length() + 2
+        wide = max(int(width), 32, bound_bits) + 2
+        resize_kind = "SignedResize" if index.type.isSigned else "Resize"
+        if int(value.get("width", width)) != wide:
+            value = {"kind": resize_kind, "span": node_span(sm, index),
+                     "width": wide, "operand": value}
+
+        literal = lambda number: {
+            "kind": "Literal", "span": node_span(sm, index),
+            "width": wide,
+            "bits": format(number & ((1 << wide) - 1), f"0{wide}b")}
+        offset = ({"kind": "Binary", "span": node_span(sm, index),
+                   "width": wide, "op": "-", "left": value,
+                   "right": literal(right)}
+                  if left > right else
+                  {"kind": "Binary", "span": node_span(sm, index),
+                   "width": wide, "op": "-", "left": literal(right),
+                   "right": value})
+        if element_width != 1:
+            offset = {"kind": "Binary", "span": node_span(sm, index),
+                      "width": wide, "op": "*", "left": offset,
+                      "right": literal(element_width)}
+        return offset, bool(index.type.isSigned), False
     except Exception:
         return None
+
+
+def _packed_constant_index(sm, source_type, index):
+    """Normalize an in-range constant packed label to an LVec offset."""
+    normalized = _packed_flat_offset(sm, source_type, index)
+    if normalized is None or not normalized[2]:
+        return None
+    return normalized[0], False
 
 
 def _packed_constant_oob_index(source_type, index):
@@ -13126,55 +13188,24 @@ def _packed_element_index(sm, source_type, index):
     Wide packed elements scale the outer label by their element width;
     one-bit elements retain the signed, 32-bit widened arithmetic used by
     foreach iterators. Unknown/out-of-range offsets use selectedRead.
-    Negative-range unsigned-index corner cases retain the existing boundary.
+    The source index width and signedness are retained after the full-width
+    range conversion.  A negative result for an unsigned index remains a
+    large unsigned offset and therefore reads the source's out-of-range
+    default through ``selectedRead``.
     """
-    constant = _packed_constant_index(sm, source_type, index)
-    if constant is not None or _constant_dimension_selector(index) is not None:
-        return constant
-    width, _, reason = type_width_2s(index.type)
-    if (reason is not None or not _case_source_expression_ok(index)):
+    normalized = _packed_flat_offset(sm, source_type, index)
+    if normalized is None:
         return None
-    value = _convert_expr(sm, index)
-    if not _case_expression_ok(value):
-        return None
+    value, value_signed, is_constant = normalized
+    if is_constant:
+        return value, False
     ct = source_type.canonicalType
     element_width = int(ct.elementType.canonicalType.bitWidth)
     if element_width == 1:
-        if width != 32 or not index.type.isSigned:
-            return None
-        wide = width + 2
-        value = {"kind": "SignedResize",
-                 "span": node_span(sm, index), "width": wide,
-                 "operand": value}
-        right = {"kind": "Literal", "span": node_span(sm, index),
-                 "width": wide,
-                 "bits": format(int(ct.range.right) & ((1 << wide) - 1),
-                                  f"0{wide}b")}
-        left, right = (value, right) if ct.range.left > ct.range.right else (right, value)
-        return {"kind": "Binary", "span": node_span(sm, index),
-                "width": wide, "op": "-", "left": left, "right": right}, True
-    if element_width != 1:
-        if type(ct).__name__ != "PackedArrayType" or element_width <= 0:
-            return None
-        span = node_span(sm, index)
-
-        def literal(number):
-            mask = (1 << width) - 1
-            return {"kind": "Literal", "span": span, "width": width,
-                    "bits": format(number & mask, f"0{width}b")}
-
-        def binary(op, left, right):
-            return {"kind": "Binary", "span": span, "width": width,
-                    "op": op, "left": left, "right": right}
-
-        left, right = int(ct.range.left), int(ct.range.right)
-        if left > right:
-            offset = binary("-", value, literal(right)) if right else value
-        else:
-            offset = binary("-", literal(right), value)
-        offset = binary("*", offset, literal(element_width))
-        return offset, bool(index.type.isSigned)
-    return None
+        return value, value_signed
+    if type(ct).__name__ != "PackedArrayType" or element_width <= 0:
+        return None
+    return value, value_signed
 
 
 def _packed_dynamic_indexed_index(sm, source_type, index, width, selection):
@@ -13245,9 +13276,12 @@ def _packed_constant_simple_index(sm, source_type, left, right, width):
             return None
         declared_left, declared_right = int(ct.range.left), int(ct.range.right)
         lo, hi = min(declared_left, declared_right), max(declared_left, declared_right)
+        element_width = int(ct.elementType.canonicalType.bitWidth)
+        if element_width <= 0 or int(width) % element_width:
+            return None
         if (left_position < lo or left_position > hi
                 or right_position < lo or right_position > hi
-                or abs(left_position - right_position) + 1 != int(width)):
+                or abs(left_position - right_position) + 1 != int(width) // element_width):
             return None
         return _packed_constant_index(sm, source_type, right)
     except Exception:
@@ -13265,14 +13299,49 @@ def _packed_constant_indexed_index(sm, source_type, base, width, descending):
             return None
         left, right = int(ct.range.left), int(ct.range.right)
         lo, hi = min(left, right), max(left, right)
-        end = label - width + 1 if descending else label + width - 1
+        element_width = int(ct.elementType.canonicalType.bitWidth)
+        if element_width <= 0:
+            return None
+        # ``width`` is measured in flat bits while the indexed base and its
+        # endpoint are labels of packed elements.  Check the endpoint in
+        # element units before any flat-width arithmetic.
+        if width % element_width:
+            return None
+        count = width // element_width
+        end = label - count + 1 if descending else label + count - 1
         if label < lo or label > hi or end < lo or end > hi:
             return None
         normalized = _packed_constant_index(sm, source_type, base)
         if normalized is None:
             return None
-        literal, _ = normalized
-        return literal, descending
+        if len(normalized) == 3:
+            literal, _index_signed, _selected_descending = normalized
+        else:
+            literal, _ = normalized
+        count = width // element_width
+        # selectedRead's index denotes the low flat offset for an increasing
+        # window.  For an ascending declaration, `+:` begins at the high-label
+        # end, so move from the base element to the low flat endpoint.  For a
+        # descending declaration, `-:` uses selectedRead's descending mode and
+        # needs the high flat endpoint of the base element.  The adjustment is
+        # deliberately made after the label bounds check above.
+        left_is_high = left > right
+        amount = ((element_width - 1) if (left_is_high and descending)
+                  else (count - 1) * element_width)
+        if ((not left_is_high and not descending)
+                or (left_is_high and descending)) and amount:
+            offset = int(literal["bits"], 2)
+            adjusted = offset + amount if (left_is_high and descending) else offset - amount
+            if adjusted < 0 or adjusted >= int(ct.bitWidth):
+                return None
+            literal = dict(literal)
+            literal["bits"] = format(adjusted & ((1 << literal["width"]) - 1),
+                                     f"0{literal['width']}b")
+        # The second tuple component is the evaluator's index signedness.
+        # The third carries the indexed-select direction.  Keeping those
+        # booleans distinct avoids interpreting a descending selection's
+        # non-negative flat literal as a signed index.
+        return literal, False, (left > right and descending)
     except Exception:
         return None
 
@@ -13851,15 +13920,22 @@ def _legacy_member_select_window(sm, expression, expression_kind, result_kind):
                     return None
             if normalized is None:
                 return None
-            local_index, _index_signed = normalized
+            if len(normalized) == 3:
+                local_index, _index_signed, selected_descending = normalized
+            else:
+                local_index, _index_signed = normalized
+                selected_descending = False
             bits = local_index.get("bits")
             if not isinstance(bits, str) or any(bit not in "01" for bit in bits):
+                return None
+            local_offset = int(bits, 2)
+            if local_offset < 0:
                 return None
             descending = (kind == "RangeSelectExpression"
                           and str(node.selectionKind).split(".")[-1]
                           == "IndexedDown")
             return (base, node.type.bitWidth,
-                    parent_offset + int(bits, 2),
+                    parent_offset + local_offset,
                     not node.type.isFourState, descending)
         except Exception:
             return None
@@ -15725,12 +15801,13 @@ def _fixed_array_packed_window(sm, expression, result_kind):
         left = _constant_dimension_selector(expression.left)
         right = _constant_dimension_selector(expression.right)
         low, high = min(declared_left, declared_right), max(declared_left, declared_right)
+        normalized = _packed_constant_simple_index(
+            sm, expression.value.type, expression.left, expression.right,
+            expression.type.bitWidth)
         if (left is None or right is None or left < low or left > high
-                or right < low or right > high or left < right
-                or expression.type.bitWidth != (left - right + 1) * element_width):
+                or right < low or right > high or normalized is None):
             return None
-        offset = ((right - declared_right) if declared_left > declared_right
-                  else (declared_right - right)) * element_width
+        offset = int(normalized[0].get("bits", "0"), 2)
         if offset < 0 or offset + expression.type.bitWidth > base_width:
             return None
         index = {"kind": "Literal", "span": node_span(sm, expression),
@@ -15776,10 +15853,6 @@ def _fixed_array_dynamic_packed_window(sm, expression, result_kind):
                                              "PackedStructType",
                                              "PackedUnionType"):
             return None
-        declared_left = int(source_type.range.left)
-        declared_right = int(source_type.range.right)
-        if declared_left <= declared_right:
-            return None
         element_width = int(inner_type.bitWidth)
         width = int(expression.type.bitWidth)
         if (element_width <= 0 or width <= 0
@@ -15788,42 +15861,18 @@ def _fixed_array_dynamic_packed_window(sm, expression, result_kind):
             return None
         count = width // element_width
         index = expression.left
-        index_width, _index_two, index_reason = type_width_2s(index.type)
-        if (index_width is None or index_reason is not None
-                or not _case_source_expression_ok(index)):
+        normalized = _packed_dynamic_indexed_index(
+            sm, expression.value.type, index, width, selection)
+        if normalized is None:
             return None
-        converted_index = _convert_expr(sm, index)
-        if (converted_index is None or not _case_expression_ok(converted_index)
-                or width_of(converted_index) != index_width):
-            return None
-
+        converted_index, index_signed, descending = normalized
         span = node_span(sm, expression)
-
-        def literal(value):
-            mask = (1 << index_width) - 1
-            return {"kind": "Literal", "span": span, "width": index_width,
-                    "bits": format(value & mask, f"0{index_width}b")}
-
-        def binary(op, left, right):
-            return {"kind": "Binary", "span": span, "width": index_width,
-                    "op": op, "left": left, "right": right}
-
-        # Normalize the outer packed label to its cell's LSB offset.  The
-        # range is descending, so label ``right`` starts at offset zero.
-        normalized = converted_index
-        if declared_right:
-            normalized = binary("-", normalized, literal(declared_right))
-        if selection == "IndexedDown":
-            normalized = binary("+", normalized, literal(1))
-        normalized = binary("*", normalized, literal(element_width))
-        if selection == "IndexedDown":
-            normalized = binary("-", normalized, literal(1))
         result = {"kind": result_kind, "span": span, "width": width,
                   "value": {"kind": "Ident", "span": node_span(sm, expression.value),
                             "width": base_width, "name": base_name},
-                  "index": normalized,
-                  "index_signed": bool(index.type.isSigned),
-                  "descending": selection == "IndexedDown"}
+                  "index": converted_index,
+                  "index_signed": index_signed,
+                  "descending": descending}
         if result_kind == "SelectTarget":
             result["two_state"] = bool(base_two)
         return result
@@ -15870,11 +15919,21 @@ def _nested_packed_constant_window(sm, expression, result_kind):
                     normalized = None
             if normalized is None:
                 return None
-            literal, _ = normalized
+            if len(normalized) == 3:
+                literal, _index_signed, selected_descending = normalized
+            else:
+                literal, _index_signed = normalized
+                selected_descending = False
             bits = literal.get("bits")
             if not isinstance(bits, str) or any(bit not in "01" for bit in bits):
                 return None
-            offset += int(bits, 2)
+            local_offset = int(bits, 2)
+            # A descending indexed window is encoded by its high endpoint
+            # for ``selectedRead``.  Nested composition needs the low flat
+            # endpoint so a parent dimension cannot spill into a neighbour.
+            if local_offset < 0:
+                return None
+            offset += local_offset
             current = source
         if selections < 2:
             return None
@@ -24882,7 +24941,10 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
         normalized = _packed_constant_index(sm, lhs.value.type, index)
         if normalized is None:
             return unsupported(sm, lhs, expression_kind + ":target-source"), False
-        converted_index, index_signed = normalized
+        if len(normalized) == 3:
+            converted_index, index_signed, descending = normalized
+        else:
+            converted_index, index_signed = normalized
     elif (expression_kind == "ElementSelectExpression"
           and canonical_kind == "PackedArrayType"
           and not canonical_select):
@@ -24892,7 +24954,10 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
         normalized = _packed_element_index(sm, lhs.value.type, index)
         if normalized is None:
             return unsupported(sm, lhs, expression_kind + ":target-source"), False
-        converted_index, index_signed = normalized
+        if len(normalized) == 3:
+            converted_index, index_signed, descending = normalized
+        else:
+            converted_index, index_signed = normalized
     elif (expression_kind == "RangeSelectExpression"
           and canonical_kind == "PackedArrayType"
           and _constant_dimension_selector(index) is not None
@@ -24905,7 +24970,10 @@ def _legacy_blocking_target(sm, lhs, concat_leaf=False):
             str(lhs.selectionKind).split(".")[-1] == "IndexedDown")
         if normalized is None:
             return unsupported(sm, lhs, expression_kind + ":target-source"), False
-        converted_index, index_signed = normalized
+        if len(normalized) == 3:
+            converted_index, index_signed, descending = normalized
+        else:
+            converted_index, index_signed = normalized
     elif (expression_kind == "RangeSelectExpression"
           and canonical_kind == "PackedArrayType"
           and not canonical_select):

@@ -745,8 +745,7 @@ class UnpackedArrayAssignments(unittest.TestCase):
         self.assertTrue(target["index_signed"])
         self.assertEqual(target["index"]["kind"], "Binary")
         self.assertEqual(target["index"]["op"], "*")
-        self.assertEqual(target["index"]["right"]["bits"],
-                         "00000000000000000000000000001000")
+        self.assertEqual(target["index"]["right"]["bits"].lstrip("0"), "1000")
 
     def test_dynamic_packed_slice_inside_array_cell_reads_and_writes(self):
         design = extract_source(
@@ -770,7 +769,7 @@ class UnpackedArrayAssignments(unittest.TestCase):
                       if node.get("kind") == "SelectTarget")
         self.assertTrue(target["descending"])
         self.assertEqual(target["index"]["kind"], "Binary")
-        self.assertEqual(target["index"]["op"], "-")
+        self.assertEqual(target["index"]["op"], "+")
 
     def test_dynamic_packed_slice_inside_array_cell_ascending_stays_loud(self):
         design = extract_source(
