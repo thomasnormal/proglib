@@ -405,6 +405,7 @@ theorem PDesign.instantiateHD2_flat (d : PDesign) (lib : List PDesign) (args : L
     (h : GenItem.listInstFree d.generates = true) :
     d.instantiateHD2 lib args = d.instantiateD2 args := by
   simp only [PDesign.instantiateHD2, PDesign.instantiateD2, PDesign.instantiateH_flat d lib _ _ h]
+  rw [PDesign.instantiate2Record_result]
   cases d.instantiate2 args (PDesign.surfaceFuel args) <;> rfl
 
 /-- The total family agrees with a successful hierarchical instantiation at
@@ -447,8 +448,9 @@ theorem PDesign.instantiateGD2_of_ok {d : PDesign} {args : List Int} {m : Design
 theorem PDesign.instantiateGD2_eq_driverGuard (d : PDesign) (args : List Int) :
     d.instantiateGD2 args = d.driverGuard (d.instantiateD2 args) := by
   unfold PDesign.instantiateGD2 PDesign.instantiateG2 PDesign.instantiateD2
+  rw [PDesign.instantiate2Record_result]
   cases d.instantiate2 args (PDesign.surfaceFuel args) <;>
-    simp [PDesign.driverGuard, Design2.errorDesign_driverGuard] <;> rfl
+    simp [PDesign.driverGuard, Design2.errorDesign_driverGuard]
 
 /-- The guarded family is the total family wherever the rule holds on it. -/
 theorem PDesign.instantiateGD2_of_driversOk {d : PDesign} {args : List Int}

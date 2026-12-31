@@ -3765,6 +3765,44 @@ def PDesign.instantiate2 (d : PDesign) (args : List Int) (iterFuel : Nat := 4096
   -- explicit `int32Agrees` diagnostic.
   d.instantiate2From { int32 := true } args iterFuel
 
+/-! ## Flat result and admission record
+
+The flat elaborator has one executable result (`Res Design2`) and one loud
+admission boundary.  Keep both pieces together for callers that need to carry
+the result through a loader phase.  The record is a view of `instantiate2`, so
+it does not add a route or alter any refusal string.
+-/
+
+structure PDesign.FlatAdmission where
+  admitted : Bool
+  refusal : Option String
+deriving Repr, BEq, DecidableEq
+
+def PDesign.FlatAdmission.ofRes {α : Type} : Res α → PDesign.FlatAdmission
+  | .ok _ => { admitted := true, refusal := none }
+  | .timeout => { admitted := false, refusal := none }
+  | .unsupported msg => { admitted := false, refusal := some msg }
+
+structure PDesign.FlatInstantiation2 where
+  result : Res Design2
+  admission : PDesign.FlatAdmission
+deriving Repr
+
+def PDesign.instantiate2Record (d : PDesign) (args : List Int)
+    (iterFuel : Nat := 4096) : PDesign.FlatInstantiation2 :=
+  let result := d.instantiate2 args iterFuel
+  { result := result, admission := PDesign.FlatAdmission.ofRes result }
+
+@[simp] theorem PDesign.instantiate2Record_result (d : PDesign) (args : List Int)
+    (iterFuel : Nat) : (d.instantiate2Record args iterFuel).result = d.instantiate2 args iterFuel := by
+  rfl
+
+@[simp] theorem PDesign.instantiate2Record_admitted_iff (d : PDesign) (args : List Int)
+    (iterFuel : Nat) : (d.instantiate2Record args iterFuel).admission.admitted = true ↔
+      ∃ m, d.instantiate2 args iterFuel = .ok m := by
+  unfold PDesign.instantiate2Record PDesign.FlatAdmission.ofRes
+  cases h : d.instantiate2 args iterFuel <;> simp [h]
+
 
 /-- **The 32-bit `int` agreement check** at a parameter point: the design
 `instantiate2` builds equals the one built with exact 32-bit `int`
@@ -3786,7 +3824,7 @@ def PDesign.int32Agrees (d : PDesign) (args : List Int) : Bool :=
 /-- Total `Design2` family (the `load_design_sv2` binder encoding's
 semantic-tier twin): errors collapse to the loud error design. -/
 def PDesign.instantiateD2 (d : PDesign) (args : List Int) : Design2 :=
-  match d.instantiate2 args (PDesign.surfaceFuel args) with
+  match (d.instantiate2Record args (PDesign.surfaceFuel args)).result with
   | .ok m => m
   | .timeout => .errorDesign d.name "generate expansion fuel exhausted"
   | .unsupported msg => .errorDesign d.name msg

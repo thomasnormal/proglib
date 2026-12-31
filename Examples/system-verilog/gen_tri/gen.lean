@@ -32,6 +32,8 @@ load_design_sv2 gen_sq_bound from "Examples/system-verilog/gen_tri/neg/gen_sq_bo
 -- The instantiation at `N = 4` builds 4 + 6 cells below and on the diagonal, 6 above it, and 4 diagonal reads: the
 -- closed-form list of the summary has the same length.
 #guard ((gen_tri.pdesign.instantiate2 [4] (PDesign.surfaceFuel [4])).toOption.map fun m => m.processes.size) == some 20
+#guard (gen_tri.pdesign.instantiate2Record [4] (PDesign.surfaceFuel [4])).admission.admitted == true
+#guard (gen_tri.pdesign.instantiate2Record [4] (PDesign.surfaceFuel [4])).result.toOption.isSome == true
 #guard (gen_tri.pdesign.summary.toOption.map fun s => (s.insts (s.val [4])).length) == some 20
 
 end Examples.«system-verilog».gen_tri.gen
