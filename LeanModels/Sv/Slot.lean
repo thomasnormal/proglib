@@ -342,7 +342,15 @@ def runProcResidual (fuel : Nat) (i : Nat) (ps : ProcState)
   | 0 => exhausted
   | fuel + 1 => do
       let w ← get
-      match residual with
+      -- `$finish` raises a state-preserving halt.  A process that was already
+      -- ready in the same Active region must not re-arm after that halt.  In
+      -- particular, the empty-residual branch below normally reinstates an
+      -- `always` body and queues it again.  Allowing that after `$finish`
+      -- keeps Active nonempty forever, so the slot never reaches its terminal
+      -- state (IEEE 1800-2023 §§4.4, 4.7, 20.2).
+      if w.out.halted then
+        pure .done
+      else match residual with
       | [] =>
           let (ps', reArmed) :=
             if ps.comb then

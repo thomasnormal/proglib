@@ -31660,6 +31660,11 @@ def _single_event_process_impl(sm, m, body, timing):
     if (type(named).__name__ == "NamedValueExpression"
             and timing.edge == EdgeKind.None_
             and type(named.symbol.type.canonicalType).__name__ == "EventType"):
+        # A named event with an iff guard needs the guard retained in the
+        # event registration.  AlwaysNamedEvent has no guard field, so do not
+        # silently erase the legal guard and wake on every trigger.
+        if getattr(timing, "iffCondition", None) is not None:
+            return unsupported(sm, m, "SignalEventControl:iff")
         return {"kind": "AlwaysNamedEvent", "span": sym_span(sm, m),
                 "name": named.symbol.name,
                 "body": convert_stmt(sm, body.stmt)}

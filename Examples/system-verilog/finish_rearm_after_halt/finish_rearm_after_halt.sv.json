@@ -1,0 +1,291 @@
+{
+  "schema_version": "sv-0.1",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "source_file": "Examples/system-verilog/finish_rearm_after_halt/finish_rearm_after_halt.sv",
+  "source_sha256": "da2848e732a15d897b3ac4f66aed33411a1f21ed129217b7382b9f549d4a0c9e",
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 2,
+          "col": 1,
+          "end_line": 14,
+          "end_col": 10
+        },
+        "name": "finish_rearm_after_halt",
+        "ports": [],
+        "decls": [
+          {
+            "kind": "Var",
+            "span": {
+              "line": 3,
+              "col": 9,
+              "end_line": 3,
+              "end_col": 19
+            },
+            "name": "clk",
+            "width": 1,
+            "init": {
+              "kind": "Literal",
+              "span": {
+                "line": 3,
+                "col": 15,
+                "end_line": 3,
+                "end_col": 19
+              },
+              "width": 1,
+              "bits": "0"
+            }
+          },
+          {
+            "kind": "Var",
+            "span": {
+              "line": 4,
+              "col": 7,
+              "end_line": 4,
+              "end_col": 16
+            },
+            "name": "count",
+            "width": 32,
+            "init": {
+              "kind": "Squash2",
+              "span": null,
+              "width": 32,
+              "operand": {
+                "kind": "Literal",
+                "span": {
+                  "line": 4,
+                  "col": 15,
+                  "end_line": 4,
+                  "end_col": 16
+                },
+                "width": 32,
+                "bits": "00000000000000000000000000000000"
+              }
+            },
+            "signed": true
+          }
+        ],
+        "processes": [
+          {
+            "kind": "Always",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 24
+            },
+            "body": {
+              "kind": "Delay",
+              "span": {
+                "line": 6,
+                "col": 10,
+                "end_line": 6,
+                "end_col": 24
+              },
+              "amount": 5,
+              "body": {
+                "kind": "BlockingAssign",
+                "span": {
+                  "line": 6,
+                  "col": 13,
+                  "end_line": 6,
+                  "end_col": 24
+                },
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 13,
+                    "end_line": 6,
+                    "end_col": 16
+                  },
+                  "width": 1,
+                  "name": "clk"
+                },
+                "value": {
+                  "kind": "Unary",
+                  "span": {
+                    "line": 6,
+                    "col": 19,
+                    "end_line": 6,
+                    "end_col": 23
+                  },
+                  "width": 1,
+                  "op": "~",
+                  "operand": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 6,
+                      "col": 20,
+                      "end_line": 6,
+                      "end_col": 23
+                    },
+                    "width": 1,
+                    "name": "clk"
+                  }
+                }
+              }
+            },
+            "always_lowered": true
+          },
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 7,
+              "col": 3,
+              "end_line": 7,
+              "end_col": 33
+            },
+            "style": "always",
+            "clock": "clk",
+            "body": {
+              "kind": "BlockingAssign",
+              "span": {
+                "line": 7,
+                "col": 25,
+                "end_line": 7,
+                "end_col": 32
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 7,
+                  "col": 25,
+                  "end_line": 7,
+                  "end_col": 30
+                },
+                "width": 32,
+                "name": "count",
+                "signed": true
+              },
+              "value": {
+                "kind": "Squash2",
+                "span": null,
+                "width": 32,
+                "operand": {
+                  "kind": "Binary",
+                  "span": {
+                    "line": 7,
+                    "col": 25,
+                    "end_line": 7,
+                    "end_col": 32
+                  },
+                  "width": 32,
+                  "op": "+",
+                  "left": {
+                    "kind": "Ident",
+                    "span": {
+                      "line": 7,
+                      "col": 25,
+                      "end_line": 7,
+                      "end_col": 30
+                    },
+                    "width": 32,
+                    "name": "count",
+                    "signed": true
+                  },
+                  "right": {
+                    "kind": "Literal",
+                    "span": null,
+                    "width": 32,
+                    "bits": "00000000000000000000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "Initial",
+            "span": {
+              "line": 9,
+              "col": 3,
+              "end_line": 13,
+              "end_col": 6
+            },
+            "body": {
+              "kind": "Block",
+              "span": {
+                "line": 9,
+                "col": 11,
+                "end_line": 13,
+                "end_col": 6
+              },
+              "stmts": [
+                {
+                  "kind": "Delay",
+                  "span": {
+                    "line": 10,
+                    "col": 5,
+                    "end_line": 10,
+                    "end_col": 9
+                  },
+                  "amount": 25,
+                  "body": {
+                    "kind": "Empty",
+                    "span": {
+                      "line": 10,
+                      "col": 8,
+                      "end_line": 10,
+                      "end_col": 9
+                    }
+                  }
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 11,
+                    "col": 5,
+                    "end_line": 11,
+                    "end_col": 33
+                  },
+                  "name": "$display",
+                  "format": "done %0d",
+                  "args": [
+                    {
+                      "kind": "Ident",
+                      "span": {
+                        "line": 11,
+                        "col": 26,
+                        "end_line": 11,
+                        "end_col": 31
+                      },
+                      "width": 32,
+                      "name": "count",
+                      "signed": true
+                    }
+                  ],
+                  "arg_signed": [
+                    true
+                  ]
+                },
+                {
+                  "kind": "SysCall",
+                  "span": {
+                    "line": 12,
+                    "col": 5,
+                    "end_line": 12,
+                    "end_col": 13
+                  },
+                  "name": "$finish",
+                  "format": null,
+                  "args": [],
+                  "arg_signed": []
+                }
+              ]
+            }
+          }
+        ],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

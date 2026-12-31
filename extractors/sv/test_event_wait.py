@@ -71,6 +71,15 @@ class EventWait(unittest.TestCase):
         self.assertEqual(body["stmts"][0]["expr"]["kind"], "Binary")
         self.assertEqual(body["stmts"][0]["expr"]["op"], "^")
 
+    def test_named_event_iff_guard_remains_loud(self):
+        design = lower(
+            'module e; event ev; logic en; '
+            'always @(ev iff en) $finish; endmodule')
+        self.assertTrue(any(
+            node.get("kind") == "Unsupported"
+            and node.get("sv_kind") == "SignalEventControl:iff"
+            for node in _nodes(design)))
+
     def test_other_event_controls_remain_loud(self):
         for source in (
             'module e; logic a,b; initial begin @(posedge a or posedge b); $finish; end endmodule',
