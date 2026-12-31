@@ -867,12 +867,41 @@
       "example": "sem2/loader_hierarchy_family",
       "file": "port_default_fixture",
       "top": "port_default_fixture",
-      "refusal": "PortConnection:default",
-      "signals": [],
+      "signals": [
+        "y_omitted",
+        "y_empty",
+        "y_param"
+      ],
       "stimulus": [
         {}
       ],
-      "measured": "2026-12-09: a clean-room child port with a default value remains a named port-default refusal; no simulator result is claimed for this refusal-only row."
+      "measured": "2026-12-31: IEEE 1800-2023 §§23.2.2.4 and 23.3.2 make an omitted input and an explicitly empty .p() use the child port's constant default, evaluated in the child's parameter scope. With D overridden to 0, Icarus Verilog 13.0 and Xcelium 24.03-s004 both report y_omitted=1, y_empty=1, y_param=0; the loader emits the same constant connections."
+    },
+    {
+      "name": "loader_hierarchy_port_default_explicit_parameter",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "port_default_fixture",
+      "top": "port_default_fixture",
+      "signals": [
+        "y_param_empty"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-31: IEEE 1800-2023 §§23.2.2.4 and 23.3.2 require explicit-empty .p() to use the child default in the overridden child scope. The reduced D=0 explicit-empty row reports y_param_empty=0 on Icarus Verilog 13.0 and Xcelium 26.09-s001; the loader emits the resolved literal."
+    },
+    {
+      "name": "loader_hierarchy_port_default_alternating",
+      "example": "sem2/loader_hierarchy_family",
+      "file": "port_default_fixture",
+      "top": "port_default_fixture",
+      "signals": [
+        "y"
+      ],
+      "stimulus": [
+        {}
+      ],
+      "measured": "2026-12-31: A 40-instance alternating battery uses explicit-empty and omitted connections with alternating child D overrides. Icarus Verilog 13.0 and Xcelium 26.09-s001 both report y=1010101010101010101010101010101010101010; every loader connection is a resolved literal."
     },
     {
       "name": "loader_hierarchy_port_int_width",

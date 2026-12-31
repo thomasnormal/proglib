@@ -185,11 +185,55 @@ endmodule
 module ch (input logic a = 1'b1, output logic y);
   assign y = a;
 endmodule
+module top (output logic y0, output logic y1);
+  ch u0 (.y(y0));
+  ch u1 (.a(), .y(y1));
+endmodule
+""")
+        self.assertNotIn("PortConnection:default", sv_kinds(env))
+        insts = find_kind(env["design"]["modules"][0], "Instance")
+        self.assertEqual([p["expr"]["bits"] for i in insts for p in i["ports"]
+                          if p.get("port") == "a"], ["1", "1"])
+
+    def test_nonconstant_port_default_stays_named(self):
+        env = self.extract("""
+module ch (input logic a = q, output logic y);
+  logic q;
+  assign y = a;
+endmodule
 module top (output logic y);
   ch u (.y(y));
 endmodule
 """)
         self.assertIn("PortConnection:default", sv_kinds(env))
+
+    def test_port_default_uses_child_parameter_override(self):
+        env = self.extract("""
+module ch #(parameter bit D = 1'b1)
+    (input logic a = D, output logic y);
+  assign y = a;
+endmodule
+module top (output logic y);
+  ch #(.D(1'b0)) u (.y(y));
+endmodule
+""")
+        inst = find_kind(env["design"]["modules"][0], "Instance")[0]
+        actual = next(p for p in inst["ports"] if p.get("port") == "a")
+        self.assertEqual(actual["expr"]["bits"], "0")
+
+    def test_explicit_empty_port_default_uses_child_parameter_override(self):
+        env = self.extract("""
+module ch #(parameter bit D = 1'b1)
+    (input logic a = D, output logic y);
+  assign y = a;
+endmodule
+module top (output logic y);
+  ch #(.D(1'b0)) u (.a(), .y(y));
+endmodule
+""")
+        inst = find_kind(env["design"]["modules"][0], "Instance")[0]
+        actual = next(p for p in inst["ports"] if p.get("port") == "a")
+        self.assertEqual(actual["expr"]["bits"], "0")
 
     def test_nested_hierarchy_and_paths(self):
         env = self.extract("""

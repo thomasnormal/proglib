@@ -33991,6 +33991,24 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                 return [], unsupported(sm, connection, "PortConnection:driver", pname)
         width = getattr(getattr(port, "type", None), "bitWidth", None)
         expression = getattr(connection, "expression", None)
+        default = getattr(formal, "initializer", None)
+        default_value = None
+        if (direction == "In"
+                and (expression is None
+                     or type(expression).__name__ == "EmptyArgumentExpression"
+                     or _sym_same_range(expression, default))
+                and default is not None):
+            if not _sym_port_default_constant(default):
+                return [], unsupported(sm, connection, "PortConnection:default", pname)
+            # An omitted or explicitly empty input connection uses the child
+            # port default as a constant connection (§23.2.2.4, §23.3.2).
+            # `default.constant` is already resolved in this instance's child
+            # parameter scope.  Keep the ordinary connection path, while
+            # avoiding an unbound ParamRef in the M0 envelope.
+            default_value = const_literal(sm, default)
+            if default_value is None:
+                return [], unsupported(sm, connection, "PortConnection:default", pname)
+            expression = default
         if width is None:
             return [], unsupported(sm, connection, "PortConnection:shape", pname)
         if expression is None or type(expression).__name__ == "EmptyArgumentExpression":
@@ -34018,7 +34036,7 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
                 expression = expression.left
             if type(expression).__name__ == "AssignmentExpression":
                 return [], unsupported(sm, connection, "PortConnection:kind", pname)
-            actual = convert_expr(sm, expression)
+            actual = default_value if default_value is not None else convert_expr(sm, expression)
             if actual is None or actual.get("kind") == "Unsupported":
                 return [], unsupported(sm, connection, "PortConnection:expression", pname)
             source_expression = expression
@@ -34034,7 +34052,8 @@ def _hierarchy_port_connections(sm, instance, route, ports, owner_name):
             # Admit that source-shaped value.  General expressions and
             # selected lvalues retain their named PortConnection:kind wall
             # until their own width and driver contracts are modelled.
-            if (type(expression).__name__ != "NamedValueExpression"
+            if (default_value is None
+                    and type(expression).__name__ != "NamedValueExpression"
                     and not (type(expression).__name__ == "ConversionExpression"
                             and type(getattr(expression, "operand", None)).__name__
                             == "IntegerLiteral")):
@@ -40560,6 +40579,20 @@ def _sym_same_range(a, b):
         return False
 
 
+def _sym_port_default_constant(expression):
+    """Whether an input-port default is a constant expression.
+
+    Port defaults are evaluated in the child scope (§23.2.2.4).  Reuse the
+    parser-native constant-expression classifier used for parameter-bound
+    symbolic forms and keep a nonconstant default as a named port-default
+    refusal instead of routing a live signal through the constant path.
+    """
+    try:
+        return _sym_parameter_constant(expression)
+    except Exception:
+        return False
+
+
 _SYM_INT_ACTUAL_BINOPS = ("+", "-", "*", "/", "%", "&", "|", "^",
                           "<<", ">>", "<<<", ">>>", "**")
 
@@ -41160,11 +41193,25 @@ def _sym_port_conn(sm, m, pc):
             e = e.left
     if not _SYM_HIER_NAME.match(pname):
         return unsupported(sm, m, "PortConnection:name", pname)
-    if getattr(port, "initializer", None) is not None and (
-            e is None or _sym_same_range(e, port.initializer)):
-        # A port default (§23.2.2.4) is the value of an unconnected input:
-        # slang substitutes it, bound in the CHILD's scope — not modelled.
-        return unsupported(sm, m, "PortConnection:default", pname)
+    # A port default (§23.2.2.4) is a child-scoped constant connection when
+    # the parent leaves the input unconnected. Slang exposes the initializer
+    # as the connection expression for an omitted port, while an explicitly
+    # empty `.p()` has no expression. Use the same source-shaped expression
+    # for both forms. Nonconstant defaults remain loud when the ordinary
+    # input-expression conversion cannot admit them.
+    default = getattr(port, "initializer", None)
+    bound_default = None
+    if (direction == "in"
+            and (e is None or _sym_same_range(e, default))
+            and default is not None):
+        if not _sym_port_default_constant(default):
+            return unsupported(sm, m, "PortConnection:default", pname)
+        # Slang binds the initializer in the child instance scope.  For an
+        # explicit empty `.p()` there is no connection expression, so use the
+        # resolved initializer itself as the constant source instead of
+        # allowing its ParamRef to escape into the parent envelope.
+        bound_default = e if e is not None else default
+        e = default
     span = node_span(sm, e) if e is not None else sym_span(sm, m)
     node = {"kind": "PortConn", "span": span, "port": pname,
             "dir": direction}
@@ -41178,6 +41225,17 @@ def _sym_port_conn(sm, m, pc):
             node["expr"] = None
             node["net"] = net
         else:
+            if bound_default is not None:
+                # The resolved expression carries the child scope's
+                # parameter override in `bound_default.constant`. Emit that
+                # already elaborated constant as the connection value. This
+                # keeps the port driven through the ordinary connection path
+                # and avoids an unbound child `ParamRef` in the parent state.
+                default_node = const_literal(sm, bound_default)
+                if default_node is None:
+                    return unsupported(sm, m, "PortConnection:default", pname)
+                node["expr"] = default_node
+                return node
             whole = _sym_whole_unpacked_actual(e)
             if whole is not None:
                 node["expr"] = {

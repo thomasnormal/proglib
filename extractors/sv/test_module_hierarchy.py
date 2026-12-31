@@ -213,6 +213,32 @@ class ModuleHierarchy(unittest.TestCase):
         self.assertIn('PortConnection:unconnected-drive', walls(d))
         self.assertEqual(d['modules'][0]['decls'][0]['init'], None)
 
+    def test_input_port_default_is_a_constant_connection(self):
+        d = lower("module child(input logic p = 1'b1, output logic y); "
+                  "assign y = p; endmodule "
+                  "module top(output logic y0, output logic y1); "
+                  "child omitted(.y(y0)); child explicit_empty(.p(), .y(y1)); "
+                  "endmodule")
+        self.assertNotIn('PortConnection:default', walls(d))
+        assigns = [p for p in d['modules'][0]['processes']
+                   if p.get('hierarchy_port_connection')]
+        inputs = [p for p in assigns if p['target']['name'].endswith(':p')]
+        self.assertEqual([p['value']['bits'] for p in inputs], ['1', '1'])
+
+
+    def test_explicit_empty_parameterized_port_default_is_constant(self):
+        d = lower("module child #(parameter bit D = 1'b1) "
+                  "(input logic p = D, output logic y); "
+                  "assign y = p; endmodule "
+                  "module top(output logic y); "
+                  "child #(.D(1'b0)) explicit_empty(.p(), .y(y)); "
+                  "endmodule")
+        self.assertNotIn('PortConnection:default', walls(d))
+        assigns = [p for p in d['modules'][0]['processes']
+                   if p.get('hierarchy_port_connection')]
+        inputs = [p for p in assigns if p['target']['name'].endswith(':p')]
+        self.assertEqual([p['value']['bits'] for p in inputs], ['0'])
+
     def test_self_driven_input_net_remains_loud(self):
         d = lower('module child(input wire x); assign x = 1\'b0; endmodule '
                   'module top(input logic a); child u(.x(a)); endmodule')

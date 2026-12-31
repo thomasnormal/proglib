@@ -4453,11 +4453,11 @@
       "layers": [
         "extractor"
       ],
-      "trigger": "module sub(input logic [7:0] i = 8'd5, ...); sub u(.o(y));",
-      "why": "slang substitutes the port default bound in the CHILD scope; not modelled.",
+      "trigger": "an omitted or explicitly empty input port connection whose child default is not a constant expression",
+      "why": "The constant-connection path cannot represent a live or otherwise nonconstant child-scoped default. Such defaults remain a named refusal rather than being treated as a start value.",
       "category": "later",
       "proposed": false,
-      "prerequisite": "none recorded; proposed prerequisite: port defaults",
+      "prerequisite": "constant-expression evaluation for child-scoped port defaults",
       "plan": "HIERFEAT",
       "kinds": {
         "extractor": [
@@ -4468,11 +4468,15 @@
         {
           "file": "extractors/sv/extract.py",
           "fn": "_sym_port_conn"
+        },
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_hierarchy_port_connections"
         }
       ],
-      "evidence": "docs/sv-envelope-schema.md lines 1905, 1974-1980",
+      "evidence": "IEEE 1800-2023 §§23.2.2.4, 23.3.2; extractor regression for a nonconstant child default",
       "verified_by_run": true,
-      "decided_by": "Thomas 2026-10-29: approved the refused-now and later classifications of the register"
+      "decided_by": "lead 2026-12-31: carry only constant defaults through the existing connection path; refuse nonconstant defaults by name"
     },
     {
       "id": "hi-unconnected-drive",
