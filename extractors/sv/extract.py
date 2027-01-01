@@ -31402,6 +31402,14 @@ def _sva_inherits_disable(syntax):
 
 def _sva_property_ast(statement):
     global _SVA_UNPACKED_NAMES, _SVA_SCOPE
+    # IEEE 1800-2023 §16.9.2. A SimpleSequenceExpr can carry a
+    # repetition beside its operand. Unwrapping just the operand would
+    # erase the match count and endpoint. SvaCheck has no repetition node.
+    repetitions = []
+    statement.syntax.statement.propertySpec.expr.visit(
+        lookup_table={SyntaxKind.SequenceRepetition: repetitions.append})
+    if repetitions:
+        return None
     data = json.loads(statement.syntax.to_json())
     spec = data.get("statement", {}).get("propertySpec", {})
     clocking = spec.get("clocking", {})
