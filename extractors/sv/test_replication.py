@@ -184,6 +184,33 @@ class Replication(unittest.TestCase):
                              f"assign y=x < ({token}); endmodule")
                 self.assertNotIn("IntegerLiteral:unsized-width", walls(d))
 
+    def test_unsized_separators_do_not_widen_a_token(self):
+        # IEEE 1800-2023 §5.7.1. The separator contributes no bits.
+        for token in ("'hac_f00432", "'Hac__f0_04_32", "'sh7f_ff_ff_ff",
+                      "'b" + "1_0_" * 15 + "10", "'So00_0000_0001"):
+            with self.subTest(token=token):
+                d = symbolic("module divider(input logic [31:0] addr, output logic hit);"
+                             f"assign hit = addr < ({token}); endmodule")
+                expected = (["IntegerLiteral:unsized-signed"]
+                            if token in ("'sh7f_ff_ff_ff", "'So00_0000_0001") else [])
+                self.assertEqual(walls(d), expected)
+                d = lower(f"module top; logic [31:0] y; initial y={token}; endmodule")
+                self.assertFalse(walls(d))
+                if token == "'hac_f00432":
+                    assign, = [n for n in nodes(d) if n.get("kind") == "BlockingAssign"]
+                    self.assertEqual(assign["value"]["bits"], format(0xacf00432, "032b"))
+
+    def test_unsized_separators_do_not_conceal_a_lost_digit(self):
+        for token in ("'hx_ac_f00432", "'HZ__00_000_001", "'sH?_00_000_001",
+                      "'bX_" + "0_" * 31 + "1", "'oZ_00000_00001",
+                      "'h0_x000_0000"):
+            with self.subTest(token=token):
+                d = symbolic("module divider(input logic [31:0] addr, output logic hit);"
+                             f"assign hit = addr == ({token}); endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+                d = lower(f"module top; logic [31:0] a; logic y; initial y=a == {token}; endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+
     def test_unsized_radix_lost_digit(self):
         for token in ("'bX" + "0"*31 + "1", "'SbZ" + "0"*31 + "1",
                       "'Ox0000000001", "'sO?0000000001"):

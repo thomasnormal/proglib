@@ -2776,7 +2776,7 @@
         "extractor"
       ],
       "trigger": "an unsized based literal whose digit token may exceed the parsed width and whose high digits can affect the result",
-      "why": "IEEE 1800-2023 §5.7.1 extends a leading x or z. Slang 11 can drop that digit or a preceding zero. The token range gives an upper bound of one bit per binary position, three per octal and four per hexadecimal, including separators and signed forms. Decimal literals cannot mix unknown and known digits.",
+      "why": "IEEE 1800-2023 §5.7.1 extends a leading x or z. Slang 11 can drop that digit or a preceding zero. The Slang token gives an upper bound of one bit per binary digit, three per octal and four per hexadecimal, including signed forms. Underscores contribute no bits. Decimal literals cannot mix unknown and known digits.",
       "category": "later",
       "proposed": false,
       "kinds": {

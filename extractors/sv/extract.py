@@ -10760,7 +10760,8 @@ def _ambiguous_unsized_width(literal):
     A token position accounts for at most four bits in a based number
     with x/z digits. If they all fit, the SVInt retains the high digit.
     Otherwise the bound value alone cannot establish the extension bit.
-    The upper bound counts separators too. Do not decode digits.
+    §5.7.1 excludes underscores from the value. Count positions only in
+    Slang's numeric token. Slang supplies the radix and all digit values.
     """
     if type(literal).__name__ != "IntegerLiteral" or not literal.isDeclaredUnsized:
         return False
@@ -10769,7 +10770,8 @@ def _ambiguous_unsized_width(literal):
         syntax = syntax.expression
     if syntax is None or syntax.kind != SyntaxKind.IntegerVectorExpression:
         return False
-    span = syntax.value.range
+    token = syntax.value
+    span = token.range
     base = syntax.base.valueText.lower()
     # §5.7.1 permits only a single x, z or ? as a decimal unknown.
     # A decimal number cannot hide a high unknown above other digits.
@@ -10781,7 +10783,11 @@ def _ambiguous_unsized_width(literal):
         per_digit = 3
     else:
         per_digit = 4
-    return per_digit * (span.end.offset - span.start.offset) > literal.value.bitWidth
+    positions = span.end.offset - span.start.offset
+    # Only discount separators when the token covers exactly this span.
+    if positions == len(token.valueText):
+        positions -= token.valueText.count("_")
+    return per_digit * positions > literal.value.bitWidth
 
 
 def _unsized_based_widening_bits(expression):
