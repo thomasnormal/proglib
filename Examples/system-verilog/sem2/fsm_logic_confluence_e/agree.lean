@@ -12,15 +12,23 @@ load_design_sv2 fsm from
   | .ok E => E.processes.size == 3 && E.seqOblI && E.oblDrivers && E.oblEdgeOrder
   | _ => false
 
-example : SeqDesignI fsm.e := by
-  refine SeqDesign.toI (clk := "clk") ?_
+-- Discharge the two refusal branches once. The example and the confluence theorem can then
+-- reuse the same clocked profile for the successful instantiation.
+private theorem loaded : ∃ E, fsm.e = .ok E := by
   cases hX : fsm.e with
-  | ok E =>
-      sv_seq_inst [fsm.e, fsm.pdesign] at hX
-      cases hX
-      exact ⟨_, rfl, by sv_seq_profile, by sv_seq_obligations⟩
+  | ok E => exact ⟨_, rfl⟩
   | timeout => sv_seq_inst [fsm.e, fsm.pdesign] at hX
   | unsupported m => sv_seq_inst [fsm.e, fsm.pdesign] at hX
+
+private theorem structure_fsm : SeqDesign fsm.e "clk" := by
+  obtain ⟨E, hX⟩ := loaded
+  rw [hX]
+  sv_seq_inst [fsm.e, fsm.pdesign] at hX
+  cases hX
+  exact ⟨_, rfl, by sv_seq_profile, by sv_seq_obligations⟩
+
+example : SeqDesignI fsm.e := by
+  exact SeqDesign.toI structure_fsm
 
 theorem fsm_nba_confluence
     {E : CoreMemDesign} (hE : fsm.e = .ok E)
@@ -43,15 +51,7 @@ theorem fsm_nba_confluence
         n' s t' → t' = t) ∧
       E.step st entry = .ok st' ∧ E.scalar.view st'.scalar = v' ∧
       E.memOf st'.memory = mv' ∧ t.view = commitNba2 s.view r.2.1 := by
-  have hD : SeqDesign fsm.e "clk" := by
-    cases hX : fsm.e with
-    | ok E' =>
-        sv_seq_inst [fsm.e, fsm.pdesign] at hX
-        cases hX
-        exact ⟨_, rfl, by sv_seq_profile, by sv_seq_obligations⟩
-    | timeout => sv_seq_inst [fsm.e, fsm.pdesign] at hX
-    | unsupported m => sv_seq_inst [fsm.e, fsm.pdesign] at hX
-  obtain ⟨E', hE', hP, hO⟩ := hD
+  obtain ⟨E', hE', hP, hO⟩ := structure_fsm
   rw [hE] at hE'
   cases hE'
   exact CoreMemDesign.edge_nba_confluence_refines_step_guarded_of_defined

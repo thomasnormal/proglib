@@ -892,7 +892,7 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.PStmt.loopsCert, LeanModels.Sv.PStmt.optLoopsCert, LeanModels.Sv.PStmt.listLoopsCert,
       LeanModels.Sv.PStmt.itemsLoopsCert, LeanModels.Sv.PStmt.hasLoop, LeanModels.Sv.PStmt.optHasLoop,
       LeanModels.Sv.PStmt.listHasLoop, LeanModels.Sv.PStmt.itemsHasLoop, LeanModels.Sv.forLoopCert,
-      LeanModels.Sv.loopCmpCert, LeanModels.Sv.procLoopIterator, LeanModels.Sv.procStepDelta2,
+      LeanModels.Sv.loopCmpCert, LeanModels.Sv.procLoopIterator, LeanModels.Sv.procLoopAffine, LeanModels.Sv.procStepDelta2,
       LeanModels.Sv.procStepDelta2Exact,
       LeanModels.Sv.PExpr.isInt,
       LeanModels.Sv.evalIntExact, LeanModels.Sv.evalIntExactRec,
@@ -904,7 +904,8 @@ macro "sv_seq_inst_pass_cfg" d:ident " [" ls:Lean.Parser.Tactic.simpLemma,* "]" 
       LeanModels.Sv.Kernel.coreMemMetadataType, LeanModels.Sv.Kernel.coreMemMetadataIsOutput,
       LeanModels.Sv.Kernel.coreMemFirstUnsupportedOther,
       LeanModels.Sv.Kernel.buildScalarDecls1, LeanModels.Sv.Kernel.instScalarDecl1, LeanModels.Sv.buildElems,
-      LeanModels.Sv.Kernel.buildMemDecls1, LeanModels.Sv.PDecl.memShapeWithId?, LeanModels.Sv.evalMemDim,
+      LeanModels.Sv.Kernel.buildMemDecls1, LeanModels.Sv.Kernel.coreMemMemoryWidths1,
+      LeanModels.Sv.PDecl.memShapeWithId?, LeanModels.Sv.evalMemDims, LeanModels.Sv.evalMemDim,
       LeanModels.Sv.Kernel.buildAggDecls1, LeanModels.Sv.Kernel.PDecl.aggregateType?,
       LeanModels.Sv.Kernel.coreMemResolvedNetNames,
       LeanModels.Sv.Kernel.coreMemNetDecls, LeanModels.Sv.Kernel.CoreMemProc.ofPProcessAt,
@@ -1100,6 +1101,19 @@ theorem coreMem_guard_inj {a E : LeanModels.Sv.Kernel.CoreMemDesign} {msg : Stri
       exact hg
     cases hbad
 
+/-- The extra loop certificate guards the same design as the memory-width check.
+An accepted route has passed both, even when neither check reduces symbolically. -/
+theorem coreMem_loop_guard_inj {a E : LeanModels.Sv.Kernel.CoreMemDesign} {msg reason : String}
+    {p : Prop} [Decidable p]
+    (hg : (if p then
+      if LeanModels.Sv.Kernel.CoreMemDesign.caseMemoryWidthsSafeList
+          a.env a.elems a.memories a.processes.toList = true then
+        LeanModels.Sv.Res.ok a else LeanModels.Sv.Res.unsupported msg
+      else LeanModels.Sv.Res.unsupported reason) = LeanModels.Sv.Res.ok E) : a = E := by
+  split at hg
+  · exact coreMem_guard_inj hg
+  · contradiction
+
 /-! A successful route can expose the width-refusal guard as a `match` even
 after the surrounding binds have been simplified.  Extracting the `none`
 branch from the result equation is safe and avoids dependent elimination on
@@ -1171,7 +1185,7 @@ elab "sv_seq_inst_done " h:ident : tactic => withMainContext do
 macro "sv_seq_inst_done_finish" h:ident g:ident out:ident : tactic =>
   `(tactic| (
     sv_seq_inst_done $h
-    have hga := coreMem_guard_inj $g
+    first | have hga := coreMem_guard_inj $g | have hga := coreMem_loop_guard_inj $g
     have hnew := Eq.trans $h hga
     replace $out := hnew
   ))
@@ -1290,13 +1304,12 @@ elab_rules : tactic
             LeanModels.Sv.Kernel.coreMemSignalNamesList,
             LeanModels.Sv.Kernel.coreMemLhsRoot,
             LeanModels.Sv.Kernel.coreMemSignalInitializerDeclName])
-          -- The terminal width guard is an `if` whose value can remain
-          -- symbolic for a parameterized route.  In a timeout/refusal branch
-          -- either arm contradicts the explicit successful/timeout result,
-          -- so split the guard before asking `sv_seq_reject` to close it.
-          all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
+          -- Evaluate a newly exposed loop certificate before splitting the
+          -- terminal guard. A split would leave the certificate in a fresh
+          -- hypothesis outside the scope of the arithmetic pass on `h`.
           (try sv_seq_inst_pass [] at $h:ident)
           (try sv_seq_arith_pass at $h:ident)
+          all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
           (try sv_seq_inst_pass2 [] at $h:ident)
           (try sv_seq_arith_pass2 at $h:ident)
           all_goals (try (split at $h:ident <;> try sv_seq_reject $h:ident))
@@ -1491,7 +1504,10 @@ elab_rules : tactic
                 have hwidth := narrowTargetExprWidthRefusal_none_of_ok hfirst.symm
                 rw [hwidth] at hfirst))
               all_goals (try sv_seq_ok_rewrite hfirst in hroute)
-              all_goals (try (have hga := coreMem_guard_inj hguard; have hnew := hroute.2.trans hga; replace $h:ident := hnew))
+              all_goals (try (
+                first | have hga := coreMem_guard_inj hguard | have hga := coreMem_loop_guard_inj hguard
+                have hnew := hroute.2.trans hga
+                replace $h:ident := hnew))
           ))))
         else
           evalTactic (← `(tactic| (
@@ -1801,7 +1817,7 @@ macro "sv_seq_prof_procsI" : tactic =>
     all_goals first
       | rfl
       | (set_option maxHeartbeats 2000000 in
-        simp (config := {decide := true, failIfUnchanged := false}) [LeanModels.Sv.Kernel.CoreMemDesign.procOkIB,
+        simp (config := {decide := true, failIfUnchanged := false}) [
       LeanModels.Sv.Kernel.CoreMemDesign.procOkIB, LeanModels.Sv.Kernel.coreMemEventEdge?, LeanModels.Sv.Kernel.CoreMemEvent.clockEdge?,
       LeanModels.Sv.PStmt.edgeOkB, LeanModels.Sv.PStmt.optEdgeOkB,
       LeanModels.Sv.Kernel.CoreMemDesign.combBodyB,
@@ -1818,9 +1834,7 @@ macro "sv_seq_prof_procsI" : tactic =>
       LeanModels.Sv.Kernel.LeanModels.Sv.PExpr.hasFunctionCallList, LeanModels.Sv.Kernel.CoreMemDesign.scalarWidth?,
       LeanModels.Sv.Kernel.Elab.resolve, LeanModels.Sv.Kernel.resolveAux, LeanModels.Sv.Kernel.Elab.declOf,
       LeanModels.Sv.PStmt.loopBodyB, LeanModels.Sv.PStmt.optLoopBodyB, LeanModels.Sv.PStmt.listLoopBodyB,
-      LeanModels.Sv.PStmt.itemsLoopBodyB, LeanModels.Sv.Kernel.profileLoopTrips,
-      LeanModels.Sv.Loop2.forFuel2Exact, LeanModels.Sv.Loop2.evalConstInt,
-      LeanModels.Sv.Loop2.procStepDelta2Exact, LeanModels.Sv.Loop2.procLoopIterator,
+      LeanModels.Sv.PStmt.itemsLoopBodyB, LeanModels.Sv.Kernel.loopTrips,
       LeanModels.Sv.Loop2.forValues2_slt, LeanModels.Sv.Loop2.forValues2_sle,
       LeanModels.Sv.Loop2.forValues2_slt_nval, LeanModels.Sv.Loop2.forValues2_sle_nval,
       LeanModels.Sv.Loop2.forValues2_slt_nval_add, LeanModels.Sv.Loop2.forValues2_sle_nval_add,
@@ -1896,6 +1910,7 @@ macro "sv_seq_obligations" : tactic =>
       LeanModels.Sv.walkIndices, LeanModels.Sv.partLabels, LeanModels.Sv.labelOffset, LeanModels.Sv.dimsStride,
       LeanModels.Sv.dimCount, List.lookup, LeanModels.Sv.ctxOpWidth2, LeanModels.Sv.rigidMax2,
       LeanModels.Sv.selfWidth2, LeanModels.Sv.fitExpr2, LeanModels.Sv.fitAssignExpr2, LeanModels.Sv.rigidExpr,
+      LeanModels.Sv.signedArithmeticWidening, LeanModels.Sv.PExpr.signedWidthSensitive,
       LeanModels.Sv.PExpr.ctxPropagates, LeanModels.Sv.PExpr.constLeaf, LeanModels.Sv.PExpr.negGenvarWidened,
       LeanModels.Sv.PExpr.signedCast, LeanModels.Sv.Kernel.seqE_except_ok_bind,
       LeanModels.Sv.Kernel.seqE_except_pure] <;>
@@ -2011,13 +2026,18 @@ macro "sv_seq_eval_pass_at " d:num " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : 
       LeanModels.Sv.arrayPartRead, LeanModels.Sv.arrayPartGeom, LeanModels.Sv.arrayDims,
       LeanModels.Sv.walkIndices, LeanModels.Sv.partLabels, LeanModels.Sv.labelOffset, LeanModels.Sv.dimsStride,
       LeanModels.Sv.dimCount, List.lookup, LeanModels.Sv.Kernel.LeanModels.Sv.PExpr.hasMemoryRead,
-      LeanModels.Sv.Kernel.LeanModels.Sv.PExpr.hasMemoryReadList, LeanModels.Sv.Kernel.seqE_isPosedge_l0,
+      LeanModels.Sv.Kernel.LeanModels.Sv.PExpr.hasMemoryReadList,
+      LeanModels.Sv.Kernel.coreMemBranchDecls, LeanModels.Sv.Kernel.coreMemMemoryAliases,
+      LeanModels.Sv.Kernel.coreMemHasFlatCellRead, LeanModels.Sv.Kernel.coreMemHasFlatCellReadList,
+      LeanModels.Sv.Kernel.coreMemHasFlatCellReadPath, LeanModels.Sv.Kernel.seqE_isPosedge_l0,
       LeanModels.Sv.Kernel.seqE_bit0_zero, LeanModels.Sv.Kernel.seqE_bit0_one,
       LeanModels.Sv.Kernel.seqE_resizeU_resizeU, LeanModels.Sv.Kernel.seqE_resizeU_l0,
       LeanModels.Sv.Kernel.seqE_resizeU_l1, LeanModels.Sv.LVec.resizeU_of_width,
       LeanModels.Sv.Kernel.seqE_width_bit, LeanModels.Sv.ctxOpWidth2, LeanModels.Sv.rigidMax2,
-      LeanModels.Sv.selfWidth2, LeanModels.Sv.fitExpr2, LeanModels.Sv.rigidExpr,
+      LeanModels.Sv.selfWidth2, LeanModels.Sv.fitExpr2, LeanModels.Sv.fitAssignExpr2, LeanModels.Sv.rigidExpr,
+      LeanModels.Sv.signedArithmeticWidening, LeanModels.Sv.PExpr.signedWidthSensitive,
       LeanModels.Sv.PExpr.ctxPropagates, LeanModels.Sv.PExpr.constLeaf, LeanModels.Sv.PExpr.negGenvarWidened,
+      LeanModels.Sv.PExpr.indexSigned, LeanModels.Sv.PExpr.assignmentSigned?,
       LeanModels.Sv.PExpr.signedCast, LeanModels.Sv.Kernel.seqE_ite_ok, LeanModels.Sv.Kernel.seqE_ite_pair,
       LeanModels.Sv.Kernel.seqE_ite_cons, LeanModels.Sv.Kernel.seqE_commit_ite, LeanModels.Sv.Kernel.seqE_append_ite,
       LeanModels.Sv.Kernel.seqE_ite_append, LeanModels.Sv.Kernel.seqE_ite_fst, LeanModels.Sv.Kernel.seqE_ite_snd,

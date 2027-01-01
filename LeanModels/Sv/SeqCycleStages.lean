@@ -506,26 +506,39 @@ def runInst (stage : String) (r : Lean.Expr) : TacticM Unit := do
     -- `r = seqInstResult`; rewrite it with the case equation before the
     -- branch normalizer inspects the route constructor.
     evalTactic (← `(tactic| rw [$hCase:ident] at $hI:ident))
-    -- Keep a diagnostic copy.  The normalizer may consume `hSeqInst` while
-    -- closing a refusal branch, in which case looking it up afterwards would
-    -- turn the intended refusal message into an "unknown local" error.
-    let hDiag := mkIdent `hSeqInstDiag
-    evalTactic (← `(tactic| have $hDiag:ident := $hI:ident))
+    -- A case equation is an assumption to refute, not the result of evaluating
+    -- the route. Diagnose the residual after normalization, if one remains.
     try
       if concrete then
         evalTactic (← `(tactic| sv_seq_inst_fast [$eI:ident, $pI:ident] at $hI:ident))
       else
         evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hI:ident))
-    catch _ => pure ()
+    catch e =>
+      throwError "{stage}: the instantiation does not normalize at these parameters:\n{e.toMessageData}"
     unless (← getGoals).isEmpty do
-      let h ← (← getMainGoal).withContext do getLocalDeclFromUserName `hSeqInstDiag
-      let ht ← instantiateMVars h.type
-      if let some why := stuckReason? ht then
-        throwError "{stage}: the instantiation does not normalize at these parameters: {why}, refused"
-      -- an `if` left standing: a condition on the parameters that the hypotheses in context do not decide
-      if let some c := ht.find? (fun e => e.isAppOfArity ``ite 5 && !(e.getArg! 1).hasLooseBVars) then
-        throwError "{stage}: the instantiation does not normalize at these parameters: the hypotheses in context do not decide `{c.getArg! 1}` (a conditional generate construct takes its arm from a hypothesis on the parameters, and an `int` parameter needs both of its bounds), refused"
-      throwError "{stage}: the route does not instantiate this design at these parameters; its outcome: {ht}"
+      withMainContext do
+        let branch := if g == gTo then "timeout" else "unsupported"
+        let some h := (← getLCtx).findFromUserName? `hSeqInst
+          | throwError "{stage}: the instantiation pass could not rule out {branch} for {r}"
+        let ht ← instantiateMVars h.type
+        if let some why := stuckReason? ht then
+          throwError "{stage}: the instantiation does not normalize at these parameters: {why}, refused"
+        -- an `if` left standing: a condition on the parameters that the hypotheses in context do not decide
+        if let some c := ht.find? (fun e => e.isAppOfArity ``ite 5 && !(e.getArg! 1).hasLooseBVars) then
+          throwError "{stage}: the instantiation does not normalize at these parameters: the hypotheses in context do not decide `{c.getArg! 1}` (a conditional generate construct takes its arm from a hypothesis on the parameters, and an `int` parameter needs both of its bounds), refused"
+        -- Simplification can reduce an unsupported constructor equality to
+        -- equality of its two messages. Report the guard that supplied it.
+        if g == gUn && ht.isAppOfArity ``Eq 3 && ht.getArg! 0 == mkConst ``String then
+          let source := ht.getArg! 1
+          if source.isFVar then
+            for decl in ← getLCtx do
+              let t := decl.type.consumeMData
+              if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOfArity ``Option.some 2 &&
+                  (t.getArg! 2).getArg! 1 == source then
+                throwError "{stage}: the instantiation pass could not rule out a refusal for {r} from this guard: {t.getArg! 1}"
+          else
+            throwError "{stage}: the instantiation pass found a possible refusal for {r}: {source}"
+        throwError "{stage}: the instantiation pass could not rule out {branch} for {r}: {ht}"
   setGoals [gOk]
   evalTactic (← `(tactic| rw [$hCase:ident] at $hI:ident))
   try
@@ -584,8 +597,13 @@ def runEquations : TacticM Unit := do
     for d in ← (← getMainGoal).getDecl <&> (·.lctx) do
       if d.isImplementationDetail then continue
       let t ← instantiateMVars d.type
+      -- A previous instantiation can leave a guard equation ending in the
+      -- same .ok E. Only the loaded family has a corresponding pdesign.
       if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOfArity ``Res.ok 2 && (t.getArg! 2).appArg! == E then
-        hE? := some (d.userName, t.getArg! 1)
+        let r := (t.getArg! 1).consumeMData
+        if let some n := r.getAppFn.constName? then
+          if (← getEnv).contains (n.getPrefix ++ `pdesign) then
+            hE? := some (d.userName, r)
     let some (hN, r) := hE?
       | throwError "sv_equations: no hypothesis `hE : X.e P… = .ok E` for the design of the cycle in the context"
     let (eN, pN) ← familyNames "sv_equations" r
@@ -713,31 +731,30 @@ open Lean Elab Command Term Meta in
       let pI := mkIdent pName
       -- the normal form: the instantiation pass on `hE : X.e P… = .ok E`
       let cmd := Lean.mkConst ``LeanModels.Sv.Kernel.CoreMemDesign
+      -- Retain the successful branch as a proof of the computed normal form.
+      -- Use it directly in the ok case, without running the simplifier over
+      -- the design a second time.
+      let nfVar ← mkFreshExprMVar cmd
       let goalTy ← withLocalDeclD `E cmd fun E => do
         let eq ← mkEq famE (← mkAppM ``LeanModels.Sv.Res.ok #[E])
-        mkForallFVars #[E] (← mkArrow eq (Lean.mkConst ``True))
+        mkForallFVars #[E] (← mkArrow eq (← mkEq nfVar E))
       let g ← mkFreshExprMVar goalTy
-      let nfRef ← IO.mkRef (none : Option Lean.Expr)
-      let _ ← Tactic.run g.mvarId! do
+      let pending ← Tactic.run g.mvarId! do
         let hEI := mkIdent `hSeqMirE
         Tactic.evalTactic (← `(tactic| intro E $hEI:ident))
-        -- A mirror with no symbolic binders is a concrete route.  Use the
-        -- concrete normalizer in that case, since the symbolic pass repeats
-        -- arithmetic and sized-constant walks that cannot expose any new
-        -- parameter arm.  Parameterized mirrors retain the full pass.
         if bs.isEmpty then
-          Tactic.evalTactic (← `(tactic| set_option maxHeartbeats 2000000 in
-            first
-            | rfl
-            | sv_seq_inst_fast [$eI:ident, $pI:ident] at $hEI:ident))
+          -- Reduce the compiled assignments too. The profile and initial
+          -- settle consume these caches by definitional equality.
+          Tactic.evalTactic (← `(tactic| (
+            sv_seq_inst_fast [$eI:ident, $pI:ident] at $hEI:ident
+            simp (config := {failIfUnchanged := false})
+              [LeanModels.Sv.fitAssignExpr2, LeanModels.Sv.selfWidth2, LeanModels.Sv.LVec.width] at $hEI:ident)))
         else
           Tactic.evalTactic (← `(tactic| sv_seq_inst [$eI:ident, $pI:ident] at $hEI:ident))
-        let h ← (← Tactic.getMainGoal).withContext do getLocalDeclFromUserName `hSeqMirE
-        let t ← instantiateMVars h.type
-        unless t.isAppOfArity ``Eq 3 do throwError "seq_mirror: the instantiation did not normalize: {t}"
-        nfRef.set (some (t.getArg! 1))
-        Tactic.evalTactic (← `(tactic| trivial))
-      let some nf ← nfRef.get | throwError "seq_mirror: no normal form"
+        Tactic.evalTactic (← `(tactic| exact $hEI:ident))
+      let nf ← instantiateMVars nfVar
+      if !pending.isEmpty || nf.hasMVar then
+        throwError "seq_mirror: the instantiation did not normalize"
       let natXs ← xs.filterM fun x => do return !(← isProp (← inferType x))
       let propXs ← xs.filterM fun x => do return (← isProp (← inferType x))
       if propXs.any (fun p => nf.containsFVar p.fvarId!) then
@@ -753,23 +770,20 @@ open Lean Elab Command Term Meta in
       let defVal ← instantiateMVars (← mkLambdaFVars natXs (← mkEqRefl nf))
       let dtv : TheoremVal := { name := mDefName, levelParams := [], type := defTy, value := defVal }
       addDecl (Declaration.thmDecl dtv)
-      -- the theorem, proved by the instantiation pass once more
       let stmt ← mkEq famE (← mkAppM ``LeanModels.Sv.Res.ok #[mkAppN (Lean.mkConst mName) natXs])
       let pf ← mkFreshExprMVar stmt
+      -- Generalize before splitting so elimination never has to reduce a
+      -- closed design. Both refusal branches still need their own proofs.
       let rS ← Term.exprToSyntax famE
-      let mDefI := mkIdent (eName.getPrefix ++ `mirror_def)
-      let rest ← if bs.isEmpty then
-        Tactic.run pf.mvarId! do
-          Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
-            | ok E => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
-            | timeout => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM)
-            | unsupported m => (set_option maxHeartbeats 2000000 in first | rfl | sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM)))
-      else
-        Tactic.run pf.mvarId! do
-          Tactic.evalTactic (← `(tactic| cases hSeqM : $rS:term with
-            | ok E => (sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM; subst hSeqM; rw [$mDefI:ident])
-            | timeout => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM
-            | unsupported m => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM))
+      let goal ← pf.mvarId!.assert `hSeqNormal goalTy g
+      let rest ← Tactic.run goal do
+        Tactic.evalTactic (← `(tactic| (
+          intro hSeqNormal
+          generalize hSeqM : $rS:term = result
+          cases result with
+          | ok E => exact congrArg LeanModels.Sv.Res.ok (hSeqNormal E hSeqM).symm
+          | timeout => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM
+          | unsupported m => sv_seq_inst_fast [$eI:ident, $pI:ident] at hSeqM)))
       unless rest.isEmpty do throwError "seq_mirror: the instantiation's equation was not proved"
       let pf ← instantiateMVars pf
       if pf.hasMVar then throwError "seq_mirror: the instantiation's proof has metavariables"
