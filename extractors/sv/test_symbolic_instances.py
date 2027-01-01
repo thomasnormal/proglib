@@ -50,6 +50,162 @@ class SymbolicInstances(unittest.TestCase):
             extract.process_symbolic(top, [str(src)], [], str(out), retain_loops=retain_loops)
             return json.loads(out.read_text())
 
+    def test_supply_driver_requires_resolution(self):
+        for drive, tag in (("wire x; assign {x,v}={a,a};", "ContinuousAssignSymbol:supply-driver"),
+                           ("buf b(v,a);", "PrimitiveInstanceSymbol:supply-driver"),
+                           ("assign v=a;", "NetSymbol:Supply1")):
+            with self.subTest(drive=drive):
+                env = self.extract("module top(input wire a); supply1 v; "
+                                   + drive + " endmodule")
+                self.assertIn(tag, sv_kinds(env))
+
+    def test_supply_driver_disabled_by_override(self):
+        # IEEE 1800-2023 §§6.6.6 and 27.5. At EN=0 there is only
+        # the permanent supply, including when EN defaults to one.
+        for rail in ("supply0", "supply1"):
+            for driver, tag in (
+                ("leaf u(.a(a),.rail);", "PortConnection:supply-driver"),
+                ("leaf u(a,rail);", "PortConnection:supply-driver"),
+                ("leaf u(.*);", "PortConnection:supply-driver"),
+                ("wire t; assign {t,rail}={a,a};", "ContinuousAssignSymbol:supply-driver"),
+                ("buf b(rail,a);", "PrimitiveInstanceSymbol:supply-driver"),
+            ):
+                with self.subTest(rail=rail, driver=driver):
+                    env = self.extract(f"""
+module leaf(input wire a, output wire rail);
+  assign rail=a;
+endmodule
+module top #(parameter int EN=1)(input wire a, output wire y);
+  {rail} rail;
+  if (EN) begin: active
+    {driver}
+  end
+  assign y=rail;
+endmodule
+""")
+                    mod = env["design"]["modules"][0]
+                    self.assertEqual(mod["decls"][0]["kind"], "Net")
+                    self.assertIn(tag, sv_kinds(mod["generates"][0]["then"]))
+                    self.assertNotIn(tag, sv_kinds(mod["others"]))
+
+    def test_supply_conflict_follows_the_active_generate_arm(self):
+        # IEEE 1800-2023 §§6.6.6, 27.5. The driver is absent at the
+        # default point and present only when EN is true.
+        for rail in ("supply0", "supply1"):
+            for lhs in ("{v[1],v[0]}", "{v[0],v[1]}"):
+                with self.subTest(rail=rail, target=lhs):
+                    env = self.extract(f"""
+module top #(parameter int EN=0)(input wire [1:0] a, output wire [1:0] y);
+  {rail} [1:0] v;
+  if (EN) begin: active
+    assign {lhs}=a;
+  end
+  assign y=v;
+endmodule
+""")
+                    mod = env["design"]["modules"][0]
+                    self.assertEqual(mod["decls"][0]["kind"], "Net")
+                    node, = mod["generates"][0]["then"]
+                    self.assertEqual(node.get("sv_kind"),
+                                     "ContinuousAssignSymbol:supply-driver")
+
+    def test_supply_output_conflict_does_not_block_reads_or_shadowing(self):
+        for port, local, conflict in ((".v(rail)", "", True), (".v((rail))", "", True),
+                                      (".v(bus[rail])", "", False),
+                                      (".v(rail)", "wire rail;", False),
+                                      (".v()", "", False)):
+            with self.subTest(port=port, local=local):
+                env = self.extract(f"""
+module leaf(input wire a, output wire v);
+  assign v=a;
+endmodule
+module top #(parameter int EN=0)(output wire y);
+  supply1 rail;
+  wire [1:0] bus;
+  if (EN) begin: active
+    {local}
+    leaf u(.a(rail), {port});
+  end
+  assign y=rail;
+endmodule
+""")
+                mod = env["design"]["modules"][0]
+                self.assertEqual(mod["decls"][0]["kind"], "Net")
+                node = mod["generates"][0]["then"][-1]
+                if conflict:
+                    self.assertEqual(node.get("sv_kind"), "PortConnection:supply-driver")
+                else:
+                    self.assertEqual(node["kind"], "Instance", node)
+
+    def test_supply_output_select_is_a_driver(self):
+        env = self.extract("""
+module leaf(input wire a, output wire v);
+  assign v=a;
+endmodule
+module top #(parameter int EN=0)(input wire a, output wire y);
+  supply0 [1:0] rail;
+  if (EN) begin: active
+    leaf u(.a(a),.v(rail[0]));
+  end
+  assign y=rail[1];
+endmodule
+""")
+        node = env["design"]["modules"][0]["generates"][0]["then"][0]
+        self.assertEqual(node.get("sv_kind"), "PortConnection:supply-driver")
+
+    def test_supply_primitive_and_implicit_output_in_inactive_instance(self):
+        for driver, expected in (("buf b(rail,a);", "PrimitiveInstanceSymbol:supply-driver"),
+                                 ("leaf u(.a(a),.rail);", "PortConnection:supply-driver")):
+            with self.subTest(driver=driver):
+                env = self.extract(f"""
+module leaf(input wire a, output wire rail);
+  assign rail=a;
+endmodule
+module top #(parameter int EN=0)(input wire a, output wire y);
+  supply0 rail;
+  if (EN) begin: active
+    {driver}
+  end
+  assign y=rail;
+endmodule
+""")
+                mod = env["design"]["modules"][0]
+                self.assertEqual(mod["decls"][0]["kind"], "Net")
+                node = mod["generates"][0]["then"][0]
+                self.assertEqual(node.get("sv_kind"), expected, node)
+
+    def test_supply_active_conflict_preserves_the_assignment(self):
+        for kind in ("supply0", "supply1"):
+            with self.subTest(kind=kind):
+                env = self.extract(f"""
+module top(input logic a, output logic y);
+  {kind} w;
+  assign w=a;
+  assign y=w;
+endmodule
+""")
+                mod = env["design"]["modules"][0]
+                self.assertEqual(mod["decls"][0]["sv_kind"], "NetSymbol:" + kind.capitalize())
+                self.assertEqual([p["kind"] for p in mod["processes"]], ["Assign", "Assign"])
+                self.assertEqual(mod["processes"][0]["target"]["name"], "w")
+
+    def test_supply_decl_refusal_is_preserved_in_an_inactive_assignment(self):
+        for lhs in ("v", "v[0]"):
+            with self.subTest(target=lhs):
+                env = self.extract(f"""
+module top #(parameter int EN=0, parameter int N=2)
+  (input wire a, output wire [N-1:0] y);
+  supply1 [N-1:0] v;
+  if (EN) begin: active
+    assign {lhs}=a;
+  end
+  assign y=v;
+endmodule
+""")
+                mod = env["design"]["modules"][0]
+                self.assertEqual(mod["decls"][0]["sv_kind"], "NetSymbol:Supply1")
+                self.assertEqual(mod["generates"][0]["then"][0]["kind"], "Assign")
+
     def test_generate_loop_instance(self):
         env = self.extract("""
 module fa (input logic a, b, ci, output logic s, co);

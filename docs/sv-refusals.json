@@ -4608,6 +4608,45 @@
       "notes": "What would lift the net forms: a resolved multi-driver net model (plan NETRES) AND hardware the scored flow can synthesize; the variable forms are permanently illegal."
     },
     {
+      "id": "hi-supply-driver",
+      "tag": "ContinuousAssignSymbol:supply-driver | PortConnection:supply-driver | PrimitiveInstanceSymbol:supply-driver",
+      "group": "hierarchy",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "an assignment, child output or gate drives a supply0 or supply1 net in a generate arm",
+      "why": "IEEE 1800-2023 §§6.6.6 and 27.5 give the net a permanent supply driver. A second driver can appear when a different generate arm is active. A plain assignment would overwrite the rail without resolving the two strengths.",
+      "category": "later",
+      "proposed": false,
+      "prerequisite": "resolve the supply and all active drivers per bit at each parameter point under §28.12",
+      "kinds": {
+        "extractor": [
+          "ContinuousAssignSymbol:supply-driver",
+          "PortConnection:supply-driver",
+          "PrimitiveInstanceSymbol:supply-driver"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "convert_continuous_assign"
+        },
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_convert_uninstantiated_sym"
+        },
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_sym_port_conn"
+        },
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_convert_primitive_sym"
+        }
+      ],
+      "evidence": "extractors/sv/test_symbolic_instances.py, supply conflicts in inactive generate branches"
+    },
+    {
       "id": "hi-port-misc",
       "tag": "PortConnection:name | :kind | :target",
       "group": "hierarchy",

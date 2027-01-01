@@ -150,6 +150,7 @@ ContinuousAssignSymbol:form
 ContinuousAssignSymbol:initialized-net
 ContinuousAssignSymbol:initialized-variable
 ContinuousAssignSymbol:strength
+ContinuousAssignSymbol:supply-driver
 ConversionExpression:Explicit
 ConversionExpression:StreamingConcat
 ConversionExpression:default-point-fold
@@ -326,6 +327,7 @@ PortConnection:net-width
 PortConnection:output
 PortConnection:shape
 PortConnection:storage
+PortConnection:supply-driver
 PortConnection:target
 PortConnection:unconnected-net-input
 PortConnection:unconnected-drive
@@ -344,6 +346,7 @@ Power:invalid-compilation
 PrimitiveInstanceSymbol:PrimitiveInstance
 PrimitiveInstanceSymbol:delay
 PrimitiveInstanceSymbol:strength
+PrimitiveInstanceSymbol:supply-driver
 PrimitiveInstanceSymbol:non-net-output
 PrimitiveInstanceSymbol:non-scalar-terminal
 PrimitiveInstanceSymbol:primitive-boundaries

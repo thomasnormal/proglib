@@ -32886,6 +32886,8 @@ def convert_continuous_assign(sm, m):
         return unsupported(sm, m, "ElementSelect:default-point-index")
     initialized = _sym_initialized_target_info(e.left) if _SYM is not None else None
     if initialized is not None:
+        if initialized[0] == "supply":
+            return unsupported(sm, m, "ContinuousAssignSymbol:supply-driver", initialized[1])
         return unsupported(
             sm, m, "ContinuousAssignSymbol:initialized-" + initialized[0],
             _sym_unknown_target_text(initialized[1], m)
@@ -39402,8 +39404,23 @@ def _sym_array_point_dependent(sm, m):
         return True
 
 
+def _sym_supply_decl_refused(m):
+    # Keep declaration assignments and the existing direct continuous
+    # targets on their declaration boundary. Slang's driver records
+    # describe only the default generate point (§27.5). A conditional
+    # gate, child output or concatenation must refuse at its own node.
+    return (m.initializer is not None or m.delay is not None
+            or not _net_has_no_continuous_drivers(m))
+
+
+def _sym_supply_net(symbol):
+    return (type(symbol).__name__ == "NetSymbol" and
+            symbol.netType.netKind.name in ("Supply0", "Supply1") and
+            not _sym_supply_decl_refused(symbol))
+
+
 def _sym_initialized_target(left):
-    """`"variable"` / `"net"` when the continuous-assignment target `left`
+    """`"variable"`, `"net"` or `"supply"` when the assignment target `left`
     (a name, a bit/part/member select of one, a concatenation or streaming
     target of those) writes a bit of a declaration that carries a
     declaration initializer, else `None` (sv-0.2, 2026-10-28, round 3 CX
@@ -39427,7 +39444,7 @@ def _sym_initialized_target(left):
 
 def _sym_initialized_target_info(left, procedural=False):
     """`(kind, detail)` for `_sym_initialized_target`, or `None`: `kind` is
-    `"variable"` / `"net"` (detail: the declaration's name) or `"unknown"`
+    `"variable"` / `"net"` / `"supply"` (detail: the declaration's name) or `"unknown"`
     (detail: the construct that could not be inspected). It FAILS CLOSED
     (2026-10-28, round 4 Lane A, round 3 CX verifier minor): an expression
     kind outside the target shapes it knows, and any exception while
@@ -39463,6 +39480,11 @@ def _sym_initialized_target_info(left, procedural=False):
                     "net" if k == "SymbolKind.Net" else None)
             if kind is None or (procedural and block_local(sym)):
                 return None
+            # IEEE 1800-2023 §§6.6.6 and 27.5. A supply is already
+            # driven. Slang's driver analysis covers the active point
+            # only, while this target can be in another generate arm.
+            if _sym_supply_net(sym):
+                return ("supply", sym.name)
             if getattr(sym, "initializer", None) is not None or port_init(sym):
                 return (kind, sym.name)
             return None
@@ -39593,8 +39615,7 @@ def convert_net_sym(sm, m):
     # constant driver is the sole driver.  A second continuous driver remains
     # a loud refusal rather than being silently folded with the supply value.
     if nk in ("Supply0", "Supply1"):
-        if (getattr(m, "delay", None) is not None
-                or not _net_has_no_continuous_drivers(m)):
+        if _sym_supply_decl_refused(m):
             return unsupported(sm, m, "NetSymbol:" + nk)
         dtype, reason = _dtype_sym(
             sm, m.type, _decl_type_syntax(m), allow_signed=True,
@@ -40448,6 +40469,24 @@ def _sym_source_module_ports(name):
     return None
 
 
+def _sym_inactive_supply_output(scope, connection):
+    """§§6.6.6 and 23.3.3. A child output drives its actual. Inspect
+    only the target name, never a supply used as a select index."""
+    syntax = connection.expr
+    if syntax is None:
+        if connection.openParen.kind != pyslang.parsing.TokenKind.Unknown:
+            return False
+        return _sym_supply_net(scope.lookupName(connection.name.valueText))
+    while syntax.kind in (SyntaxKind.SimplePropertyExpr, SyntaxKind.SimpleSequenceExpr,
+                          SyntaxKind.ParenthesizedExpression):
+        children = _syntax_children(syntax)
+        if len(children) != 1:
+            return False
+        syntax = children[0]
+    return (syntax.kind in (SyntaxKind.IdentifierName, SyntaxKind.IdentifierSelectName)
+            and _sym_supply_net(scope.lookupName(syntax.identifier.valueText)))
+
+
 def _convert_uninstantiated_sym(sm, m):
     """Convert a parser-resolved inactive module instance.
 
@@ -40498,6 +40537,8 @@ def _convert_uninstantiated_sym(sm, m):
             if direction is None or pname in seen:
                 return unsupported(sm, m, "UninstantiatedDefSymbol:connection", pname)
             seen.add(pname)
+            if direction != "in" and _sym_inactive_supply_output(m.parentScope, connection):
+                return unsupported(sm, m, "PortConnection:supply-driver", pname)
             expr_syntax = getattr(connection, "expr", None)
             node = {"kind": "PortConn", "span": _syntax_span(sm, connection),
                     "port": pname, "dir": direction}
@@ -41025,6 +41066,8 @@ def _convert_primitive_sym(sm, primitive):
         if target_symbol is None or str(getattr(target_symbol, "kind", "")) != "SymbolKind.Net":
             return unsupported(sm, primitive,
                                "PrimitiveInstanceSymbol:non-net-output")
+        if _sym_supply_net(target_symbol):
+            return unsupported(sm, primitive, "PrimitiveInstanceSymbol:supply-driver")
         # Clause 28 defines these terminals as scalar. Check the parser's
         # source connection type before expression conversion can insert an
         # implicit Resize node and erase the original width.
@@ -41836,6 +41879,8 @@ def _sym_port_conn(sm, m, pc):
             pname + ": output port drives a narrower net target")
     initialized = _sym_initialized_target_info(left)
     if initialized is not None:
+        if initialized[0] == "supply":
+            return unsupported(sm, m, "PortConnection:supply-driver", pname)
         # An output connection is a continuous driver of its actual: the
         # same mixture `convert_continuous_assign` refuses.
         return unsupported(
