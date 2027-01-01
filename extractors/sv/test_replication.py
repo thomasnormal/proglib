@@ -126,6 +126,84 @@ class Replication(unittest.TestCase):
         self.assertEqual(len(assignments), 1)
         self.assertEqual(assignments[0]['value']['bits'], '0'*8 + 'x'*4 + '0'*28)
 
+    def test_unsized_extension_uses_slang_four_state_digits(self):
+        for token, expected in (("'b?", "z"*48), ("'h?1", "z"*44+"0001"),
+                                ("'h0x", "0"*44+"xxxx"), ("'o0z", "0"*45+"zzz"),
+                                ("'shffffffff", "1"*48), ("'hffffffff", "0"*16+"1"*32)):
+            with self.subTest(token=token):
+                d = lower(f"module top; logic [47:0] y; initial y={token}; endmodule")
+                assign, = [n for n in nodes(d) if n.get("kind") == "BlockingAssign"]
+                self.assertEqual(assign["value"]["bits"], expected)
+
+    def test_unsized_high_digit_at_exact_token_width(self):
+        for token, high in (("'h0x0000000", "0000xxxx"), ("'hx00000000", "xxxx0000")):
+            d = lower(f"module top; logic [35:0] y; initial y={token}; endmodule")
+            assign, = [n for n in nodes(d) if n.get("kind") == "BlockingAssign"]
+            self.assertEqual(assign["value"]["bits"], high + "0"*28)
+
+    def test_ambiguous_literal_under_a_variable_context(self):
+        for expr in ("('hx00000001)", "a | 'hx00000001", "a == 'hx00000001",
+                     "'hz00000000 == a", "sel ? 'hx00000001 : 0"):
+            with self.subTest(expr=expr):
+                d = symbolic("module divider #(parameter int N=32)(input logic sel,"
+                             "input logic [N-1:0] a, output logic [N-1:0] y);"
+                             f"assign y={expr}; endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+        for expr in ("'shx00000001", "('hx00000001)"):
+            d = lower(f"module top; logic [47:0] y; initial y={expr}; endmodule")
+            self.assertIn("IntegerLiteral:unsized-width", walls(d))
+
+    def test_fixed_comparison_lost_high_unknown(self):
+        # Both Icarus and Xcelium return x for equality with 16'd1.
+        for lit in ("'hx00000001", "'h?00000001", "'hz00000001"):
+            for expr in (f"{lit} == a[15:0]", f"a == ({lit})"):
+                with self.subTest(expr=expr):
+                    d = symbolic("module divider(input logic [31:0] a, output logic y);"
+                                 f"assign y={expr}; endmodule")
+                    self.assertIn("IntegerLiteral:unsized-width", walls(d))
+                    d = lower(f"module top; logic [31:0] a; logic y; initial y={expr}; endmodule")
+                    self.assertIn("IntegerLiteral:unsized-width", walls(d))
+
+    def test_fixed_comparison_binary_digits_fit(self):
+        for expr in ("a[15:0] == 'b1111111111", "'B1111111111 < a"):
+            d = symbolic("module divider #(parameter int N=32)(input logic [31:0] a,"
+                         f"output logic [N-1:0] y); assign y={expr}; endmodule")
+            self.assertNotIn("IntegerLiteral:unsized-width", walls(d))
+
+    def test_unsized_radix_fits(self):
+        for token, value in (("'sb101010101", 341), ("'sB101010101", 341),
+                             ("'SB" + "0"*31 + "1", 1), ("'o000000001", 1),
+                             ("'O0000000001", 1), ("'So0000000001", 1),
+                             ("'sO000000001", 1), ("'d123456789", 123456789),
+                             ("'SD123456789", 123456789)):
+            with self.subTest(token=token):
+                d = lower(f"module top; logic [40:0] y; initial y={token}; endmodule")
+                assign, = [n for n in nodes(d) if n.get("kind") == "BlockingAssign"]
+                self.assertEqual(assign["value"].get("bits"), format(value, "041b"))
+                d = symbolic("module divider(input logic [31:0] x, output logic [40:0] y);"
+                             f"assign y=x < ({token}); endmodule")
+                self.assertNotIn("IntegerLiteral:unsized-width", walls(d))
+
+    def test_unsized_radix_lost_digit(self):
+        for token in ("'bX" + "0"*31 + "1", "'SbZ" + "0"*31 + "1",
+                      "'Ox0000000001", "'sO?0000000001"):
+            with self.subTest(token=token):
+                d = symbolic("module divider(input logic [31:0] x, output logic y);"
+                             f"assign y=x[15:0] == ({token}); endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+
+    def test_unsized_lost_leading_digit(self):
+        for token in ("'h0x0000000", "'h0z0000000", "'hx0000000000", "'hz00000000"):
+            with self.subTest(token=token):
+                for body in (f"assign y={token};", f"initial y={token};"):
+                    d = symbolic(f"module divider(output logic [47:0] y); {body} endmodule")
+                    self.assertIn("IntegerLiteral:unsized-width", walls(d))
+                d = symbolic(f"module divider(output logic [47:0] y={token}); endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+                d = symbolic(f"module divider #(parameter int N=32)(output logic [N-1:0] y);"
+                             f"assign y={token}; endmodule")
+                self.assertIn("IntegerLiteral:unsized-width", walls(d))
+
     def test_incorrect_bound_elaboration_constants_are_refused(self):
         for declaration in ("localparam logic[84:0]P='hx;",
                             "typedef enum logic[84:0]{E=85'('hx)}T;",

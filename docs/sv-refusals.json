@@ -2769,6 +2769,32 @@
       "notes": "Other kinds of this family are chosen at run time (the `flag` helper: IntegerLiteral:unsized-xz-parametric, ConversionExpression:xz-literal-parametric, CallExpression:unsized-xz-cast, ...)."
     },
     {
+      "id": "ex-integer-unsized-width",
+      "tag": "IntegerLiteral:unsized-width",
+      "group": "literals",
+      "layers": [
+        "extractor"
+      ],
+      "trigger": "an unsized based literal whose digit token may exceed the parsed width and whose high digits can affect the result",
+      "why": "IEEE 1800-2023 §5.7.1 extends a leading x or z. Slang 11 can drop that digit or a preceding zero. The token range gives an upper bound of one bit per binary position, three per octal and four per hexadecimal, including separators and signed forms. Decimal literals cannot mix unknown and known digits.",
+      "category": "later",
+      "proposed": false,
+      "kinds": {
+        "extractor": [
+          "IntegerLiteral:unsized-width"
+        ]
+      },
+      "where": [
+        {
+          "file": "extractors/sv/extract.py",
+          "fn": "_ambiguous_unsized_width"
+        }
+      ],
+      "evidence": "extractors/sv/test_replication.py",
+      "verified_by_run": true,
+      "prerequisite": "Slang exposes every leading digit in the parsed value"
+    },
+    {
       "id": "ex-integer-too-large",
       "tag": "IntegerLiteral:too-large",
       "group": "literals",

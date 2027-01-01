@@ -256,6 +256,7 @@ InstanceSymbol:path
 InstanceSymbol:type-parameter
 IntegerLiteral:too-large
 IntegerLiteral:unsized-signed
+IntegerLiteral:unsized-width
 IntegerLiteral:unsized-xz-parametric
 InterfacePortSymbol:InterfacePort
 IntraAssignment:packed-target-or-value

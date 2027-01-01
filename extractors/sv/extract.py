@@ -10745,6 +10745,36 @@ def _convert_integral_cast_node(sm, expr):
     return operand
 
 
+def _ambiguous_unsized_width(literal):
+    """IEEE 1800-2023 §5.7.1. Slang 11 can discard a leading unknown
+    digit, or the zero preceding one, even in the syntax token's SVInt.
+    A token position accounts for at most four bits in a based number
+    with x/z digits. If they all fit, the SVInt retains the high digit.
+    Otherwise the bound value alone cannot establish the extension bit.
+    The upper bound counts separators too. Do not decode digits.
+    """
+    if type(literal).__name__ != "IntegerLiteral" or not literal.isDeclaredUnsized:
+        return False
+    syntax = literal.syntax
+    while syntax is not None and syntax.kind == SyntaxKind.ParenthesizedExpression:
+        syntax = syntax.expression
+    if syntax is None or syntax.kind != SyntaxKind.IntegerVectorExpression:
+        return False
+    span = syntax.value.range
+    base = syntax.base.valueText.lower()
+    # §5.7.1 permits only a single x, z or ? as a decimal unknown.
+    # A decimal number cannot hide a high unknown above other digits.
+    if base in ("'d", "'sd"):
+        return False
+    if base in ("'b", "'sb"):
+        per_digit = 1
+    elif base in ("'o", "'so"):
+        per_digit = 3
+    else:
+        per_digit = 4
+    return per_digit * (span.end.offset - span.start.offset) > literal.value.bitWidth
+
+
 def _unsized_based_widening_bits(expression):
     """IEEE 5.7.1: an unsized based literal's leading X/Z fills its context.
 
@@ -10788,18 +10818,15 @@ def _unsized_based_widening_bits(expression):
         converted = [digit_bits(digit) for digit in digits]
         if all(part is not None for part in converted):
             raw_bits = "".join(converted)
-            source_width = max(source.value.bitWidth, len(raw_bits))
-            fill = digits[0] if digits[0] in "xz" else "0"
-            if len(raw_bits) < source_width:
-                raw_bits = fill * (source_width - len(raw_bits)) + raw_bits
-            bits = raw_bits[-source_width:]
+            if len(raw_bits) >= source.value.bitWidth:
+                bits = raw_bits
 
     if bits is None:
         bits = svint_bits(source.value)
-    if target_width <= len(bits):
+    if target_width <= source.value.bitWidth:
         return None
-    fill = bits[0] if bits and bits[0] in "xz" else "0"
-    return fill * (target_width - len(bits)) + bits
+    signed = expression.type.isSigned and source.type.isSigned
+    return _literal_extend(bits, signed, True, target_width)
 
 
 def _convert_min_typ_max(sm, expression):
@@ -10837,6 +10864,13 @@ def _contains_unsized_based_widening(expression):
 
 
 def _convert_unsized_based_widening(sm, expression):
+    source = expression.operand
+    if (expression.type.isIntegral and _ambiguous_unsized_width(source)
+            and expression.type.bitWidth > source.value.bitWidth
+            and (_SYM is not None or source.value.isSigned
+                 or source.syntax.kind == SyntaxKind.ParenthesizedExpression)):
+        return unsupported(sm, expression, "IntegerLiteral:unsized-width",
+                           "IEEE 1800-2023 §5.7.1: Slang may have lost a leading digit")
     bits = _unsized_based_widening_bits(expression)
     if bits is None:
         return None
@@ -10954,6 +10988,11 @@ def _convert_enum_member_expr(sm, expr, kind="EnumValue"):
 
 
 def _convert_integer_expr(sm, e, cname):
+    # §11.6.1. A comparison can observe a discarded high x/z even
+    # when the other operand is narrower than the retained value.
+    if _ambiguous_unsized_width(e):
+        return unsupported(sm, e, "IntegerLiteral:unsized-width",
+                           "IEEE 1800-2023 §5.7.1: Slang may have lost a leading digit")
     if _SYM is not None:
         node = _sym_literal(sm, e, cname)
         if node is not None:
@@ -38181,6 +38220,8 @@ def _sym_decl_init(sm, init, dtype):
         node = convert_expr(sm, init)
     if _sym_unsized_signed_based(init):
         return unsupported(sm, init, "Initializer:unsized-signed")
+    if node.get("sv_kind") == "IntegerLiteral:unsized-width":
+        return node
     kind = node.get("kind")
     fixed = _sym_dtype_fixed(dtype)
     width = dtype.get("resolved") if isinstance(dtype, dict) else None
@@ -38195,7 +38236,7 @@ def _sym_decl_init(sm, init, dtype):
         if fixed:
             return {"kind": "Literal", "span": node.get("span"),
                     "width": width,
-                    "bits": _sym_literal_extend(bits, False, True, width)}
+                    "bits": _literal_extend(bits, False, True, width)}
         if set(bits) == {bits[0]}:
             return {"kind": "Fill", "span": node.get("span"), "bit": bits[0],
                     "resolved_width": width}
@@ -38217,7 +38258,7 @@ def _sym_decl_init(sm, init, dtype):
         return {"kind": "Int", "span": node.get("span"), "value": value,
                 "resolved_width": None}
     if fixed:
-        out = _sym_literal_extend(bits, signed, unsized, width)
+        out = _literal_extend(bits, signed, unsized, width)
         if out is None:
             return node
         if kind == "Literal" and node.get("bits") == out:
@@ -38441,6 +38482,9 @@ def _sym_xz_literal_scan(sm, body):
         cname = type(node).__name__
         if cname == "IntegerLiteral":
             key = _sym_range_key(node)
+            if dep and _ambiguous_unsized_width(node):
+                flag(node, "IntegerLiteral:unsized-width", key)
+                return
             if (dep and key not in marked and key not in handled
                     and _sym_unsized_xz_top(node)):
                 flag(node, "IntegerLiteral:unsized-xz-parametric", key)
@@ -38495,7 +38539,7 @@ def _sym_xz_literal_scan(sm, body):
     return found
 
 
-def _sym_literal_extend(bits, signed, unsized, width):
+def _literal_extend(bits, signed, unsized, width):
     """`bits` (a literal's own value) converted to `width` by the
     assignment-like conversion: truncation to the low bits, else extension
     with the sign bit of a signed literal, with an UNSIZED unsigned
@@ -38505,11 +38549,11 @@ def _sym_literal_extend(bits, signed, unsized, width):
     if len(bits) >= width:
         return bits[len(bits) - width:]
     top = bits[0]
-    if signed:
+    if unsized and top in "xz":
+        pad = top
+    elif signed:
         if top not in "01":
             return None
-        pad = top
-    elif unsized and top in "xz":
         pad = top
     else:
         pad = "0"
