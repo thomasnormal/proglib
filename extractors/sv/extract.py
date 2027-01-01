@@ -9904,6 +9904,14 @@ def _sym_net_cast_context(expr, declarator):
             or declarator.initializer.expr is not binary
             or type(expr.operand).__name__ != "IntegerLiteral"):
         return False
+    # IEEE 1800-2023 §§5.7.1, 6.24.1 and 11.8.2. The size cast
+    # extends the signed literal before the unsigned arithmetic.
+    # A wider parameter binding can expose a lost sign bit, even
+    # when the declaration and cast widths agree at the default.
+    if expr.operand.type.isSigned:
+        bits = _literal_integral_bits(expr.operand)
+        if not bits or bits[0] != "0":
+            return False
     peer = binary.left if binary.right is expr.syntax else binary.right
     if peer.kind != SyntaxKind.IdentifierSelectName:
         return False
