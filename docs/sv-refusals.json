@@ -8809,14 +8809,18 @@
       "tag": "GenerateDecl:LocalParam",
       "group": "generate",
       "layers": [
+        "extractor",
         "lean-model"
       ],
-      "trigger": "a source-shaped design reaching this retained refusal boundary",
-      "why": "The loader retains this construct as a named refusal until its exact IEEE 1800 semantics and kernel proof boundary are implemented.",
+      "trigger": "a generate-local parameter that shadows a loop index or cannot be evaluated in its scope",
+      "why": "IEEE 1800-2023 §27.4 gives every iteration an implicit parameter. An explicit nested parameter can hide it. Guards and later initializers must see the innermost declaration.",
       "category": "later",
       "proposed": false,
-      "prerequisite": "a kernel evaluator case with differential rows and a proof of the admitted shape",
+      "prerequisite": "resolve generated constants in lexical order for guards, initializers and declaration ranges",
       "kinds": {
+        "extractor": [
+          "GenerateDecl:LocalParam"
+        ],
         "lean": [
           "GenerateDecl:LocalParam"
         ]

@@ -213,6 +213,7 @@ Generate:initializer-order
 Generate:storage-collision
 GenerateBlockArraySymbol:noloopvar
 GenerateBlockSymbol:unconditional
+GenerateDecl:LocalParam
 GenerateFor:step
 HierarchicalValueExpression
 Hierarchy:instance-limit

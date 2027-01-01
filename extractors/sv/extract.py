@@ -35775,7 +35775,7 @@ class SymCtx:
         self.sm = sm
         self.source_map = source_map  # normpath -> bytes
         self.scope = None             # top module body scope (lookupName)
-        self.genvars = []             # stack of enclosing genvar names
+        self.genvar_bindings = []     # enclosing (name, Slang symbol) pairs
         self.symctx = False           # inside a symbolic expression position
         self.enum_nodes = []          # EnumType nodes, registration order
         self.enum_by_key = {}         # (name, from_package) -> node
@@ -35789,6 +35789,17 @@ class SymCtx:
         # other x/z markers are deliberately not recorded here.
         self.unsized_xz_conversions = set()
         self.decl_init = False
+
+    @property
+    def genvars(self):
+        return [name for name, _ in self.genvar_bindings]
+
+    def is_genvar(self, symbol):
+        """IEEE 1800-2023 §27.4. Bind the actual implicit localparam in a
+        generate body. A package member or nested declaration can share
+        the spelling without designating the current iteration.
+        """
+        return any(symbol is bound for _, bound in self.genvar_bindings)
 
 
 def _sym_uninstantiated_definition_names(inst):
@@ -36253,10 +36264,7 @@ def _sym_named_value(sm, e, sym, skind):
                 "value": value,
                 "resolved_width": getattr(e.type, "bitWidth", 32),
             }
-    if name in _SYM.genvars:
-        # Loop variable of an enclosing generate-for: both the module-level
-        # genvar symbol (headers) and the per-block local parameter slang
-        # materializes (bodies) resolve here, by name.
+    if _SYM.is_genvar(sym):
         return {"kind": "GenvarRef", "span": node_span(sm, e), "name": name}
     if skind == "Parameter":
         d = {"kind": "ParamRef", "span": node_span(sm, e), "name": name}
@@ -37025,6 +37033,9 @@ def _syntax_name(sm, sn, scope, name, from_package):
     if sym is None:
         return _syntax_unsupported(sm, sn, "Syntax:Identifier:unresolved")
     cls = type(sym).__name__
+    if cls == "GenvarSymbol" or _SYM.is_genvar(sym):
+        return {"kind": "GenvarRef", "span": _syntax_span(sm, sn),
+                "name": name}
     if cls == "ParameterSymbol":
         d = {"kind": "ParamRef", "span": _syntax_span(sm, sn), "name": name}
         pkg = from_package if from_package is not None else _pkg_of(sym)
@@ -37032,9 +37043,6 @@ def _syntax_name(sm, sn, scope, name, from_package):
             d["from_package"] = pkg
             _SYM.packages.add(pkg)
         return d
-    if cls == "GenvarSymbol" or name in _SYM.genvars:
-        return {"kind": "GenvarRef", "span": _syntax_span(sm, sn),
-                "name": name}
     if cls == "EnumValueSymbol":
         if _sym_enum_unsized_member(sym.type):
             return _syntax_unsupported(sm, sn, "EnumValueSymbol:unsized-literal-member")
@@ -39876,7 +39884,7 @@ def convert_generate_for(sm, m, path=(), task_path=()):
     span = sym_span(sm, m)
     if not genvar:
         return unsupported(sm, m, "GenerateBlockArraySymbol:noloopvar")
-    _SYM.genvars.append(genvar)
+    _SYM.genvar_bindings.append((genvar, m.loopVariable))
     try:
         init = convert_sym_expr(sm, m.initialExpression)
         init = _sym_genvar_init(sm, m, init)
@@ -39903,6 +39911,9 @@ def convert_generate_for(sm, m, path=(), task_path=()):
             label = m.name or None
             body_path = tuple(path) + ((label,) if label else ())
             task_segment = {"label": m.name, "genvar": genvar}
+            # Slang binds uses inside the body to this iteration's implicit
+            # parameter, distinct from the variable in the header.
+            _SYM.genvar_bindings[-1] = (genvar, template.find(genvar))
             body = convert_members_sym(sm, template, body_path,
                                        (*task_path, task_segment))
         else:
@@ -39922,7 +39933,7 @@ def convert_generate_for(sm, m, path=(), task_path=()):
             "body": body,
         }
     finally:
-        _SYM.genvars.pop()
+        _SYM.genvar_bindings.pop()
 
 
 def _ifgen_of(block_syntax):
@@ -40031,7 +40042,7 @@ def _convert_elab_system_task(sm, symbol, path):
 
 def convert_members_sym(sm, scope, path=(), task_path=()):
     """Members of a generate block (or nested scope) -> flat node list in
-    source order. Genvar-local parameter shadows are skipped."""
+    source order. Skip only the implicit iteration parameter."""
     out = []
     members = list(scope)
     i = 0
@@ -40039,7 +40050,7 @@ def convert_members_sym(sm, scope, path=(), task_path=()):
         m = members[i]
         try:
             k = str(m.kind).split(".")[-1]
-            if k == "Parameter" and m.name in _SYM.genvars:
+            if k == "Parameter" and _SYM.is_genvar(m):
                 i += 1
                 continue
             if k == "GenerateBlock":
@@ -40569,6 +40580,13 @@ def _convert_member_sym(sm, m, k, path=()):
     if k == "PrimitiveInstance":
         return _convert_primitive_sym(sm, m)
     if k == "Parameter":
+        # §27.4. The implicit parameter was skipped by symbol identity.
+        # An explicit nested declaration can hide it. The generate evaluator
+        # still puts the genvar ahead of local parameters in guards and
+        # subsequent initializers, so this scope cannot be executed yet.
+        if m.name in _SYM.genvars:
+            return unsupported(sm, m, "GenerateDecl:LocalParam",
+                               f"local parameter '{m.name}' shadows a genvar")
         return convert_param_sym(sm, m)
     if k == "Genvar":
         return None  # captured by the owning GenerateFor

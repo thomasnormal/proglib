@@ -89,8 +89,8 @@ semantics, `never` for a golf submission (principles `P-NO-TIME`, `P-SYNTHESIZAB
 
 | layer | `refused-now` | `later` | `never` | `refused-pending` |
 |---|---|---|---|---|
-| extractor | 21 | 142 | 13 | 0 |
-| lean-model | 30 | 43 | 1 | 0 |
+| extractor | 21 | 143 | 13 | 0 |
+| lean-model | 30 | 42 | 1 | 0 |
 | lean-guard | 1 | 7 | 4 | 0 |
 | lean-loader | 10 | 4 | 1 | 0 |
 | lean-proof-tooling | 1 | 5 | 0 | 0 |
@@ -487,7 +487,7 @@ Loops, waits, disables, assignments in odd positions, local declarations. The ex
 | `generate bound: <err> / generate expansion fuel exhausted` | a generate-for bound that fails constant evaluation, or a loop longer than PDesign.surfaceFuel (N = 10^7) | The iteration count is undecidable at elaboration; a longer loop is loud rather than truncated. | `Param.lean:genvarSeq`, `Param2.lean:PDesign.instantiateD2` | **refused-now** (unverified) |
 | `GenvarRef:unsigned-extension` | a NEGATIVE genvar used as a simple operand in an unsigned context wider than 32 bits: `a ^ g` with g = -1 and a 42-bit a | Icarus 12.0 sign-extends the genvar (~a); Yosys, Verilator and the LRM (27.4, 11.8.2) zero-extend it. The tools split. | `Param2.lean:constAtCtx2`, `Param2.lean:instExpr2`, `Param.lean:evalAt` | **refused-now** |
 | `CaseGenerate:unsupported` | a source-shaped design reaching this retained refusal boundary | The parser-native extractor retains this construct as a named refusal until its exact IEEE 1800 semantics and differential rows are implemented. | - | **later**: a parser-native semantic case with Icarus/Xcelium differential rows |
-| `GenerateDecl:LocalParam` | a source-shaped design reaching this retained refusal boundary | The loader retains this construct as a named refusal until its exact IEEE 1800 semantics and kernel proof boundary are implemented. | - | **later**: a kernel evaluator case with differential rows and a proof of the admitted shape |
+| `GenerateDecl:LocalParam` | a generate-local parameter that shadows a loop index or cannot be evaluated in its scope | IEEE 1800-2023 §27.4 gives every iteration an implicit parameter. An explicit nested parameter can hide it. Guards and later initializers must see the innermost declaration. | - | **later**: resolve generated constants in lexical order for guards, initializers and declaration ranges |
 | `GenerateDecl:UnpackedDecl` | a source-shaped design reaching this retained refusal boundary | The loader retains this construct as a named refusal until its exact IEEE 1800 semantics and kernel proof boundary are implemented. | - | **later**: a kernel evaluator case with differential rows and a proof of the admitted shape |
 
 ### Parameters, constants and default-point folds
