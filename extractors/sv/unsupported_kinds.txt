@@ -19,6 +19,8 @@ AssignmentExpression:compound-source
 AssignmentExpression:compound-storage-collision
 AssignmentExpression:compound-target
 AssignmentExpression:compound-value
+AssignmentExpression:dynamic-array-dynamic-size
+AssignmentExpression:dynamic-array-multiple-allocation
 AssignmentExpression:function-body
 AssignmentExpression:packed-vector-part-select
 AssignmentExpression:pattern-storage-collision
@@ -195,6 +197,7 @@ EnumValueSymbol:unsized-literal-member
 Event:time-zero
 EventTriggerStatement
 ExpressionStatement:CallExpression
+ExpressionStatement:dynamic-array-delete
 ForLoopStatement
 ForLoopStatement:body-lifetime
 ForLoopStatement:condition
@@ -214,6 +217,7 @@ Generate:storage-collision
 GenerateBlockArraySymbol:noloopvar
 GenerateBlockSymbol:unconditional
 GenerateDecl:LocalParam
+GenerateFor:no-template
 GenerateFor:step
 HierarchicalValueExpression
 Hierarchy:instance-limit
@@ -440,6 +444,7 @@ TimedStatement:DelayControl
 TimedStatement:EventListControl
 TimedStatement:ImplicitEventControl
 TypeAlias:invalid-compilation
+TypeAliasType:width
 UnaryExpression:Postincrement
 UnaryExpression:width
 UninstantiatedDefSymbol:connection
@@ -456,6 +461,7 @@ VariableDeclStatement:array-type
 VariableDeclStatement:chandle-initializer
 VariableDeclStatement:initializer
 VariableDeclStatement:static-initializer
+VariableDeclStatement:type
 VariableSymbol:2state
 VariableSymbol:default-point-aggregate
 VariableSymbol:default-point-array

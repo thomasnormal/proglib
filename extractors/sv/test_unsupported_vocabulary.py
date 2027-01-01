@@ -15,23 +15,32 @@ def load_vocabulary():
     spec.loader.exec_module(module)
     return module
 
+
+def literal_results(value):
+    """Literal output arms only. Conditions and dynamic suffixes are not tags."""
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        yield value.lineno, value.value
+    elif isinstance(value, ast.IfExp):
+        yield from literal_results(value.body)
+        yield from literal_results(value.orelse)
+
+
 def extractor_literal_kinds(source):
-    result = []
+    keywords = {"unsupported": "sv_kind", "_syntax_unsupported": "tag"}
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                and node.func.id == "unsupported":
-            value = next((kw.value for kw in node.keywords if kw.arg == "sv_kind"), None)
-            if value is None and len(node.args) >= 3:
-                value = node.args[2]
-            if isinstance(value, ast.Constant) and isinstance(value.value, str):
-                result.append((node.lineno, value.value))
-        if isinstance(node, ast.Dict):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            keyword = keywords.get(node.func.id)
+            if keyword is None:
+                continue
+            if len(node.args) >= 3:
+                yield from literal_results(node.args[2])
+            for kw in node.keywords:
+                if kw.arg == keyword:
+                    yield from literal_results(kw.value)
+        elif isinstance(node, ast.Dict):
             for key, value in zip(node.keys, node.values):
-                if (isinstance(key, ast.Constant) and key.value == "sv_kind"
-                        and isinstance(value, ast.Constant)
-                        and isinstance(value.value, str)):
-                    result.append((node.lineno, value.value))
-    return result
+                if isinstance(key, ast.Constant) and key.value == "sv_kind":
+                    yield from literal_results(value)
 
 
 def committed_envelope_kinds():
@@ -61,8 +70,23 @@ class UnsupportedVocabulary(unittest.TestCase):
         vocabulary = load_vocabulary()
         unknown = [(line, kind) for line, kind in extractor_literal_kinds(
             (HERE / "extract.py").read_text(encoding="utf-8"))
-            if not vocabulary.is_known_unsupported_kind(kind)]
+            if kind not in vocabulary.LITERAL_UNSUPPORTED_KINDS]
         self.assertEqual([], unknown)
+
+    def test_literal_sites_cannot_hide_behind_parser_prefixes(self):
+        source = """
+unsupported(sm, node, sv_kind="AssignmentExpression:typo")
+_syntax_unsupported(sm, node, "GenerateFor:typo")
+_syntax_unsupported(sm, node, tag="TypeAliasType:typo" if cond else dynamic)
+marker = {"sv_kind": "CallExpression:" + suffix if cond else "Statement:typo"}
+"""
+        kinds = [kind for _, kind in extractor_literal_kinds(source)]
+        self.assertCountEqual(kinds, [
+            "AssignmentExpression:typo", "GenerateFor:typo",
+            "TypeAliasType:typo", "Statement:typo",
+        ])
+        vocabulary = load_vocabulary()
+        self.assertFalse(vocabulary.LITERAL_UNSUPPORTED_KINDS.intersection(kinds))
 
     def test_committed_envelopes_use_closed_vocabulary(self):
         vocabulary = load_vocabulary()
