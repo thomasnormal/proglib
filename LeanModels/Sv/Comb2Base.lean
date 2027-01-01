@@ -502,7 +502,7 @@ theorem lookup_initState2 (d : Design2) (n : String) :
   | cons dc rest ih =>
       simp only [List.map_cons, SvState.lookup_cons, List.find?_cons, ih]
       by_cases h : dc.name = n
-      · simp [h]
+      · simp [h, Decl.startValue]
       · have hb : (dc.name == n) = false := by simpa using h
         simp [h, hb]
 

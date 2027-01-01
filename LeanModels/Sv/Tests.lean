@@ -102,7 +102,21 @@ private def xselD : Design :=
         (.blockingAssign "y" (.ident "a"))
         (some (.blockingAssign "y" (.ident "b"))))] }
 
-/-! ## Startup state (LRM §6.8) -/
+/-! ## Startup state (IEEE 1800-2023 §§6.6, 6.8) -/
+
+-- The wire fallback must not change initializers or variable defaults.
+example (dc : Decl) (h : dc.isNet = false) :
+    dc.startValue =
+      let v := dc.init.getD (LVec.xVec dc.width)
+      if dc.twoState then v.toTwoState else v := by
+  simp [Decl.startValue, h]
+
+#guard initState { name := "startup", processes := #[], decls := #[
+    { name := "wire0", width := 3, isNet := true },
+    { name := "pull", width := 1, isNet := true, init := some (bit 1) },
+    { name := "var0", width := 3 },
+    { name := "bit0", width := 3, twoState := true }] } ==
+  [("wire0", .replicate 3 .lz), ("pull", bit 1), ("var0", .xVec 3), ("bit0", .ofNat 3 0)]
 
 #guard initState counterD ==
   [("clk", .xVec 1), ("rst", .xVec 1), ("count", .xVec 8)]
@@ -411,15 +425,28 @@ def parseModule (j : Json) : Except String Design := do
         let dir ← strField pj "dir"
         unless dir == "in" || dir == "out" do
           throw s!"unknown port dir {dir.quote}"
+        let isNet ← match optField pj "net" with
+          | none => pure false
+          | some value => value.getBool?
+        let twoState ← match optField pj "two_state" with
+          | none => pure false
+          | some value => value.getBool?
+        let init ← match dir, optField pj "init" with
+          | "out", some ij =>
+              match ← LeanModels.Sv.parseExpr ij with
+              | .lit v => pure (some v)
+              | _ => throw "non-literal output initializer is outside the M0 test adapter"
+          | _, _ => pure none
         decls := decls.push
           { name := ← strField pj "name", width := ← natField pj "width"
-            isInput := dir == "in", isOutput := dir == "out" }
+            isInput := dir == "in", isOutput := dir == "out", isNet, twoState, init }
     | "Unsupported" =>
         let (k, t) := unsupPair pj
         unsup := unsup.push (.unsupported k t)
     | other => throw s!"unknown port kind {other.quote}"
   for dj in ← (← field j "decls").getArr? do
-    match ← kindOf dj with
+    let kind ← kindOf dj
+    match kind with
     | "Var" | "Net" =>
         let dname ← strField dj "name"
         let init ← match optField dj "init" with
@@ -428,7 +455,11 @@ def parseModule (j : Json) : Except String Design := do
               match ← LeanModels.Sv.parseExpr ij with
               | .lit v => pure (some v)
               | _ => throw s!"decl '{dname}': non-literal initializer is outside the M0 ingestion tier"
-        decls := decls.push { name := dname, width := ← natField dj "width", init }
+        let twoState ← match optField dj "two_state" with
+          | none => pure false
+          | some value => value.getBool?
+        decls := decls.push { name := dname, width := ← natField dj "width",
+                              twoState, isNet := kind == "Net", init }
     | "Unsupported" =>
         let (k, t) := unsupPair dj
         unsup := unsup.push (.unsupported k t)
@@ -519,6 +550,11 @@ private def checkIngest (path : String) (expected : Design) : IO Design := do
   return d
 
 #eval show IO Unit from do
+  let outputs ← EnvelopeIngest.loadFile "Examples/system-verilog/output_net/output_net.sv.json"
+  let startup := initState outputs
+  check "output_net.sv.json: net, variable and initialized output storage" <|
+    ["bare", "implicit_wire", "uninit", "two", "fixed_value"].map (SvState.showSignal startup)
+      == ["zzzz", "zzzz", "xxxx", "0000", "10zx"]
   -- byte-real envelopes must ingest to EXACTLY the hand-built designs ...
   let adder ← checkIngest "Examples/system-verilog/adder/adder.sv.json" adderD
   let counter ← checkIngest "Examples/system-verilog/counter/counter.sv.json" counterD

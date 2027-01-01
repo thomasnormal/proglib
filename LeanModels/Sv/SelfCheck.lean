@@ -2086,11 +2086,14 @@ def parsePortD (j : Json) : Except String (Sum SDecl SProc) := do
         | some value => match value.getBool? with
           | .ok b => pure b
           | .error _ => .error "field 'two_state' must be a Bool"
+      let isNet ← match getFOpt j "net" with
+        | none => pure false
+        | some _ => getBoolF j "net"
       let init ← match getFOpt j "init" with
         | none => pure none
         | some value => some <$> parseSExpr value
       return .inl { name := ← getStrF j "name", width := ← getNatF j "width"
-                    isInput := dir == "in", isOutput := dir == "out", isSigned, twoState, init }
+                    isInput := dir == "in", isOutput := dir == "out", isSigned, twoState, isNet, init }
   | "Unsupported" =>
       return .inr (.other (← getStrF j "sv_kind") (unsupportedText j))
   | k => .error s!"unknown port kind '{k}'"
@@ -2264,6 +2267,19 @@ def loadEnvelopeDesignInputs (inputs : Option (List String)) (text : String) : E
 /-! ## Tests — value helpers and rendering (Xcelium 24.03 fixtures) -/
 
 section Tests
+
+-- IEEE 1800-2023 §§6.7.1, 23.2.2.3. Storage is carried by the port
+-- when the internal symbol has no separate declaration in the envelope.
+private def portStartup (net : Bool) : Option String := do
+  let fields := [("kind", Json.str "Port"), ("dir", Json.str "out"),
+                 ("width", Lean.toJson (4 : Nat)), ("name", Json.str "y")]
+  let j := Json.mkObj (if net then ("net", Json.bool true) :: fields else fields)
+  let .inl dc ← (parsePortD j).toOption | none
+  let st ← (initDecls 64 [dc] []).toOption
+  return SvState.showSignal st "y"
+
+#guard portStartup true == some "zzzz"
+#guard portStartup false == some "xxxx"
 
 -- squash2 / resize
 #guard squash2v (.lit "1x0z") == .lit "1000"

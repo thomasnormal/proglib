@@ -33107,7 +33107,37 @@ def _sym_inout_undriven(port):
     return lower_proc.inout_formal_drives(sys.modules[__name__], port) is False
 
 
-def convert_port(sm, m):
+def _legacy_driver_lookup():
+    """Share one lazy Slang driver analysis across the elaborated module."""
+    analysis = None
+
+    def drivers(symbol):
+        nonlocal analysis
+        if analysis is None:
+            from pyslang.analysis import AnalysisManager
+            comp = symbol.parentScope.compilation
+            comp.getAllDiagnostics()
+            manager = AnalysisManager()
+            manager.analyze(comp)
+            analysis = manager
+        return analysis.getDrivers(symbol)
+
+    return drivers
+
+
+def _legacy_port_drivers_disjoint(records, width):
+    """IEEE 1800-2023 §§6.6.1, 6.6.3 and 23.3.3.7, Table 23-1.
+    A child output connection is one record on the actual even if the
+    formal has multiple drivers. Check each side of the connection."""
+    edge = 0
+    for lo, hi in sorted(r.bounds for r in records):
+        if lo < edge or hi < lo or hi >= width:
+            return False
+        edge = hi + 1
+    return True
+
+
+def convert_port(sm, m, drivers=None):
     d = str(m.direction).split(".")[-1]
     direction = DIRECTION_MAP.get(d)
     if direction is None:  # Ref and other non-port directions
@@ -33136,6 +33166,38 @@ def convert_port(sm, m):
     signed_metadata(port, m.type)
     if two:
         port["two_state"] = True
+    # IEEE 1800-2023 §§23.2.2.3 and 6.7.1. The output's internal
+    # declaration is omitted from decls, so carry its storage on the port.
+    backing = getattr(m, "internalSymbol", None)
+    if direction == "out" and type(backing).__name__ == "NetSymbol":
+        nk = backing.netType.netKind.name
+        if getattr(backing, "delay", None) is not None:
+            return unsupported(sm, m, "NetSymbol:delay")
+        if nk in ("Wire", "Tri", "UWire"):
+            port["net"] = True
+        elif nk in ("Tri0", "Tri1", "Supply0", "Supply1",
+                    "WAnd", "WOr", "TriAnd", "TriOr"):
+            # Reuse declaration startup only where no driver needs
+            # resolution. Check all owners, including child outputs.
+            if drivers is None:
+                drivers = _legacy_driver_lookup()
+            records = list(drivers(backing))
+            if backing.initializer is not None:
+                return unsupported(sm, m, "NetSymbol:" + nk)
+            port["net"] = True
+            if records:
+                # IEEE 1800-2023 §6.6.3. On each bit a sole wired
+                # driver supplies its value, including z. A pull or
+                # supply is an additional driver even on that bit.
+                if nk not in ("WAnd", "WOr", "TriAnd", "TriOr"):
+                    return unsupported(sm, m, "NetSymbol:" + nk)
+                if not _legacy_port_drivers_disjoint(records, w):
+                    return unsupported(sm, m, "NetSymbol:" + nk)
+            else:
+                decl = convert_net(sm, backing)
+                if decl.get("kind") != "Net":
+                    return decl
+                port["init"] = decl["init"]
     initializer = getattr(m, "initializer", None)
     if initializer is None:
         initializer = getattr(getattr(m, "internalSymbol", None), "initializer", None)
@@ -34755,6 +34817,7 @@ def convert_module(sm, inst):
     processes = []
     functions = []
     primitives = []
+    drivers = _legacy_driver_lookup()
     others = []
     global _ELAB_CURRENT_SCOPE
     for m, route in members:
@@ -34772,6 +34835,11 @@ def convert_module(sm, inst):
                     if backing_kind not in ("VariableSymbol", "NetSymbol"):
                         others.append(unsupported(sm, m, "PortConnection:storage"))
                     elif backing_kind == "NetSymbol":
+                        if (m.direction.name == "Out"
+                                and not _legacy_port_drivers_disjoint(
+                                    drivers(backing), int(backing.type.bitWidth))):
+                            decls.append(unsupported(sm, m, "PortConnection:driver", m.name))
+                            continue
                         declaration = convert_net(sm, backing)
                         if isinstance(declaration, list):
                             decls.extend(declaration)
@@ -34792,7 +34860,7 @@ def convert_module(sm, inst):
                                                 "bits": "z" * item.get("width", 1)}
                         decls.extend(declarations)
                 else:
-                    ports.append(convert_port(sm, m))
+                    ports.append(convert_port(sm, m, drivers))
             elif k in ("Variable", "Net"):
                 if route and (tuple(route), m.name) in hierarchy["port_names"]:
                     continue

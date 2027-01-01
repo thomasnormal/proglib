@@ -192,7 +192,7 @@ the owning process body).
 
 ### Port
 
-Key order: `kind`, `span`, `name`, `dir`, `width`, optional `signed`, optional `two_state`, optional `init`.
+Key order: `kind`, `span`, `name`, `dir`, `width`, optional `signed`, optional `two_state`, optional `net`, optional `init`.
 
 ```json
 {"kind": "Port", "span": {...}, "name": "a", "dir": "in", "width": 8,
@@ -210,6 +210,12 @@ the cycle runner models a connected, initially unknown external driver.
 Signed types carry optional `signed: true` metadata independently of their
 state count. Two-state nets, reversed-range, aggregate, symbolic two-state
 and symbolic signed declarations remain `Unsupported`.
+
+`net: true` preserves an ordinary output net's storage when its internal
+declaration is represented by the port. An undriven wire starts at z
+(IEEE 1800-2023 §6.7.1). This includes an implicitly typed net output
+under §23.2.2.3. Undriven pull and supply outputs retain the same
+literal `init` as the corresponding net declarations (§§6.6.5–6).
 
 `init`, when present, retains the input's default expression or the output
 variable's initializer, including two-state conversion. The time-zero runner

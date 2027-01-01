@@ -47,7 +47,7 @@ with `p k = true` (witness-builder for race theorems).
 5. Comb settle again. The result is the cycle's trace snapshot.
 
 `run` starts from `initState`: declaration initializers where present,
-all-x otherwise (LRM §6.8 startup — verified: pre-reset `counter` is x).
+otherwise z for nets and x for four-state variables (§§6.6 and 6.8).
 
 ## Semantic decisions beyond the contract text
 
@@ -511,12 +511,16 @@ def applyInputs (d : Design) (inputs : SvState) (st : SvState) : SvState :=
       else state)
     st
 
-/-- LRM startup state (§6.8): declaration initializers where present,
-all-x otherwise, converting two-state variables to zero in declaration order. -/
+/-- IEEE 1800-2023 §§6.6 and 6.8. An ordinary undriven net reads z.
+A variable starts at x or zero according to its declared type. Explicit
+values, including the implicit pulls on tri0 and tri1, take precedence. -/
+def Decl.startValue (dc : Decl) : LVec :=
+  let value := dc.init.getD (if dc.isNet then LVec.replicate dc.width .lz else LVec.xVec dc.width)
+  if dc.twoState then value.toTwoState else value
+
+/-- Startup state in declaration order, before continuous assignments settle. -/
 def initState (d : Design) : SvState :=
-  d.decls.toList.map fun dc =>
-    let value := dc.init.getD (LVec.xVec dc.width)
-    (dc.name, if dc.twoState then value.toTwoState else value)
+  d.decls.toList.map fun dc => (dc.name, dc.startValue)
 
 /-- One clock cycle — exactly the contract's 5 sub-steps. `k` is the oracle
 invocation counter carried across cycles (default `0` gives the

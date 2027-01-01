@@ -39,6 +39,79 @@ class Ports(unittest.TestCase):
         self.assertEqual([port.get("signed", False) for port in ports], [True, True])
         self.assertFalse(any(node.get("kind") == "Unsupported" for node in nodes(design)))
 
+    def test_undriven_output_nets_use_declaration_defaults(self):
+        module = lower("module e(output tri0 a, output tri1 b, "
+                       "output supply0 c, output supply1 d, "
+                       "output wand e0, output wor f); endmodule")["modules"][0]
+        self.assertEqual([p["init"]["bits"] for p in module["ports"]],
+                         ["0", "1", "0", "1", "z", "z"])
+        self.assertTrue(all(p["net"] for p in module["ports"]))
+
+    def test_child_output_drivers_before_net_collapse(self):
+        for kind in ("wand", "wor", "triand", "trior", "wire"):
+            for double in (False, True):
+                head = (f"module e(input wire [3:0] a,b, output {kind} [3:0] y); "
+                        "branch u(a,b,y); endmodule ")
+                if double:
+                    head += ("module branch(input wire [3:0] s,t, output wire [3:0] q); "
+                             "leaf v(s,t,q); endmodule module leaf")
+                else:
+                    head += "module branch"
+                head += "(input wire [3:0] a,b, output wire [3:0] y); "
+                for body, conflict in (
+                        ("assign y=a;", False),
+                        ("assign y[3:2]=a[3:2]; assign y[1:0]=b[1:0];", False),
+                        ("assign y=a; assign y=b;", True),
+                        ("assign y=a; assign y[1]=b[1];", True),
+                        ("assign y=a; buf g(y[0],1'b1);", True)):
+                    with self.subTest(kind=kind, double=double, body=body):
+                        m = lower(head + body + " endmodule")["modules"][0]
+                        rejected = any(d.get("sv_kind") == "PortConnection:driver"
+                                       for d in m["decls"])
+                        self.assertEqual(rejected, conflict)
+                        if not conflict:
+                            self.assertFalse(any(n.get("kind") == "Unsupported"
+                                                 for n in nodes(m)))
+
+    def test_wired_output_resolution_is_per_bit(self):
+        for kind, tag in (("wand", "WAnd"), ("wor", "WOr"),
+                          ("triand", "TriAnd"), ("trior", "TriOr")):
+            head = f"module e(input wire [3:0] a, output {kind} [3:0] y); "
+            for body in ("assign y=a;", "assign y[1:0]=a[1:0];",
+                         "assign y[3:2]=a[3:2]; assign y[1:0]=a[1:0];"):
+                with self.subTest(kind=kind, body=body):
+                    m = lower(head + body + " endmodule")["modules"][0]
+                    self.assertTrue(m["ports"][1].get("net", False))
+                    self.assertNotIn("init", m["ports"][1])
+                    self.assertFalse(any(n.get("kind") == "Unsupported" for n in nodes(m)))
+            for body in ("assign y=a; assign y=~a;",
+                         "assign y[2:1]=a[2:1]; assign y[1:0]=a[1:0];"):
+                with self.subTest(kind=kind, body=body):
+                    m = lower(head + body + " endmodule")["modules"][0]
+                    self.assertEqual(m["ports"][1].get("sv_kind"), "NetSymbol:" + tag)
+
+    def test_pull_output_requires_resolution_with_other_driver(self):
+        for source in (
+            "module e(input wire a, output tri0 y); assign y=a; endmodule",
+            "module e(input wire a, output tri0 y); buf b(y,a); endmodule",
+            "module child(output wire b); assign b=1'bz; endmodule "
+            "module e(output tri0 y); child c(y); endmodule",
+        ):
+            with self.subTest(source=source):
+                m = lower(source)["modules"][0]
+                self.assertIn("NetSymbol:Tri0", [p.get("sv_kind") for p in m["ports"]])
+
+    def test_ordinary_output_net_storage(self):
+        for source in (
+            "module e(output wire a, output b, output logic c); endmodule",
+            "module e(a,b,c); output a,b,c; wire a; reg c; endmodule",
+        ):
+            with self.subTest(source=source):
+                m = lower(source)["modules"][0]
+                self.assertEqual([(p["name"], p.get("net", False)) for p in m["ports"]],
+                                 [("a", True), ("b", True), ("c", False)])
+                self.assertEqual(m["decls"], [])
+
     def test_signed_relational_operator_keeps_signed_tag(self):
         design = lower(
             'module e(input logic signed [7:0] a, b, output logic lt); '

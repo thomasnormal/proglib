@@ -3,6 +3,127 @@
   "fuel": 1000,
   "cases": [
     {
+      "name": "m0_wired_output",
+      "example": "m0_wired_output",
+      "signals": [
+        "wa",
+        "wo",
+        "ta",
+        "to_bus"
+      ],
+      "stimulus": [
+        {
+          "a": "0000"
+        },
+        {
+          "a": "1111"
+        },
+        {
+          "a": "xxxx"
+        },
+        {
+          "a": "zzzz"
+        },
+        {
+          "a": "01xz"
+        },
+        {
+          "a": "zx10"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §6.6.3. A single driver on each wired output preserves 0, 1, x and z."
+    },
+    {
+      "name": "output_net",
+      "example": "output_net",
+      "signals": [
+        "bare",
+        "driven",
+        "implicit_wire",
+        "uninit",
+        "two",
+        "fixed_value",
+        "floating_tri",
+        "unique_net",
+        "gnd",
+        "vcc",
+        "and_net",
+        "or_net"
+      ],
+      "stimulus": [
+        {
+          "a": "01xz"
+        },
+        {
+          "a": "1xz0"
+        },
+        {
+          "a": "xz01"
+        },
+        {
+          "a": "z01x"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §§6.6, 6.7.1 and 23.2.2.3. Undriven ordinary wires float at z. Driven, supply and variable outputs keep their own values."
+    },
+    {
+      "name": "pull_output",
+      "example": "output_net",
+      "signals": [
+        "lo",
+        "hi"
+      ],
+      "stimulus": [
+        {
+          "a": "01xz"
+        },
+        {
+          "a": "1xz0"
+        },
+        {
+          "a": "xz01"
+        },
+        {
+          "a": "z01x"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §6.6.5. Undriven tri0 and tri1 outputs carry pull values.",
+      "oracle_disagreement": {
+        "id": "iverilog-pull-output",
+        "sim": "iverilog",
+        "declared": "2027-01-01",
+        "reference": "IEEE 1800-2023 §6.6.5. Xcelium 26.09-s001 observes lo=0 hi=1 on all four cycles.",
+        "observed": "Icarus 13.0 (s20250103-64-gdad78d525) observes z on both pull outputs when connected to the testbench.",
+        "retirement_condition": "Review and remove when Icarus retains the implicit pull values through port connections.",
+        "source_sha256": "20410fa1dab7cb456c91f2da432057166f087afe14a8de0f5ad5ee54083e04ec",
+        "envelope_sha256": "1d72831315813ea4a3e03b5b195cccae41fd3f45116e8be6b82ae10f15e4cda2",
+        "case_sha256": "7d6f7478bba05cd4776002e16f05d1dbdb66f6e297746879d8586e91c4eb8020",
+        "testbench_sha256": "df89f9198e87524403c55454a7fed6e0aa1520ffadd92e32b580d5df865e2cd3",
+        "sigma": "src",
+        "sim_trace": [
+          "CYCLE 0 lo=z hi=z",
+          "CYCLE 1 lo=z hi=z",
+          "CYCLE 2 lo=z hi=z",
+          "CYCLE 3 lo=z hi=z"
+        ],
+        "lean_trace": [
+          "CYCLE 0 lo=0 hi=1",
+          "CYCLE 1 lo=0 hi=1",
+          "CYCLE 2 lo=0 hi=1",
+          "CYCLE 3 lo=0 hi=1"
+        ]
+      }
+    },
+    {
+      "name": "m0_net_start",
+      "example": "m0_net_start",
+      "signals": ["floating", "driven", "unknown", "pulled", "zero", "fixed_value", "empty", "connected", "omitted"],
+      "stimulus": [
+        {"a": "01xz"}, {"a": "1xz0"}, {"a": "xz01"}, {"a": "z01x"}
+      ],
+      "measured": "IEEE 1800-2023 §§6.6 and 6.8. The undriven wire stays zzzz, the driven wire follows a, logic starts xxxx, tri1 reads 1111 and bit starts 0000. The variable initializer survives. The two open inputs float and the connected sibling tracks a."
+    },
+    {
       "name": "m0_two_clock_refuse",
       "example": "m0_two_clock",
       "refusal": "Clock:multiple",

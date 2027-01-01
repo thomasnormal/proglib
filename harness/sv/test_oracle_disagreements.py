@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the Icarus unary-plus exception exact, observable, and retireable."""
+"""Keep each simulator disagreement exact, observable, and retireable."""
 
 import contextlib
 import copy
@@ -21,13 +21,18 @@ import xcelium_golden
 
 
 class OracleDisagreementTests(unittest.TestCase):
+    name = "unary_plus_directed"
+    expected_id = "iverilog-unary-plus-xz"
+
     def setUp(self):
         self.root = Path(diff_test.REPO)
         cases = json.loads(Path(diff_test.CASES_JSON).read_text())["cases"]
         declared = [c for c in cases if "oracle_disagreement" in c]
-        self.assertEqual([c["name"] for c in declared], ["unary_plus_directed"])
-        self.case = copy.deepcopy(declared[0])
-        fixture = self.root / "Examples/system-verilog/unary_plus/unary_plus.sv"
+        self.assertCountEqual([c["name"] for c in declared],
+                              ["unary_plus_directed", "pull_output"])
+        self.case = copy.deepcopy(next(c for c in declared if c["name"] == self.name))
+        example = self.case["example"]
+        fixture = self.root / "Examples/system-verilog" / example / (example + ".sv")
         self.source = fixture.read_bytes()
         self.envelope = fixture.with_suffix(".sv.json").read_bytes()
         self.tb = diff_test.gen_tb.generate_tb(json.loads(self.envelope), self.case)
@@ -43,7 +48,7 @@ class OracleDisagreementTests(unittest.TestCase):
         return diff_test.oracle_disagreement(**inputs)
 
     def test_exact_observed_disagreement_is_recognized(self):
-        self.assertEqual(self.check(), "iverilog-unary-plus-xz")
+        self.assertEqual(self.check(), self.expected_id)
 
     def test_every_changed_input_invalidates_the_binding(self):
         for field in ("source", "envelope", "tb_text"):
@@ -121,7 +126,7 @@ class OracleDisagreementTests(unittest.TestCase):
     def test_report_counts_disagreement_separately_and_shows_both_traces(self):
         status, output = self.run_main()
         self.assertEqual(status, 0, output)
-        self.assertIn("DECLARED DISAGREEMENT (iverilog-unary-plus-xz)", output)
+        self.assertIn(f"DECLARED DISAGREEMENT ({self.expected_id})", output)
         self.assertIn("0 matched, 1 declared simulator disagreement(s), 0 failed", output)
         self.assertNotIn("PASS", output)
         self.assertIn(self.sim_trace[2], output)
@@ -148,6 +153,11 @@ class OracleDisagreementTests(unittest.TestCase):
                 status, output = self.run_main(sim_trace=self.lean_trace, **inputs)
                 self.assertEqual(status, 0, output)
                 self.assertIn("1 matched, 0 declared simulator disagreement(s), 0 failed", output)
+
+
+class PullOutputDisagreementTests(OracleDisagreementTests):
+    name = "pull_output"
+    expected_id = "iverilog-pull-output"
 
 
 class Phase2DisagreementTests(unittest.TestCase):

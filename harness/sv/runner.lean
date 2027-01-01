@@ -162,6 +162,9 @@ def parsePortE (j : Json) : Except String Decl := do
       let twoState ← match getFOpt j "two_state" with
         | none => pure false
         | some value => value.getBool?
+      let isNet ← match getFOpt j "net" with
+        | none => pure false
+        | some value => value.getBool?
       let direction ← getStrF j "dir"
       let init ← match direction, getFOpt j "init" with
         | "out", some initializer =>
@@ -172,7 +175,7 @@ def parsePortE (j : Json) : Except String Decl := do
         | _, _ => pure none
       match direction with
       | "in" => return { name, width, isSigned, twoState, isInput := true }
-      | "out" => return { name, width, isSigned, twoState, isOutput := true, init }
+      | "out" => return { name, width, isSigned, twoState, isOutput := true, isNet, init }
       | d => .error s!"port '{name}': unknown dir '{d}'"
   | "Unsupported" =>
       .error s!"unsupported port ({(getStrF j "sv_kind").toOption.getD "?"})"
@@ -182,7 +185,8 @@ def parsePortE (j : Json) : Except String Decl := do
 non-literal `Net` init would be an implicit continuous-assign driver — absent
 from the M0 examples, rejected loudly here). -/
 def parseDeclE (j : Json) : Except String Decl := do
-  match ← getStrF j "kind" with
+  let kind ← getStrF j "kind"
+  match kind with
   | "Var" | "Net" =>
       let name ← getStrF j "name"
       let width ← getNatF j "width"
@@ -193,7 +197,10 @@ def parseDeclE (j : Json) : Except String Decl := do
             match ← parseExpr ji with
             | .lit v => pure (some v)
             | _ => .error s!"decl '{name}': non-literal initializer (outside M0 harness support)"
-      return { name, width, isSigned, init }
+      let twoState ← match getFOpt j "two_state" with
+        | none => pure false
+        | some value => value.getBool?
+      return { name, width, isSigned, twoState, isNet := kind == "Net", init }
   | "Unsupported" =>
       .error s!"unsupported decl ({(getStrF j "sv_kind").toOption.getD "?"})"
   | k => .error s!"unknown decl kind '{k}'"

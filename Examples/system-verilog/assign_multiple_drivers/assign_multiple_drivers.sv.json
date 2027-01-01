@@ -54,7 +54,8 @@
             },
             "name": "y",
             "dir": "out",
-            "width": 1
+            "width": 1,
+            "net": true
           }
         ],
         "decls": [],
