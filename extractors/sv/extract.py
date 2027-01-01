@@ -40524,6 +40524,13 @@ def _convert_member_sym(sm, m, k, path=()):
             return None     # WP-PROC X1
         return convert_var_sym(sm, m)
     if k == "Net":
+        # §§6.6, 10.3, 27.4. A net declaration assignment drives the
+        # net continuously in each active instance. Net metadata alone
+        # has no expression for that driver. Do not let the loader
+        # recover a declaration that would silently read as undriven.
+        if (m.initializer is not None
+                and str(m.netType.netKind).split(".")[-1] == "Wire"):
+            return unsupported(sm, m, "NetSymbol:net-z")
         return convert_net_sym(sm, m)
     if k == "ProceduralBlock":
         if type(getattr(m, "syntax", None)).__name__ == \
