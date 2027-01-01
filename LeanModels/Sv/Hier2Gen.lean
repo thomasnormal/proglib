@@ -388,6 +388,111 @@ theorem Design2.driverGuard_of_ok {names inputs : List String} {m : Design2}
     m.driverGuard names inputs = m := by
   simp [Design2.driverGuard, h]
 
+/-! ### Guard-preserved procedural windows
+
+`clockGuardProc` either keeps the procedural write windows of a supported
+process or replaces it with an unsupported process. The latter has no
+procedural windows, so pairwise disjointness transports through both the
+clock guard and the driver's appended refusal process.
+-/
+
+/-- `clockGuardProc` preserves a process's procedural windows or produces an
+unsupported process with an empty write set. -/
+theorem procWins_clockGuardProc_eq_or_nil
+    (clocks : List String) (i : PInst) (c : Design2) (p : Process2) :
+    (clockGuardProc clocks i c p).procWins = p.procWins ∨
+      (clockGuardProc clocks i c p).procWins = [] := by
+  cases p with
+  | alwaysFF clock b =>
+      unfold clockGuardProc
+      simp only [Process2.clock?]
+      split
+      · simp [Process2.procWins]
+      · split
+        · split <;> simp [Process2.procWins]
+        · simp [Process2.procWins]
+  | alwaysPlain clock b =>
+      unfold clockGuardProc
+      simp only [Process2.clock?]
+      split
+      · simp [Process2.procWins]
+      · split
+        · split <;> simp [Process2.procWins]
+        · simp [Process2.procWins]
+  | alwaysComb b => simp [clockGuardProc, Process2.clock?, Process2.procWins]
+  | assign t e => simp [clockGuardProc, Process2.clock?, Process2.procWins]
+  | alwaysFFR clock rstn b resetHigh =>
+      unfold clockGuardProc
+      simp only [Process2.clock?]
+      split
+      · simp [Process2.procWins]
+      · split
+        · split <;> simp [Process2.procWins]
+        · simp [Process2.procWins]
+  | unsupported k msg => simp [clockGuardProc, Process2.clock?, Process2.procWins]
+
+/-- Pairwise procedural-window disjointness survives the clock guard map. -/
+theorem pairwise_procDisj_clockGuardProc
+    {winsDisj : Process2 → Process2 → Prop}
+    (hshape : ∀ p q, winsDisj p q ↔
+      ∀ a ∈ p.procWins, ∀ b ∈ q.procWins, a.overlaps b = false)
+    (clocks : List String) (i : PInst) (c : Design2) (ps : List Process2)
+    (hps : ps.Pairwise winsDisj) :
+    (ps.map (clockGuardProc clocks i c)).Pairwise winsDisj := by
+  rw [List.pairwise_map]
+  induction ps with
+  | nil => simp
+  | cons p ps ih =>
+      simp only [List.pairwise_cons] at hps ⊢
+      rcases hps with ⟨hp, htail⟩
+      refine ⟨?_, ih htail⟩
+      intro q hq
+      apply (hshape (clockGuardProc clocks i c p) (clockGuardProc clocks i c q)).mpr
+      intro a ha b hb
+      rcases procWins_clockGuardProc_eq_or_nil clocks i c p with hp' | hp'
+      · rcases procWins_clockGuardProc_eq_or_nil clocks i c q with hq' | hq'
+        · have ha0 : a ∈ p.procWins := by simpa [hp'] using ha
+          have hb0 : b ∈ q.procWins := by simpa [hq'] using hb
+          exact (hshape p q).mp (hp q hq) a ha0 b hb0
+        · simp [hq'] at hb
+      · simp [hp'] at ha
+
+/-- Pairwise procedural-window disjointness survives `Design2.clockGuard`. -/
+theorem pairwise_procDisj_clockGuard
+    {winsDisj : Process2 → Process2 → Prop}
+    (hshape : ∀ p q, winsDisj p q ↔
+      ∀ a ∈ p.procWins, ∀ b ∈ q.procWins, a.overlaps b = false)
+    (clocks : List String) (i : PInst) (c : Design2)
+    (hps : c.processes.toList.Pairwise winsDisj) :
+    (c.clockGuard clocks i).processes.toList.Pairwise winsDisj := by
+  unfold Design2.clockGuard
+  simpa [Array.toList_map] using
+    pairwise_procDisj_clockGuardProc hshape clocks i c c.processes.toList hps
+
+/-- Pairwise procedural-window disjointness survives `Design2.driverGuard`.
+The appended refusal process has no procedural windows. -/
+theorem pairwise_procDisj_driverGuard
+    {winsDisj : Process2 → Process2 → Prop}
+    (hshape : ∀ p q, winsDisj p q ↔
+      ∀ a ∈ p.procWins, ∀ b ∈ q.procWins, a.overlaps b = false)
+    (names inputs : List String) (m : Design2)
+    (hps : m.processes.toList.Pairwise winsDisj) :
+    (m.driverGuard names inputs).processes.toList.Pairwise winsDisj := by
+  unfold Design2.driverGuard
+  split
+  · exact hps
+  · simp only [Array.toList_push, List.pairwise_append]
+    refine ⟨hps, ?_, ?_⟩
+    · simp [hshape]
+    · intro p hp b hb
+      have hb' : b = Process2.unsupported "PortConn:driver"
+          (driversMsg m.name names inputs m.processes.toList) := by simpa using hb
+      rcases hb' with rfl
+      apply (hshape p (Process2.unsupported "PortConn:driver"
+        (driversMsg m.name names inputs m.processes.toList))).mpr
+      intro a0 ha0 b0 hb0
+      simp [Process2.procWins] at hb0
+
 /-- **`instantiateH` decomposed**: the recursive instantiation, and the
 top's one-driver rule passing on its result (vacuous for an instance-free
 top). -/
