@@ -37174,7 +37174,7 @@ def _syntax_range_dims(sm, holder, scope):
     return dims
 
 
-def _type_packed_dims(sm, t, type_syntax, scope, depth=0):
+def _type_packed_dims(sm, t, type_syntax, scope, depth=0, *, declaration_only=False):
     """The packed dimensions of a declared type, outermost first, each bound
     converted in the scope that DECLARES it (IEEE 1800-2023 §6.18: a typedef
     is elaborated where it is declared, §7.4.1 packed arrays).
@@ -37187,6 +37187,10 @@ def _type_packed_dims(sm, t, type_syntax, scope, depth=0):
     across packages, a packed array of a typedef, and a typedef of such an
     array, as the type of a port, a variable, a parameter or a local.
 
+    With declaration_only, follow aliases to the first array declaration
+    and return just its written ranges. An aggregate element already has
+    its own shape and need not have a fixed width.
+
     None when a level is irregular: the caller keeps its loud path."""
     if depth > 32 or t is None:
         return None
@@ -37197,7 +37201,8 @@ def _type_packed_dims(sm, t, type_syntax, scope, depth=0):
             return None
         return _type_packed_dims(
             sm, target.type, getattr(target, "typeSyntax", None),
-            getattr(t, "parentScope", None) or scope, depth + 1)
+            getattr(t, "parentScope", None) or scope, depth + 1,
+            declaration_only=declaration_only)
     if name == "PackedArrayType":
         if type_syntax is None:
             return None
@@ -37214,10 +37219,14 @@ def _type_packed_dims(sm, t, type_syntax, scope, depth=0):
             if type(element).__name__ != "PackedArrayType":
                 return None
             element = element.elementType
+        if declaration_only:
+            return here
         rest = _type_packed_dims(sm, element, None, scope, depth + 1)
         if rest is None:
             return None
         return here + rest
+    if declaration_only:
+        return None
     if name == "ScalarType":
         return []
     canonical = t.canonicalType
@@ -37483,6 +37492,19 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
             elem = _aggregate_shape_sym(sm, ct.elementType, type_syntax,
                                         None, depth + 1, scope)
             if elem is not None and elem.get("kind") == "struct":
+                # IEEE 1800-2023 §§6.18, 7.4.1, 23.10. The field or its
+                # typedef declares the range. Project it in that scope,
+                # independently of the already-projected struct layout.
+                owner = scope or getattr(t, "parentScope", None) or _SYM.scope
+                if (_sym_family_point_dependent()
+                        and _sym_syntax_point_dependent(type_syntax, owner)):
+                    dims = _type_packed_dims(sm, t, type_syntax, owner,
+                                             declaration_only=True)
+                    if not dims or len(dims) != 1:
+                        return None
+                    # Keep canonical literal bounds for a fixed range.
+                    if any(dims[0][key]["kind"] != "Int" for key in ("msb", "lsb")):
+                        return {"kind": "array", **dims[0], "elem": elem}
                 return {
                     "kind": "array",
                     "msb": {"kind": "Int", "span": None, "value": int(ct.range.left)},
@@ -37492,9 +37514,10 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
         if cname == "UnpackedStructType":
             fields = []
             for field in ct:
-                fsyntax = getattr(getattr(field, "declaredType", None), "typeSyntax", None)
+                fsyntax = _decl_type_syntax(field)
                 shape = _aggregate_shape_sym(sm, field.type, fsyntax,
-                                             getattr(field, "syntax", None), depth + 1)
+                                             getattr(field, "syntax", None), depth + 1,
+                                             getattr(field, "parentScope", None))
                 if shape is None:
                     return None
                 fields.append({"name": field.name, "type": shape})
