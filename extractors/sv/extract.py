@@ -31366,32 +31366,45 @@ def _sva_seq(node):
     return current or {"kind": "SvaUnsupported", "sv_kind": "EmptySequence"}
 
 
+def _sva_inherits_disable(syntax):
+    """Look up a default disable declaration in enclosing lexical scopes."""
+    scope = syntax.parent
+    while scope is not None:
+        if any(member.kind == SyntaxKind.DefaultDisableDeclaration
+               for member in getattr(scope, "members", ())):
+            return True
+        scope = scope.parent
+    return False
+
+
 def _sva_property_ast(statement):
     global _SVA_UNPACKED_NAMES, _SVA_SCOPE
-    previous_unpacked = _SVA_UNPACKED_NAMES
-    previous_scope = _SVA_SCOPE
-    _SVA_UNPACKED_NAMES = _sva_unpacked_names(statement)
-    _SVA_SCOPE = statement.parentScope
     data = json.loads(statement.syntax.to_json())
     spec = data.get("statement", {}).get("propertySpec", {})
     clocking = spec.get("clocking", {})
     event = clocking.get("expr", {}).get("expr", {})
+    # IEEE 1800-2023 §§9.4.2, 16.12, 16.15. An event iff filters clock
+    # ticks. A default disable aborts attempts unless explicitly overridden.
+    # SvaCheck cannot retain either implicit condition. Leave the property
+    # without an executable AST so SvaContract refuses it by name.
+    if "iffClause" in event or ("disable" not in spec and _sva_inherits_disable(statement.syntax)):
+        return None
     edge_kind = event.get("edge", {}).get("kind", "")
     edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
             "negedge" if edge_kind == "NegEdgeKeyword" else "any")
     clock = event.get("expr", {}).get("identifier", {}).get("text")
     if not clock:
-        _SVA_UNPACKED_NAMES = previous_unpacked
-        _SVA_SCOPE = previous_scope
         return None
     statement_kind = data.get("statement", {}).get("kind", "")
     p_kind = ("assert" if statement_kind == "AssertPropertyStatement" else
               "assume" if statement_kind == "AssumePropertyStatement" else
               "cover" if statement_kind == "CoverPropertyStatement" else None)
     if p_kind is None:
-        _SVA_UNPACKED_NAMES = previous_unpacked
-        _SVA_SCOPE = previous_scope
         return None
+    previous_unpacked = _SVA_UNPACKED_NAMES
+    previous_scope = _SVA_SCOPE
+    _SVA_UNPACKED_NAMES = _sva_unpacked_names(statement)
+    _SVA_SCOPE = statement.parentScope
     root = _sva_unwrap(spec.get("expr"))
     if isinstance(root, dict) and root.get("kind") == "ImplicationPropertyExpr":
         op = root.get("op", {}).get("kind")
