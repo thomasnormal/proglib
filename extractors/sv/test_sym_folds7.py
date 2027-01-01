@@ -188,9 +188,82 @@ class EnumMemberWidths(unittest.TestCase):
         self.assertEqual(kinds(ps[3]), [])
         self.assertEqual(kinds(ps[4]), [])
 
-    def test_explicit_literals_in_parametric_base_stay(self):
+    def test_explicit_literals_do_not_fix_an_enum_base_width(self):
+        # IEEE 1800-2023 §§6.19, 6.24.1 and 11.4.5. At N=3 the input
+        # 101 stays 101 through the cast and compares unequal to S1.
         ps = self.procs_from(EXPLICIT_PARAM_ENUM, "explicit_param_enum")
-        self.assertNotIn("ConversionExpression:parameter-dependent-width", kinds(ps[0]))
+        self.assertCountEqual(kinds(ps[0]), [
+            "ConversionExpression:parameter-dependent-width",
+            "EnumValueSymbol:default-point-value",
+        ])
+
+    def test_enum_cast_before_package_element_resize(self):
+        # The package element conversion can return before the ordinary
+        # cast path. At a=1 the selected 5 gives 1 at N=2 and 5 at N=3.
+        for width in ("N", "2"):
+            source = f"""
+package enum_element_p;
+  localparam logic [1:0][3:0] TABLE = 8'h5a;
+endpackage
+module enum_element #(parameter int N = 2)
+  (input logic [2:0] a, output logic [3:0] y);
+  typedef enum logic [{width}-1:0] {{ZERO = 0, ONE = 1}} state_t;
+  state_t state;
+  assign state = state_t'(enum_element_p::TABLE[a[0]]);
+  assign y = state;
+endmodule
+"""
+            with self.subTest(width=width):
+                env = extract_sym(source, "enum_element")
+                if width == "N":
+                    self.assertEqual(kinds(env), ["ConversionExpression:parameter-dependent-width"])
+                else:
+                    self.assertEqual(kinds(env), [])
+                    self.assertTrue(any(n.get("kind") == "PackageAggElem" for n in nodes(env)))
+
+    def test_overridden_enum_width_in_queries_and_declarations(self):
+        # Exercise each use alone. A prior refusal must not mask a
+        # default-point width further down the same process.
+        for body, reason in (
+                ("assign y = (ONE == a);", "EnumValueSymbol:default-point-value"),
+                ("assign y = {1'b1, ONE};", "EnumValueSymbol:default-point-value"),
+                ("localparam int L = $bits(t); assign y = L;", "SysCall:$bits:type"),
+                ("t s; localparam int L = $bits(s); assign y = L;", "SysCall:$bits:type"),
+                ("logic [$bits(t)-1:0] v; assign v=a; assign y=v;", "SysCall:$bits:type"),
+                ("t s; logic [$bits(s)-1:0] v; assign v=a; assign y=v;",
+                 "Syntax:Identifier:VariableSymbol"),
+                ("typedef t [1:0] p; localparam int L=$bits(p); assign y=L;", "SysCall:$bits:type"),
+                ("typedef t p [1:0]; localparam int L=$bits(p); assign y=L;", "SysCall:$bits:type"),
+                ("typedef struct packed {logic valid; t data;} p;"
+                 " localparam int L=$bits(p); assign y=L;", "SysCall:$bits:type")):
+            for width in ("N", "2"):
+                with self.subTest(body=body, width=width):
+                    source = f"""
+module top #(parameter int N=2)(input logic [N-1:0] a, output logic [7:0] y);
+  typedef logic [{width}-1:0] word_t;
+  typedef enum word_t {{ZERO=0, ONE=1}} t;
+  {body}
+endmodule
+"""
+                    reasons = kinds(extract_sym(source, "top"))
+                    if width == "N":
+                        self.assertIn(reason, reasons)
+                    else:
+                        self.assertEqual(reasons, [])
+
+    def test_unused_enum_and_fixed_packed_alias_stay(self):
+        source = """
+module top #(parameter int N=2)(output logic [31:0] y);
+  typedef enum logic [N-1:0] {ZERO=0, ONE=1} unused_t;
+  typedef bit [4:0] a_t;
+  typedef a_t [2:0] word_t;
+  assign y = $bits(word_t);
+endmodule
+"""
+        env = extract_sym(source, "top")
+        self.assertEqual(kinds(env), [])
+        self.assertEqual([n["value"] for n in nodes(env)
+                          if n.get("bits_type_query")], [15])
 
     def procs_from(self, source, top):
         env = extract_sym(source, top)

@@ -367,16 +367,15 @@
               },
               "width": 64,
               "operand": {
-                "kind": "EnumRef",
+                "kind": "Unsupported",
                 "span": {
                   "line": 13,
                   "col": 15,
                   "end_line": 13,
                   "end_col": 17
                 },
-                "type": "s_t",
-                "member": "SA",
-                "from_package": null
+                "sv_kind": "EnumValueSymbol:default-point-value",
+                "text": "SA"
               }
             }
           },
@@ -430,16 +429,15 @@
                     "name": "a"
                   },
                   {
-                    "kind": "EnumRef",
+                    "kind": "Unsupported",
                     "span": {
                       "line": 14,
                       "col": 19,
                       "end_line": 14,
                       "end_col": 21
                     },
-                    "type": "s_t",
-                    "member": "SA",
-                    "from_package": null
+                    "sv_kind": "EnumValueSymbol:default-point-value",
+                    "text": "SA"
                   }
                 ]
               }

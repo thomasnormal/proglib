@@ -9993,6 +9993,10 @@ def _convert_conversion_expr(sm, e):
     if _SYM is not None and _contains_unsupported_package_enum_cast(e):
         return unsupported(sm, e, "ConversionExpression:Explicit")
     if kind == ConversionKind.Explicit:
+        # IEEE 1800-2023 §§6.19, 6.24.1. A fixed integer member list
+        # does not fix the width of the conversion at another binding.
+        if _SYM is not None and _sym_enum_width_point_dependent(e.type):
+            return unsupported(sm, e, "ConversionExpression:parameter-dependent-width")
         real_cast = _convert_real_integral_cast(sm, e)
         if real_cast is not None:
             return real_cast
@@ -17978,7 +17982,7 @@ def _sym_bits_query_exact(node):
     POINT: its one argument names a declared variable or net (not a
     parameter, a genvar, a type, an expression or an unpacked array) whose
     type is a scalar, a packed vector over explicit ranges or a fixed
-    typedef, an enum (`TypeRef`, resolved per point), or a packed
+    typedef, a fixed-width enum, or a packed
     struct/union whose layout is fixed at every point. Anything else is a
     default-point value (2026-10-28: `$bits(s)` of `struct packed {logic
     [N-1:0] x; ...}` read the default width at every point — verifier rows
@@ -18012,6 +18016,8 @@ def _sym_bits_symbol_exact(symbol):
     if canonical is None:
         return False
     cname = type(canonical).__name__
+    if _sym_contains_varying_enum(symbol.type):
+        return False
     if cname in ("ScalarType", "EnumType"):
         return True
     if cname in ("PackedStructType", "PackedUnionType"):
@@ -36195,14 +36201,14 @@ def _enum_members(ct):
 
 
 def _sym_enum_values_point_dependent(t):
-    """Whether an enum type's member VALUES can differ between the points
+    """Whether an enum member's value or width can differ between the points
     of the family (round 6 folds, the class behind the round 5 FOLDS
     verifier's blockers: an envelope value fixed at the default point). The
     `EnumType` node carries each member's DEFAULT-point value
     (`register_enum`), and Lean binds those at every point: `typedef enum
     logic [7:0] {EA = N, EB = N + 2} e_t; assign o1 = EB;` read 5 at `N = 5`
     (default `N = 3`) where Icarus 12.0 and the Yosys 0.53 netlist give 7
-    (scratch probe `gaps5/folds/d/fold_enm`). True when some member
+    (scratch probe `gaps5/folds/d/fold_enm`). True when the base width can vary or a member
     initializer names anything point-dependent
     (`_sym_syntax_point_dependent`; a member without one follows its
     predecessor); a reference to a member of such a type is refused
@@ -36223,25 +36229,9 @@ def _sym_enum_values_point_dependent(t):
             init = getattr(member, "initializer", None)
             if init is not None and _sym_syntax_point_dependent(init, scope):
                 return True
-        # Round 7 folds (round 6 FOLDS verifier blocker 2): a BASE type whose
-        # width depends on the point can change an implicit or width-sensitive
-        # member value (`{EA = -1}` is 2^N - 1, and an omitted member follows
-        # its predecessor).  A fully explicit list of fixed integral literals
-        # keeps the same integer member values at every point, so the source
-        # enum table can be rebound at the instantiated base width by
-        # `Param.lean` without retaining a default-point value.
-        members = [m for m in syn.members if type(m).__name__ != "Token"]
-        fixed_explicit = bool(members) and all(
-            getattr(member, "initializer", None) is not None
-            and not _sym_syntax_point_dependent(
-                getattr(member, "initializer", None), scope)
-            for member in members)
-        if fixed_explicit:
-            return False
-        if (_sym_syntax_point_dependent(getattr(syn, "baseType", None), scope)
-                or _sym_syntax_point_dependent(getattr(syn, "dimensions", None), scope)):
-            return True
-        return False
+        # IEEE 1800-2023 §§6.19, 11.4.5. Even the member ONE = 1
+        # has the width of its enum in a comparison or concatenation.
+        return _sym_enum_width_point_dependent(t)
     except Exception:
         return True
 
@@ -36270,6 +36260,28 @@ def _sym_enum_width_point_dependent(t):
         scope = _SYM.scope
         return (_sym_syntax_point_dependent(getattr(syn, "baseType", None), scope)
                 or _sym_syntax_point_dependent(getattr(syn, "dimensions", None), scope))
+    except Exception:
+        return True
+
+
+def _sym_contains_varying_enum(t):
+    """IEEE 1800-2023 §§7.2, 7.4, 20.6.2. A $bits query includes all
+    elements and fields. Follow Slang's resolved types through aliases
+    without treating a fixed array selector as an overridable name.
+    """
+    if not _sym_family_point_dependent():
+        return False
+    try:
+        ct = t.canonicalType
+        kind = type(ct).__name__
+        if kind == "EnumType":
+            return _sym_enum_width_point_dependent(t)
+        if kind in ("PackedArrayType", "FixedSizeUnpackedArrayType"):
+            return _sym_contains_varying_enum(ct.elementType)
+        if kind in ("PackedStructType", "PackedUnionType"):
+            return any(_sym_contains_varying_enum(field.type)
+                       for field in ct if type(field).__name__ == "FieldSymbol")
+        return False
     except Exception:
         return True
 
@@ -36974,6 +36986,9 @@ def _sym_expr_syscall(sm, e):
             return value if value.get("kind") != "Unsupported" else None
         if name not in SYM_SYSCALLS:
             return None
+        if (name == "$bits" and len(e.arguments) == 1
+                and _sym_contains_varying_enum(e.arguments[0].type)):
+            return unsupported(sm, e, "SysCall:$bits:type")
         if name == "$bits" and len(e.arguments) == 1 \
                 and type(e.arguments[0]).__name__ == "DataTypeExpression":
             resolved = None
@@ -37275,10 +37290,12 @@ def _syntax_name(sm, sn, scope, name, from_package):
             "from_package": pkg,
         }
     if cls == "TypeAliasType":
+        if _sym_contains_varying_enum(sym):
+            return _syntax_unsupported(sm, sn, "SysCall:$bits:type")
         # `$bits(type)` is a parser-native type query.  Preserve the query's
         # type operand as a resolved TypeBits node so the constant evaluator
         # can apply the alias's declared width without treating it as a
-        # signal identifier (IEEE 1800-2023 §20.7).
+        # signal identifier (IEEE 1800-2023 §20.6.2).
         target = getattr(sym, "targetType", None) or sym
         canonical = getattr(target, "canonicalType", None) or target
         width = (getattr(target, "bitWidth", None)
