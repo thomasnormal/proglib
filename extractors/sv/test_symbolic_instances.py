@@ -416,6 +416,109 @@ endmodule
         self.assertEqual(expr["left"]["else"]["kind"], "EnumRef")
         self.assertEqual(expr["right"]["kind"], "EnumRef")
 
+    def test_type_bits_does_not_freeze_a_parameter_dependent_width(self):
+        # IEEE 1800-2023 §§6.18 and 20.6.2. At W=9 instead of W=5,
+        # Icarus 13.0 and Xcelium 24.03-s004 give 9, 9, 10 and 36.
+        for decl in ("typedef logic [W-1:0] t;",
+                     "typedef logic [W-1:0] raw_t; typedef raw_t t;",
+                     "typedef struct packed { logic [W-1:0] v; logic f; } t;",
+                     "typedef logic [3:0] raw_t [W]; typedef raw_t t;"):
+            for body in ("assign y=$bits(t);",
+                         "localparam int L=$bits(t); assign y=L;",
+                         "logic [$bits(t)-1:0] a; assign y=$bits(a);"):
+                with self.subTest(decl=decl, body=body):
+                    env = self.extract("module top #(parameter int W=5)(output logic [31:0] y);"
+                                       f"{decl} {body} endmodule")
+                    self.assertIn("SysCall:$bits:type", sv_kinds(env))
+        env = self.extract("module top #(parameter int W=5)(output logic [31:0] y);"
+                           "assign y=$bits(logic [W-1:0]); endmodule")
+        self.assertIn("SysCall:$bits:type", sv_kinds(env))
+
+    def test_type_bits_packed_alias_dimensions(self):
+        # IEEE 1800-2023 §§6.18, 7.4.1, 20.6.2. The fixed case has
+        # three five-bit elements. Either dimension may depend on W.
+        for base, outer in (("4", "2"), ("W-1", "2"), ("4", "W-1")):
+            for use, body in enumerate((
+                    "assign y=$bits(t);",
+                    "localparam int L=$bits(t); assign y=L;",
+                    "logic [$bits(t)-1:0] a; assign y=$bits(a);",
+                    "if(W!=5) begin:g child u(.data($bits(t)),.y(y)); end else assign y=0;")):
+                with self.subTest(base=base, outer=outer, use=use):
+                    env = self.extract(f"""
+module child(input logic [31:0] data, output logic [31:0] y);
+  assign y=data;
+endmodule
+module top #(parameter int W=5)(output logic [31:0] y);
+  typedef bit [{base}:0] a_t;
+  typedef a_t [{outer}:0] t;
+  {body}
+endmodule
+""")
+                    if base == "4" and outer == "2":
+                        self.assertFalse(sv_kinds(env))
+                        if use == 2:
+                            self.assertEqual([x["width"] for x in find_kind(env, "TypeBits")], [15])
+                        else:
+                            self.assertEqual([x["value"] for x in find_kind(env, "Int")
+                                              if x.get("bits_type_query")], [15])
+                    else:
+                        self.assertIn("UninstantiatedDefSymbol:expression" if use == 3
+                                      else "SysCall:$bits:type", sv_kinds(env))
+
+    def test_type_bits_in_a_default_inactive_port(self):
+        for bound in ("W", "8"):
+            env = self.extract(f"""
+module child(input logic [31:0] a, output logic [31:0] y);
+  assign y=a;
+endmodule
+module top #(parameter int W=5)(output logic [31:0] y);
+  typedef logic [{bound}-1:0] t;
+  if (W==9) begin:g child u(.a($bits(t)),.y(y)); end
+  else assign y=0;
+endmodule
+""")
+            if bound == "W":
+                self.assertIn("UninstantiatedDefSymbol:expression", sv_kinds(env))
+            else:
+                self.assertFalse(sv_kinds(env))
+                self.assertEqual([x["value"] for x in find_kind(env, "Int")
+                                  if x.get("bits_type_query")], [8])
+
+    def test_type_bits_inactive_port_counts_all_unpacked_elements(self):
+        # IEEE 1800-2023 §20.6.2. At W=9 the inactive connection becomes
+        # active. The bit count is that of the entire fixed-size type.
+        for decl, typename, width in (
+                ("typedef logic [3:0] t [3];", "t", 12),
+                ("typedef logic [3:0] raw_t [3]; typedef raw_t t;", "t", 12),
+                ("typedef logic [2:0] t [2][4];", "t", 24),
+                ("typedef int t [3:0];", "t", 128),
+                ("", "pkg::array_t", 6)):
+            with self.subTest(decl=decl):
+                env = self.extract(f"""
+package pkg; typedef logic [2:0] array_t [2]; endpackage
+module child(input logic [31:0] data, output logic [31:0] y);
+  assign y=data;
+endmodule
+module top #(parameter int W=5)(output logic [31:0] y);
+  {decl}
+  if (W==9) begin:g child u(.data($bits({typename})),.y(y)); end
+  else assign y=0;
+endmodule
+""")
+                self.assertFalse(sv_kinds(env))
+                self.assertEqual([x["value"] for x in find_kind(env, "Int")
+                                  if x.get("bits_type_query")], [width])
+
+    def test_fixed_type_bits_in_a_parameter_family(self):
+        for typename, expected in (("t", 4), ("p::t", 3)):
+            env = self.extract("package p; typedef logic [2:0] t; endpackage "
+                               "module top #(parameter int W=5)(output logic [31:0] y);"
+                               "localparam int N=4; typedef logic [N-1:0] t;"
+                               f"assign y=$bits({typename}); endmodule")
+            self.assertFalse(sv_kinds(env))
+            self.assertEqual([x["value"] for x in find_kind(env, "Int")
+                              if x.get("bits_type_query")], [expected])
+
     def test_package_type_bits_constant_is_source_shaped(self):
         env = self.extract("""
 package widths;

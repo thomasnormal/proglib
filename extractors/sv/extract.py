@@ -1538,6 +1538,21 @@ def _bits_argument_source_ok(expression):
     return pure
 
 
+def _fixed_bits_type_width(ty, is_type_query):
+    """IEEE 1800-2023 §§6.24.3 and 20.6.2. Slang's bitWidth is zero
+    for an unpacked array. Its bitstream width includes all elements.
+    """
+    if not ty.isFixedSize:
+        return None
+    if ty.isBitstreamType():
+        return ty.bitstreamWidth
+    # A named real value remains outside the metadata-only path.
+    if (is_type_query and type(ty.canonicalType).__name__ == "FloatingType"
+            and ty.bitWidth in (32, 64)):
+        return ty.bitWidth
+    return None
+
+
 def _fixed_bits_query_width(expression):
     """Fixed bitstream queries inspect bound types, never operand values."""
     try:
@@ -1547,25 +1562,15 @@ def _fixed_bits_query_width(expression):
                 or len(expression.arguments) != 1):
             return None
         argument = expression.arguments[0]
-        if (argument.bad or not argument.type.isFixedSize
-                or expression.type.bitWidth != 32
+        if (argument.bad or expression.type.bitWidth != 32
                 or not expression.type.isSigned):
             return None
         # IEEE 1800-2023 §20.6.2: `$bits` determines the size from the
         # elaborated type and does not evaluate the enclosed expression. A
         # fixed-width function call or post-increment is therefore safe here;
         # dynamic-size containers remain outside this metadata-only path.
-        if (argument.type.isBitstreamType()):
-            return argument.type.bitstreamWidth
-        # IEEE 1800 §6.24.3 defines real and shortreal as fixed-size types
-        # for `$bits(type)` even though their runtime values are opaque to the
-        # flat self-check store. A DataTypeExpression is type inspection only;
-        # a named real value remains outside this metadata-only slice.
-        if (type(argument).__name__ == "DataTypeExpression"
-                and type(argument.type.canonicalType).__name__ == "FloatingType"
-                and argument.type.bitWidth in (32, 64)):
-            return argument.type.bitWidth
-        return None
+        return _fixed_bits_type_width(
+            argument.type, type(argument).__name__ == "DataTypeExpression")
     except Exception:
         return None
 
@@ -18027,7 +18032,8 @@ def _syntax_bits_declared_signal(sm, sn, scope):
 
     The returned ``Ident`` is consumed by the existing ``SysCall`` evaluator,
     which looks up the declaration width in the instantiated environment.
-    Expressions, types, parameters, and unresolved names remain unsupported.
+    A varying type alias is refused here. Fixed types, parameters and
+    other expressions continue through the ordinary syntax conversion.
     """
     try:
         while getattr(sn, "kind", None) == SyntaxKind.ParenthesizedExpression:
@@ -18037,8 +18043,14 @@ def _syntax_bits_declared_signal(sm, sn, scope):
             sn = children[0]
         if getattr(sn, "kind", None) != SyntaxKind.IdentifierName:
             return None
-        name = str(sn).strip()
-        symbol = scope.lookupName(name)
+        name = sn.identifier.valueText
+        symbol = (scope or _SYM.scope).lookupName(name)
+        if type(symbol).__name__ == "TypeAliasType":
+            # Other uses of a type name (e.g. an enum cast) do not ask
+            # for a frozen bit count. Leave their common lookup unchanged.
+            if not _sym_bits_type_fixed(symbol, sn, scope):
+                return _syntax_unsupported(sm, sn, "SysCall:$bits:type")
+            return None
         if not _sym_bits_symbol_exact(symbol):
             return None
         width = getattr(getattr(symbol, "type", None), "bitWidth", None)
@@ -36863,6 +36875,19 @@ def _sym_runtime_signed_widening(sm, e, op, inner, tw):
             "span": node_span(sm, e), "width": tw, "operand": inner}
 
 
+def _sym_bits_type_fixed(symbol, syntax, scope):
+    """IEEE 1800-2023 §§6.18 and 20.6.2. The queried type belongs to
+    this instance. A literal width is sound only if it cannot vary across
+    parameter overrides or generate iterations. Follow the bound alias
+    through its own declaration scope, including unpacked dimensions.
+    """
+    if not _sym_family_point_dependent():
+        return True
+    if type(symbol).__name__ == "TypeAliasType":
+        return not _sym_symbol_point_dependent(symbol, 0)
+    return syntax is not None and not _sym_syntax_point_dependent(syntax, scope)
+
+
 def _sym_expr_syscall(sm, e):
     """Dimension/system queries in symbolic expression position.
 
@@ -36891,9 +36916,9 @@ def _sym_expr_syscall(sm, e):
             if not isinstance(resolved, int) or resolved < 0:
                 return unsupported(sm, e, "SysCall:$bits:type")
             arg = e.arguments[0]
-            # A DataTypeExpression is a fixed elaborated type query.  Its
-            # width is carried by the bound type itself, so do not freeze an
-            # expression value from a parameter family here.
+            if not _sym_bits_type_fixed(arg.type, arg.syntax, _SYM.scope):
+                return unsupported(sm, e, "SysCall:$bits:type",
+                                   "IEEE 1800-2023 §20.6.2: type width can vary by instance")
             # `$bits(type)` is a 32-bit signed integer constant (§20.6.2).
             # The type itself is metadata and has no runtime value node, so
             # retain the exact resolved width as an ordinary INT-class leaf.
@@ -39142,6 +39167,20 @@ def _sym_syntax_point_dependent(syntax, scope, depth=0):
         except Exception:
             symbol = None
         return _sym_symbol_point_dependent(symbol, depth + 1)
+    if kind == SyntaxKind.NamedType:
+        try:
+            # In a_t [N-1:0] Slang puts the packed dimensions on the
+            # identifier (§§6.18, 7.4.1). Check both the base declaration
+            # and each selector in the scope that declares this type.
+            name = syntax.name
+            if name.kind == SyntaxKind.IdentifierSelectName:
+                base = scope.lookupName(name.identifier.valueText)
+                return (type(base).__name__ != "TypeAliasType"
+                        or _sym_symbol_point_dependent(base, depth + 1)
+                        or any(_sym_syntax_point_dependent(sel, scope, depth + 1)
+                               for sel in name.selectors))
+        except Exception:
+            return True
     if kind == SyntaxKind.ScopedName:
         try:
             if (syntax.left.kind != SyntaxKind.IdentifierName
@@ -39180,7 +39219,9 @@ def _sym_symbol_point_dependent(symbol, depth):
             return (_sym_syntax_point_dependent(symbol.declaredType.typeSyntax, scope, depth)
                     or _sym_syntax_point_dependent(symbol.syntax, scope, depth))
         if cls == "TypeAliasType":
-            return _sym_syntax_point_dependent(symbol.targetType.typeSyntax, scope, depth)
+            return (_sym_syntax_point_dependent(symbol.targetType.typeSyntax, scope, depth)
+                    or _sym_syntax_point_dependent(
+                        getattr(symbol.syntax, "dimensions", None), scope, depth))
         if cls in ("VariableSymbol", "NetSymbol"):
             return (_sym_syntax_point_dependent(symbol.declaredType.typeSyntax, scope, depth)
                     or _sym_syntax_point_dependent(
@@ -40390,7 +40431,7 @@ def _sym_uninstantiated_port_expr(sm, syntax, scope=None):
             if len(children) != 2 or children[0].kind != SyntaxKind.SystemName:
                 return _syntax_unsupported(sm, syntax,
                                            "UninstantiatedDefSymbol:expression")
-            if str(children[0]).strip() != "$bits":
+            if children[0].systemIdentifier.valueText != "$bits":
                 return _syntax_unsupported(sm, syntax,
                                            "UninstantiatedDefSymbol:expression")
             arguments = _syntax_children(children[1])
@@ -40409,7 +40450,7 @@ def _sym_uninstantiated_port_expr(sm, syntax, scope=None):
             symbol = None
             if target.kind == SyntaxKind.IdentifierName:
                 try:
-                    symbol = scope.lookupName(str(target).strip())
+                    symbol = scope.lookupName(target.identifier.valueText)
                 except Exception:
                     symbol = None
             elif target.kind == SyntaxKind.ScopedName:
@@ -40419,17 +40460,16 @@ def _sym_uninstantiated_port_expr(sm, syntax, scope=None):
                         for part in target_parts):
                     try:
                         package = _SYM.comp.getPackage(
-                            str(target_parts[0]).strip())
+                            target_parts[0].identifier.valueText)
                         if package is not None:
                             symbol = package.lookupName(
-                                str(target_parts[1]).strip())
+                                target_parts[1].identifier.valueText)
                     except Exception:
                         symbol = None
-            width = getattr(symbol, "bitWidth", None)
-            if width is None:
-                target_type = getattr(symbol, "targetType", None)
-                width = getattr(getattr(target_type, "type", None),
-                                "bitWidth", None)
+            if not _sym_bits_type_fixed(symbol, target, scope):
+                return _syntax_unsupported(sm, syntax, "SysCall:$bits:type")
+            width = (_fixed_bits_type_width(symbol, True)
+                     if type(symbol).__name__ == "TypeAliasType" else None)
             if width is None:
                 return _syntax_unsupported(sm, syntax,
                                            "UninstantiatedDefSymbol:expression")
