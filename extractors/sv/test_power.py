@@ -35,6 +35,19 @@ class Power(unittest.TestCase):
                 self.assertEqual(power["left"]["width"], 16)
                 self.assertEqual(power["right"]["width"], 4)
 
+    def test_symbolic_widening_uses_only_base_sign(self):
+        for base in ("signed", "unsigned"):
+            for exponent in ("signed", "unsigned"):
+                with self.subTest(base=base, exponent=exponent):
+                    design = symbolic(
+                        f"module divider(input logic {base} [3:0] a, "
+                        f"input logic {exponent} [1:0] n, output logic [7:0] y); "
+                        "assign y = a ** n; endmodule")
+                    power, = powers(design)
+                    self.assertEqual(power["left"]["kind"],
+                                     "SignedResize" if base == "signed" else "Resize")
+                    self.assertEqual(power["right"]["width"], 2)
+
     def test_narrowing_follows_power(self):
         design = lower("module top; logic [7:0] base; logic [15:0] exponent; "
                        "logic [3:0] result; initial result = base ** exponent; endmodule")

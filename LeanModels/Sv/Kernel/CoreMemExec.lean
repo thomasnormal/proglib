@@ -6514,14 +6514,18 @@ def CoreMemDesign.evalExpr (E : CoreMemDesign) (env : IEnv) (elems : List (Strin
     (st : CoreMemState) (ctx : Option Nat) (e : PExpr) : Res LVec :=
   E.evalExprLocals env elems st ctx [] e
 
-/-! Assignment conversion (§6.11, §11.8) is applied after the source
-expression has been evaluated at its self-determined width.  The source-shaped
-runtime evaluator cannot use `Expr2`'s lowered node directly when memory reads,
-locals, or calls are present, so it mirrors `fitAssignExpr2` here. -/
+/-! IEEE 1800-2023 §§11.6.1 and 11.8.2. The runtime and cached paths
+use the same signed operand sizing. Native memory reads need the runtime
+state, so pass the assignment context through their source evaluator. -/
 def CoreMemDesign.evalAssignExprLocals (E : CoreMemDesign) (env : IEnv)
     (elems : List (String × Nat)) (st : CoreMemState) (ctx : Option Nat)
     (locals : SvState) (e : PExpr) : Res LVec :=
-  match ctx, selfWidth2 env elems e with
+  if signedArithmeticWidening env elems ctx e then
+    if LeanModels.Sv.PExpr.hasMemoryRead e || coreMemHasFlatCellRead E e then
+      E.evalExprLocals env elems st ctx locals e
+    else
+      evalPure2 (locals ++ E.scalar.view st.scalar) (instSignedArithmetic2 env elems ctx e)
+  else match ctx, selfWidth2 env elems e with
   | some tw, some sw =>
       if sw == tw then
         E.evalExprLocals env elems st (some sw) locals e

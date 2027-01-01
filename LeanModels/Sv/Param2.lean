@@ -2171,17 +2171,30 @@ def PExpr.assignmentSigned? (env : IEnv) : PExpr → Option Bool
       | none => env.packageNVal p n |>.map (·.2.2)
   | .cast signed _ => some signed
   | .resize _ e | .signedResize _ e | .squash2 _ e => e.assignmentSigned? env
+  -- IEEE 1800-2023 §§11.4.4–5, 11.4.7 and 11.8.1. A truth value
+  -- is unsigned even when its operands use signed comparison.
+  | .unary (.m0 .lnot) _ | .reduce .. => some false
   | .unary _ e => e.assignmentSigned? env
-  | .binary _ l r => do
-      let ls ← l.assignmentSigned? env
-      let rs ← r.assignmentSigned? env
-      some (ls && rs)
+  | .binary op l r =>
+      match op with
+      | .m0 .eq | .m0 .ne | .m0 .caseEq | .m0 .caseNe | .m0 .casez | .m0 .casex
+      | .m0 .wildEq | .m0 .wildNe | .m0 .lt | .m0 .le | .m0 .gt | .m0 .ge
+      | .m0 .slt | .m0 .sle | .m0 .sgt | .m0 .sge | .m0 .land | .m0 .lor
+      | .slt | .sle | .sgt | .sge | .ceq | .cne | .land | .lor => some false
+      -- The exponent and shift count are self-determined (Table 11-21).
+      | .pow | .shl | .shr | .ashl | .ashr
+      | .m0 (.pow ..) | .m0 (.shl _) | .m0 (.shr _) | .m0 (.ashl _) | .m0 (.ashr _) =>
+          l.assignmentSigned? env
+      | _ => do
+          let ls ← l.assignmentSigned? env
+          let rs ← r.assignmentSigned? env
+          some (ls && rs)
   | .ternary _ t e => do
       let ts ← t.assignmentSigned? env
       let es ← e.assignmentSigned? env
       some (ts && es)
   | .bitSel .. | .partSel .. | .arrayElem .. | .arrayPart ..
-  | .concat _ | .repl .. | .reduce .. | .fill _ | .typeBits ..
+  | .concat _ | .repl .. | .fill _ | .typeBits ..
   | .enumRef .. | .aggregateMember .. | .packageAggElem ..
   | .functionCall .. | .unsupported .. => none
 
@@ -2191,9 +2204,44 @@ signed declaration on an identifier. -/
 def PExpr.indexSigned (env : IEnv) (e : PExpr) : Bool :=
   e.assignmentSigned? env |>.getD e.signedCast
 
+/-- IEEE 1800-2023 §§11.6.1, 11.8.2. Computing at the operand width
+and then extending can lose a carry, a high product bit, or the sign of
+the result. Follow only context-determined subexpressions. A signing cast
+or a concatenation fixes the width of what is inside it. -/
+def PExpr.signedWidthSensitive : PExpr → Bool
+  | .binary (.m0 .add) .. | .binary (.m0 .sub) .. | .binary (.m0 .mul) ..
+  | .binary .mul .. | .binary (.m0 .sdiv) .. | .unary (.m0 .neg) ..
+  | .binary (.m0 (.pow ..)) .. | .binary (.m0 (.shl _)) ..
+  | .binary (.m0 (.ashl _)) .. | .binary (.m0 (.shr _)) .. => true
+  | .resize _ a | .signedResize _ a | .squash2 _ a
+  | .unary (.m0 .bnot) a | .unary (.m0 .pos) a | .unary .plus a
+  | .binary (.m0 (.ashr _)) a _ => a.signedWidthSensitive
+  | .binary (.m0 .and) a b | .binary (.m0 .or) a b | .binary (.m0 .xor) a b
+  | .binary (.m0 .xnor) a b | .binary (.m0 .srem) a b | .ternary _ a b =>
+      a.signedWidthSensitive || b.signedWidthSensitive
+  | _ => false
+
+def signedArithmeticWidening (env : IEnv) (elems : List (String × Nat))
+    (ctx : Option Nat) (e : PExpr) : Bool :=
+  e.signedWidthSensitive && e.assignmentSigned? env == some true &&
+    match ctx, selfWidth2 env elems e with
+    | some tw, some sw => sw < tw
+    | _, _ => false
+
+/-- Use the same signed operand sizing as division and shifts. It propagates
+the destination width to arithmetic operands and stops at self-determined
+operands such as signing casts. A two-state destination converts last. -/
+def instSignedArithmetic2 (env : IEnv) (elems : List (String × Nat))
+    (ctx : Option Nat) (e : PExpr) : Expr2 :=
+  match e with
+  | .squash2 _ operand => .squash2 (instDivOperand2 env elems true ctx operand)
+  | _ => instDivOperand2 env elems true ctx e
+
 def fitAssignExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
     (e : PExpr) : Expr2 :=
-  match ctx, selfWidth2 env elems e with
+  if signedArithmeticWidening env elems ctx e then
+    instSignedArithmetic2 env elems ctx e
+  else match ctx, selfWidth2 env elems e with
   | some tw, some sw =>
       if sw == tw then
         instExpr2 env elems (some sw) e
