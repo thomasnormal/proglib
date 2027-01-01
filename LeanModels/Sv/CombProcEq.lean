@@ -963,8 +963,12 @@ theorem plfr_low_shape (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     ∀ (a : PLfR), a.Ok ds tg → (∀ x ∈ a.rds, AccOK σ DW DG EW ns x) → ∀ {tw : Nat},
       (skRhs a.pl.val a.rds).WidthOkC σ dw tw →
         a.pl.low E elems tw = (skRhs a.pl.val a.rds).low σ dw tw
-  | .leafL t v rs, hok, hacc, tw, hw => rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw
-  | .leafW n v rs, hok, hacc, tw, hw => rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw
+  | .leafL t v rs, hok, hacc, tw, hw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw
+  | .leafW n v rs, hok, hacc, tw, hw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw
 
 open CombProc in
 theorem lowArms_shape (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
@@ -998,11 +1002,11 @@ theorem ptr_low_shape (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
   | .leafL t v rs, hok, hacc, tw, hw => by
       simp only [ptrSk, PSk.WidthOk] at hw
       simp only [PTR.pt, PT.low, ptrSk, PSk.low]
-      rw [rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw]
+      rw [fitStmtRhs2_eq hok.2.1, rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw]
   | .leafW n v rs, hok, hacc, tw, hw => by
       simp only [ptrSk, PSk.WidthOk] at hw
       simp only [PTR.pt, PT.low, ptrSk, PSk.low]
-      rw [rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw]
+      rw [fitStmtRhs2_eq hok.2.1, rhs_shapeC C hdw hok.2.1 (fragOkL_spec hok.2.2).1 hacc (fragOkL_co hok.2.2) hw]
   | .ite c rc a b, ⟨⟨hc, hg⟩, ha, hb⟩, hacc, tw, hw
   | .ovr c rc a b, ⟨⟨hc, hg⟩, ha, hb⟩, hacc, tw, hw => by
       simp only [ptrSk, PSk.WidthOk] at hw

@@ -53,7 +53,7 @@ def PLf.items : List (List PExpr × PLf) → List (List PExpr × PStmt)
 
 /-- An arm's value fitted to the target width `w`. -/
 def PLf.low (E : IEnv) (elems : List (String × Nat)) (w : Nat) (a : PLf) : Expr2 :=
-  fitExpr2 E elems (some w) a.val
+  fitStmtRhs2 E elems (some w) a.val
 
 /-- The instantiated arms: patterns at the comparison width `sctx`, values fitted to `w`. -/
 def PLf.lowArms (E : IEnv) (elems : List (String × Nat)) (sctx : Option Nat) (w : Nat) :
@@ -107,8 +107,8 @@ def PT.toProc (pt : PT) : PProcess := .alwaysComb pt.toPStmt
 
 /-- Its instantiation as a `PTree`: leaves fitted to the target width `w`, conditions self-determined. -/
 def PT.low (E : IEnv) (elems : List (String × Nat)) (w : Nat) : PT → PTree
-  | .leafL _ v => .leaf (fitExpr2 E elems (some w) v)
-  | .leafW _ v => .leaf (fitExpr2 E elems (some w) v)
+  | .leafL _ v => .leaf (fitStmtRhs2 E elems (some w) v)
+  | .leafW _ v => .leaf (fitStmtRhs2 E elems (some w) v)
   | .ite c a b => .ite (instExpr2 E elems none c) (a.low E elems w) (b.low E elems w)
   | .blk a => .blk (a.low E elems w)
   | .cases s its d =>
@@ -987,6 +987,15 @@ theorem inst_idxFreeW (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
   | .cast .., rs, h, _, _ | .unsupported .., rs, h, _, _ | .functionCall .., rs, h, _, _ => by
       simp [rdsOfW?, rdsLeaf?, leafRd?] at h
 
+/-- The word-fragment recognizer excludes a signed cast at the root.
+On the admitted right sides, the statement fit is the ordinary fit. -/
+theorem fitStmtRhs2_eq {ds : List DeclT} {v : PExpr} {rs : List Acc}
+    (h : rhsRds? ds v = .ok rs) (E : IEnv) (elems : List (String × Nat)) (w : Nat) :
+    fitStmtRhs2 E elems (some w) v = fitExpr2 E elems (some w) v := by
+  have hs : v.signedCast = false := by
+    cases v <;> first | rfl | (exact signedCast_of_rdsW (by simpa [rhsRds?] using h : rdsOfW? ds _ = .ok rs))
+  simp [fitStmtRhs2, hs, -PExpr.signedCast]
+
 /-- A whole right-hand side, fitted to the target width: no `index` node. -/
 theorem rhs_idxFree (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {v : PExpr}
@@ -1016,15 +1025,23 @@ theorem wfB_of_rd (σ' : String → Int) {d : Design2} (hd : ∀ n, d.declWidth 
 theorem plfr_rdOK (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {tg : Acc} :
     ∀ (a : PLfR), a.Ok ds tg → (∀ x ∈ a.rds, AccOK σ DW DG EW ns x) → ∀ tw,
       RdOK σ a.rds (a.pl.low E elems tw)
-  | .leafL t v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
-  | .leafW n v rs, hok, hacc, tw => rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
+  | .leafL t v rs, hok, hacc, tw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
+  | .leafW n v rs, hok, hacc, tw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
 
 theorem plfr_idxFree (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {tg : Acc} :
     ∀ (a : PLfR), a.Ok ds tg → (∀ x ∈ a.rds, AccOK σ DW DG EW ns x) → ∀ tw,
       (a.pl.low E elems tw).idxFree = true
-  | .leafL t v rs, hok, hacc, tw => rhs_idxFree C hdw hok.2.1 hacc tw
-  | .leafW n v rs, hok, hacc, tw => rhs_idxFree C hdw hok.2.1 hacc tw
+  | .leafL t v rs, hok, hacc, tw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_idxFree C hdw hok.2.1 hacc tw
+  | .leafW n v rs, hok, hacc, tw => by
+      simp only [PLfR.pl, PLf.low, PLf.val, fitStmtRhs2_eq hok.2.1]
+      exact rhs_idxFree C hdw hok.2.1 hacc tw
 
 theorem plfr_tgt (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {tg : Acc}
@@ -1075,9 +1092,9 @@ theorem low_idxFree (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) → ∀ tw,
       (ptr.pt.low E elems tw).idxFree
   | .leafL t v rs, hok, hacc, tw => by
-      simpa [PTR.pt, PT.low, PTree.idxFree] using rhs_idxFree C hdw (ds := ds) hok.2.1 hacc tw
+      simpa [PTR.pt, PT.low, PTree.idxFree, fitStmtRhs2_eq hok.2.1] using rhs_idxFree C hdw (ds := ds) hok.2.1 hacc tw
   | .leafW n v rs, hok, hacc, tw => by
-      simpa [PTR.pt, PT.low, PTree.idxFree] using rhs_idxFree C hdw (ds := ds) hok.2.1 hacc tw
+      simpa [PTR.pt, PT.low, PTree.idxFree, fitStmtRhs2_eq hok.2.1] using rhs_idxFree C hdw (ds := ds) hok.2.1 hacc tw
   | .ite c rc a b, ⟨⟨hc, _⟩, ha, hb⟩, hacc, tw
   | .ovr c rc a b, ⟨⟨hc, _⟩, ha, hb⟩, hacc, tw => by
       refine ⟨?_, low_idxFree C hdw a ha (fun x hx => hacc x (by simp [PTR.rds, hx])) tw,
@@ -1100,6 +1117,7 @@ theorem low_wf (C : Ctx σ E elems DW DG EW ns) {d : Design2}
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) → ∀ tw,
       (ptr.pt.low E elems tw).wf d
   | .leafL t v rs, hok, hacc, tw => by
+      simp only [PTR.pt, PT.low, fitStmtRhs2_eq hok.2.1]
       have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       refine (wfB_iff d _).2 ⟨hr.1, fun i hi => ?_⟩
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.2 i hi)
@@ -1107,6 +1125,7 @@ theorem low_wf (C : Ctx σ E elems DW DG EW ns) {d : Design2}
       obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp this
       exact Design2.mem_names_of_declWidth (w := w) (by rw [hd]; exact hw)
   | .leafW n v rs, hok, hacc, tw => by
+      simp only [PTR.pt, PT.low, fitStmtRhs2_eq hok.2.1]
       have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       refine (wfB_iff d _).2 ⟨hr.1, fun i hi => ?_⟩
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.2 i hi)
@@ -1180,12 +1199,14 @@ theorem low_noRead (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} {tg : Acc}
     ∀ (ptr : PTR), ptr.Ok ds tg → (∀ a ∈ ptr.rds, AccOK σ DW DG EW ns a) →
       (∀ a ∈ ptr.rds, (a.rd σ).overlaps W = false) → ∀ tw, (ptr.pt.low E elems tw).noRead W
   | .leafL t v rs, hok, hacc, hself, tw => by
+      simp only [PTR.pt, PT.low, fitStmtRhs2_eq hok.2.1]
       have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       intro r hr'
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.1 r hr')
       have hm : a ∈ (PTR.leafL t v rs).rds := by simpa [PTR.rds] using ha
       exact ⟨hself a hm, acc_rd_pos (hacc a hm)⟩
   | .leafW n v rs, hok, hacc, hself, tw => by
+      simp only [PTR.pt, PT.low, fitStmtRhs2_eq hok.2.1]
       have hr := rhs_ok C hok.2.1 hacc (fragOkL_co hok.2.2) (fragOkL_bound hok.2.2) (fragOkL_weq hok.2.2) tw
       intro r hr'
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp (hr.2.1 r hr')
@@ -1984,7 +2005,7 @@ theorem carry_lowers (N k : Nat) (hk : k < N) (E : IEnv) (elems : List (String �
   have hlow : carryPT.low E elems 1 =
       .blk (.ite (.slice (.ident "p") k 1) (.leaf (.slice (.ident "c") k 1))
         (.leaf (.slice (.ident "a") k 1))) := by
-    simp [carryPT, PT.low, instExpr2_bitSel_ident _ hp hev0 (by omega),
+    simp [carryPT, PT.low, fitStmtRhs2, instExpr2_bitSel_ident _ hp hev0 (by omega),
       fitExpr2_bitSel_ident hc hev0 (by omega), fitExpr2_bitSel_ident ha hev0 (by omega)]
   have hsw : (Win.lhs ("c", k + 1, 1)).symWin (apDesign N) = some ("c", k + 1, 1) := by
     simp [Lhs2.symWin, Win.lhs, Lhs2.window?, ap_declWidth_c N]; omega

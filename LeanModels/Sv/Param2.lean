@@ -196,69 +196,11 @@ def twoStateSignedWidthAssign (env : IEnv) (decls : List PDecl)
         | _, _, _ => none
   | _, _ => none
 
-/-! Temporary containment for the corresponding four-state signed assignment.
-
-At the default point the target and signed source have the same width.  A
-parameter override can widen the target, where the current assignment bridge
-loses the source signedness instead of sign-extending it as required by
-IEEE 1800-2023 §§6.11 and 11.8.  Keep this shape loud until the E assignment
-bridge carries the instantiated signed width.
--/
-def signedWidthAssign (env : IEnv) (decls : List PDecl)
-    (target : String) (value : PExpr) : Option String :=
-  match findDeclByName decls target, PExpr.signedSourceName? value with
-  | some dst, some source =>
-      if dst.twoState || !dst.isSigned then none
-      else
-        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
-          findDeclByName decls source with
-        | some targetDefault, some targetWidth, some src =>
-            match PType.defaultWidth? src.type with
-            | some sourceDefault =>
-                if src.isSigned && targetDefault == sourceDefault &&
-                    targetWidth > targetDefault then
-                  some "Resize:signed-width"
-                else none
-            | none => none
-        | _, _, _ => none
-  | _, _ => none
-
-def signedWidthAssignAny (env : IEnv) (decls : List PDecl)
-    (target : String) (value : PExpr) : Option String :=
-  match twoStateSignedWidthAssign env decls target value with
-  | some msg => some msg
-  | none => signedWidthAssign env decls target value
-
-def signedCastWidthAssign (env : IEnv) (decls : List PDecl)
-    (target : String) (value : PExpr) : Option String :=
-  match findDeclByName decls target, value with
-  | some dst, .resize _ (.cast true operand) =>
-      if dst.twoState || !dst.isSigned then none
-      else
-        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
-          PExpr.defaultWidth? decls operand with
-        | some targetDefault, some targetWidth, some sourceWidth =>
-            if targetWidth > targetDefault && targetWidth > sourceWidth then
-              some "Resize:signed-expression-width"
-            else none
-        | _, _, _ => none
-  | some dst, .signedResize _ (.cast true operand) =>
-      if dst.twoState || !dst.isSigned then none
-      else
-        match PType.defaultWidth? dst.type, declWidthFromDims? env target,
-          PExpr.defaultWidth? decls operand with
-        | some targetDefault, some targetWidth, some sourceWidth =>
-            if targetWidth > targetDefault && targetWidth > sourceWidth then
-              some "Resize:signed-expression-width"
-            else none
-        | _, _, _ => none
-  | _, _ => none
-
+/-- Four-state assignments use the resolved source type at the current
+parameter point (§§6.11 and 11.8.2). Keep the two-state conversion guard. -/
 def signedWidthAssignAll (env : IEnv) (decls : List PDecl)
     (target : String) (value : PExpr) : Option String :=
-  match signedWidthAssignAny env decls target value with
-  | some msg => some msg
-  | none => signedCastWidthAssign env decls target value
+  twoStateSignedWidthAssign env decls target value
 
 /-! Temporary containment for a direct expression assigned to a target that
 shrinks at a parameter point.  IEEE 1800-2023 §§6.11 and 11.8 require the
@@ -3136,22 +3078,30 @@ private def narrowParamCond : PExpr :=
   .ok [-2147483641, -2147483642, -2147483643, -2147483644,
     -2147483645, -2147483646, -2147483647]
 
+/-- IEEE 1800-2023 §§6.11 and 11.8.2. At a procedural assignment
+the complete right side supplies the signedness. A signed read or cast
+therefore uses the same assignment conversion as the executable route.
+Nested operands still take their operator's common type. -/
+def fitStmtRhs2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
+    (e : PExpr) : Expr2 :=
+  if e.signedCast then fitAssignExpr2 env elems ctx e else fitExpr2 env elems ctx e
+
 mutual
 /-- Lower a statement to `Stmt2`. -/
 def instStmt2 (env : IEnv) (elems : List (String × Nat)) : PStmt → Stmt2
   | .localDecl _ _ _ => .unsupported "LocalDecl" "static procedural declaration is retained for the memory route"
   | .automaticDecl _ _ _ => .unsupported "LocalDecl" "automatic procedural declaration is retained for the memory route"
   | .blockingAssign t v =>
-      .blockingAssign (.ident t) (fitExpr2 env elems (env.widths.lookup t) v)
+      .blockingAssign (.ident t) (fitStmtRhs2 env elems (env.widths.lookup t) v)
   | .nbaAssign t v =>
-      .nbaAssign (.ident t) (fitExpr2 env elems (env.widths.lookup t) v)
+      .nbaAssign (.ident t) (fitStmtRhs2 env elems (env.widths.lookup t) v)
   | .blockingAssignL lhs v =>
       match instLhs2 env elems lhs with
-      | .ok (l2, w) => .blockingAssign l2 (fitExpr2 env elems (some w) v)
+      | .ok (l2, w) => .blockingAssign l2 (fitStmtRhs2 env elems (some w) v)
       | .error e => .unsupported "AssignL" e
   | .nbaAssignL lhs v =>
       match instLhs2 env elems lhs with
-      | .ok (l2, w) => .nbaAssign l2 (fitExpr2 env elems (some w) v)
+      | .ok (l2, w) => .nbaAssign l2 (fitStmtRhs2 env elems (some w) v)
       | .error e => .unsupported "AssignL" e
   | .ifStmt c th el =>
       .ifStmt (instExpr2 env elems none c) (instStmt2 env elems th)
