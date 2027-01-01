@@ -42928,7 +42928,9 @@ def process_symbolic(top, sources, incdirs, out_path, probed=False,
         bag = pyslang.Bag([popt])
         tree = SyntaxTree.fromFiles(list(sources), sm_obj, bag)
     else:
-        tree = SyntaxTree.fromFiles(list(sources))
+        # The default manager caches files across calls. A new extraction
+        # of the same path must parse the bytes whose hash we just recorded.
+        tree = SyntaxTree.fromFiles(list(sources), pyslang.SourceManager())
     comp = _sym_top_compilation(top)
     comp.addSyntaxTree(tree)
     _UNCONNECTED_DRIVE_EVENTS = _collect_unconnected_drive_events(comp)
@@ -43301,7 +43303,7 @@ def write_probe_sidecar(top, sources, incdirs, out_path, points,
                     tree = SyntaxTree.fromFiles(list(sources), pyslang.SourceManager(),
                                                 pyslang.Bag([popt]))
                 else:
-                    tree = SyntaxTree.fromFiles(list(sources))
+                    tree = SyntaxTree.fromFiles(list(sources), pyslang.SourceManager())
                 comp = _sym_top_compilation(top)
                 comp.addSyntaxTree(tree)
                 nerr = sum(1 for d in comp.getAllDiagnostics() if d.isError())
@@ -43417,7 +43419,7 @@ def process_file(source_path, min_typ_max="typ", defines=None,
             text, pyslang.SourceManager(), rel_posix(source_path), "",
             pyslang.Bag([popt]))
     else:
-        tree = SyntaxTree.fromText(text, name=rel_posix(source_path))
+        tree = SyntaxTree.fromText(text, pyslang.SourceManager(), name=rel_posix(source_path))
     comp = _compilation_with_choice(min_typ_max)
     comp.addSyntaxTree(tree)
     sm = tree.sourceManager

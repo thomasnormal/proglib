@@ -39,6 +39,68 @@ def decl(module, name):
 
 
 class ProbePoints(unittest.TestCase):
+    def test_same_path_reloads_the_hashed_bytes(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "value.sv"
+            out = src.with_suffix(".json")
+            for bit in "01xz":
+                src.write_text(f"module top(output wire y); assign y = 1'b{bit}; endmodule")
+                extract.process_symbolic("top", [str(src)], [], str(out), allow_errors=False)
+                env = json.loads(out.read_text())
+                self.assertEqual(env["source_files"][0]["sha256"],
+                                 hashlib.sha256(src.read_bytes()).hexdigest())
+                proc, = env["design"]["modules"][0]["processes"]
+                self.assertEqual(proc["value"]["bits"], bit)
+
+    def test_same_path_reloads_the_probe_hierarchy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "hier.sv"
+            out = str(src.with_suffix(".json"))
+            points = extract.parse_probe_points("P=2")
+            for offset in (3, 5):
+                src.write_text(f"""
+module leaf #(parameter int W = 1)(output wire [3:0] y);
+  assign y = W[3:0];
+endmodule
+module top #(parameter int P = 1)(output wire [3:0] y);
+  leaf #(.W(P+{offset})) u(.y(y));
+endmodule
+""")
+                extract.process_symbolic("top", [str(src)], [], out, probed=True,
+                                         allow_errors=False)
+                side = extract.write_probe_sidecar("top", [str(src)], [], out, points)
+                point, = json.loads(Path(side).read_text())["points"]
+                self.assertEqual(point["frontend_errors"], 0)
+                inst, = point["instances"]
+                self.assertEqual(inst["overrides"], [{"name": "W", "value": 2 + offset}])
+
+    def test_same_path_reloads_include_with_unchanged_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "value.sv"
+            inc = Path(directory) / "value.svh"
+            out = src.with_suffix(".json")
+            src.write_text('module top(output wire y);\n`include "value.svh"\nendmodule\n')
+            for bit in "01xz":
+                inc.write_text(f"assign y = 1'b{bit};\n")
+                extract.process_symbolic("top", [str(src)], [], str(out), allow_errors=False)
+                env = json.loads(out.read_text())
+                proc, = env["design"]["modules"][0]["processes"]
+                self.assertEqual(proc["value"]["bits"], bit)
+
+    def test_same_path_reloads_include_in_legacy_extraction(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "legacy.sv"
+            inc = Path(directory) / "legacy.svh"
+            out = src.with_suffix(".sv.json")
+            src.write_text(f'module top(output wire y);\n`include "{inc.as_posix()}"\nendmodule\n')
+            for bit in "01xz":
+                inc.write_text(f"assign y = 1'b{bit};\n")
+                extract.process_file(str(src), allow_errors=False)
+                env = json.loads(out.read_text())
+                proc, = env["design"]["modules"][0]["processes"]
+                self.assertEqual(proc["value"]["bits"], bit)
+
     def run_extract(self, source, top, spec, name="fixture", *,
                     retain_loops=True, retain_proc_rewrites=False):
         tmp = tempfile.TemporaryDirectory()
