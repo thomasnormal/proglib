@@ -37279,11 +37279,18 @@ def _dtype_sym(sm, t, type_syntax, allow_signed=False, scope=None):
                 packed = _syntax_packed_dims(sm, type_syntax, scope)
                 if packed is not None and len(packed) != ndims:
                     packed = None
+            if (packed is None and _sym_family_point_dependent()
+                    and getattr(declared_syntax, "kind", None) == SyntaxKind.NamedType
+                    and _sym_syntax_point_dependent(declared_syntax, declared_scope)):
+                # IEEE 1800-2023 §§6.18, 7.4.1. A fixed element typedef does
+                # not fix the dimensions written after its name. Walk each
+                # range in its own scope before considering literal bounds.
+                packed = _type_packed_dims(sm, t, declared_syntax, declared_scope)
+                if packed is None or len(packed) != ndims:
+                    return None, "type"
             if packed is None:
-                # A typedef-backed packed vector has no dimensions on the
-                # use-site syntax. Recover the canonical ranges from the
-                # typedef target when its source syntax is fixed across the
-                # parameter family. This covers source-shaped ports such as
+                # Recover canonical ranges for fixed typedefs. This covers
+                # source-shaped ports such as
                 # `sha_word64_t [7:0] digest_i` without sampling a
                 # parameter-dependent typedef at its default point.
                 target = ct.elementType
@@ -38824,7 +38831,8 @@ def _sym_syntax_point_dependent(syntax, scope, depth=0):
     differ between the points of the family: an overridable parameter, a
     genvar, a type parameter, or (conservatively) anything this walk cannot
     classify. Localparams, typedefs and declared signals named in it are
-    followed to their own declarations; package members are fixed."""
+    followed to their own declarations. Package members are fixed, but
+    selectors following their names are evaluated at the use site."""
     if syntax is None:
         return False
     if depth > 24:
@@ -38849,14 +38857,19 @@ def _sym_syntax_point_dependent(syntax, scope, depth=0):
             symbol = None
         return _sym_symbol_point_dependent(symbol, depth + 1)
     if kind == SyntaxKind.ScopedName:
-        children = _syntax_children(syntax)
         try:
-            package = (_SYM.comp.getPackage(children[0].identifier.valueText)
-                       if children and children[0].kind == SyntaxKind.IdentifierName
-                       else None)
+            if (syntax.left.kind != SyntaxKind.IdentifierName
+                    or _SYM.comp.getPackage(syntax.left.identifier.valueText) is None):
+                return True
+            # In pkg::elem_t [N-1:0] and pkg::mask[N], N belongs to
+            # the enclosing declaration, not pkg (§§6.18, 7.4.1, 26.3).
+            right = syntax.right
+            if right.kind == SyntaxKind.IdentifierSelectName:
+                return any(_sym_syntax_point_dependent(sel, scope, depth + 1)
+                           for sel in right.selectors)
+            return right.kind != SyntaxKind.IdentifierName
         except Exception:
-            package = None
-        return package is None
+            return True
     if kind != SyntaxKind.SystemName and str(kind).endswith("Name"):
         return True
     return any(_sym_syntax_point_dependent(child, scope, depth + 1)

@@ -301,6 +301,61 @@ class SymbolicDefaultPoint(unittest.TestCase):
             " st_t s; assign s = {a, b}; assign o = s; assign x = s.x; endmodule")
         self.assertEqual(kinds(module), ["VariableSymbol:default-point-aggregate"])
 
+    def test_scoped_typedef_dimensions_use_the_declaring_module(self):
+        # IEEE 1800-2023 §§6.18, 7.2.1, 7.4.1. Only the element type
+        # comes from pk. The enclosing module supplies the packed range.
+        # At N=3 the assigned struct is seven bits. The default five-bit
+        # layout loses a[6], giving 0 instead of 1 for 7'b1000000.
+        module = self.extract(
+            "package pk; typedef logic [1:0] elem_t; endpackage "
+            "module top #(parameter int unsigned N=2)"
+            " (input logic [2*N:0] a, output logic y);"
+            " typedef struct packed { pk::elem_t [N-1:0] lane; logic valid; } record_t;"
+            " record_t data; assign data = a; assign y = ^data; endmodule")
+        self.assertEqual(kinds(module), ["VariableSymbol:default-point-aggregate"])
+
+    def test_scoped_selectors_check_all_dimensions_and_index_expressions(self):
+        module = self.extract(
+            "package pk; typedef logic [1:0] elem_t;"
+            " localparam int W=2; localparam logic [3:0] MASK=4'b0010; endpackage "
+            "module top #(parameter int N=2) (output logic y);"
+            " localparam int K=N-1;"
+            " typedef struct packed { pk::elem_t [K:0] a; } local_t;"
+            " typedef struct packed { pk::elem_t [0:1][0:N-1] a; } nested_t;"
+            " typedef struct packed { logic [pk::MASK[N]:0] a; } selected_t;"
+            " typedef struct packed { pk::elem_t [1:0] a; } fixed_t;"
+            " typedef struct packed { pk::elem_t [pk::W-1:0] a; } package_t;"
+            " local_t u; nested_t v; selected_t w; fixed_t f; package_t p;"
+            " assign y = 1'b0; endmodule")
+        self.assertEqual(kinds(module["decls"][:3]),
+                         ["VariableSymbol:default-point-aggregate"] * 3)
+        self.assertEqual([(decl["name"], decl["width"]["resolved"])
+                          for decl in module["decls"][3:]], [("f", 4), ("p", 4)])
+
+    def test_typedef_vector_bound_is_not_the_element_type_bound(self):
+        # The outer N belongs to the module even when the package has an N.
+        module = self.extract(
+            "package pk; localparam int N=2; typedef logic [1:0] elem_t; endpackage "
+            "module top #(parameter int unsigned N=2) (input pk::elem_t [N-1:0] a,"
+            " output logic y);"
+            " typedef pk::elem_t [N-1:0] alias_t; alias_t x;"
+            " typedef logic [1:0] local_t; local_t [N-1:0] v;"
+            " pk::elem_t [0:0][N-1:0] nested;"
+            " pk::elem_t [pk::N-1:0] fixed_value;"
+            " assign x = a; assign y = ^x; endmodule")
+        self.assertEqual(kinds(module), [])
+        a = module["ports"][0]
+        x, v, nested, fixed = module["decls"]
+        for node in (a, x, v, nested):
+            outer, inner = node["width"]["packed"][-2:]
+            self.assertEqual(strip(outer["msb"]),
+                             {"kind": "Binary", "op": "-",
+                              "left": {"kind": "ParamRef", "name": "N"},
+                              "right": {"kind": "Int", "value": 1}})
+            self.assertEqual(inner["msb"]["value"], 1)
+        self.assertEqual(len(nested["width"]["packed"]), 3)
+        self.assertEqual(fixed["width"]["packed"][0]["msb"]["value"], 1)
+
     def test_aggregate_dependence_through_localparam_typedef_and_enum(self):
         module = self.extract(
             "module top #(parameter int N = 3) (input logic [7:0] v, output logic [7:0] o);"
