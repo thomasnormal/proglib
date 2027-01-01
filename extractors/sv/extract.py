@@ -31421,10 +31421,17 @@ def _sva_property_ast(statement):
     # without an executable AST so SvaContract refuses it by name.
     if "iffClause" in event or ("disable" not in spec and _sva_inherits_disable(statement.syntax)):
         return None
+    # IEEE 1800-2023 §§9.4.2 and 16.16. An unqualified event
+    # requires a value change, and an explicit edge event requires a
+    # transition. The legacy "any" path samples every slot. Also keep
+    # a selected clock distinct from its unselected base.
     edge_kind = event.get("edge", {}).get("kind", "")
-    edge = ("posedge" if edge_kind == "PosEdgeKeyword" else
-            "negedge" if edge_kind == "NegEdgeKeyword" else "any")
-    clock = event.get("expr", {}).get("identifier", {}).get("text")
+    clock_expr = event.get("expr", {})
+    if (edge_kind not in ("PosEdgeKeyword", "NegEdgeKeyword")
+            or clock_expr.get("kind") != "IdentifierName"):
+        return None
+    edge = "posedge" if edge_kind == "PosEdgeKeyword" else "negedge"
+    clock = clock_expr.get("identifier", {}).get("text")
     if not clock:
         return None
     statement_kind = data.get("statement", {}).get("kind", "")
