@@ -82327,6 +82327,7 @@
       "top": "signed_mul_context_e",
       "signals": ["w", "x", "p", "q"],
       "stimulus": [{"w": "01000000", "x": "00000100"}, {"w": "01000000", "x": "00001000"}, {"w": "11000000", "x": "00001001"}, {"w": "00000011", "x": "00000101"}, {"w": "xxxxxxxx", "x": "00000100"}, {"w": "zzzzzzzz", "x": "00000100"}, {"w": "01000000", "x": "xxxxxxxx"}, {"w": "01000000", "x": "zzzzzzzz"}],
+      "canonical_e_default": true,
       "canonical_e": true,
       "measured": "IEEE 1800-2023 §§11.6.1 and 11.8.2 require a 17-bit product. Check signed overflow at nine bits and x/z on each operand."
     },
@@ -82336,6 +82337,7 @@
       "top": "controls",
       "signals": ["w", "x", "u", "m", "n", "c", "q"],
       "stimulus": [{"w": "01000000", "x": "00000100"}, {"w": "01000000", "x": "00001000"}, {"w": "11000000", "x": "00001001"}, {"w": "00000011", "x": "00000101"}, {"w": "xxxxxxxx", "x": "00000100"}, {"w": "zzzzzzzz", "x": "00000100"}, {"w": "01000000", "x": "xxxxxxxx"}, {"w": "01000000", "x": "zzzzzzzz"}],
+      "canonical_e_default": true,
       "canonical_e": true,
       "measured": "IEEE 1800-2023 §§6.24.1, 11.6.1 and 11.8.2. Unsigned and mixed products, equal-width signed product and self-determined cast."
     }
