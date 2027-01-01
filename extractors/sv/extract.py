@@ -31343,11 +31343,12 @@ def _sva_bool(node):
         # also needed for a dynamic bit select compared with a wider signal.
         return {"kind": "SvaValueEq", "left": _sva_value(left),
                 "right": _sva_value(right)}
-    if isinstance(node, dict) and node.get("kind") == "CaseEqualityExpression":
-        left, right = node.get("left"), node.get("right")
-        if _sva_has_past(left) or _sva_has_past(right):
-            return {"kind": "SvaValueEq", "left": _sva_value(left),
-                    "right": _sva_value(right)}
+    if (isinstance(node, dict) and node.get("kind") == "CaseEqualityExpression"
+            and _sva_has_past(node)):
+        # IEEE 1800-2023 §§11.4.5 and 16.9.3. SvaValueEq is logical
+        # equality. Matching x or z samples compare equal under ===.
+        # Withhold the property until the sampled operator is represented.
+        return {"kind": "SvaUnsupported", "sv_kind": node["kind"]}
     comparisons = {
         "LessThanExpression": "<", "LessThanEqualExpression": "<=",
         "GreaterThanExpression": ">", "GreaterThanEqualExpression": ">=",
