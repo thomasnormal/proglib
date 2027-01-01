@@ -4,7 +4,7 @@ import LeanModels.Sv.CombSigned
 /-!
 # `comb_signed`: signed declarations and signed reads in the `sv_comb` fragment
 
-The loader reads a signed signal as the cast marker around the identifier (`PExpr.cast true (.ident n)`), and keeps the
+The loader marks a whole signed operand with a cast around the identifier (`PExpr.cast true (.ident n)`) and keeps the
 signedness of each declaration (`Decl.isSigned`). The tactics summarize the UNSIGNED TWIN of such a design
 (`PDesign.unsign`: every signed read in an operand of a continuous assign replaced by the unsigned read of the same
 signal) and carry each theorem back to the design as written along `instantiateGD2_unsign_view` (`CombSigned.lean`),
@@ -40,8 +40,8 @@ under the width obligation of `sv_equations` (no operand is implicitly widened, 
   amount of a shift is unsigned in any case, §11.4.10): the recognizer reads each as the select of the plain signal
   (`shAmtRd?`), which `instDivOperand2` lowers alike (`iDO_uncast`);
 * `ssel.sv`: bit and part selects of signed inputs, unsigned values (IEEE 1800-2023 §11.8.1): the sign bit, the low bits,
-  a bit inside `^`, and `{a[W-1], a[W-1:1]}` (`comb_proof.lean`, for every width `W ≥ 2`). The twin reads each select
-  of the plain signal;
+  a bit inside `^`, and `{a[W-1], a[W-1:1]}` (`comb_proof.lean`, for every width `W ≥ 2`). The summary reads
+  the packed selects directly.
 * `neg/`: the constructs whose meaning signedness changes and the tactics do not read yet, refused with that reason
   (`comb_errors.lean`): a select of a signed signal inside `always_comb`, a signed comparison of
   two signals declared with different dimensions, one in a self-determined position, one of an operand that is not a whole signal, and one inside
@@ -78,6 +78,7 @@ load_design_sv2 amt_sel from "Examples/system-verilog/comb_signed/amt_sel.sv.jso
 #guard (sadd.pdesign.unsign == sadd.pdesign) == false
 #guard pass.pdesign.summary.toOption.isNone
 #guard pass.pdesign.unsign.summary.toOption.isSome
+#guard (pass.pdesign.unsign == pass.pdesign) == false
 -- A signed comparison is read as written: the twin is the design itself, and the recognizer accepts it.
 #guard scmp.pdesign.unsign == scmp.pdesign
 #guard scmp.pdesign.summary.toOption.isSome
@@ -86,10 +87,10 @@ load_design_sv2 amt_sel from "Examples/system-verilog/comb_signed/amt_sel.sv.jso
 -- So is a shift of a signed operand (the twin does not enter a shift).
 #guard asr.pdesign.unsign == asr.pdesign
 #guard asr.pdesign.summary.toOption.isSome
--- A select of a signed signal is read through the twin (the select of the plain signal).
-#guard ssel.pdesign.summary.toOption.isNone
-#guard ssel.pdesign.unsign.summary.toOption.isSome
-#guard (ssel.pdesign.unsign == ssel.pdesign) == false
+-- Packed selects are unsigned even when both source ports are signed (§§11.5.1, 11.8.1).
+#guard (ssel.pdesign.decls.filter (·.isInput)).map (·.isSigned) == [true, true]
+#guard ssel.pdesign.summary.toOption.isSome
+#guard ssel.pdesign.unsign == ssel.pdesign
 
 -- The declarations keep their signedness (the summary's too).
 #guard (sadd.sem 8).decls.toList.map (·.isSigned) == [true, true, true, true, false, false]
@@ -168,6 +169,8 @@ load_design_sv2 amt_sel from "Examples/system-verilog/comb_signed/amt_sel.sv.jso
 -- Selects of a signed input as shift amounts: the summary reads them (`x[2:0]`, `x[7:5]`); a run with `a = 0xB5`,
 -- `x = 8'b1010_0011`: `y = a << 3`, `z = a >> 5`, as local Icarus 12.0 prints them.
 #guard amt_sel.pdesign.summary.toOption.isSome
+#guard (amt_sel.pdesign.decls.filter (·.isInput)).map (·.isSigned) == [false, true]
+#guard amt_sel.pdesign.unsign == amt_sel.pdesign
 #guard (match run2 amt_sel.sem σ_src 1000 [[("a", .ofNat 8 0xB5), ("x", .ofNat 8 0xA3)]] with
   | .ok [st] => (SvState.lookup st "y").map LVec.toBinString == some "10101000" &&
       (SvState.lookup st "z").map LVec.toBinString == some "00000101"
