@@ -1,18 +1,31 @@
 import LeanModels.Sv.Ingest2
+import LeanModels.Sv.Kernel.CoreMemExec
 
 namespace Examples.«system-verilog».signed_literal_widen
 
 open LeanModels.Sv
+open LeanModels.Sv.Kernel
 
 load_design_sv2 signedLiteralWiden
   from "Examples/system-verilog/signed_literal_widen/signed_literal_widen.sv.json"
 
-/- MEASURED W=4: this point now refuses `Resize:signed` with
-   "signed operand widened 4 → 8 at these parameters".  Keep the refusal
-   pinned while the context-dependent signed widening boundary is separate. -/
-#guard (signedLiteralWiden.sem 4).hasUnsupported
+#guard !(signedLiteralWiden.sem 4).hasUnsupported
 #guard !(signedLiteralWiden.sem 8).hasUnsupported
 #guard !(signedLiteralWiden.sem 16).hasUnsupported
+
+/-- The admitted W=4 point agrees with both pinned simulators on the two
+stimulus rows. -/
+def rows4 : Res (List (String × String × String)) := do
+  let e ← signedLiteralWiden.e 4
+  let rs ← runCoreMemRows e e.initial
+    [[("x", LVec.lit "1000"), ("u", LVec.lit "1000")],
+     [("x", LVec.lit "0111"), ("u", LVec.lit "0111")]]
+  .ok (rs.map fun s =>
+    (SvState.showSignal (CoreMemState.view e s) "y",
+      SvState.showSignal (CoreMemState.view e s) "mixed",
+      SvState.showSignal (CoreMemState.view e s) "ge"))
+
+#guard rows4 == .ok [("1000", "1000", "1"), ("0111", "0111", "1")]
 
 /- The parser's signed literal marker is retained through instantiation.  A
    signed context receives `resizeSigned`, while the mixed unsigned context
@@ -39,6 +52,22 @@ def rhsExprs (N : Nat) : List Expr2 :=
   match (signedLiteralWiden.sem N).processes.toList with
   | [.assign _ y, .assign _ mixed, .assign _ ge] => [y, mixed, ge]
   | _ => []
+
+-- At W=4 the sum is computed at eight bits before truncation. The
+-- signed comparison also needs the missing operand extension, while the
+-- unsigned common type of the mixed sum must not sign-extend u.
+#guard match rhsExprs 4 with
+  | [.resizeSigned 4 (.binary .add (.resizeSigned 8 (.ident "x")) _),
+     .resize 4 (.binary .add (.resize 8 (.ident "u")) _),
+     .scmp .ge (.resizeSigned 8 (.ident "x")) _] => true
+  | _ => false
+
+-- The operand alone cannot authorize a signed extension in a mixed
+-- context. In particular 4'b1000 + 8'h10 must never compute 8'h08.
+#guard match instExpr2 { widths := [("x", 4), ("u", 8)] } [] (some 8)
+    (.binary (.m0 .add) (.cast true (.ident "x")) (.ident "u")) with
+  | .binary .add (.unsupported "Resize:signed" _) _ => true
+  | _ => false
 
 #guard [8, 16].all fun N =>
   match rhsExprs N with

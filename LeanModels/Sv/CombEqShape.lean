@@ -1339,6 +1339,18 @@ theorem scmpOpd_shape (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
   · refine ⟨by simp [skT, Sk.width, selfWidth2], fun M _ => ?_⟩
     simp [fitExpr2, rigidExpr, instExpr2, intLit2_eq, skT, Sk.low]
 
+/-- The comparison recognizer already requires an unmarked signed read
+to have the comparison width, so it needs no additional extension. -/
+theorem scmpOpd_fit {e : PExpr} {ra : List Acc} {dw : String → Nat} {w : Nat}
+    (he : ScmpOpdForm e ra) (hw : (skT e ra).WidthOkC σ dw w)
+    (hs : selfWidth2 E elems e = some ((skT e ra).width σ dw)) :
+    fitOperator2 E elems true (some w) e = fitExpr2 E elems (some w) e := by
+  rcases he with ⟨a, rfl, rfl⟩ | ⟨v, rfl, rfl⟩ | ⟨k, rfl, rfl⟩ | ⟨m, a, rfl, rfl⟩ | ⟨m, v, (rfl | ⟨n, rfl⟩), rfl⟩
+  · simp only [skT, List.headD_cons, Sk.WidthOkC, Acc.win] at hw
+    subst w
+    simp [fitOperator2, hs, skT, Sk.width, Acc.win]
+  all_goals exact fitOperator2_plain rfl _ _
+
 /-- The leaf case of `skT_shapeCU`. -/
 theorem leaf_caseCU (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
     (hdw : ∀ n, (DW n).isSome = true → DW n = some (dw n)) {ds : List DeclT} {v : PExpr} {rs : List Acc}
@@ -2116,7 +2128,8 @@ theorem skT_shapeCV (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         have key : ∀ ctx, instExpr2 E elems ctx (.binary op l r) =
             (Sk.scmp cm (skT l (rs.take (cnt l))) (skT r (rs.drop (cnt l)))).low σ dw 1 := by
           intro ctx
-          rw [ie_scmp hcm ctx l r sl sr, fl _ hwl, fr _ hwr]
+          rw [ie_scmp hcm ctx l r sl sr, scmpOpd_fit hL hwl sl, scmpOpd_fit hR hwr sr,
+            fl _ hwl, fr _ hwr]
           simp [Sk.low]
         exact ⟨by simp [Sk.width, sw_scmp hcm], by simp [Sk.rmax, rm_scmp hcm],
           fun _ _ => by simpa [Sk.width] using key none, key _, by rw [fitExpr2_binary]; exact key _⟩

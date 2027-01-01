@@ -75580,7 +75580,6 @@
       "params": {
         "W": 4
       },
-      "refusal": "Resize:signed",
       "signals": [
         "y",
         "mixed",
@@ -75594,9 +75593,13 @@
         {
           "x": "0111",
           "u": "0111"
-        }
+        },
+        {"x": "x000", "u": "0001"},
+        {"x": "0z00", "u": "1000"},
+        {"x": "0000", "u": "00x0"},
+        {"x": "1111", "u": "z000"}
       ],
-      "measured": "2026-11-10: MEASURED regression from the prior W=4 MATCH: this parameter point now refuses Resize:signed (signed operand widened 4 \u2192 8 at these parameters) after signed identifiers retain the established Cast node; the W=4 source-shaped point remains pinned as a loud refusal."
+      "measured": "IEEE 1800-2023 §§11.8.1–2. The signed sum and comparison extend x to eight bits. The mixed sum uses the unsigned common type."
     },
     {
       "name": "signed_literal_widen_w8",

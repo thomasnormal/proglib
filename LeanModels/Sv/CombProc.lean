@@ -825,22 +825,14 @@ theorem inst_idxFreeW (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         ⟨hb, ra, rb, hl, hr', rfl⟩ | ⟨cm, hcm, hs⟩
       rotate_left 3
       · -- a signed comparison: `scmp` of the two fitted operands (signed reads, sized literals, unsized constants)
-        have hsr : ∀ (n : String) (c : Option Nat), (fitExpr2 E elems c (.cast true (.ident n))).idxFree = true := by
+        have hsr : ∀ (n : String) (c : Option Nat),
+            (fitOperator2 E elems true c (.cast true (.ident n))).idxFree = true := by
           intro n c
-          have hi : ∀ c', (instExpr2 E elems c' (.cast true (.ident n))).idxFree = true := by
-            intro c'; simp [instExpr2, Expr2.idxFree]
-          unfold fitExpr2
-          split
-          · exact hi _
-          · split
-            · split
-              · split
-                · exact hi _
-                · split
-                  · simp [Expr2.idxFree]
-                  · simp [Expr2.idxFree, hi]
-              · exact hi _
-            · exact hi _
+          unfold fitOperator2 fitExpr2
+          simp only [PExpr.signedCast, rigidExpr, Bool.and_self, if_true]
+          repeat' split
+          all_goals simp [instExpr2, Expr2.idxFree]
+          all_goals split <;> rfl
         have hlit : ∀ (v : LVec) (c : Option Nat), (fitExpr2 E elems c (.lit v)).idxFree = true := by
           intro v c
           cases c with
@@ -851,14 +843,14 @@ theorem inst_idxFreeW (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
         have hint : ∀ (k : Int) (c : Option Nat), (fitExpr2 E elems c (.int k)).idxFree = true := by
           intro k c
           cases c <;> simp [fitExpr2, rigidExpr, instExpr2, intLit2_eq, Expr2.idxFree]
-        have hopd : ∀ e ra', ScmpOpdForm e ra' → ∀ c, (fitExpr2 E elems c e).idxFree = true := by
+        have hopd : ∀ e ra', ScmpOpdForm e ra' → ∀ c, (fitOperator2 E elems true c e).idxFree = true := by
           rintro e ra' (⟨a, rfl, -⟩ | ⟨v, rfl, -⟩ | ⟨k, rfl, -⟩ | ⟨m, a, rfl, -⟩ | ⟨m, v, (rfl | ⟨n, rfl⟩), -⟩) c
           · exact hsr a c
-          · exact hlit v c
-          · exact hint k c
-          · cases c <;> simp [fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
-          · cases c <;> simp [fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
-          · cases c <;> simp [fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
+          · rw [fitOperator2_plain (e := .lit v) rfl]; exact hlit v c
+          · rw [fitOperator2_plain (e := .int k) rfl]; exact hint k c
+          · cases c <;> simp [fitOperator2_sx, fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
+          · cases c <;> simp [fitOperator2_sx, fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
+          · cases c <;> simp [fitOperator2_sx, fitExpr2, rigidExpr, instExpr2, Expr2.idxFree]
         obtain ⟨hL, hR⟩ := scmpRd?_opds hs
         cases op <;> simp [scmpOp?] at hcm <;> subst hcm <;> cases ctx <;>
           simp [instExpr2, Expr2.idxFree, hopd l _ hL, hopd r _ hR]
@@ -877,7 +869,12 @@ theorem inst_idxFreeW (C : Ctx σ E elems DW DG EW ns) {dw : String → Nat}
           intro g hg
           rcases ie_addsub_cases (env := E) (elems := elems) g hg ctx l r with ⟨c, hc⟩ | ⟨w, c, hc⟩
           · rw [hc]; simp [Expr2.idxFree, hfl c, hfr c]
-          · rw [hc]; simp [Expr2.idxFree, hfl c, hfr c]
+          · rw [hc]
+            dsimp only
+            rw [fitOperator2_plain (signedCast_of_rdsW hl),
+              fitOperator2_plain (signedCast_of_rdsW hr')]
+            cases (arithmeticSigned2 E l r) <;>
+              simp [Expr2.idxFree, hfl c, hfr c]
         rcases ctxOpW_cases hb with rfl | rfl | rfl | rfl | rfl | rfl | ⟨cm, rfl⟩
         · exact gate .and (Or.inl rfl)
         · exact gate .or (Or.inr (Or.inl rfl))

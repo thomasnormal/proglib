@@ -1702,6 +1702,70 @@ private def packageAggReadAt (env : IEnv) (elems : List (String × Nat))
                       (valLit2 ctx value) rest)
                     (.lit (LVec.xVec (values.head?.map (fun (_, value) => value.bits.width) |>.getD 0)))
 
+/-! Assignment conversion (§6.11, §11.8) uses the source expression's
+signedness when a value is widened to the destination type.  The default-point
+envelope may retain `Resize`/`Squash2` markers around that source expression;
+at an override we evaluate the source at its own width, apply signed extension,
+then perform the two-state squash at the destination width. -/
+def PExpr.assignmentSigned? (env : IEnv) : PExpr → Option Bool
+  | .ident n => env.declSigned.lookup n
+  | .lit _ => some false
+  | .int _ | .genvarRef _ | .sysCall .. => some true
+  | .paramRef n none =>
+      if env.vals.lookup n |>.isSome then some true
+      else env.nvals.lookup n |>.map (·.2.2)
+  | .paramRef n (some p) =>
+      match env.packageFVal p n with
+      | some (_, _, signed) => some signed
+      | none => env.packageNVal p n |>.map (·.2.2)
+  | .cast signed _ => some signed
+  | .resize _ e | .signedResize _ e | .squash2 _ e => e.assignmentSigned? env
+  -- IEEE 1800-2023 §§11.4.4–5, 11.4.7 and 11.8.1. A truth value
+  -- is unsigned even when its operands use signed comparison.
+  | .unary (.m0 .lnot) _ | .reduce .. => some false
+  | .unary _ e => e.assignmentSigned? env
+  | .binary op l r =>
+      match op with
+      | .m0 .eq | .m0 .ne | .m0 .caseEq | .m0 .caseNe | .m0 .casez | .m0 .casex
+      | .m0 .wildEq | .m0 .wildNe | .m0 .lt | .m0 .le | .m0 .gt | .m0 .ge
+      | .m0 .slt | .m0 .sle | .m0 .sgt | .m0 .sge | .m0 .land | .m0 .lor
+      | .slt | .sle | .sgt | .sge | .ceq | .cne | .land | .lor => some false
+      -- The exponent and shift count are self-determined (Table 11-21).
+      | .pow | .shl | .shr | .ashl | .ashr
+      | .m0 (.pow ..) | .m0 (.shl _) | .m0 (.shr _) | .m0 (.ashl _) | .m0 (.ashr _) =>
+          l.assignmentSigned? env
+      | _ => do
+          let ls ← l.assignmentSigned? env
+          let rs ← r.assignmentSigned? env
+          some (ls && rs)
+  | .ternary _ t e => do
+      let ts ← t.assignmentSigned? env
+      let es ← e.assignmentSigned? env
+      some (ts && es)
+  | .bitSel .. | .partSel .. | .arrayElem .. | .arrayPart ..
+  | .concat _ | .repl .. | .fill _ | .typeBits ..
+  | .enumRef .. | .aggregateMember .. | .packageAggElem ..
+  | .functionCall .. | .unsupported .. => none
+
+/-- The common arithmetic type uses the operand after Slang's implicit
+operand conversion (§11.8.2). This differs from recovering the original
+source at an assignment boundary. In particular a signed literal carries
+its own SignedResize marker, even inside a mixed unsigned operation. -/
+def PExpr.operandSigned (env : IEnv) : PExpr → Bool
+  | .signedResize .. => true
+  | .resize .. => false
+  | e => e.assignmentSigned? env == some true
+
+def arithmeticSigned2 (env : IEnv) (l r : PExpr) : Bool :=
+  l.operandSigned env && r.operandSigned env
+
+/-- IEEE 1800-2023 §§11.8.1–2. The source type selects the conversion,
+including when truncation would give the same bits with either constructor. -/
+@[simp] def assignResize (signed : Bool) (width : Nat) (expr : Expr2) : Expr2 :=
+  match signed with
+  | false => .resize width expr
+  | true => .resizeSigned width expr
+
 mutual
 /-- Lower a value-position expression to `Expr2` at context width `ctx`.
 Total: failures are loud `Expr2.unsupported` nodes, reached-sensitive. -/
@@ -1857,8 +1921,10 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
                 .binary (match op with | .m0 bop => bop | _ => .add)
                   (fitExpr2 env elems (some w) l) (fitExpr2 env elems (some w) r)
               else
-                .resize w (.binary (match op with | .m0 bop => bop | _ => .add)
-                  (fitExpr2 env elems (some ow) l) (fitExpr2 env elems (some ow) r))
+                let signed := arithmeticSigned2 env l r
+                assignResize signed w (.binary (match op with | .m0 bop => bop | _ => .add)
+                  (fitOperator2 env elems signed (some ow) l)
+                  (fitOperator2 env elems signed (some ow) r))
           | none =>
               let octx := maxW2 (selfWidth2 env elems l) (selfWidth2 env elems r)
               .binary (match op with | .m0 bop => bop | _ => .add)
@@ -1879,7 +1945,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
           let octx := maxW2 (selfWidth2 env elems l) (selfWidth2 env elems r)
           .scmp (match op with
               | .slt => .lt | .sle => .le | .sgt => .gt | _ => .ge)
-            (fitExpr2 env elems octx l) (fitExpr2 env elems octx r)
+            (fitOperator2 env elems true octx l) (fitOperator2 env elems true octx r)
       | .land | .lor =>
           -- Operands are self-determined (§11.4.7), result 1 bit.
           .logical (op == .land)
@@ -1951,7 +2017,7 @@ def instExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat) :
           else .squash2 (instExpr2 env elems (some sw) operand)
       | _, _ => .squash2 (instExpr2 env elems (selfWidth2 env elems operand) operand)
   | .signedResize width operand =>
-      .resizeSigned (ctx.getD width) (instExpr2 env elems (selfWidth2 env elems operand) operand)
+      assignResize true (ctx.getD width) (instExpr2 env elems (selfWidth2 env elems operand) operand)
   | .sysCall fn a =>
       match evalInt env (.sysCall fn a) with
       | .ok v => intLit2 ctx v
@@ -2132,6 +2198,21 @@ def instDivParts2 (env : IEnv) (elems : List (String × Nat)) : List PExpr → L
       instDivOperand2 env elems false (divOperandWidth2 env elems operand) operand :: instDivParts2 env elems rest
 termination_by es => 2 * sizeOf es
 
+/-- A signed comparison or signed arithmetic operation fixes the common
+operand type (§11.8.2). Only supply a missing extension for a rigid signed
+read or cast. Keep the existing fit, including its refusal when the common
+type is unknown, in all other cases. -/
+def fitOperator2 (env : IEnv) (elems : List (String × Nat)) (signed : Bool)
+    (ctx : Option Nat) (e : PExpr) : Expr2 :=
+  if signed && e.signedCast && rigidExpr e then
+    match ctx, selfWidth2 env elems e with
+    | some tw, some sw =>
+        if sw < tw then assignResize true tw (instExpr2 env elems (some sw) e)
+        else fitExpr2 env elems ctx e
+    | _, _ => fitExpr2 env elems ctx e
+  else fitExpr2 env elems ctx e
+termination_by 2 * sizeOf e + 2
+
 def fitExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
     (e : PExpr) : Expr2 :=
   match ctx with
@@ -2152,51 +2233,6 @@ def fitExpr2 (env : IEnv) (elems : List (String × Nat)) (ctx : Option Nat)
       else instExpr2 env elems ctx e
 termination_by 2 * sizeOf e + 1
 end
-
-/-! Assignment conversion (§6.11, §11.8) uses the source expression's
-signedness when a value is widened to the destination type.  The default-point
-envelope may retain `Resize`/`Squash2` markers around that source expression;
-at an override we evaluate the source at its own width, apply signed extension,
-then perform the two-state squash at the destination width. -/
-def PExpr.assignmentSigned? (env : IEnv) : PExpr → Option Bool
-  | .ident n => env.declSigned.lookup n
-  | .lit _ => some false
-  | .int _ | .genvarRef _ | .sysCall .. => some true
-  | .paramRef n none =>
-      if env.vals.lookup n |>.isSome then some true
-      else env.nvals.lookup n |>.map (·.2.2)
-  | .paramRef n (some p) =>
-      match env.packageFVal p n with
-      | some (_, _, signed) => some signed
-      | none => env.packageNVal p n |>.map (·.2.2)
-  | .cast signed _ => some signed
-  | .resize _ e | .signedResize _ e | .squash2 _ e => e.assignmentSigned? env
-  -- IEEE 1800-2023 §§11.4.4–5, 11.4.7 and 11.8.1. A truth value
-  -- is unsigned even when its operands use signed comparison.
-  | .unary (.m0 .lnot) _ | .reduce .. => some false
-  | .unary _ e => e.assignmentSigned? env
-  | .binary op l r =>
-      match op with
-      | .m0 .eq | .m0 .ne | .m0 .caseEq | .m0 .caseNe | .m0 .casez | .m0 .casex
-      | .m0 .wildEq | .m0 .wildNe | .m0 .lt | .m0 .le | .m0 .gt | .m0 .ge
-      | .m0 .slt | .m0 .sle | .m0 .sgt | .m0 .sge | .m0 .land | .m0 .lor
-      | .slt | .sle | .sgt | .sge | .ceq | .cne | .land | .lor => some false
-      -- The exponent and shift count are self-determined (Table 11-21).
-      | .pow | .shl | .shr | .ashl | .ashr
-      | .m0 (.pow ..) | .m0 (.shl _) | .m0 (.shr _) | .m0 (.ashl _) | .m0 (.ashr _) =>
-          l.assignmentSigned? env
-      | _ => do
-          let ls ← l.assignmentSigned? env
-          let rs ← r.assignmentSigned? env
-          some (ls && rs)
-  | .ternary _ t e => do
-      let ts ← t.assignmentSigned? env
-      let es ← e.assignmentSigned? env
-      some (ts && es)
-  | .bitSel .. | .partSel .. | .arrayElem .. | .arrayPart ..
-  | .concat _ | .repl .. | .fill _ | .typeBits ..
-  | .enumRef .. | .aggregateMember .. | .packageAggElem ..
-  | .functionCall .. | .unsupported .. => none
 
 /-! Runtime index expressions use the signedness of the expression's source
 type. `signedCast` alone only sees an explicit cast and therefore loses the

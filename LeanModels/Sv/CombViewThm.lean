@@ -778,13 +778,33 @@ theorem scmpRd?_cases {ds : List DeclT} {l r : PExpr} {rs : List Acc} (h : scmpR
     · simp at h
   next => exact Or.inr (Or.inr (Or.inr h))
 
+/-- The extra operation context only affects a signed cast. -/
+theorem fitOperator2_plain {E : IEnv} {elems : List (String × Nat)} {e : PExpr}
+    (hs : e.signedCast = false) (signed : Bool) (ctx : Option Nat) :
+    fitOperator2 E elems signed ctx e = fitExpr2 E elems ctx e := by
+  unfold fitOperator2
+  simp [hs, -PExpr.signedCast]
+
+theorem fitOperator2_int {E : IEnv} {elems : List (String × Nat)} (ctx : Option Nat) (k : Int) :
+    fitOperator2 E elems true ctx (.int k) = fitExpr2 E elems ctx (.int k) :=
+  fitOperator2_plain rfl _ _
+
+theorem fitOperator2_sx {E : IEnv} {elems : List (String × Nat)} (ctx : Option Nat) (m : Nat) (e : PExpr) :
+    fitOperator2 E elems true ctx (.signedResize m e) = fitExpr2 E elems ctx (.signedResize m e) :=
+  fitOperator2_plain rfl _ _
+
+theorem fitOperator2_read {E : IEnv} {elems : List (String × Nat)} {n : String} {w : Nat}
+    (hw : E.widths.lookup n = some w) :
+    fitOperator2 E elems true (some w) (.cast true (.ident n)) = .ident n := by
+  simp [fitOperator2, fitExpr2, rigidExpr, selfWidth2, hw, instExpr2]
+
 /-- The instantiation of a signed comparison (`instExpr2`'s `s<` arm): `scmp` of the operands fitted to the wider of
 their own widths. -/
 theorem ie_scmp {E : IEnv} {elems : List (String × Nat)} {op : SymBinOp} {cm : CmpOp} (h : scmpOp? op = some cm)
     (ctx : Option Nat) {a b : Nat} (l r : PExpr)
     (hl : selfWidth2 E elems l = some a) (hr : selfWidth2 E elems r = some b) :
     instExpr2 E elems ctx (.binary op l r) =
-      .scmp cm.ex (fitExpr2 E elems (some (max a b)) l) (fitExpr2 E elems (some (max a b)) r) := by
+      .scmp cm.ex (fitOperator2 E elems true (some (max a b)) l) (fitOperator2 E elems true (some (max a b)) r) := by
   cases op <;> simp [scmpOp?] at h <;> subst h <;> cases ctx <;> simp [instExpr2, CmpOp.ex, hl, hr]
 
 /-- A signed read of a declared signal of width `w`, fitted to `w`: the signal itself. -/
@@ -811,7 +831,7 @@ theorem ie_scmp_rd {E : IEnv} {elems : List (String × Nat)} {op : SymBinOp} {cm
       .scmp cm.ex (.ident a) (.ident b) := by
   rw [ie_scmp h ctx _ _ (show selfWidth2 E elems (.cast true (.ident a)) = some w by simp [selfWidth2, ha])
     (show selfWidth2 E elems (.cast true (.ident b)) = some w by simp [selfWidth2, hb]), Nat.max_self,
-    fit_signedRead ha, fit_signedRead hb]
+    fitOperator2_read ha, fitOperator2_read hb]
 
 /-- A recognized product has a signal access among its factors (`mulOk`). -/
 theorem rdsOfW?_mul {ds : List DeclT} {l r : PExpr} {rs : List Acc}
@@ -1979,7 +1999,9 @@ theorem ie_addsub_cases (b : BinOp) (hb : b = .add ∨ b = .sub) (ctx : Option N
     (∃ c, instExpr2 env elems ctx (.binary (.m0 b) l r) =
       .binary b (fitExpr2 env elems c l) (fitExpr2 env elems c r)) ∨
     (∃ w c, instExpr2 env elems ctx (.binary (.m0 b) l r) =
-      .resize w (.binary b (fitExpr2 env elems c l) (fitExpr2 env elems c r))) := by
+      let signed := arithmeticSigned2 env l r
+      assignResize signed w (.binary b (fitOperator2 env elems signed c l)
+        (fitOperator2 env elems signed c r))) := by
   cases ctx with
   | none =>
       refine Or.inl ?_
@@ -3748,7 +3770,14 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
           intro g hg
           rcases ie_addsub_cases (env := E) (elems := elems) g hg ctx l r with ⟨c, hc⟩ | ⟨w, c, hc⟩
           · rw [hc]; exact RdOK.binary _ (hfl c) (hfr c)
-          · rw [hc]; exact RdOK.resize w (RdOK.binary _ (hfl c) (hfr c))
+          · rw [hc]
+            dsimp only
+            rw [fitOperator2_plain (signedCast_of_rdsW hl),
+              fitOperator2_plain (signedCast_of_rdsW hr')]
+            have hop := RdOK.binary g (hfl c) (hfr c)
+            cases (arithmeticSigned2 E l r)
+            · exact RdOK.resize w hop
+            · exact RdOK.resizeSigned w hop
         rcases ctxOpW_cases hb with rfl | rfl | rfl | rfl | rfl | rfl | ⟨cm, rfl⟩
         · exact gate .and (Or.inl rfl)
         · exact gate .or (Or.inr (Or.inl rfl))
@@ -3792,13 +3821,13 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
           rcases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · rw [ie_scmp hcm ctx _ _ (show selfWidth2 E elems (.cast true (.ident a)) = some v.width by
                 simp [selfWidth2, hwa]) (show selfWidth2 E elems (.lit v) = some v.width by simp [selfWidth2]),
-              Nat.max_self, fit_signedRead hwa]
-            simp [fitExpr2, rigidExpr, selfWidth2, instExpr2, RdOK, Expr2.unsupportedFree, Expr2.reads,
+              Nat.max_self, fitOperator2_read hwa]
+            simp [fitOperator2, fitExpr2, rigidExpr, selfWidth2, instExpr2, RdOK, Expr2.unsupportedFree, Expr2.reads,
               Expr2.idents, Acc.rd, Acc.name]
           · rw [ie_scmp hcm ctx _ _ (show selfWidth2 E elems (.lit v) = some v.width by simp [selfWidth2])
               (show selfWidth2 E elems (.cast true (.ident a)) = some v.width by simp [selfWidth2, hwa]),
-              Nat.max_self, fit_signedRead hwa]
-            simp [fitExpr2, rigidExpr, selfWidth2, instExpr2, RdOK, Expr2.unsupportedFree, Expr2.reads,
+              Nat.max_self, fitOperator2_read hwa]
+            simp [fitOperator2, fitExpr2, rigidExpr, selfWidth2, instExpr2, RdOK, Expr2.unsupportedFree, Expr2.reads,
               Expr2.idents, Acc.rd, Acc.name]
         · obtain ⟨w, hreq, h32⟩ : ∃ w, DW a = some w ∧ 32 ≤ w := hweq (.wide a) (by
             rcases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [PExpr.scmpPairs, hcm, (scmpOp_ctx hcm).1])
@@ -3808,13 +3837,13 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
           rcases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · rw [ie_scmp hcm ctx _ _ (show selfWidth2 E elems (.cast true (.ident a)) = some w by
                 simp [selfWidth2, hwa]) (show selfWidth2 E elems (.int k) = some 32 by simp [selfWidth2]),
-              hm, fit_signedRead hwa]
-            simp [fitExpr2, rigidExpr, instExpr2, intLit2_eq, RdOK, Expr2.unsupportedFree, Expr2.reads,
+              hm, fitOperator2_read hwa]
+            simp [fitOperator2_int, fitExpr2, rigidExpr, instExpr2, intLit2_eq, RdOK, Expr2.unsupportedFree, Expr2.reads,
               Expr2.idents, Acc.rd, Acc.name]
           · rw [ie_scmp hcm ctx _ _ (show selfWidth2 E elems (.int k) = some 32 by simp [selfWidth2])
               (show selfWidth2 E elems (.cast true (.ident a)) = some w by simp [selfWidth2, hwa]),
-              hm', fit_signedRead hwa]
-            simp [fitExpr2, rigidExpr, instExpr2, intLit2_eq, RdOK, Expr2.unsupportedFree, Expr2.reads,
+              hm', fitOperator2_read hwa]
+            simp [fitOperator2_int, fitExpr2, rigidExpr, instExpr2, intLit2_eq, RdOK, Expr2.unsupportedFree, Expr2.reads,
               Expr2.idents, Acc.rd, Acc.name]
         · -- a sign-extension marker (`scmpSxRd?`): against a constant, another marker, or a signal at least as wide
           have hK : ∀ (k : Int) M, RdOK σ [] (fitExpr2 E elems (some M) (.int k)) := fun k M => by
@@ -3824,12 +3853,13 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
           · obtain ⟨sw, hsw, -, -, hR⟩ := sx_rd C hx hacc m
             rcases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · rw [ie_scmp hcm ctx _ _ hsw (show selfWidth2 E elems (.int k) = some 32 by simp [selfWidth2])]
-              simpa using RdOK.scmp cm.ex (hR _) (hK k _)
+              simpa [fitOperator2_int, fitOperator2_sx] using RdOK.scmp cm.ex (hR _) (hK k _)
             · rw [ie_scmp hcm ctx _ _ (show selfWidth2 E elems (.int k) = some 32 by simp [selfWidth2]) hsw]
-              simpa using RdOK.scmp cm.ex (hK k _) (hR _)
+              simpa [fitOperator2_int, fitOperator2_sx] using RdOK.scmp cm.ex (hK k _) (hR _)
           · obtain ⟨s1, h1, -, -, hR1⟩ := sx_rd C hx (fun a ha => hacc a (List.mem_append_left _ ha)) m
             obtain ⟨s2, h2, -, -, hR2⟩ := sx_rd C hy (fun a ha => hacc a (List.mem_append_right _ ha)) n
             rw [ie_scmp hcm ctx _ _ h1 h2]
+            simp only [fitOperator2_sx]
             exact RdOK.scmp cm.ex (hR1 _) (hR2 _)
           · have hacR : ∀ c ∈ rb, AccOK σ DW DG EW ns c := by
               rcases hlr with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩
@@ -3847,14 +3877,15 @@ theorem inst_rdW (C : Ctx σ E elems DW DG EW ns) {ds : List DeclT} :
               · obtain ⟨x1, h1, h3⟩ := hreq (.geW a v.width) (by rw [sxReq_lit a hv]; simp)
                 exact ⟨x1, h1, by rw [hlit v hv]; exact h3⟩
             have hE : E.widths.lookup a = some xa := by rw [C.widths]; exact hxa
-            have hA : RdOK σ [.whole a] (fitExpr2 E elems (some xa) (.cast true (.ident a))) := by
-              rw [fit_signedRead hE]
+            have hA : RdOK σ [.whole a] (fitOperator2 E elems true (some xa) (.cast true (.ident a))) := by
+              rw [fitOperator2_read hE]
               simp [RdOK, Expr2.unsupportedFree, Expr2.reads, Expr2.idents, Acc.rd, Acc.name]
             have hSa : selfWidth2 E elems (.cast true (.ident a)) = some xa := by simp [selfWidth2, hE]
             rcases hlr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
             · rw [ie_scmp hcm ctx _ _ hSa hsw, Nat.max_eq_left hle]
-              simpa using RdOK.scmp cm.ex hA (hR xa)
+              simpa [fitOperator2_sx] using RdOK.scmp cm.ex hA (hR xa)
             · rw [ie_scmp hcm ctx _ _ hsw hSa, Nat.max_eq_right hle]
+              rw [fitOperator2_sx]
               exact RdOK.scmp cm.ex (hR xa) hA
   | .unary op a, rs, h, hacc, hcn, hbound, hweq, ctx => by
       rcases rdsOfW?_unary h with ⟨rfl, ha⟩ | ⟨rfl, ha⟩
