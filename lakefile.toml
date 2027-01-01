@@ -9,6 +9,19 @@ rev = "v4.35.0"
 [[lean_lib]]
 name = "LeanModels"
 
+# UnsupportedKind reads the register with include_str at elaboration.
+# Keep this exact root after LeanModels so Lake selects the narrower
+# library for it. A change then rebuilds the reader and its importers.
+[[lean_lib]]
+name = "SvRefusalVocabulary"
+roots = ["LeanModels.Sv.UnsupportedKind"]
+needs = ["svRefusalKinds"]
+
+[[input_file]]
+name = "svRefusalKinds"
+path = "extractors/sv/unsupported_kinds.txt"
+text = true
+
 # ENVELOPES ARE BUILD INPUTS.  `load_program` reads a JSON envelope at
 # ELABORATION time, and lake knew nothing about it: editing an envelope
 # re-elaborated NOTHING, so a correct envelope fix looked green unchecked --
