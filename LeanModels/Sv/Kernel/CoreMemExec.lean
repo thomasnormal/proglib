@@ -2575,8 +2575,50 @@ private def coreMemBitRoot : PExpr → Option String
   | .arrayElem n _ | .arrayPart n .. => some n
   | _ => none
 
+/-! IEEE 1800-2023 §§7.2, 7.4 and 9.2.2.2.1. Use disjoint intervals
+within one elaborated declaration for its fields and elements. These are
+sets of bits for alias analysis only. The store remains source shaped. -/
+private structure CoreMemBitEnv extends IEnv where
+  aggregates : List CoreMemAggDecl
+
+local instance : Coe CoreMemBitEnv IEnv := ⟨CoreMemBitEnv.toIEnv⟩
+
+private def coreMemAggInterval (env : IEnv) : AggType →
+    List (Option String × Option PExpr) → Option (Nat × Nat)
+  | ty, [] => do return (0, ← ty.bitWidth?)
+  | .struct fields, (some field, none) :: rest => do
+      let (_, ty) ← fields.find? (fun p => p.1 == field)
+      let prior ← AggType.bitWidthFields? (fields.takeWhile (fun p => p.1 != field))
+      let (lo, width) ← coreMemAggInterval env ty rest
+      return (prior + lo, width)
+  | .array left right elem, (none, some index) :: rest => do
+      let i ← coreMemBitConst env index
+      guard (AggType.inRange left right i)
+      let stride ← elem.bitWidth?
+      let (lo, width) ← coreMemAggInterval env elem rest
+      return ((left - i).natAbs * stride + lo, width)
+  | _, _ => none
+termination_by structural _ path => path
+
+private def coreMemAggWindow (env : CoreMemBitEnv) (name : String)
+    (path : List (Option String × Option PExpr)) (definite : Bool) : CoreMemBWin :=
+  if env.aggregates.isEmpty then coreMemBitWhole env name else
+  let interval := env.aggregates.find? (fun d => d.source.name == name) >>= fun d =>
+    coreMemAggInterval env d.ty path
+  match interval with
+  | some (lo, width) => (name, lo, width)
+  -- A runtime index may touch any cell and guarantees no particular cell.
+  | none => if definite then (name, 0, 0) else coreMemBitWhole env name
+
 mutual
-private def coreMemBitExprReads (env : IEnv) : PExpr → List CoreMemBWin
+private def coreMemBitPathReads (env : CoreMemBitEnv) :
+    List (Option String × Option PExpr) → List CoreMemBWin
+  | [] => []
+  | (_, some index) :: rest => coreMemBitExprReads env index ++ coreMemBitPathReads env rest
+  | (_, none) :: rest => coreMemBitPathReads env rest
+termination_by structural path => path
+
+private def coreMemBitExprReads (env : CoreMemBitEnv) : PExpr → List CoreMemBWin
   | .lit _ | .paramRef _ _ | .genvarRef _ | .enumRef _ _ _ | .int _ | .fill _
   | .typeBits .. | .unsupported _ _ => []
   | .ident n => [coreMemBitWhole env n]
@@ -2602,19 +2644,20 @@ private def coreMemBitExprReads (env : IEnv) : PExpr → List CoreMemBWin
       coreMemBitArrayPart env n indices mode a b :: (coreMemBitExprReadsList env indices ++
         coreMemBitExprReads env a ++ coreMemBitExprReads env b)
   | .aggregateMember n path =>
-      [coreMemBitWhole env n]
+      if env.aggregates.isEmpty then [coreMemBitWhole env n]
+      else coreMemAggWindow env n path false :: coreMemBitPathReads env path
   | .packageAggElem _ _ idx => coreMemBitExprReads env idx
   | .functionCall _ args => coreMemBitExprReadsList env args
 termination_by structural e => e
 
-private def coreMemBitExprReadsList (env : IEnv) : List PExpr → List CoreMemBWin
+private def coreMemBitExprReadsList (env : CoreMemBitEnv) : List PExpr → List CoreMemBWin
   | [] => []
   | e :: es => coreMemBitExprReads env e ++ coreMemBitExprReadsList env es
 termination_by structural es => es
 end
 
 mutual
-private def coreMemBitLhsReads (env : IEnv) : PLhs → List CoreMemBWin
+private def coreMemBitLhsReads (env : CoreMemBitEnv) : PLhs → List CoreMemBWin
   | .ident _ => []
   | .bitSel _ idx => coreMemBitExprReads env idx
   | .partSel _ msb lsb => coreMemBitExprReads env msb ++ coreMemBitExprReads env lsb
@@ -2624,13 +2667,16 @@ private def coreMemBitLhsReads (env : IEnv) : PLhs → List CoreMemBWin
   | .arrayPart _ indices _ a b => coreMemBitExprReadsList env indices ++
       coreMemBitExprReads env a ++ coreMemBitExprReads env b
   | .aggregateMember n path =>
-      [coreMemBitWhole env n]
+      -- Without elaborated aggregate geometry retain the existing whole-root
+      -- read barrier. With it, only the selectors read on the LHS.
+      if env.aggregates.isEmpty then [coreMemBitWhole env n]
+      else coreMemBitPathReads env path
 
-private def coreMemBitLhsReadsList (env : IEnv) : List PLhs → List CoreMemBWin
+private def coreMemBitLhsReadsList (env : CoreMemBitEnv) : List PLhs → List CoreMemBWin
   | [] => []
   | t :: ts => coreMemBitLhsReads env t ++ coreMemBitLhsReadsList env ts
 
-private def coreMemBitLhsWrites (env : IEnv) : PLhs → List CoreMemBWin
+private def coreMemBitLhsWrites (env : CoreMemBitEnv) : PLhs → List CoreMemBWin
   | .ident n => [coreMemBitWhole env n]
   | .bitSel n idx => [coreMemBitIndexWrite env n idx]
   | .partSel n msb lsb => [coreMemBitRangeWrite env n msb lsb]
@@ -2644,15 +2690,15 @@ private def coreMemBitLhsWrites (env : IEnv) : PLhs → List CoreMemBWin
                       else [(root, 0, 0)]
           | none => [(root, 0, 0)]
   | .arrayPart n indices mode a b => [coreMemBitArrayPartWrite env n indices mode a b]
-  | .aggregateMember n _ => [coreMemBitWhole env n]
+  | .aggregateMember n path => [coreMemAggWindow env n path true]
 
-private def coreMemBitLhsWritesList (env : IEnv) : List PLhs → List CoreMemBWin
+private def coreMemBitLhsWritesList (env : CoreMemBitEnv) : List PLhs → List CoreMemBWin
   | [] => []
   | t :: ts => coreMemBitLhsWrites env t ++ coreMemBitLhsWritesList env ts
 termination_by structural t => t
 end
 
-private def coreMemBitLhsMayWrites (env : IEnv) : PLhs → List CoreMemBWin
+private def coreMemBitLhsMayWrites (env : CoreMemBitEnv) : PLhs → List CoreMemBWin
   | .ident n => [coreMemBitWhole env n]
   | .bitSel n idx => [coreMemBitIndexMayWrite env n idx]
   | .partSel n msb lsb =>
@@ -2675,9 +2721,9 @@ private def coreMemBitLhsMayWrites (env : IEnv) : PLhs → List CoreMemBWin
   | .arrayPart n indices mode a b =>
       match coreMemBitArrayPartWrite env n indices mode a b with
       | (root, lo, width) => if width = 0 then [(n, 0, 0)] else [(root, lo, width)]
-  | .aggregateMember n _ => [coreMemBitWhole env n]
+  | .aggregateMember n path => [coreMemAggWindow env n path false]
 
-private def coreMemBitLhsMayWritesList (env : IEnv) : List PLhs → List CoreMemBWin
+private def coreMemBitLhsMayWritesList (env : CoreMemBitEnv) : List PLhs → List CoreMemBWin
   | [] => []
   | t :: ts => coreMemBitLhsMayWrites env t ++ coreMemBitLhsMayWritesList env ts
 
@@ -2694,6 +2740,8 @@ structure CoreMemBitPath where
   /-- Choices made for stable control expressions on this path.  A repeated
   `if (c)` must use the same choice while `c` has not been written. -/
   conditions : List (PExpr × List CoreMemBWin × Bool)
+  /-- Definitely assigned dynamic members and their selector dependencies. -/
+  selections : List (PExpr × List String) := []
 
 private def coreMemBitWindowsOverlap (left right : CoreMemBWin) : Bool :=
   (left.inter right).2.2 != 0
@@ -2704,13 +2752,18 @@ private def coreMemBitConditionOverwritten
 
 private def coreMemBitPathInvalidateConditions
     (path : CoreMemBitPath) (writes : List CoreMemBWin) : CoreMemBitPath :=
-  { path with conditions := path.conditions.filter (fun condition =>
-      !coreMemBitConditionOverwritten writes condition) }
+  { path with
+    conditions := path.conditions.filter (fun condition =>
+      !coreMemBitConditionOverwritten writes condition)
+    selections := path.selections.filter fun entry =>
+      !writes.any (fun w => entry.2.contains w.1) }
 
 private def coreMemBitPathInvalidateConditionNames
     (path : CoreMemBitPath) (names : List String) : CoreMemBitPath :=
-  { path with conditions := path.conditions.filter (fun condition =>
-      !(condition.2.1.any (fun read => names.any (fun name => read.1 == name)))) }
+  { path with
+    conditions := path.conditions.filter (fun condition =>
+      !(condition.2.1.any (fun read => names.any (fun name => read.1 == name))))
+    selections := path.selections.filter fun entry => !entry.2.any names.contains }
 
 private def coreMemBitPathRememberCondition
     (path : CoreMemBitPath) (condition : PExpr) (reads : List CoreMemBWin) (value : Bool) : CoreMemBitPath :=
@@ -2721,7 +2774,7 @@ def coreMemBitPathRead (path : CoreMemBitPath) (reads : List CoreMemBWin) : Core
   { path with pending := path.pending ++ coreMemBitUnread path.written reads }
 
 private def coreMemBitPathConditionBranches
-    (env : IEnv) (path : CoreMemBitPath) (condition : PExpr) : List (Bool × CoreMemBitPath) :=
+    (env : CoreMemBitEnv) (path : CoreMemBitPath) (condition : PExpr) : List (Bool × CoreMemBitPath) :=
   let reads := coreMemBitExprReads env condition
   let base := coreMemBitPathRead path reads
   match path.conditions.find? (fun old => old.1 == condition) with
@@ -2766,7 +2819,7 @@ private def coreMemBitPathJoin (a b : CoreMemBitPath) : CoreMemBitPath :=
   { pending := coreMemBitWindowUnion a.pending b.pending,
     written := coreMemBitWindowIntersect a.written b.written,
     mayWritten := coreMemBitWindowUnion a.mayWritten b.mayWritten,
-    conditions := [] }
+    conditions := [], selections := a.selections.filter b.selections.contains }
 
 private theorem coreMemBitPathJoin_mayWritten_union (a b : CoreMemBitPath) {n : String} {i : Nat} :
     (CombGuard.InSet a.mayWritten n i →
@@ -2802,42 +2855,83 @@ theorem coreMemBitPathViol_none_no_overlap (path : CoreMemBitPath)
 
 private def coreMemBitDisplay (w : CoreMemBWin) : String := w.1
 
+/-! A blocking assignment to an indexed member also establishes the
+value of that exact selection (§10.4.1). Keep only plain variable indices.
+Their reads still count, and any write to an index invalidates the fact.
+No particular cell is added to the definitely written bit set. -/
+private def coreMemBitRememberSelection (env : CoreMemBitEnv) (path : CoreMemBitPath) :
+    PLhs → CoreMemBitPath
+  | .aggregateMember n steps =>
+      let indices := steps.filterMap Prod.snd
+      if !env.aggregates.isEmpty && !indices.isEmpty && indices.all (fun e =>
+          match e with | .ident k => k != n | _ => false) then
+        let key := PExpr.aggregateMember n steps
+        { path with selections := (key, indices.flatMap coreMemSignalNames) ::
+            path.selections.filter (fun x => x.1 != key) }
+      else path
+  | _ => path
+
+private def coreMemBitValueReads (env : CoreMemBitEnv) (path : CoreMemBitPath)
+    (value : PExpr) : List CoreMemBWin :=
+  match value with
+  | .aggregateMember _ steps =>
+      if path.selections.any (fun x => x.1 == value) then coreMemBitPathReads env steps
+      else coreMemBitExprReads env value
+  | _ => coreMemBitExprReads env value
+
+/-! Traverse all statements and case alternatives structurally. A loop
+folds its entire certified iteration list. No sibling consumes a depth
+allowance that could silently discard a later read or write. -/
 mutual
-private def coreMemBitPathsStmt : Nat → IEnv → CoreMemBitPath → PStmt → List CoreMemBitPath
-  | 0, _, path, _ => [path]
-  | fuel + 1, env, path, stmt => match stmt with
-    | .localDecl name _ init =>
-        [coreMemBitPathStep env path (init.toList.flatMap (fun x => coreMemBitExprReads env x))
-          [coreMemBitWhole env name] [coreMemBitWhole env name]]
-    | .automaticDecl _ _ init =>
-        [coreMemBitPathRead path (init.toList.flatMap (fun x => coreMemBitExprReads env x))]
+private def coreMemBitPathsStmtAt (env : CoreMemBitEnv) (path : CoreMemBitPath)
+    (stmt : PStmt) : List CoreMemBitPath :=
+  match stmt with
+    -- A static local is allocated and initialized at startup (§6.21).
+    -- Encountering its declaration on a later activation writes no bits.
+    | .localDecl _ _ _ => [path]
+    | .automaticDecl name _ init =>
+        [coreMemBitPathRead (coreMemBitPathInvalidateConditionNames path [name]) (init.toList.flatMap (fun x => coreMemBitExprReads env x))]
     | .blockingAssign name value | .nbaAssign name value =>
-        [coreMemBitPathStep env path (coreMemBitExprReads env value)
+        [coreMemBitPathStep env path (coreMemBitValueReads env path value)
           [coreMemBitWhole env name] [coreMemBitWhole env name]]
-    | .blockingAssignL target value | .nbaAssignL target value =>
-        [coreMemBitPathStep env path (coreMemBitLhsReads env target ++ coreMemBitExprReads env value)
+    | .blockingAssignL target value =>
+        let next := coreMemBitPathStep env path
+          (coreMemBitLhsReads env target ++ coreMemBitValueReads env path value)
+          (coreMemBitLhsWrites env target) (coreMemBitLhsMayWrites env target)
+        [coreMemBitRememberSelection env next target]
+    | .nbaAssignL target value =>
+        [coreMemBitPathStep env path (coreMemBitLhsReads env target ++ coreMemBitValueReads env path value)
           (coreMemBitLhsWrites env target) (coreMemBitLhsMayWrites env target)]
     | .ifStmt cond yes none =>
         coreMemBitJoinPaths ((coreMemBitPathConditionBranches env path cond).flatMap (fun branch =>
-          if branch.1 then coreMemBitPathsStmt fuel env branch.2 yes else [branch.2]))
+          if branch.1 then coreMemBitPathsStmtAt env branch.2 yes else [branch.2]))
     | .ifStmt cond yes (some no) =>
         coreMemBitJoinPaths ((coreMemBitPathConditionBranches env path cond).flatMap (fun branch =>
-          if branch.1 then coreMemBitPathsStmt fuel env branch.2 yes
-          else coreMemBitPathsStmt fuel env branch.2 no))
-    | .block body => coreMemBitPathsList fuel env path body
+          if branch.1 then coreMemBitPathsStmtAt env branch.2 yes
+          else coreMemBitPathsStmtAt env branch.2 no))
+    | .block body => coreMemBitPathsList env path body
     | .forLoop iterator initE condition step body =>
         let initPath := coreMemBitPathRead path (coreMemBitExprReads env initE)
-        let condPath := coreMemBitPathRead initPath (coreMemBitExprReads env condition)
+        let condPath := coreMemBitPathRead (coreMemBitPathInvalidateConditionNames initPath [iterator])
+          (coreMemBitExprReads env condition)
+        let run := fun (values : List Int) =>
+          values.foldl (init := [condPath]) fun paths value =>
+            let iterEnv := { env with toIEnv := env.toIEnv.bindVal iterator value }
+            paths.flatMap fun p =>
+              let iterPath := coreMemBitPathInvalidateConditionNames p [iterator]
+              (coreMemBitPathsStmtAt iterEnv iterPath body).map fun next =>
+                coreMemBitPathRead (coreMemBitPathInvalidateConditionNames next [iterator])
+                  (coreMemBitExprReads iterEnv step)
         let fallback :=
           -- If neither loop evaluator can produce a certified trace, keep
           -- the iterator unbound.  A bound such as `i = 0` would turn a
           -- runtime-index target into one definite cell and miss a later
           -- iteration's write.
-          let bodyPath := coreMemBitPathsStmt fuel env condPath body
-          [condPath] ++ bodyPath.map (fun p => coreMemBitPathRead p
-            (coreMemBitExprReads env step))
+          let bodyPath := coreMemBitPathsStmtAt env condPath body
+          [condPath] ++ bodyPath.map (fun p => coreMemBitPathRead
+            (coreMemBitPathInvalidateConditionNames p [iterator]) (coreMemBitExprReads env step))
         match forValues2Route env iterator initE condition step with
-        | .ok values => coreMemBitForValues fuel env iterator step body condPath values
+        | .ok values => run values
         | .unsupported _ | .timeout =>
             -- A certified unbounded trace is equivalent to the exact route
             -- even when the exact evaluator rejects the source type, such as
@@ -2847,48 +2941,39 @@ private def coreMemBitPathsStmt : Nat → IEnv → CoreMemBitPath → PStmt → 
             match forValues2 env iterator initE condition step with
             | .ok values =>
                 if forLoopCert env iterator initE condition step then
-                  coreMemBitForValues fuel env iterator step body condPath values
+                  run values
                 else fallback
             | .unsupported _ | .timeout => fallback
     | .caseStmt subject items none _ _ =>
         let base := coreMemBitPathRead path (coreMemBitExprReads env subject)
-        coreMemBitJoinPaths (base :: coreMemBitCasePaths fuel env base items)
+        coreMemBitJoinPaths (base :: coreMemBitCasePaths env base items)
     | .caseStmt subject items (some defaultBody) _ _ =>
         let base := coreMemBitPathRead path (coreMemBitExprReads env subject)
-        coreMemBitJoinPaths (coreMemBitPathsStmt fuel env base defaultBody ++
-          coreMemBitCasePaths fuel env base items)
+        coreMemBitJoinPaths (coreMemBitPathsStmtAt env base defaultBody ++
+          coreMemBitCasePaths env base items)
     | .unsupported _ _ => [path]
+termination_by structural stmt
 
-private def coreMemBitForValues : Nat → IEnv → String → PExpr → PStmt →
-    CoreMemBitPath → List Int → List CoreMemBitPath
-  | 0, _, _, _, _, path, _ => [path]
-  | fuel + 1, env, iterator, step, body, path, values => match values with
-    | [] => [path]
-    | value :: rest =>
-        let iterEnv := env.bindVal iterator value
-        let iterPath := coreMemBitPathInvalidateConditionNames path [iterator]
-        let bodyPaths := coreMemBitPathsStmt fuel iterEnv iterPath body
-        bodyPaths.flatMap (fun p =>
-          coreMemBitForValues fuel iterEnv iterator step body
-            (coreMemBitPathRead p (coreMemBitExprReads iterEnv step)) rest)
+private def coreMemBitPathsList (env : CoreMemBitEnv) (path : CoreMemBitPath) :
+    List PStmt → List CoreMemBitPath
+  | [] => [path]
+  | stmt :: rest =>
+      (coreMemBitPathsStmtAt env path stmt).flatMap (fun next =>
+        coreMemBitPathsList env next rest)
+termination_by structural stmts => stmts
 
-private def coreMemBitPathsList : Nat → IEnv → CoreMemBitPath → List PStmt → List CoreMemBitPath
-  | 0, _, path, _ => [path]
-  | fuel + 1, env, path, stmts => match stmts with
-    | [] => [path]
-    | stmt :: rest =>
-        (coreMemBitPathsStmt fuel env path stmt).flatMap (fun next =>
-          coreMemBitPathsList fuel env next rest)
-
-private def coreMemBitCasePaths : Nat → IEnv → CoreMemBitPath →
+private def coreMemBitCasePaths (env : CoreMemBitEnv) (path : CoreMemBitPath) :
     List (List PExpr × PStmt) → List CoreMemBitPath
-  | 0, _, path, _ => [path]
-  | fuel + 1, env, path, items => match items with
-    | [] => []
-    | item :: rest =>
-        let pattern := coreMemBitPathRead path (item.1.flatMap (fun x => coreMemBitExprReads env x))
-        coreMemBitPathsStmt fuel env pattern item.2 ++ coreMemBitCasePaths fuel env path rest
+  | [] => []
+  | item :: rest =>
+      let pattern := coreMemBitPathRead path (item.1.flatMap (fun x => coreMemBitExprReads env x))
+      coreMemBitPathsStmtAt env pattern item.2 ++ coreMemBitCasePaths env path rest
+termination_by structural items => items
 end
+
+-- Keep the existing proof interface. The walk no longer needs fuel.
+private def coreMemBitPathsStmt (_fuel : Nat) (env : IEnv) :=
+  coreMemBitPathsStmtAt ⟨env, []⟩
 
 /-! The source-shaped memory guard feeds the same admitted-body simulation
     theorem as the `Stmt2` route.  The first conjunct is the bit-set fact
@@ -3104,17 +3189,17 @@ def coreMemLhsDebug (lhs : PLhs) : String :=
   | .aggregateMember name _ => name
   | .concat _ => "<concat>"
 
+private def coreMemBodySelfReadViol (env : CoreMemBitEnv) (body : PStmt) : Option String :=
+  let paths := coreMemBitPathsStmtAt env
+    { pending := [], written := [], mayWritten := [], conditions := [] } body
+  match paths.findSome? (coreMemBitPathUnknownWidth? env) with
+  | some name => some name
+  | none => (paths.findSome? coreMemBitPathViol?).map coreMemBitDisplay
+
 def coreMemCombSelfReadViolEnv (env : IEnv) : List PProcess → Option String
   | [] => none
   | .alwaysComb body :: rest =>
-      let paths := coreMemBitPathsStmt 256 env
-        { pending := [], written := [], mayWritten := [], conditions := [] } body
-      match paths.findSome? (coreMemBitPathUnknownWidth? env) with
-      | some name => some name
-      | none =>
-          match paths.findSome? (fun path => coreMemBitPathViol? path) with
-          | some window => some (coreMemBitDisplay window)
-          | none => coreMemCombSelfReadViolEnv env rest
+      coreMemBodySelfReadViol ⟨env, []⟩ body <|> coreMemCombSelfReadViolEnv env rest
   | _ :: rest => coreMemCombSelfReadViolEnv env rest
 
 theorem coreMemBitGuard_paths_none
@@ -3123,14 +3208,18 @@ theorem coreMemBitGuard_paths_none
     ∀ path ∈ coreMemBitPathsStmt 256 env
       { pending := [], written := [], mayWritten := [], conditions := [] } body,
       coreMemBitPathViol? path = none := by
-  unfold coreMemCombSelfReadViolEnv at hguard
+  unfold coreMemCombSelfReadViolEnv coreMemBodySelfReadViol at hguard
   let paths := coreMemBitPathsStmt 256 env
     { pending := [], written := [], mayWritten := [], conditions := [] } body
+  change ((match paths.findSome? (coreMemBitPathUnknownWidth? env) with
+    | some name => some name
+    | none => (paths.findSome? coreMemBitPathViol?).map coreMemBitDisplay) <|>
+      coreMemCombSelfReadViolEnv env []) = none at hguard
   cases hu : paths.findSome? (coreMemBitPathUnknownWidth? env) with
-  | some name => simp [paths, hu] at hguard
+  | some name => rw [hu] at hguard; contradiction
   | none =>
-      cases hv : paths.findSome? (fun path => coreMemBitPathViol? path) with
-      | some window => simp [paths, hu, hv] at hguard
+      cases hv : paths.findSome? coreMemBitPathViol? with
+      | some window => rw [hu] at hguard; simp only [hv] at hguard; contradiction
       | none =>
           exact coreMemBitFindSome_none_of_mem coreMemBitPathViol? paths hv
 
@@ -3246,15 +3335,27 @@ def coreMemCombSelfReadViol : List PProcess → Option String
 /-! `always_latch` has the same implicit-sensitivity exclusion for variables
 written by its process as `always_comb`, under IEEE 1800-2023 §9.2.2.3. Keep
 its refusal separate so the diagnostic names the source construct. -/
-def coreMemLatchSelfReadViol : List PProcess → Option String
+def coreMemLatchSelfReadViol (processes : List PProcess)
+    (env : IEnv := {}) (aggregates : List CoreMemAggDecl := []) : Option String :=
+  match processes with
   | [] => none
-  | (.alwaysLatch body) :: rest =>
+  | .alwaysLatch body :: rest =>
       let reads := (coreMemStmtReadBeforeWritesFrom [] body).1
       let writes := coreMemStmtWrites body
       match reads.find? (fun name => writes.contains name) with
       | some name => some name
-      | none => coreMemLatchSelfReadViol rest
-  | _ :: rest => coreMemLatchSelfReadViol rest
+      | none =>
+          -- Aggregate reads can make a latch ready again in runCombAtMode.
+          -- A sibling write must not mask a pending read during reactivation
+          -- (§10.4.1). Packed-only latches use change detection and can
+          -- observe the old value of a slice once per activation.
+          let names := coreMemStmtReadNames body
+          if aggregates.any (fun d => names.contains d.source.name) then
+            let widths := aggregates.filterMap fun d => d.ty.bitWidth?.map (d.source.name, ·)
+            coreMemBodySelfReadViol ⟨{ env with widths := widths ++ env.widths }, aggregates⟩ body
+              <|> coreMemLatchSelfReadViol rest env aggregates
+          else coreMemLatchSelfReadViol rest env aggregates
+  | _ :: rest => coreMemLatchSelfReadViol rest env aggregates
 
 /-! An explicit event control re-arms after a process returns to the Active
 region. A blocking write to a name that the same body read before writing is
@@ -4981,7 +5082,13 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
             | some name =>
                 .unsupported s!"AlwaysComb:self-read: 9.2.2.2.1: always_comb reads '{name}' before writing it; canonical E refuses the simulator-dependent startup value"
             | none =>
-              match coreMemLatchSelfReadViol allProcesses with
+              let decls := decls0 ++ (coreMemNetDecls d allForNet).filter
+                (fun dc => !sourceNames.contains dc.name)
+              let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
+              let envP := { envP with declSigned := d.decls.map (fun pd : PDecl => (pd.name, pd.isSigned)) }
+              let aggregates ← buildAggDecls1 envP (d.decls ++ generatedDecls) 0
+              let latchEnv := { envP with widths := envP.widths ++ memoryWidths ++ automaticWidths }
+              match coreMemLatchSelfReadViol allProcesses latchEnv aggregates with
               | some name =>
                   .unsupported s!"AlwaysLatch:self-read: 9.2.2.3: always_latch reads '{name}' before writing it; canonical E refuses the simulator-dependent activation value"
               | none =>
@@ -5013,14 +5120,9 @@ def PDesign.instantiateCoreMemFromGated (refuseSchedule : Bool) (envI : IEnv) (d
                     "Initializer:signal-dependent: canonical E does not model time-zero ordering for a static initializer that reads an input (IEEE 1800-2023 §§4.7 and 6.8)"
                 | none => .ok () : Res Unit)
               let declInitializers ← coreMemDeclInitializers env2 allDecls
-              let decls := decls0 ++ (coreMemNetDecls d allForNet).filter
-                (fun dc => !sourceNames.contains dc.name)
               let elementDecls := sourceDecls.filter (fun pd => pd.aggregate?.isNone)
               let elems ← buildElemsCalls env2 elementDecls
-              let envP := { env2 with widths := decls.map (fun dc : Decl => (dc.name, dc.width)) }
-              let envP := { envP with declSigned := d.decls.map (fun pd : PDecl => (pd.name, pd.isSigned)) }
               let memories ← buildMemDecls1 envP (d.decls ++ generatedDecls) 0
-              let aggregates ← buildAggDecls1 envP (d.decls ++ generatedDecls) 0
               if memories.isEmpty && (d.decls ++ generatedDecls).any (fun pd => !pd.unpackedDims.isEmpty) then
                 .unsupported "UnpackedDecl:memory: no one-rank unpacked declaration was admitted"
               else
@@ -10887,7 +10989,7 @@ private def coreMemFlowGuardRuntimeIndex : PStmt :=
     [.alwaysComb coreMemFlowGuardRuntimeIndex] == some "t"
 
 #guard coreMemBitPathViol? { pending := [("t", 0, 4)], written := [("t", 0, 4)], mayWritten := [("t", 0, 4)], conditions := [] } == some ("t", 0, 4)
-#guard coreMemBitLhsWrites (coreMemFlowGuardEnv 0) (.bitSel "t" (.ident "i")) == [("t", 0, 0)]
+#guard coreMemBitLhsWrites ⟨coreMemFlowGuardEnv 0, []⟩ (.bitSel "t" (.ident "i")) == [("t", 0, 0)]
 #guard coreMemCombSelfReadViolEnv (coreMemFlowGuardEnv 0)
     [.alwaysComb (.block [
       .block [
