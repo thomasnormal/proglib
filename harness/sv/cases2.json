@@ -3,6 +3,42 @@
   "fuel": 2000,
   "cases": [
     {
+      "name": "flat_cell_indexed_window",
+      "example": "sem2/flat_cell_indexed_window",
+      "top": "flat_cell_indexed_window",
+      "params": {
+        "P": 3
+      },
+      "signals": [
+        "y",
+        "z",
+        "p"
+      ],
+      "stimulus": [
+        {
+          "a": "00000010"
+        },
+        {
+          "a": "00000100"
+        },
+        {
+          "a": "01101100"
+        },
+        {
+          "a": "10010011"
+        },
+        {
+          "a": "xxxxxxxx"
+        },
+        {
+          "a": "zzzzzzzz"
+        },
+        {
+          "a": "01xz10zx"
+        }
+      ]
+    },
+    {
       "name": "select_chain_read_const",
       "example": "sem2/select_chain_read_const",
       "top": "select_chain_read_const",

@@ -80,6 +80,123 @@ class SymbolicPartSelects(unittest.TestCase):
         self.assertEqual(value["part"]["mode"], "down")
         self.assertEqual(value["part"]["right"], {"kind": "ParamRef", "name": "N"})
 
+    def test_generated_static_window_on_signed_input_is_source_shaped(self):
+        module = self.extract(
+            "module top #(parameter int W = 2)"
+            " (input logic signed [7:0] source, output logic [3:0] out);"
+            " generate for (genvar c = 0; c < 2; c++) begin : g"
+            " assign out[c*W +: W] = source[c*W +: W];"
+            " end endgenerate endmodule")
+        self.assertNotIn("Unsupported", kinds(module))
+        cells = module["generates"][0]["body"]
+        for cell in cells:
+            value = strip(cell["value"])
+            self.assertEqual(value["kind"], "ArraySel")
+            self.assertEqual(value["name"], "source")
+            self.assertEqual(value["indices"], [])
+            self.assertEqual(value["part"]["mode"], "up")
+            self.assertEqual(value["part"]["left"]["kind"], "Binary")
+            self.assertEqual(value["part"]["left"]["left"]["kind"], "GenvarRef")
+            self.assertEqual(value["part"]["right"], {"kind": "ParamRef", "name": "W"})
+
+    def test_generated_static_window_after_fixed_unpacked_element_is_retained(self):
+        module = self.extract(
+            "module top #(parameter int W = 4)"
+            " (output logic [W-1:0] y [0:1]);"
+            " logic signed [15:0] mem [0:W-1];"
+            " generate for (genvar r = 0; r < 2; r++) begin : g"
+            " assign y[r] = mem[r][r*W +: W];"
+            " end endgenerate endmodule")
+        unsupported = sv_kinds(module)
+        self.assertEqual(unsupported, [])
+        value = strip(module["generates"][0]["body"][0]["value"])
+        self.assertEqual(value["kind"], "ArraySel")
+        self.assertEqual(value["name"], "mem")
+        self.assertEqual(value["unpacked"], True)
+        self.assertEqual(value["indices"][0]["kind"], "GenvarRef")
+        self.assertEqual(value["part"]["mode"], "up")
+        self.assertEqual(value["part"]["left"]["left"]["kind"], "GenvarRef")
+
+    def test_runtime_unpacked_element_window_remains_refused(self):
+        module = self.extract(
+            "module top #(parameter int W = 4)"
+            " (input logic [W-1:0] base, input logic [1:0] sel,"
+            " output logic [W-1:0] y);"
+            " logic signed [15:0] mem [0:1];"
+            " assign y = mem[sel][base +: W]; endmodule")
+        self.assertEqual(sv_kinds(module),
+                         ["RangeSelectExpression:dynamic-indexed"])
+
+    def test_static_unpacked_window_preserves_overridable_index(self):
+        for selector, expected in (("P", {"kind": "ParamRef", "name": "P"}),
+                                   ("1", {"kind": "Int", "value": 1})):
+            with self.subTest(selector=selector):
+                module = self.extract(
+                    "module top #(parameter int P=1)(output wire [1:0] y);"
+                    " logic [7:0] m [0:P+1];"
+                    f" assign y=m[{selector}][P +: 2]; endmodule")
+                self.assertEqual(sv_kinds(module), [])
+                value = strip(module["processes"][0]["value"])
+                self.assertEqual(value["kind"], "ArraySel")
+                self.assertTrue(value["unpacked"])
+                self.assertEqual(value["indices"], [expected])
+                self.assertEqual(value["part"]["left"], {"kind": "ParamRef", "name": "P"})
+
+    def test_flat_window_uses_declared_cell(self):
+        for bounds, base, expected in (("7:0", "1", "PartSel"),
+                                       ("0:7", "3", "ArraySel"),
+                                       ("8:1", "3", "ArraySel"),
+                                       ("7:0", "P", "ArraySel")):
+            with self.subTest(bounds=bounds, base=base):
+                module = self.extract(
+                    "module top #(parameter int P=1)(input wire [7:0] a, output wire [1:0] y);"
+                    f" wire [{bounds}] m [0:0]; assign m[0]=a;"
+                    f" assign y=m[0][{base} +: 2]; endmodule")
+                self.assertEqual(sv_kinds(module), [])
+                self.assertIn("m[0]", [d["name"] for d in module["decls"]])
+                value = strip(module["processes"][-1]["value"])
+                self.assertEqual(value["kind"], expected)
+                if expected == "PartSel":
+                    self.assertEqual(value["value"], {"kind": "Ident", "name": "m[0]"})
+                else:
+                    self.assertEqual(value["name"], "m[0]")
+                    self.assertEqual(value["indices"], [])
+                    self.assertNotIn("unpacked", value)
+
+    def test_flat_window_never_freezes_overridable_cell(self):
+        module = self.extract(
+            "module top #(parameter int P=1)(output wire [1:0] y);"
+            " logic [7:0] m [0:2]; assign y=m[P][P +: 2]; endmodule")
+        self.assertIn("RangeSelectExpression:dynamic-indexed", sv_kinds(module))
+
+    def test_mixed_unpacked_window_is_dynamic(self):
+        for selector, base in (("L+sel", "P"), ("i+sel", "P"), ("sel^i", "P"),
+                               ("P+(sel ? 1 : 0)", "P"), ("i", "P+sel")):
+            with self.subTest(selector=selector, base=base):
+                module = self.extract(
+                    "module top #(parameter int P=1)(input logic sel, output wire [3:0] y);"
+                    " localparam int L=1; logic [7:0] m [0:P+1];"
+                    " for (genvar i=0; i<2; ++i) begin:g"
+                    f" assign y[2*i +: 2]=m[{selector}][{base} +: 2]; end endmodule")
+                self.assertIn("RangeSelectExpression:dynamic-indexed", sv_kinds(module))
+
+    def test_ordinary_function_window_requires_single_packed_dimension(self):
+        for dims, width in (("[7:0]", 2), ("[3:0][1:0]", 4)):
+            with self.subTest(dims=dims):
+                module = self.extract(
+                    f"module top #(parameter int P=1)(input logic {dims} a,"
+                    f" output wire [{width-1}:0] y);"
+                    f" function automatic logic [{width-1}:0] f(input logic signed {dims} v);"
+                    " return v[P +: 2]; endfunction assign y=f(a); endmodule")
+                function = module["functions"][0]
+                if dims == "[7:0]":
+                    value = strip(function["body"])
+                    self.assertEqual(value["kind"], "ArraySel")
+                    self.assertEqual(value["name"], "v")
+                    self.assertEqual(value["part"]["left"], {"kind": "ParamRef", "name": "P"})
+                else:
+                    self.assertNotIn("body", function)
+
     def test_runtime_base_read_is_a_value_expression(self):
         module = self.extract(
             "module top #(parameter int W = 3) (input logic [7:0] v,"

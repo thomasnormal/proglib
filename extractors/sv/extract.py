@@ -17252,8 +17252,7 @@ def _convert_sym_select_expr(sm, e, cname):
     # source target; canonical E may then issue its own explicit refusal for
     # a memory part target. Do not flatten this into a PartSel over ArraySel:
     # PLhs has no such node and that would misclassify §10.4.
-    if (_SYM is not None and _RETAIN_PROC_REWRITES
-            and cname == "RangeSelectExpression"):
+    if _SYM is not None and cname == "RangeSelectExpression":
         try:
             selected = e.value
             array = selected.value
@@ -17264,7 +17263,11 @@ def _convert_sym_select_expr(sm, e, cname):
                     and type(array).__name__ == "NamedValueExpression"
                     and type(array_type).__name__ == "FixedSizeUnpackedArrayType"
                     and shape is not None and len(shape[0]) == 1
-                    and selection in ("Simple", "IndexedUp", "IndexedDown")):
+                    and selection in ("Simple", "IndexedUp", "IndexedDown")
+                    and (_RETAIN_PROC_REWRITES or (
+                        selection != "Simple"
+                        and not any(_sym_reads_signal(label) or _sym_inexact_bits_label(label)
+                                    for label in (selected.selector, e.left, e.right))))):
                 mode = {"Simple": "range", "IndexedUp": "up",
                         "IndexedDown": "down"}[selection]
                 with _SymPos():
@@ -17272,17 +17275,41 @@ def _convert_sym_select_expr(sm, e, cname):
                     left = _convert_expr(sm, e.left)
                     right = _convert_expr(sm, e.right)
                 nodes = (index, left, right)
-                if all(isinstance(node, dict)
-                       and node.get("kind") != "Unsupported" for node in nodes):
-                    return {
-                        "kind": "ArraySel",
-                        "span": node_span(sm, e),
-                        "width": _safe_width(e),
-                        "name": array.symbol.name,
-                        "indices": [index],
-                        "part": {"mode": mode, "left": left, "right": right},
-                        "unpacked": True,
-                    }
+                # IEEE 1800-2023 §§7.4, 11.5.1, 27.4. A parameter or genvar
+                # in one operand does not make the entire selector static.
+                # Preserve the separate retained-procedure path for targets.
+                if (all(isinstance(node, dict) and node.get("kind") != "Unsupported"
+                        for node in nodes)
+                        and (_RETAIN_PROC_REWRITES or all(map(_sym_tree_static, nodes)))):
+                    part = {"mode": mode, "left": left, "right": right}
+                    if (_RETAIN_PROC_REWRITES
+                            or _sym_array_point_dependent(sm, array.symbol)
+                            or _sym_source_shaped_fixed_array(array.symbol)):
+                        return {
+                            "kind": "ArraySel",
+                            "span": node_span(sm, e),
+                            "width": _safe_width(e),
+                            "name": _storage_name(array.symbol),
+                            "indices": [index],
+                            "part": part,
+                            "unpacked": True,
+                        }
+                    # The ordinary fixed-array route declares m[k], not m.
+                    # Never freeze a genvar/parameter to its default cell.
+                    # Preserve the legacy PartSel for canonical literals.
+                    cell = _fixed_array_cell(sm, selected)
+                    if (cell is not None
+                            and _sym_packed_dims_count(selected.type) == 1
+                            and _sym_array_select_depth1(
+                                sm, e, array.symbol, (mode, e.left, e.right), [])):
+                        return {
+                            "kind": "ArraySel",
+                            "span": node_span(sm, e),
+                            "width": _safe_width(e),
+                            "name": cell[0],
+                            "indices": [],
+                            "part": part,
+                        }
         except Exception:
             # A failed source-shaped conversion must remain loud through the
             # normal select path; never fabricate a packed slice.
@@ -17695,10 +17722,16 @@ def _sym_array_select(sm, e, cname):
         symbol = current.symbol
         symbol_kind = str(symbol.kind).split(".")[-1]
         if (symbol_kind not in ("Variable", "Net", "FormalArgument")
-                or symbol.name in _SYM.genvars
-                or (symbol_kind == "FormalArgument" and _SYM_CONST_CTX == 0)):
+                or symbol.name in _SYM.genvars):
             return None
         dims = _sym_packed_dims_count(current.type)
+        # Ordinary function arguments admit only static indexed windows
+        # on a single declared packed dimension. A single consumed range
+        # need not imply a rank-one declaration.
+        ordinary_formal = symbol_kind == "FormalArgument" and _SYM_CONST_CTX == 0
+        if ordinary_formal and (dims != 1 or selectors or part is None
+                                or part[0] not in ("up", "down")):
+            return None
         depth = len(selectors) + (1 if part is not None else 0)
         if dims is None or depth == 0 or depth > dims:
             return None
@@ -17718,6 +17751,8 @@ def _sym_array_select(sm, e, cname):
         labels = indices + ([part_node["left"], part_node["right"]]
                             if part_node is not None else [])
         if not all(_sym_tree_static(label) for label in labels):
+            if ordinary_formal:
+                return None
             refusal = _sym_constant_label_refusal(
                 sm, e, labels, selectors + ([part[1], part[2]] if part else []))
             if refusal is not None:
