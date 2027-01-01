@@ -1,0 +1,637 @@
+{
+  "schema_version": "sv-0.2",
+  "language": "systemverilog",
+  "frontend": {
+    "name": "pyslang",
+    "family": "pyslang-11"
+  },
+  "mode": "symbolic",
+  "top": "wrapped",
+  "source_files": [
+    {
+      "path": "Examples/system-verilog/sem2/child_size_cast/wrapped.sv",
+      "sha256": "8a550de96dc6b16c9ec719a9f63c654590dcec6d6d48125b85017f436ab4c2a8"
+    }
+  ],
+  "packages": [],
+  "design": {
+    "kind": "Design",
+    "modules": [
+      {
+        "kind": "Module",
+        "span": {
+          "line": 1,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 10
+        },
+        "name": "wrapped",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 1,
+              "col": 32,
+              "end_line": 1,
+              "end_col": 36
+            },
+            "name": "LG",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 32,
+                      "end_line": 1,
+                      "end_col": 36
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 32,
+                      "end_line": 1,
+                      "end_col": 36
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 1,
+                "col": 35,
+                "end_line": 1,
+                "end_col": 36
+              },
+              "value": 2,
+              "resolved_width": 32
+            },
+            "resolved": 2,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 51,
+              "end_line": 1,
+              "end_col": 54
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 77,
+              "end_line": 1,
+              "end_col": 81
+            },
+            "name": "data",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 1,
+                      "col": 69,
+                      "end_line": 1,
+                      "end_col": 73
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 1,
+                        "col": 69,
+                        "end_line": 1,
+                        "end_col": 71
+                      },
+                      "name": "LG"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 1,
+                        "col": 72,
+                        "end_line": 1,
+                        "end_col": 73
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 1,
+                      "col": 74,
+                      "end_line": 1,
+                      "end_col": 75
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 1,
+              "col": 96,
+              "end_line": 1,
+              "end_col": 100
+            },
+            "name": "last",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [],
+        "generates": [
+          {
+            "kind": "Instance",
+            "span": {
+              "line": 2,
+              "col": 20,
+              "end_line": 2,
+              "end_col": 59
+            },
+            "name": "u",
+            "module": "inner",
+            "path": [],
+            "params": [
+              {
+                "name": "LG",
+                "expr": {
+                  "kind": "ParamRef",
+                  "span": {
+                    "line": 2,
+                    "col": 15,
+                    "end_line": 2,
+                    "end_col": 17
+                  },
+                  "name": "LG"
+                }
+              }
+            ],
+            "ports": [
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 2,
+                  "col": 28,
+                  "end_line": 2,
+                  "end_col": 31
+                },
+                "port": "clk",
+                "dir": "in",
+                "expr": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 2,
+                    "col": 28,
+                    "end_line": 2,
+                    "end_col": 31
+                  },
+                  "width": 1,
+                  "name": "clk"
+                }
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 2,
+                  "col": 40,
+                  "end_line": 2,
+                  "end_col": 44
+                },
+                "port": "data",
+                "dir": "in",
+                "expr": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 2,
+                    "col": 40,
+                    "end_line": 2,
+                    "end_col": 44
+                  },
+                  "width": 2,
+                  "name": "data"
+                },
+                "net": true
+              },
+              {
+                "kind": "PortConn",
+                "span": {
+                  "line": 2,
+                  "col": 53,
+                  "end_line": 2,
+                  "end_col": 57
+                },
+                "port": "last",
+                "dir": "out",
+                "target": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 2,
+                    "col": 53,
+                    "end_line": 2,
+                    "end_col": 57
+                  },
+                  "width": 1,
+                  "name": "last"
+                }
+              }
+            ]
+          }
+        ],
+        "others": []
+      },
+      {
+        "kind": "Module",
+        "span": {
+          "line": 4,
+          "col": 1,
+          "end_line": 7,
+          "end_col": 10
+        },
+        "name": "inner",
+        "imports": [],
+        "params": [
+          {
+            "kind": "ParameterDecl",
+            "span": {
+              "line": 4,
+              "col": 30,
+              "end_line": 4,
+              "end_col": 34
+            },
+            "name": "LG",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 30,
+                      "end_line": 4,
+                      "end_col": 34
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 30,
+                      "end_line": 4,
+                      "end_col": 34
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "default": {
+              "kind": "Int",
+              "span": {
+                "line": 4,
+                "col": 33,
+                "end_line": 4,
+                "end_col": 34
+              },
+              "value": 2,
+              "resolved_width": 32
+            },
+            "resolved": 2,
+            "string": false
+          },
+          {
+            "kind": "LocalParam",
+            "span": {
+              "line": 5,
+              "col": 18,
+              "end_line": 5,
+              "end_col": 31
+            },
+            "name": "LEN",
+            "type": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 18,
+                      "end_line": 5,
+                      "end_col": 31
+                    },
+                    "value": 31,
+                    "resolved_width": 32
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 5,
+                      "col": 18,
+                      "end_line": 5,
+                      "end_col": 31
+                    },
+                    "value": 0,
+                    "resolved_width": 32
+                  }
+                }
+              ],
+              "resolved": 32
+            },
+            "expr": {
+              "kind": "Binary",
+              "span": {
+                "line": 5,
+                "col": 24,
+                "end_line": 5,
+                "end_col": 31
+              },
+              "width": 32,
+              "op": "<<",
+              "left": {
+                "kind": "Int",
+                "span": {
+                  "line": 5,
+                  "col": 24,
+                  "end_line": 5,
+                  "end_col": 25
+                },
+                "value": 1,
+                "resolved_width": 32
+              },
+              "right": {
+                "kind": "ParamRef",
+                "span": {
+                  "line": 5,
+                  "col": 29,
+                  "end_line": 5,
+                  "end_col": 31
+                },
+                "name": "LG"
+              }
+            },
+            "resolved": 4,
+            "string": false
+          }
+        ],
+        "types": [],
+        "ports": [
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 49,
+              "end_line": 4,
+              "end_col": 52
+            },
+            "name": "clk",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 75,
+              "end_line": 4,
+              "end_col": 79
+            },
+            "name": "data",
+            "dir": "in",
+            "width": {
+              "kind": "PackedType",
+              "packed": [
+                {
+                  "msb": {
+                    "kind": "Binary",
+                    "span": {
+                      "line": 4,
+                      "col": 67,
+                      "end_line": 4,
+                      "end_col": 71
+                    },
+                    "width": null,
+                    "op": "-",
+                    "left": {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 4,
+                        "col": 67,
+                        "end_line": 4,
+                        "end_col": 69
+                      },
+                      "name": "LG"
+                    },
+                    "right": {
+                      "kind": "Int",
+                      "span": {
+                        "line": 4,
+                        "col": 70,
+                        "end_line": 4,
+                        "end_col": 71
+                      },
+                      "value": 1,
+                      "resolved_width": null
+                    }
+                  },
+                  "lsb": {
+                    "kind": "Int",
+                    "span": {
+                      "line": 4,
+                      "col": 72,
+                      "end_line": 4,
+                      "end_col": 73
+                    },
+                    "value": 0,
+                    "resolved_width": null
+                  }
+                }
+              ],
+              "resolved": 2
+            }
+          },
+          {
+            "kind": "Port",
+            "span": {
+              "line": 4,
+              "col": 94,
+              "end_line": 4,
+              "end_col": 98
+            },
+            "name": "last",
+            "dir": "out",
+            "width": {
+              "kind": "PackedType",
+              "packed": [],
+              "resolved": 1
+            }
+          }
+        ],
+        "decls": [],
+        "processes": [
+          {
+            "kind": "AlwaysPosedge",
+            "span": {
+              "line": 6,
+              "col": 3,
+              "end_line": 6,
+              "end_col": 57
+            },
+            "style": "always_ff",
+            "clock": "clk",
+            "body": {
+              "kind": "NonblockingAssign",
+              "span": {
+                "line": 6,
+                "col": 28,
+                "end_line": 6,
+                "end_col": 57
+              },
+              "target": {
+                "kind": "Ident",
+                "span": {
+                  "line": 6,
+                  "col": 28,
+                  "end_line": 6,
+                  "end_col": 32
+                },
+                "width": 1,
+                "name": "last"
+              },
+              "value": {
+                "kind": "Binary",
+                "span": {
+                  "line": 6,
+                  "col": 36,
+                  "end_line": 6,
+                  "end_col": 56
+                },
+                "width": 1,
+                "op": "==",
+                "left": {
+                  "kind": "Ident",
+                  "span": {
+                    "line": 6,
+                    "col": 36,
+                    "end_line": 6,
+                    "end_col": 40
+                  },
+                  "width": 2,
+                  "name": "data"
+                },
+                "right": {
+                  "kind": "FunctionCall",
+                  "span": {
+                    "line": 6,
+                    "col": 44,
+                    "end_line": 6,
+                    "end_col": 56
+                  },
+                  "name": "<size cast>",
+                  "args": [
+                    {
+                      "kind": "ParamRef",
+                      "span": {
+                        "line": 6,
+                        "col": 44,
+                        "end_line": 6,
+                        "end_col": 46
+                      },
+                      "name": "LG"
+                    },
+                    {
+                      "kind": "Binary",
+                      "span": {
+                        "line": 6,
+                        "col": 48,
+                        "end_line": 6,
+                        "end_col": 55
+                      },
+                      "width": 32,
+                      "op": "-",
+                      "left": {
+                        "kind": "ParamRef",
+                        "span": {
+                          "line": 6,
+                          "col": 48,
+                          "end_line": 6,
+                          "end_col": 51
+                        },
+                        "name": "LEN"
+                      },
+                      "right": {
+                        "kind": "Int",
+                        "span": {
+                          "line": 6,
+                          "col": 54,
+                          "end_line": 6,
+                          "end_col": 55
+                        },
+                        "value": 2,
+                        "resolved_width": 32
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "generates": [],
+        "others": []
+      }
+    ],
+    "others": []
+  },
+  "lean_blocks": []
+}

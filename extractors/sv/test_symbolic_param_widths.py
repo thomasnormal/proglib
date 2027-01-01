@@ -142,6 +142,41 @@ class SymbolicParamWidths(unittest.TestCase):
         self.assertEqual(len(casts), 1)
         self.assertEqual(casts[0]["args"][0]["kind"], "ParamRef")
 
+    def test_comparison_cast_requires_same_symbolic_width(self):
+        for dims, comparison, supported in (
+                ("P-1:0", "x == P'(K - 2)", True),
+                ("0:P-1", "P'(K - 2) != x", True),
+                ("Q-1:0", "x == P'(K - 2)", False),
+                ("1:0", "x == P'(K - 2)", False)):
+            with self.subTest(dims=dims, comparison=comparison):
+                module = self.extract(
+                    "module top #(parameter int P=2, Q=2)"
+                    f" (input logic [{dims}] x, output logic y);"
+                    " localparam int K=1<<P;"
+                    f" assign y={comparison}; endmodule")
+                casts = find(module, lambda n: n.get("name") == "<size cast>")
+                self.assertEqual(len(casts), int(supported))
+                if supported:
+                    self.assertEqual(casts[0]["args"][0]["name"], "P")
+                    self.assertEqual(casts[0]["args"][1]["op"], "-")
+                else:
+                    self.assertTrue(find(module, lambda n: n.get("sv_kind") ==
+                                         "ConversionExpression:parameter-dependent-width"))
+
+    def test_net_initializer_keeps_compound_cast_width(self):
+        module = self.extract(
+            "module top #(parameter int P=2)"
+            " (input logic [15:0] x, output logic [15:0] y);"
+            " localparam int B=P+1;"
+            " wire [15-B:0] v=x[15:B]-(16-B)'(1);"
+            " assign y={v,x[B-1:0]}; endmodule")
+        driver = module["processes"][0]
+        self.assertTrue(driver["net_declaration_assign"])
+        cast = driver["value"]["right"]
+        self.assertEqual(cast["name"], "<size cast>")
+        self.assertEqual(cast["args"][0]["op"], "-")
+        self.assertEqual(cast["args"][0]["right"]["name"], "B")
+
     def test_derived_localparam_size_cast_into_fixed_target_refuses(self):
         module = self.extract(
             "module top #(parameter int W = 2)"

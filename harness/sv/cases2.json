@@ -79879,6 +79879,148 @@
       }
     },
     {
+      "name": "child_size_cast_wrapped_2",
+      "example": "sem2/child_size_cast",
+      "top": "wrapped",
+      "params": {
+        "LG": 2
+      },
+      "clock": "clk",
+      "signals": [
+        "last"
+      ],
+      "stimulus": [
+        {
+          "data": "00"
+        },
+        {
+          "data": "10"
+        },
+        {
+          "data": "11"
+        },
+        {
+          "data": "xx"
+        },
+        {
+          "data": "zz"
+        },
+        {
+          "data": "0x"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §§6.24.1 and 11.8.2. The comparison uses the child parameter for both operand widths."
+    },
+    {
+      "name": "child_size_cast_netinit_2",
+      "example": "sem2/child_size_cast",
+      "top": "netinit",
+      "params": {
+        "LG": 2
+      },
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0000000000000000"
+        },
+        {
+          "d": "0000000000001000"
+        },
+        {
+          "d": "1000000000000001"
+        },
+        {
+          "d": "1111111111111111"
+        },
+        {
+          "d": "x000000000000000"
+        },
+        {
+          "d": "z000000000000000"
+        },
+        {
+          "d": "111111111111111x"
+        },
+        {
+          "d": "111111111111111z"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §§6.24.1 and 10.3.1. The net declaration assignment retains the compound cast width at each child binding."
+    },
+    {
+      "name": "child_size_cast_wrapped_3",
+      "example": "sem2/child_size_cast",
+      "top": "wrapped",
+      "params": {
+        "LG": 3
+      },
+      "clock": "clk",
+      "signals": [
+        "last"
+      ],
+      "stimulus": [
+        {
+          "data": "000"
+        },
+        {
+          "data": "110"
+        },
+        {
+          "data": "111"
+        },
+        {
+          "data": "xxx"
+        },
+        {
+          "data": "zzz"
+        },
+        {
+          "data": "0xx"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §§6.24.1 and 11.8.2. The comparison uses the child parameter for both operand widths."
+    },
+    {
+      "name": "child_size_cast_netinit_3",
+      "example": "sem2/child_size_cast",
+      "top": "netinit",
+      "params": {
+        "LG": 3
+      },
+      "signals": [
+        "q"
+      ],
+      "stimulus": [
+        {
+          "d": "0000000000000000"
+        },
+        {
+          "d": "0000000000001000"
+        },
+        {
+          "d": "1000000000000001"
+        },
+        {
+          "d": "1111111111111111"
+        },
+        {
+          "d": "x000000000000000"
+        },
+        {
+          "d": "z000000000000000"
+        },
+        {
+          "d": "111111111111111x"
+        },
+        {
+          "d": "111111111111111z"
+        }
+      ],
+      "measured": "IEEE 1800-2023 §§6.24.1 and 10.3.1. The net declaration assignment retains the compound cast width at each child binding."
+    },
+    {
       "name": "w2_c17_bit2__W4",
       "example": "sem2/w2_bit_signed_width",
       "top": "c17_bit2",

@@ -9878,10 +9878,80 @@ def _assignment_context_parent(syntax):
         kind = str(getattr(parent, "kind", "")).split(".")[-1]
         if kind == "AssignmentExpression":
             return parent
+        if kind == "EqualsValueClause":
+            # A net declaration assignment is a continuous assignment
+            # (§10.3.1). A variable initializer has different semantics.
+            declarator = parent.parent
+            if (declarator.kind == SyntaxKind.Declarator
+                    and declarator.parent.kind == SyntaxKind.NetDeclaration):
+                return declarator
+            return None
         if kind in self_determined or kind not in context_nodes:
             return None
         parent = getattr(parent, "parent", None)
     return None
+
+
+def _sym_net_cast_context(expr, declarator):
+    """A constant size cast in an unsigned net initializer (§§10.3.1, 11.8.2).
+
+    A packed part-select makes the arithmetic unsigned. Keep other
+    initializers behind the existing guard, in particular when widening
+    could depend on an implicit signed conversion outside the cast.
+    """
+    binary = expr.syntax.parent
+    if (binary.kind not in (SyntaxKind.AddExpression, SyntaxKind.SubtractExpression)
+            or declarator.initializer.expr is not binary
+            or type(expr.operand).__name__ != "IntegerLiteral"):
+        return False
+    peer = binary.left if binary.right is expr.syntax else binary.right
+    if peer.kind != SyntaxKind.IdentifierSelectName:
+        return False
+    selectors = list(peer.selectors)
+    if (len(selectors) != 1
+            or selectors[0].selector.kind != SyntaxKind.SimpleRangeSelect):
+        return False
+    return _sym_syntax_point_dependent(declarator.parent.type, _SYM.scope)
+
+
+def _sym_equal_width_cast(sm, syntax, width, operand):
+    """Recognize an integer constant cast compared to a vector of that width.
+
+    IEEE 1800-2023 §§6.24.1 and 11.8.2. The cast determines its own
+    width. Equality needs no further operand conversion when the peer
+    declares [W-1:0] or [0:W-1] for the same parameter W. Check the
+    symbolic dimensions, since a match at the defaults is insufficient.
+    """
+    if (not isinstance(width, dict) or width.get("kind") != "ParamRef"
+            or width.get("from_package")
+            or not _sym_int_actual_node(operand)):
+        return False
+    parent = syntax.parent
+    if getattr(parent, "kind", None) not in (
+            SyntaxKind.EqualityExpression, SyntaxKind.InequalityExpression,
+            SyntaxKind.CaseEqualityExpression, SyntaxKind.CaseInequalityExpression):
+        return False
+    peer = parent.left if parent.right is syntax else parent.right
+    if peer.kind != SyntaxKind.IdentifierName:
+        return False
+    symbol = _SYM.scope.lookupName(peer.identifier.valueText)
+    if type(symbol).__name__ not in ("VariableSymbol", "NetSymbol"):
+        return False
+    declared = _decl_type_syntax(symbol)
+    if declared is None:
+        return False
+    dims = _syntax_packed_dims(sm, declared)
+    if not dims or len(dims) != 1:
+        return False
+    left, right = dims[0]["msb"], dims[0]["lsb"]
+    if left.get("kind") == "Int":
+        left, right = right, left
+    return (right.get("kind") == "Int" and right["value"] == 0
+            and left.get("kind") == "Binary" and left["op"] == "-"
+            and left["right"].get("kind") == "Int" and left["right"]["value"] == 1
+            and left["left"].get("kind") == "ParamRef"
+            and not left["left"].get("from_package")
+            and left["left"]["name"] == width["name"])
 
 
 def _convert_conversion_expr(sm, e):
@@ -9957,7 +10027,9 @@ def _convert_conversion_expr(sm, e):
                 target_point_dependent = False
                 try:
                     parent = _assignment_context_parent(syntax)
-                    if parent is not None:
+                    if parent is not None and parent.kind == SyntaxKind.Declarator:
+                        target_point_dependent = _sym_net_cast_context(e, parent)
+                    elif parent is not None:
                         target = getattr(parent, "left", None)
                         target_name = str(target).strip() if target is not None else ""
                         target_symbol = _SYM.scope.lookupName(target_name)
@@ -9987,19 +10059,18 @@ def _convert_conversion_expr(sm, e):
                 operand = _convert_expr(sm, e.operand)
                 genvar_operand = (isinstance(operand, dict)
                                   and operand.get("kind") == "GenvarRef")
-                # The direct-parameter admission is limited to a runtime
-                # signal or one-bit memory select.  A literal or aggregate
-                # operand still depends on the surrounding parameterized
-                # target and must retain the existing loud refusal.  The
-                # GenvarRef path is handled separately below.
+                # An equality operand has its own common width, independent
+                # of the surrounding assignment's one-bit destination.
                 runtime_operand = (isinstance(operand, dict)
                                    and operand.get("kind") in ("Ident", "BitSel"))
+                width = _syntax_expr(sm, children[0], _SYM.scope)
                 if (_SYM_CONST_CTX == 0 and not genvar_operand
                         and not target_point_dependent
-                        and not (direct_parameter_width and runtime_operand)):
+                        and not (direct_parameter_width and
+                                 (runtime_operand or _sym_equal_width_cast(
+                                     sm, syntax, width, operand)))):
                     return unsupported(sm, e,
                                        "ConversionExpression:parameter-dependent-width")
-                width = _syntax_expr(sm, children[0], _SYM.scope)
                 if width.get("kind") != "Unsupported" and operand is not None:
                     return {
                         "kind": "FunctionCall",
