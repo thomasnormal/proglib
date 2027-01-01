@@ -37419,9 +37419,21 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
         if cname == "PackedStructType":
             fields = []
             for field in ct:
-                fsyntax = getattr(getattr(field, "declaredType", None), "typeSyntax", None)
-                shape = _aggregate_shape_sym(sm, field.type, fsyntax,
-                                             getattr(field, "syntax", None), depth + 1)
+                fsyntax = _decl_type_syntax(field)
+                field_decl = getattr(field, "syntax", None)
+                field_scope = getattr(field, "parentScope", None) or scope
+                # Slang can leave a packed field's DeclaredType without
+                # syntax. Its StructUnionMember still owns the written type.
+                # Recover varying ranges in the field's scope before a
+                # canonical default width can replace them (§§6.18, 7.2.1,
+                # 7.4.1, 23.10). Fixed layouts keep their existing projection.
+                if fsyntax is None and _sym_family_point_dependent():
+                    member = getattr(field_decl, "parent", None)
+                    if (getattr(member, "kind", None) == SyntaxKind.StructUnionMember
+                            and _sym_syntax_point_dependent(member.type, field_scope)):
+                        fsyntax = member.type
+                shape = _aggregate_shape_sym(sm, field.type, fsyntax, field_decl,
+                                             depth + 1, field_scope)
                 if shape is None:
                     return None
                 fields.append({"name": field.name, "type": shape})
@@ -37472,7 +37484,7 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
             return elem
         dtype, reason = _dtype_sym(
             sm, t, type_syntax, allow_signed=True,
-            scope=getattr(t, "parentScope", None) or _SYM.scope)
+            scope=scope or getattr(t, "parentScope", None) or _SYM.scope)
         if (dtype is not None and dtype.get("kind") == "PackedType"
                 and dtype.get("packed") is None):
             # A packed-struct field reached through a typedef can expose the
@@ -37481,7 +37493,7 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
             # scalar type with recoverable bounds for the aggregate bridge.
             dtype, reason = _dtype_sym(
                 sm, t, None, allow_signed=True,
-                scope=getattr(t, "parentScope", None) or _SYM.scope)
+                scope=scope or getattr(t, "parentScope", None) or _SYM.scope)
         if dtype is None or reason is not None:
             return None
         return {"kind": "scalar", "type": dtype,
