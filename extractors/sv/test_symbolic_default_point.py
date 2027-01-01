@@ -80,6 +80,57 @@ class SymbolicDefaultPoint(unittest.TestCase):
         return {p["target"]["name"]: strip(p["value"]) for p in module["processes"]
                 if p.get("kind") == "Assign" and p["target"].get("kind") == "Ident"}
 
+    def test_packed_array_enum_width_varies_despite_fixed_values(self):
+        # IEEE 1800-2023 §§6.19, 7.4.1. At N=3 the pair occupies six
+        # bits. Folding its base at N=2 loses the high bit of 6'b100000.
+        for bounds, decl in (("N-1:0", "code_t [1:0] s;"),
+                             ("0:N-1", "typedef code_t [1:0] pair_t; pair_t s;"),
+                             ("K:1", "typedef code_t t; t [0:1] s;")):
+            with self.subTest(bounds=bounds):
+                module = self.extract(
+                    "module top #(parameter int unsigned N=2)"
+                    " (input logic [2*N-1:0] a, output logic y);"
+                    " localparam int K=N;"
+                    f" typedef enum logic [{bounds}] {{ZERO=0, ONE=1}} code_t;"
+                    f" {decl} assign s=a; assign y=^s; endmodule")
+                self.assertEqual(kinds(module["decls"]), ["VariableSymbol:type"])
+
+    def test_fixed_enum_width_in_packed_array(self):
+        module = self.extract(
+            "package pk; localparam int N=2;"
+            " typedef enum logic [N-1:0] {A=0,B=1} code_t; endpackage "
+            "module top #(parameter int unsigned N=3)"
+            " (input logic [3:0] a, output logic y);"
+            " typedef enum logic [1:0] {ZERO=0,ONE=1} local_t;"
+            " local_t [1:0] u; pk::code_t [1:0] v;"
+            " assign u=a; assign v=a; assign y=(^u)^(^v); endmodule")
+        self.assertEqual(kinds(module), [])
+        self.assertEqual([(decl["name"], decl["width"]["resolved"])
+                          for decl in module["decls"]], [("u", 4), ("v", 4)])
+
+    def test_packed_enum_block_local(self):
+        for bound, expected in (("N-1:0", ["VariableDeclStatement:type"]), ("1:0", [])):
+            with self.subTest(bound=bound):
+                module = self.extract(
+                    "module top #(parameter int unsigned N=2)"
+                    " (input logic [2*N-1:0] a, output logic y);"
+                    f" typedef enum logic [{bound}] {{ZERO=0, ONE=1}} code_t;"
+                    " typedef code_t [1:0] pair_t;"
+                    " always_comb begin pair_t s; s=a; y=^s; end endmodule")
+                self.assertEqual(kinds(module["processes"]), expected)
+
+    def test_packed_enum_block_local_count(self):
+        for count, expected in (("N", ["VariableDeclStatement:type"]), ("2", [])):
+            with self.subTest(count=count):
+                module = self.extract(
+                    "package pk; localparam int N=2;"
+                    " typedef enum logic [N-1:0] {ZERO=0, ONE=1} code_t; endpackage "
+                    "module top #(parameter int unsigned N=2)"
+                    " (input logic [2*N-1:0] a, output logic y);"
+                    f" always_comb begin pk::code_t [{count}-1:0] s;"
+                    " s=a; y=^s; end endmodule")
+                self.assertEqual(kinds(module["processes"]), expected)
+
     # --- (a) INT-class constants -------------------------------------------
 
     def test_int_class_constants_stay_unconverted(self):

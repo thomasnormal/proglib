@@ -1421,7 +1421,7 @@
         "extractor"
       ],
       "trigger": "H: always_comb begin real r; y=a; end  /  logic [7:0] m [0:1]; as a block-local",
-      "why": "Block-local declarations of non-4-state or non-packed types (block-local packed 4-state variables are admitted by the extractor, see loader gates).",
+      "why": "Block-local declarations of non-4-state or non-packed types, or an enum whose base width or packed element count may vary. The local evaluator consumes only the width at the default parameter point.",
       "category": "later",
       "proposed": false,
       "prerequisite": "none recorded; proposed prerequisite: 2-state declared types and unpacked arrays in the symbolic tier",
@@ -1433,7 +1433,8 @@
       },
       "kinds": {
         "extractor": [
-          "VariableDeclStatement:*"
+          "VariableDeclStatement:*",
+          "VariableDeclStatement:type"
         ]
       },
       "where": [

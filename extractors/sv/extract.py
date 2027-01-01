@@ -29134,8 +29134,33 @@ def _convert_expression_stmt(sm, stmt):
     return _convert_assignment_expr(sm, expr, stmt)
 
 
+def _sym_local_enum_width_varies(sm, symbol):
+    """LocalDecl consumes its integer width even when decl_type is present.
+
+    IEEE 1800-2023 §§6.19, 7.4.1. Both the enum base and the number of
+    packed elements must be fixed before that width can be reused.
+    """
+    root = symbol.type.canonicalType
+    leaf = root
+    while type(leaf).__name__ == "PackedArrayType":
+        leaf = leaf.elementType.canonicalType
+    if type(leaf).__name__ != "EnumType" or not _sym_family_point_dependent():
+        return False
+    if _sym_enum_width_point_dependent(leaf):
+        return True
+    if type(root).__name__ != "PackedArrayType" or not _sym_symbol_point_dependent(symbol, 0):
+        return False
+    # The dependency walk also visits enum values. Keep fixed literal
+    # dimensions when the type walk establishes them independently.
+    dims = _type_packed_dims(sm, symbol.type, _decl_type_syntax(symbol), symbol.parentScope)
+    return not dims or any(dim[key].get("kind") != "Int"
+                           for dim in dims for key in ("msb", "lsb"))
+
+
 def _convert_local_decl(sm, stmt):
     symbol = stmt.symbol
+    if _SYM is not None and _sym_local_enum_width_varies(sm, symbol):
+        return unsupported(sm, stmt, "VariableDeclStatement:type")
     if _SYM is not None and _RETAIN_PROC_REWRITES:
         # Preserve the declaration's lexical scope for the retained WP-PROC
         # route.  The frozen PStmt parser maps LocalDecl to a named
@@ -37202,7 +37227,12 @@ def _type_packed_dims(sm, t, type_syntax, scope, depth=0):
     if cname in ("PackedStructType", "PackedUnionType"):
         if getattr(canonical, "isTagged", False) or _sym_aggregate_point_dependent(canonical):
             return None
-    elif cname not in ("EnumType", "PredefinedIntegerType"):
+    elif cname == "EnumType":
+        # IEEE 1800-2023 §§6.19, 7.4.1. Fixed enumerators do not fix
+        # the width of the base type at other parameter points.
+        if _sym_enum_width_point_dependent(canonical):
+            return None
+    elif cname != "PredefinedIntegerType":
         return None
     # A fixed-width leaf (a packed struct or union whose layout does not
     # depend on a parameter, an enum, `int`): one range of its width.
