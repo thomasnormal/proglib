@@ -34,6 +34,51 @@ def unsupported_nodes(value):
 
 
 class PackedArrayMultidim(unittest.TestCase):
+    def test_packed_geometry_stops_at_the_element_type(self):
+        tree = SyntaxTree.fromText("""
+            module top;
+              typedef logic [0:2] slice_t;
+              typedef slice_t [4:3] pair_t;
+              typedef enum logic [1:0] {A, B} state_t;
+              typedef struct packed {logic [1:0] x; logic y;} item_t;
+              pair_t [-2:1] nested;
+              slice_t memory [1:0];
+              state_t [1:0] states;
+              item_t [0:1] items;
+              logic single_bit;
+              logic signed [3:0] signed_vec;
+              bit [2:0][1:0] bits;
+              logic [2:0][1:0] matrix;
+              logic [1:0][0:2] inner_up;
+            endmodule
+        """)
+        comp = Compilation()
+        comp.addSyntaxTree(tree)
+        self.assertFalse(any(d.isError() for d in comp.getAllDiagnostics()))
+        body = comp.getRoot().topInstances[0].body
+        for name, labels, element, count, vector, width in (
+                ("nested", [(-2, 1), (4, 3), (0, 2)], "ScalarType", 3, True, None),
+                ("memory", [], "FixedSizeUnpackedArrayType", None, False, None),
+                ("states", [(1, 0)], "EnumType", None, False, None),
+                ("items", [(0, 1)], "PackedStructType", None, False, None),
+                ("single_bit", [], "ScalarType", None, True, 1),
+                ("signed_vec", [(3, 0)], "ScalarType", 1, True, None),
+                ("bits", [(2, 0), (1, 0)], "ScalarType", None, False, None),
+                ("inner_up", [(1, 0), (0, 2)], "ScalarType", 2, True, None),
+                ("matrix", [(2, 0), (1, 0)], "ScalarType", 2, True, 6)):
+            with self.subTest(name=name):
+                t = body.lookupName(name).type
+                layers, leaf = extract._packed_layers(t.canonicalType)
+                self.assertEqual(type(leaf).__name__, element)
+                dims = extract._resolved_packed_dims(layers)
+                self.assertEqual([(d["msb"]["value"], d["lsb"]["value"]) for d in dims],
+                                 labels)
+                self.assertEqual(extract._sym_packed_dims_count(t), count)
+                self.assertEqual(extract._sym_four_state_vector(t), vector)
+                self.assertEqual(extract._multidim_width(t), width)
+        self.assertEqual(extract.type_width(body.lookupName("signed_vec").type), (4, None))
+        self.assertEqual(extract.type_width(body.lookupName("matrix").type), (None, "range"))
+
     def test_nested_canonical_array_uses_element_width_offsets(self):
         design = extract_source(
             "module top; logic [1:0][3:0] a; logic [3:0] out; "

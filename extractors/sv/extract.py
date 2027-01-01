@@ -440,6 +440,27 @@ def internal_error(exc):
     }
 
 
+def _packed_layers(canonical):
+    """IEEE 1800-2023 §§6.18 and 7.4.1. Return the packed dimensions
+    outermost first and stop at the canonical element. Unpacked dimensions,
+    enum bases and members of a packed struct belong to their own types.
+    """
+    layers = []
+    while type(canonical).__name__ == "PackedArrayType":
+        layers.append(canonical)
+        canonical = canonical.elementType.canonicalType
+    return layers, canonical
+
+
+def _resolved_packed_dims(layers):
+    """Encode the bound ranges only where the caller permits fixed bounds."""
+    def bound(label):
+        return {"kind": "Int", "span": None, "value": int(label), "resolved_width": None}
+
+    return [{"msb": bound(layer.range.left), "lsb": bound(layer.range.right)}
+            for layer in layers]
+
+
 def classify_integral_type(t):
     """Classify one parser-resolved integral type for all extraction tiers.
 
@@ -469,14 +490,13 @@ def classify_integral_type(t):
             return ct.bitWidth, four_state, signed, "enum", None
         if cname == "PackedArrayType":
             width = ct.bitWidth
-            elem = ct.elementType.canonicalType
+            layers, elem = _packed_layers(ct)
             flat = (
-                ct.range.left == width - 1
+                len(layers) == 1
+                and ct.range.left == width - 1
                 and ct.range.right == 0
                 and type(elem).__name__ == "ScalarType"
             )
-            while type(elem).__name__ == "PackedArrayType":
-                elem = elem.elementType.canonicalType
             integral_leaf = type(elem).__name__ in (
                 "ScalarType", "EnumType", "PackedStructType", "PackedUnionType"
             )
@@ -9193,13 +9213,13 @@ def _multidim_width(t):
             return None
         ct = t.canonicalType
         total = ct.bitWidth
-        while type(ct).__name__ == "PackedArrayType":
-            rng = ct.range
+        layers, leaf = _packed_layers(ct)
+        for layer in layers:
+            rng = layer.range
             n = rng.left - rng.right + 1
             if rng.right != 0 or n <= 0:
                 return None
-            ct = ct.elementType.canonicalType
-        if type(ct).__name__ != "ScalarType":
+        if type(leaf).__name__ != "ScalarType":
             return None
         return total
     except Exception:
@@ -16361,7 +16381,6 @@ def _sym_fn_local(sm, sym, bindings, where):
     unpacked_dims = []
     if dtype is None:
         try:
-            packed_dims = []
             current = sym.type.canonicalType
             while type(current).__name__ == "FixedSizeUnpackedArrayType":
                 unpacked_dims.append({"msb": {"kind": "Int", "span": None,
@@ -16369,12 +16388,8 @@ def _sym_fn_local(sm, sym, bindings, where):
                                       "lsb": {"kind": "Int", "span": None,
                                                "value": int(current.range.right), "resolved_width": None}})
                 current = current.elementType.canonicalType
-            while type(current).__name__ == "PackedArrayType":
-                packed_dims.append({"msb": {"kind": "Int", "span": None,
-                                             "value": int(current.range.left), "resolved_width": None},
-                                    "lsb": {"kind": "Int", "span": None,
-                                             "value": int(current.range.right), "resolved_width": None}})
-                current = current.elementType.canonicalType
+            layers, current = _packed_layers(current)
+            packed_dims = _resolved_packed_dims(layers)
             if packed_dims and type(current).__name__ == "ScalarType":
                 total = 1
                 for dim in packed_dims:
@@ -17674,14 +17689,10 @@ def _sym_packed_dims_count(declared_type):
     try:
         if not declared_type.isFourState:
             return None
-        current = declared_type.canonicalType
-        count = 0
-        while type(current).__name__ == "PackedArrayType":
-            count += 1
-            current = current.elementType.canonicalType
-        if count == 0 or type(current).__name__ != "ScalarType":
+        layers, leaf = _packed_layers(declared_type.canonicalType)
+        if not layers or type(leaf).__name__ != "ScalarType":
             return None
-        return count
+        return len(layers)
     except Exception:
         return None
 
@@ -37621,11 +37632,8 @@ def _dtype_sym(sm, t, type_syntax, allow_signed=False, scope=None):
                 "resolved": width,
             }, None
         if cname == "PackedArrayType":
-            ndims = 0
-            cur = ct
-            while type(cur).__name__ == "PackedArrayType":
-                ndims += 1
-                cur = cur.elementType.canonicalType
+            layers, cur = _packed_layers(ct)
+            ndims = len(layers)
             if type(cur).__name__ != "ScalarType":
                 # A packed array whose element is not a bit (a packed struct,
                 # an enum): the type tree gives its dimensions.
@@ -37664,21 +37672,7 @@ def _dtype_sym(sm, t, type_syntax, allow_signed=False, scope=None):
                 target_syntax = getattr(target, "syntax", None)
                 if (target_syntax is not None
                         and not _sym_syntax_point_dependent(target_syntax, scope)):
-                    ranges = []
-                    current = ct
-                    while type(current).__name__ == "PackedArrayType":
-                        rng = current.range
-                        ranges.append({
-                            "msb": {"kind": "Int", "span": None,
-                                    "value": int(rng.left),
-                                    "resolved_width": None},
-                            "lsb": {"kind": "Int", "span": None,
-                                    "value": int(rng.right),
-                                    "resolved_width": None},
-                        })
-                        current = current.elementType.canonicalType
-                    if len(ranges) == ndims:
-                        packed = ranges
+                    packed = _resolved_packed_dims(layers)
             if packed is None:
                 # Typedef shapes whose bounds depend on a parameter: walk the
                 # type tree, each bound in its declaring scope.
@@ -37690,19 +37684,7 @@ def _dtype_sym(sm, t, type_syntax, allow_signed=False, scope=None):
                 # PackedArrayType, with no separate syntax wrapper.  Its
                 # fixed ranges are parser-resolved type structure, so retain
                 # them directly instead of emitting an unrecoverable width.
-                ranges = []
-                current = ct
-                while type(current).__name__ == "PackedArrayType":
-                    rng = current.range
-                    ranges.append({
-                        "msb": {"kind": "Int", "span": None,
-                                "value": int(rng.left), "resolved_width": None},
-                        "lsb": {"kind": "Int", "span": None,
-                                "value": int(rng.right), "resolved_width": None},
-                    })
-                    current = current.elementType.canonicalType
-                if len(ranges) == ndims:
-                    packed = ranges
+                packed = _resolved_packed_dims(layers)
             return {
                 "kind": "PackedType",
                 "packed": packed,
@@ -39046,17 +39028,8 @@ def convert_fixed_array_vars_sym(sm, m):
             if (dtype is not None and dtype_reason is None
                     and dtype.get("kind") == "PackedType"
                     and dtype.get("packed") is None):
-                dims = []
-                current = leaf_type.canonicalType
-                while type(current).__name__ == "PackedArrayType":
-                    rng = current.range
-                    dims.append({
-                        "msb": {"kind": "Int", "span": None,
-                                "value": int(rng.left), "resolved_width": None},
-                        "lsb": {"kind": "Int", "span": None,
-                                "value": int(rng.right), "resolved_width": None},
-                    })
-                    current = current.elementType.canonicalType
+                layers, current = _packed_layers(leaf_type.canonicalType)
+                dims = _resolved_packed_dims(layers)
                 if type(current).__name__ != "ScalarType" or not dims:
                     return None
                 dtype["packed"] = dims
@@ -39103,17 +39076,8 @@ def convert_fixed_array_vars_sym(sm, m):
             # site, but its canonical element type still carries fixed
             # ranges. Recover those ranges so flattened cells can pass the
             # symbolic instantiator's width checks without a nominal table.
-            dims = []
-            current = element_type.canonicalType
-            while type(current).__name__ == "PackedArrayType":
-                rng = current.range
-                dims.append({
-                    "msb": {"kind": "Int", "span": None,
-                            "value": int(rng.left), "resolved_width": None},
-                    "lsb": {"kind": "Int", "span": None,
-                            "value": int(rng.right), "resolved_width": None},
-                })
-                current = current.elementType.canonicalType
+            layers, current = _packed_layers(element_type.canonicalType)
+            dims = _resolved_packed_dims(layers)
             if type(current).__name__ != "ScalarType" or not dims:
                 return None
             dtype["packed"] = dims
@@ -39928,11 +39892,8 @@ def _sym_param_syntax_dims(sm, m, width):
         t = m.type
         if width is None:
             width = int(t.bitWidth)
-        ndims = 0
-        cur = t.canonicalType
-        while type(cur).__name__ == "PackedArrayType":
-            ndims += 1
-            cur = cur.elementType.canonicalType
+        layers, cur = _packed_layers(t.canonicalType)
+        ndims = len(layers)
         if type(cur).__name__ != "ScalarType" or ndims == 0:
             return {"kind": "PackedType", "packed": None, "resolved": width}
         packed = _syntax_packed_dims(sm, _decl_type_syntax(m))
@@ -41575,10 +41536,8 @@ def _sym_four_state_vector(t):
     """Whether a type is a plain 4-state scalar or packed vector (`logic`,
     `reg`, `logic [W-1:0]`, nested packed dimensions of them)."""
     ct = t.canonicalType
-    cur = ct
-    while type(cur).__name__ == "PackedArrayType":
-        cur = cur.elementType.canonicalType
-    return type(cur).__name__ == "ScalarType" and bool(ct.isFourState)
+    _, leaf = _packed_layers(ct)
+    return type(leaf).__name__ == "ScalarType" and bool(ct.isFourState)
 
 
 def _sym_vector_width_fixed(sm, t, type_syntax):
@@ -41592,11 +41551,8 @@ def _sym_vector_width_fixed(sm, t, type_syntax):
         return True
     if type(ct).__name__ != "PackedArrayType":
         return False
-    ndims = 0
-    cur = ct
-    while type(cur).__name__ == "PackedArrayType":
-        ndims += 1
-        cur = cur.elementType.canonicalType
+    layers, _ = _packed_layers(ct)
+    ndims = len(layers)
     dims = _syntax_packed_dims(sm, type_syntax) if type_syntax is not None else None
     if dims is None or len(dims) != ndims:
         return False
