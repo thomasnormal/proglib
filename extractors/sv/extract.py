@@ -37575,6 +37575,28 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
         return None
 
 
+def _struct_init_unrepresented(m, isym=None):
+    """IEEE 1800-2023 §§6.8 and 7.2.2. Shape metadata has no initializer.
+
+    An explicit variable initializer supersedes all member defaults. Without
+    one, a member default also applies inside nested structs and arrays.
+    Check declarations only, leaving package constants on their value path.
+    """
+    def member_default(t):
+        current = t.canonicalType
+        while type(current).__name__ == "FixedSizeUnpackedArrayType":
+            current = current.elementType.canonicalType
+        return (type(current).__name__ == "UnpackedStructType"
+                and any(f.initializer is not None or member_default(f.type)
+                        for f in current))
+
+    # Called only after _aggregate_decl_metadata_sym found a struct.
+    # This includes fixed unpacked arrays of packed structs.
+    return (getattr(m, "initializer", None) is not None
+            or getattr(isym, "initializer", None) is not None
+            or member_default(m.type))
+
+
 def _aggregate_decl_metadata_sym(sm, m, direction=None, isym=None):
     """Return structured metadata for an unpacked aggregate declaration.
 
@@ -37696,6 +37718,9 @@ def convert_port_sym(sm, m):
         return unsupported(sm, m, "PortSymbol:initialized-input")
     aggregate = _aggregate_decl_metadata_sym(sm, m, direction, isym)
     if aggregate is not None:
+        if _struct_init_unrepresented(m, isym):
+            return unsupported(sm, m, "PortSymbol:type",
+                               "aggregate initialization (IEEE 1800-2023 §7.2.2, §5.10)")
         return unsupported(sm, m, "PortSymbol:type", metadata=aggregate)
     retained = _convert_unpacked_decl_sym(sm, m, direction, isym)
     if retained is not None:
@@ -38506,6 +38531,9 @@ def convert_var_sym(sm, m):
         return {"kind": "Empty", "span": sym_span(sm, m)}
     aggregate = _aggregate_decl_metadata_sym(sm, m)
     if aggregate is not None:
+        if _struct_init_unrepresented(m):
+            return unsupported(sm, m, "VariableSymbol:type",
+                               "aggregate initialization (IEEE 1800-2023 §7.2.2, §5.10)")
         return unsupported(sm, m, "VariableSymbol:type", metadata=aggregate)
     retain_fixed = _sym_source_shaped_fixed_array(m)
     if _RETAIN_PROC_REWRITES:

@@ -134,6 +134,64 @@ class SymbolicUnpackedPorts(unittest.TestCase):
                          ["a[0]", "a[1]", "y"])
         self.assertTrue(all(p["kind"] == "Port" for p in module["ports"]))
 
+    def test_aggregate_shape_does_not_drop_initializers(self):
+        # §7.2.2. A field default applies unless the variable supplies its own.
+        for default, init in ((" = 4'h5", ""), ("", " = '{payload:4'ha}"),
+                              (" = 4'h5", " = '{payload:4'ha}")):
+            with self.subTest(default=default, init=init):
+                module = self.extract(
+                    f"typedef struct {{logic [3:0] payload{default};}} cell_t; "
+                    f"module top(output wire [3:0] y); cell_t state{init}; "
+                    "assign y = state.payload; endmodule")
+                decl, = module["decls"]
+                self.assertEqual(decl["sv_kind"], "VariableSymbol:type")
+                self.assertIn("§7.2.2", decl["text"])
+                self.assertNotIn("aggregate", decl.get("metadata", {}))
+
+    def test_nested_member_defaults_are_distinct_from_plain_storage(self):
+        for default in ("", " = 2'bxz"):
+            with self.subTest(default=default):
+                module = self.extract(
+                    f"typedef struct {{logic [1:0] data{default};}} cell_t; "
+                    "typedef struct {cell_t items[2];} bank_t; "
+                    "module top(output bank_t q); bank_t state; endmodule")
+                for decl in [module["decls"][0], module["ports"][0]]:
+                    if default:
+                        self.assertIn("§7.2.2", decl["text"])
+                        self.assertNotIn("aggregate", decl.get("metadata", {}))
+                    else:
+                        self.assertEqual(decl["metadata"]["aggregate"]["kind"], "struct")
+
+    def test_explicit_value_overrides_field_default_or_converts_to_two_state(self):
+        module = self.extract("""
+typedef struct {logic [3:0] payload = 4'h5;} with_defaults;
+typedef struct {bit [3:0] payload;} plain_t;
+module top(output wire [3:0] a, b);
+  with_defaults state = '{payload:4'b01xz};
+  plain_t converted = '{payload:4'b11xz};
+  assign a = state.payload;
+  assign b = converted.payload;
+endmodule
+""")
+        self.assertEqual(len(module["decls"]), 2)
+        for decl in module["decls"]:
+            self.assertEqual(decl["sv_kind"], "VariableSymbol:type")
+            self.assertIn("§7.2.2", decl["text"])
+            self.assertNotIn("aggregate", decl.get("metadata", {}))
+
+    def test_retained_array_of_packed_structs_preserves_initializer_boundary(self):
+        module = self.extract("""
+typedef struct packed {logic [3:0] payload;} cell_t;
+module top(output wire [3:0] y);
+  cell_t state[2] = '{'{payload:4'ha}, '{payload:4'b01xz}};
+  assign y = state[1].payload;
+endmodule
+""", retain_proc_rewrites=True)
+        decl, = module["decls"]
+        self.assertEqual(decl["sv_kind"], "VariableSymbol:type")
+        self.assertIn("§5.10", decl["text"])
+        self.assertNotIn("aggregate", decl.get("metadata", {}))
+
     def test_unpacked_struct_metadata_retains_canonical_fields(self):
         module = self.extract(
             "typedef struct { logic [3:0] value; } word_t;"
