@@ -15,6 +15,13 @@ namespace LeanModels.Sv.Kernel
 open LeanModels.Sv
 set_option autoImplicit false
 
+/-- IEEE 1800-2023 §§13.4 and 23.9. Only the top function table survives
+the hierarchy merge. A child call cannot look up a same-named function
+there. Keep the refusal on the expression reached in the selected instance. -/
+private def childCallRefusal (name : String) : PExpr :=
+  .unsupported "CallExpression:user-function"
+    s!"child function '{name}' requires its own declaration scope (IEEE 1800-2023 §23.9)"
+
 mutual
 private def hExpr (pfx : String) : PExpr → PExpr
   | .ident n => .ident (pfx ++ n)
@@ -34,7 +41,11 @@ private def hExpr (pfx : String) : PExpr → PExpr
   | .reduce o a => .reduce o (hExpr pfx a)
   | .cast s a => .cast s (hExpr pfx a)
   | .repl n a => .repl (hExpr pfx n) (hExpr pfx a)
-  | .functionCall n xs => .functionCall n (xs.map (hExpr pfx))
+  | .functionCall n xs =>
+      -- A direct child port actual belongs to the top scope. Size casts
+      -- have no function declaration, but their operands still need scope.
+      if pfx.isEmpty || n == sizeCastName then .functionCall n (xs.map (hExpr pfx))
+      else childCallRefusal n
   | .aggregateMember n path =>
       .aggregateMember (pfx ++ n)
         (hExprPath pfx path)
@@ -52,6 +63,12 @@ private def hExprOpt (pfx : String) : Option PExpr → Option PExpr
   | none => none
   | some e => some (hExpr pfx e)
 end
+
+#guard hExpr "" (.functionCall "f" [.ident "a"]) == .functionCall "f" [.ident "a"]
+#guard hExpr "u." (.functionCall sizeCastName [.int 3, .ident "a"]) ==
+  .functionCall sizeCastName [.int 3, .ident "u.a"]
+#guard hExpr "u." (.functionCall sizeCastName [.int 3, .functionCall "f" []]) ==
+  .functionCall sizeCastName [.int 3, childCallRefusal "f"]
 
 private def aggregateIndexRenameProbe : PExpr :=
   hExpr "u." (.aggregateMember "state"
@@ -749,6 +766,11 @@ def CoreMemDesign.ofHierarchy (top : PDesign) (lib : List PDesign) (args : List 
   let _ ← signedPortGuard
   let childDecls := children.flatMap fun c => (c.child.decls ++ c.generatedDecls).map fun pd => { pd with
       name := c.pfx ++ pd.name
+      -- Declaration initializers do not pass through hProcess.
+      init := pd.init.map fun e =>
+        match (coreMemCallsOf e.constDeps).find? (· != sizeCastName) with
+        | some name => childCallRefusal name
+        | none => e
       isInput := false
       isOutput := false }
   let childCellRefs := children.flatMap fun c => c.child.cellRefs.map fun r =>
