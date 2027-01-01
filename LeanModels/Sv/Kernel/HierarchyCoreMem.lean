@@ -208,9 +208,20 @@ mutual
 private def hParamGen (vals : List (String × PExpr)) : GenItem → GenItem
   | .process p => .process (hParamProcess vals p)
   | .decl d => .decl (hParamDecl vals d)
-  | .localParam p => .localParam { p with expr := hParamExpr vals p.expr }
+  | .localParam p =>
+      -- §23.9 selects the innermost declaration. The hierarchy pass
+      -- still substitutes module values throughout this block. Refuse
+      -- a collision in the selected branch before evaluating its tail.
+      if (vals.lookup p.name).isSome then
+        .unsupported "GenerateDecl:LocalParam"
+          s!"generate-local '{p.name}' shadows a module parameter in the hierarchy (IEEE 1800-2023 §23.9)"
+      else .localParam { p with expr := hParamExpr vals p.expr }
   | .genFor label g init bound step count body =>
-      .genFor label g (hParamExpr vals init) (hParamExpr vals bound)
+      -- A loop index introduces an implicit localparam (§27.4).
+      if (vals.lookup g).isSome then
+        .unsupported "GenerateDecl:LocalParam"
+          s!"genvar '{g}' shadows a module parameter in the hierarchy (IEEE 1800-2023 §§23.9 and 27.4)"
+      else .genFor label g (hParamExpr vals init) (hParamExpr vals bound)
         (hParamExpr vals step) count (hParamGenList vals body)
   | .genIf cond yes no => .genIf (hParamExpr vals cond)
       (hParamGenList vals yes) (hParamGenList vals no)
