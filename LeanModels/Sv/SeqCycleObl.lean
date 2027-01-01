@@ -1754,17 +1754,16 @@ theorem CoreMemDesign.readChangedAt_congr_of_pure {E : CoreMemDesign}
       PExpr.hasFunctionCall expr = false) :
     E.readChangedAt before₁ after₁ beforeView₁ afterView₁ index reads =
       E.readChangedAt before₂ after₂ beforeView₂ afterView₂ index reads := by
+  have hreads := CoreMemDesign.readChanged_congr_of_pure hm₁ hm₂ hm₃ hm₄ hbefore hafter hpure
+  have hfiltered : E.readChanged before₁ after₁ (reads.filter (fun e => !coreMemScalarRead e)) =
+      E.readChanged before₂ after₂ (reads.filter (fun e => !coreMemScalarRead e)) :=
+    CoreMemDesign.readChanged_congr_of_pure hm₁ hm₂ hm₃ hm₄ hbefore hafter
+      (fun e he => hpure e (List.mem_filter.mp he).1)
   cases hc : E.compiledCombReads[index]? with
-  | none =>
-      simp only [CoreMemDesign.readChangedAt, hc]
-      exact CoreMemDesign.readChanged_congr_of_pure hm₁ hm₂ hm₃ hm₄ hbefore hafter hpure
+  | none => simp only [CoreMemDesign.readChangedAt, hc, hbeforeView, hafterView, hreads, hfiltered]
   | some compiled =>
-      cases compiled with
-      | none =>
-          simp only [CoreMemDesign.readChangedAt, hc]
-          exact CoreMemDesign.readChanged_congr_of_pure hm₁ hm₂ hm₃ hm₄ hbefore hafter hpure
-      | some compiled =>
-          simp only [CoreMemDesign.readChangedAt, hc, hbeforeView, hafterView]
+      cases compiled <;>
+        simp only [CoreMemDesign.readChangedAt, hc, hbeforeView, hafterView, hreads, hfiltered]
 
 theorem CoreMemDesign.readChangedAt_comb_congr_of_pure {E : CoreMemDesign}
     {before₁ before₂ after₁ after₂ : CoreMemState}

@@ -5431,6 +5431,8 @@ mutual
 
 def coreMemReadExprs : PExpr → List PExpr
   | e@(.ident _) => [e]
+  | e@(.bitSel (.ident _) idx) => e :: coreMemReadExprs idx
+  | e@(.partSel (.ident _) a b) => e :: (coreMemReadExprs a ++ coreMemReadExprs b)
   | e@(.arrayElem _ indices) => e :: coreMemReadExprsList indices
   | e@(.arrayPart _ indices _ a b) =>
       e :: (coreMemReadExprsList indices ++ coreMemReadExprs a ++ coreMemReadExprs b)
@@ -5543,25 +5545,67 @@ def coreMemAutomaticNamesList (stmts : List PStmt) : List String :=
 def coreMemAutomaticNamesCase (items : List (List PExpr × PStmt)) : List String :=
   coreMemAutomaticNamesCaseFuel 4096 items
 
+/-- A raw implicit event control (§9.4.2.2) keeps the whole variable. -/
+private def coreMemImplicitRead : PExpr → PExpr
+  | .bitSel (.ident n) _ | .partSel (.ident n) _ _ => .ident n
+  | e => e
+
 def coreMemExternalReadExprs (body : PStmt) : List PExpr :=
   let locals := coreMemAutomaticNames body
-  (coreMemStmtReadExprs body).filter fun expr =>
+  ((coreMemStmtReadExprs body).map coreMemImplicitRead).filter fun expr =>
     match expr with
     | .ident name => !locals.contains name
     | _ => true
 
-/-! IEEE 1800-2023 §9.2.2.2.1 removes variables written by an
-`always_comb` body from that block's implicit sensitivity list.  Keep this
-separate from the raw `always @*` read set above: §9.4.2.2 includes the
-variables read by an implicit event control, while `always_comb` deliberately
-does not re-arm on its own writes. -/
+private def coreMemCombTargets (body : PStmt) : List PLhs :=
+  (coreMemStmtWriteLhss body).flatMap coreMemLhsParts
+
+private def coreMemPackedTarget : PLhs → Bool
+  | .bitSel .. | .partSel .. => true
+  | _ => false
+
+/-- §9.2.2.2.1. A whole write excludes the root. For a partially written
+packed variable, keep the prefix until the element stride, parameter
+values and declaration width are available. Index reads occur separately. -/
 def coreMemCombExternalReadExprs (body : PStmt) : List PExpr :=
   let locals := coreMemAutomaticNames body
-  let writes := coreMemStmtWrites body
-  (coreMemStmtReadExprs body).filter fun expr =>
-    match expr with
-    | .ident name => !locals.contains name && !writes.contains name
-    | _ => true
+  let targets := coreMemCombTargets body
+  (coreMemStmtReadExprs body).filterMap fun expr =>
+    match coreMemImplicitRead expr with
+    | .ident n =>
+        if locals.contains n then none else
+        let writes := targets.filter (fun t => coreMemLhsRoot t == n)
+        if writes.isEmpty then some (.ident n)
+        else if writes.all coreMemPackedTarget then some expr
+        else none
+    | _ => some expr
+
+/-- Both the compiled and uncached paths use the same elaborated windows.
+For a variable index, its longest static prefix is the whole variable.
+Use the ordinary target and expression geometry, including the stride of
+a multidimensional packed element, before subtracting the written bits. -/
+private def coreMemCombScalarRead (env : IEnv) (elems : List (String × Nat))
+    (targets : List PLhs) (expr : PExpr) : List Expr2 :=
+  match coreMemImplicitRead expr with
+  | .ident n =>
+      let writes := targets.filter (fun t => coreMemLhsRoot t == n)
+      if writes.isEmpty then [.ident n] else
+      match writes.mapM (instLhsLeaf2 env elems) with
+      | .error why => [.unsupported "Assign" why]
+      | .ok lhs =>
+          let wd := coreMemBitWd env
+          let written := lhs.flatMap fun p => p.1.mayW wd
+          let read := match instExpr2 env elems none expr with
+            | e@(.slice (.ident _) _ _) => e
+            | _ => Expr2.ident n
+          (coreMemBitUnread written (read.rdW wd)).map fun (name, lo, width) =>
+            .slice (.ident name) lo width
+  | _ => [instExpr2 env elems none expr]
+
+def coreMemScalarRead (e : PExpr) : Bool :=
+  match coreMemImplicitRead e with
+  | .ident _ => true
+  | _ => !LeanModels.Sv.PExpr.hasMemoryRead e && !LeanModels.Sv.PExpr.hasFunctionCall e
 
 
 /-! The ordinary E entry is defined after the source-shaped sensitivity
@@ -5574,9 +5618,8 @@ def CoreMemDesign.compileCombReads (E : CoreMemDesign) :
     match p with
     | .comb body =>
         let reads := coreMemCombExternalReadExprs body
-        if reads.all (fun e => !LeanModels.Sv.PExpr.hasMemoryRead e &&
-            !LeanModels.Sv.PExpr.hasFunctionCall e) then
-          some (reads.map (instExpr2 E.env E.elems none))
+        if reads.all coreMemScalarRead then
+          some (reads.flatMap (coreMemCombScalarRead E.env E.elems (coreMemCombTargets body)))
         else none
     | _ => none
 
@@ -7163,7 +7206,17 @@ def CoreMemDesign.readChangedAt (E : CoreMemDesign)
     (index : Nat) (reads : List PExpr) : Res Bool :=
   match E.compiledCombReads[index]? with
   | some (some compiled) => CoreMemDesign.readChangedPure beforeView afterView compiled
-  | _ => E.readChanged before after reads
+  | _ =>
+      let targets := match E.processes[index]? with
+        | some (.comb body) | some (.latch body) => coreMemCombTargets body
+        | _ => []
+      if !targets.any coreMemPackedTarget then E.readChanged before after reads
+      else do
+        if ← E.readChanged before after (reads.filter (fun e => !coreMemScalarRead e)) then
+          return true
+        let scalar := (reads.filter coreMemScalarRead).flatMap
+          (coreMemCombScalarRead E.env E.elems targets)
+        CoreMemDesign.readChangedPure beforeView afterView scalar
 
 def CoreMemDesign.readChangedImplicitAt (E : CoreMemDesign)
     (before after : CoreMemState) (beforeView afterView : SvState)
