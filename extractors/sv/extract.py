@@ -17541,11 +17541,33 @@ def _convert_sym_select_expr(sm, e, cname):
             with _SymPos():
                 msb = _convert_expr(sm, e.left)
                 lsb = _convert_expr(sm, e.right)
+            value = _convert_expr(sm, e.value)
+            # IEEE 1800-2023 §§7.4 and 11.5.1. A flattened cell still
+            # carries its packed declaration. Keep symbolic bounds as
+            # labels for ArraySel, which resolves them at the actual point.
+            # The literal branch above already emitted physical offsets.
+            if (source_kind == "PackedArrayType"
+                    and (int(source_type.range.left) < 0 or int(source_type.range.right) != 0)
+                    and type(e.value).__name__ == "ElementSelectExpression"
+                    and value.get("kind") == "Ident"
+                    and _sym_packed_dims_count(e.value.type) == 1
+                    and _fixed_array_cell(sm, e.value) is not None
+                    and not _sym_cell_index_point_dependent(e.value)
+                    and all(map(_sym_tree_static, (msb, lsb)))
+                    and not any(map(_sym_inexact_bits_label, (e.left, e.right)))):
+                return {
+                    "kind": "ArraySel",
+                    "span": node_span(sm, e),
+                    "width": _safe_width(e),
+                    "name": value["name"],
+                    "indices": [],
+                    "part": {"mode": "range", "left": msb, "right": lsb},
+                }
             return {
                 "kind": "PartSel",
                 "span": node_span(sm, e),
                 "width": _safe_width(e),
-                "value": _convert_expr(sm, e.value),
+                "value": value,
                 "msb": msb,
                 "lsb": lsb,
             }

@@ -82382,6 +82382,15 @@
       "measured": "2026-12-30: late write exists only in one branch, case arm, or nested arm after a whole read. The production loader refuses the stale-value path."
     },
     {
+      "name": "flat_cell_range",
+      "example": "sem2/flat_cell_range",
+      "top": "flat_cell_range",
+      "params": {"P": 4},
+      "signals": ["y", "z", "fixed_d", "fixed_a"],
+      "stimulus": [{"a": "10011001"}, {"a": "00001111"}, {"a": "xxx00000"}, {"a": "01xz10zx"}, {"a": "zzzzzzzz"}, {"a": "xxxxxxxx"}, {"a": "00010000"}, {"a": "00001000"}, {"a": "00000100"}, {"a": "00100000"}],
+      "measured": "IEEE 1800-2023 §§7.4 and 11.5.1. At P=4 the symbolic ranges on [8:1] and [1:8] cells select the same bits as their literal controls."
+    },
+    {
       "name": "signed_results",
       "example": "sem2/signed_mul_context_e",
       "top": "signed_results",

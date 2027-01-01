@@ -60,6 +60,23 @@ class SymbolicPartSelects(unittest.TestCase):
             extract.process_symbolic("top", [str(src)], [], str(out))
             return json.loads(out.read_text())["design"]["modules"][0]
 
+    def test_flat_cell_simple_ranges_keep_symbolic_labels_and_literal_offsets(self):
+        for bounds, expr, fixed in (("8:1", "P+1:P", "5:4"), ("1:8", "P:P+1", "4:5")):
+            with self.subTest(bounds=bounds):
+                module = self.extract(
+                    "module top #(parameter int P=2)(input wire [7:0] a,"
+                    " output wire [1:0] y, z);"
+                    f" wire [{bounds}] m [0:0]; assign m[0]=a;"
+                    f" assign y=m[0][{expr}]; assign z=m[0][{fixed}]; endmodule")
+                symbolic, literal = (strip(p["value"]) for p in module["processes"][1:])
+                self.assertEqual(symbolic["kind"], "ArraySel")
+                self.assertEqual(symbolic["name"], "m[0]")
+                self.assertEqual(symbolic["indices"], [])
+                self.assertEqual(symbolic["part"]["mode"], "range")
+                self.assertIn("ParamRef", kinds(symbolic["part"]))
+                self.assertEqual(literal["kind"], "PartSel")
+                self.assertEqual((literal["msb"]["value"], literal["lsb"]["value"]), (4, 3))
+
     def test_parameter_bases_on_targets_and_reads(self):
         module = self.extract(
             "module top #(parameter int N = 4, parameter int W = 3)"
