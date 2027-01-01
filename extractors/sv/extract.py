@@ -9484,6 +9484,18 @@ def _convert_unpacked_aggregate_member(sm, expression):
                             "index": probe_steps[1]["index"]}
             except Exception:
                 pass
+        # A signed member of a package aggregate remains the existing explicit
+        # conversion refusal.  Its sign extension is a conversion semantic,
+        # while this aggregate route only retains the unsigned member shape.
+        # Do not let the generic aggregate fallback silently change that
+        # recorded boundary into an AggregateMember node.
+        if (probe_symbol is not None
+                and str(getattr(probe_symbol, "kind", "")).split(".")[-1] == "Parameter"
+                and _pkg_of(probe_symbol) is not None
+                and len(probe_steps) == 2 and "field" in probe_steps[0]
+                and "index" in probe_steps[1]
+                and bool(getattr(expression.type, "isSigned", False))):
+            return None
         if not _has_unpacked_aggregate_path(expression):
             return None
         node = expression
@@ -9727,6 +9739,14 @@ def _convert_expr(sm, e):
         return unsupported(sm, e, "AssignmentPattern:default-point")
     if cname == "MemberAccessExpression":
         if _SYM is not None:
+            # A fixed unpacked array of packed structs is retained by the
+            # aggregate store.  Preserve its complete parser-shaped path
+            # before the older ArraySel member-window route, which would
+            # lower the selected element to a packed part and leave the
+            # canonical aggregate relation unreachable.
+            retained_aggregate = _convert_unpacked_aggregate_member(sm, e)
+            if retained_aggregate is not None:
+                return retained_aggregate
             retained_unpacked_member = _sym_retained_unpacked_member(sm, e)
             if retained_unpacked_member is not None:
                 return retained_unpacked_member
@@ -37430,14 +37450,25 @@ def _aggregate_shape_sym(sm, t, type_syntax=None, declarator=None, depth=0,
 
 
 def _aggregate_decl_metadata_sym(sm, m, direction=None, isym=None):
-    """Return structured metadata for an unpacked struct declaration."""
+    """Return structured metadata for an unpacked aggregate declaration.
+
+    A fixed unpacked array whose element is a packed struct is an aggregate
+    under the same source-shaped relation as an unpacked struct containing an
+    array.  Keep the parser's array and member path intact so a run-time index
+    is evaluated by the E aggregate store under IEEE 1800-2023 §§7.4.5-7.4.6.
+    """
     try:
-        current = m.type.canonicalType
-        while type(current).__name__ == "FixedSizeUnpackedArrayType":
-            current = current.elementType.canonicalType
-        if type(current).__name__ not in ("UnpackedStructType", "UnpackedUnionType"):
-            return None
         symbol = isym or m
+        current = m.type.canonicalType
+        has_unpacked_array = False
+        while type(current).__name__ == "FixedSizeUnpackedArrayType":
+            has_unpacked_array = True
+            current = current.elementType.canonicalType
+        if (type(current).__name__ not in ("UnpackedStructType", "UnpackedUnionType")
+                and not (_RETAIN_PROC_REWRITES and has_unpacked_array
+                         and type(current).__name__ in
+                         ("PackedStructType", "PackedUnionType"))):
+            return None
         shape = _aggregate_shape_sym(sm, m.type, _decl_type_syntax(symbol),
                                      getattr(m, "syntax", None),
                                      scope=getattr(m, "parentScope", None))
@@ -37470,6 +37501,20 @@ def _is_unpacked_aggregate_type(t):
         return False
 
 
+def _is_unpacked_array_of_packed_aggregate_type(t):
+    """Whether an unpacked array's element is a packed struct or union."""
+    try:
+        current = t.canonicalType
+        saw_array = False
+        while type(current).__name__ == "FixedSizeUnpackedArrayType":
+            saw_array = True
+            current = current.elementType.canonicalType
+        return saw_array and type(current).__name__ in (
+            "PackedStructType", "PackedUnionType")
+    except Exception:
+        return False
+
+
 def _has_unpacked_aggregate_path(e):
     """Whether a source expression walks through an unpacked aggregate."""
     try:
@@ -37481,7 +37526,9 @@ def _has_unpacked_aggregate_path(e):
                     and _is_unpacked_aggregate_type(current.value.type):
                 return True
             current = current.value
-        return _is_unpacked_aggregate_type(current.type)
+        return (_is_unpacked_aggregate_type(current.type)
+                or (_RETAIN_PROC_REWRITES
+                    and _is_unpacked_array_of_packed_aggregate_type(current.type)))
     except Exception:
         return True
 

@@ -21,12 +21,13 @@ def find(node, pred, found=None):
 
 
 class SymbolicUnpackedPorts(unittest.TestCase):
-    def extract(self, source):
+    def extract(self, source, retain_proc_rewrites=False):
         with tempfile.TemporaryDirectory() as directory:
             src = Path(directory) / "fixture.sv"
             out = Path(directory) / "fixture.sv.json"
             src.write_text(source)
-            extract.process_symbolic("top", [str(src)], [], str(out))
+            extract.process_symbolic("top", [str(src)], [], str(out),
+                                     retain_proc_rewrites=retain_proc_rewrites)
             return json.loads(out.read_text())["design"]["modules"][0]
 
     def test_fixed_integral_ports_flatten_to_cells(self):
@@ -167,6 +168,21 @@ class SymbolicUnpackedPorts(unittest.TestCase):
         self.assertEqual(members[0]["path"], [{"field": "value"}])
         self.assertFalse(find(module, lambda n: n.get("kind") == "Ident"
                               and n.get("name") == "source.value"))
+
+    def test_fixed_array_of_packed_structs_retains_runtime_member_path(self):
+        module = self.extract(
+            "module top(input logic [1:0] i, output logic [3:0] y);"
+            " typedef struct packed { logic [3:0] value; logic [3:0] spare; } elem_t;"
+            " elem_t state [0:3]; assign y = state[i].value; endmodule",
+            retain_proc_rewrites=True)
+        members = find(module, lambda n: n.get("kind") == "AggregateMember")
+        self.assertEqual(len(members), 1)
+        self.assertEqual(members[0]["base"], "state")
+        self.assertEqual(members[0]["path"][0]["index"]["kind"], "Ident")
+        self.assertEqual(members[0]["path"][0]["index"]["name"], "i")
+        self.assertEqual(members[0]["path"][1], {"field": "value"})
+        self.assertFalse(find(module, lambda n: n.get("kind") == "Unsupported"
+                              and n.get("sv_kind") == "MemberAccessExpression:aggregate"))
 
     def test_unsupported_aggregate_path_remains_loud(self):
         module = self.extract(

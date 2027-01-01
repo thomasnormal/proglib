@@ -66,9 +66,7 @@ def main():
         if isinstance(node, dict):
             if node.get("kind") in ("BlockingAssign", "NonblockingAssign"):
                 target = node.get("target", {})
-                if (target.get("kind") == "ArraySel"
-                        and target.get("part") is not None):
-                    retained_targets.append((node["kind"], target))
+                retained_targets.append((node["kind"], target))
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):
@@ -77,11 +75,11 @@ def main():
     walk(retained_data)
     def has_member(kind, name, rhs_kind):
         return any(
-            assignment_kind == kind and target.get("name") == name
-            and target.get("indices", [{}])[0].get("op") == "+"
-            and target["indices"][0].get("right", {}).get("kind") == rhs_kind
-            and target["part"]["left"].get("value") == 1
-            and target["part"]["right"].get("value") == 0
+            assignment_kind == kind and target.get("kind") == "AggregateMember"
+            and target.get("base") == name
+            and target.get("path", [{}])[0].get("index", {}).get("op") == "+"
+            and target["path"][0]["index"].get("right", {}).get("kind") == rhs_kind
+            and target.get("path", [{}])[1] == {"field": "lo"}
             for assignment_kind, target in retained_targets)
     if not has_member("BlockingAssign", "off_value", "ParamRef"):
         raise SystemExit("retained parameter member target missing")
