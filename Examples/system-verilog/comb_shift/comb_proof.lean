@@ -193,6 +193,23 @@ theorem setWidth_beq_zero {W M : Nat} (h : W ≤ M) (u : BitVec W) :
     have e2 : (u == 0#W) = false := by simpa using hu
     rw [e1, e2]
 
+private theorem shift_parts_profile (W : Nat) (hW : 1 ≤ W) (hR : (W : Int) < 2147483648)
+    (hGeom : shift_parts.pdesign.semGeometry [] [Int.ofNat W] = .ok ()) :
+    CombDesign (shift_parts.sem W) ∧ Acyclic (shift_parts.sem W) := by
+  sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
+  all_goals (intros; omega)
+
+/-- The concatenation's declaration has matching signed and mathematical labels
+when the sum of widths fits in an int (IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem shift_parts_nonvacuous (W : Nat) (hW : 1 ≤ W) (hr : W + W < 2147483648) :
+    CombDesign (shift_parts.sem W) ∧ Acyclic (shift_parts.sem W) := by
+  apply shift_parts_profile W hW (by omega)
+  sv_packed_local_geometry shift_parts.pdesign
+
+-- At this point the signed upper label wraps, changing the width of y_cat.
+example : ¬ CombDesign (shift_parts.sem 1073741825) := by
+  exact CombView.errorDesign_not_comb _ _
+
 /-- **Shifts whose left operand holds marked self-determined sub-operands** (the concatenation, the condition of `?:`,
 `!`, a reduction, a comparison with a constant, a comparison inside a sum, a signed signal inside an unsigned sum), for
 every width `W ≥ 1` in the `int` range. -/
@@ -213,10 +230,11 @@ theorem shift_parts_correct (W : Nat) (hW : 1 ≤ W) (hR : (W : Int) < 214748364
         SvState.lookup st "y_cmp" =
           some (LVec.ofBitVec (((BitVec.ofBool (v < u)).setWidth (W + 1) + u.setWidth (W + 1)) <<< sv.toNat)) ∧
         SvState.lookup st "y_sgn" = some (LVec.ofBitVec ((su + v) >>> 1)) := by
-  obtain ⟨hc, ha⟩ : CombDesign (shift_parts.sem W) ∧ Acyclic (shift_parts.sem W) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; omega)
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : shift_parts.pdesign.semGeometry [] [Int.ofNat W] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := shift_parts_profile W hW hR hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro u v su cv sv hA hB hC hS hSA
   sv_equations
   · have hWd : (↑W + -1 : Int).natAbs + 1 = W := by omega

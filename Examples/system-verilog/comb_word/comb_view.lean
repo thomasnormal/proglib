@@ -8,6 +8,11 @@ import LeanModels.Sv.CombProcTactic
 textual order (an operand under a `Resize` marker is read like a bare one), and the rank is chosen the same way
 (a write strictly before every read of it). `addw` writes `t` once and reads it twice: `t` ranks 0, `s` and `cout`
 rank 1.
+
+The generated windows, shifted rows and zero padding need matching packed
+labels at the actual parameter point (IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8).
+The corresponding proofs in `comb_proof` establish that condition from
+numeric bounds and show a wrapped point for each design.
 -/
 
 open LeanModels.Sv LeanModels.Sv.CombView
@@ -73,7 +78,8 @@ theorem ps_rot_struct : CombDesign (ps_rot.sem) ∧ Acyclic (ps_rot.sem) := by
   all_goals (intros; omega)
 
 /-- **Part selects whose bounds are affine in a genvar**: the four-bit windows `y[4*i+3:4*i]` of a generate loop. -/
-theorem ps_gen_struct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
+theorem ps_gen_struct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : ps_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
     CombDesign (ps_gen.sem N) ∧ Acyclic (ps_gen.sem N) := by
   sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
   all_goals (intros; omega)
@@ -139,7 +145,8 @@ example : CombDesign (ps_rot.sem) := by
 
 /-- **`pp[i] = aw << i`**: the shift amount is a constant of the instance, so it is read like an unsized constant but
 names the genvar, which the structural obligation checks is a loop variable in scope. -/
-theorem shl_gen_struct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
+theorem shl_gen_struct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : shl_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
     CombDesign (shl_gen.sem N) ∧ Acyclic (shl_gen.sem N) := by
   sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
   all_goals (intros; sv_rowmajor; omega)
@@ -152,7 +159,8 @@ theorem shl_gen_struct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
 
 /-- **Zero padding `{ {K{1'b0}}, x }`**: the count is a parameter, a constant of the instance (its name is checked in
 scope, its value non-negative: the new `InRangeObl` conjunct). -/
-theorem repl_pad_struct (N K : Nat) (hN : 1 ≤ N) (hRN : (N : Int) < 2147483648) (hRK : (K : Int) < 2147483648) :
+theorem repl_pad_struct (N K : Nat) (hN : 1 ≤ N) (hRN : (N : Int) < 2147483648) (hRK : (K : Int) < 2147483648)
+    (hGeom : repl_pad.pdesign.semGeometry [] [Int.ofNat N, Int.ofNat K] = .ok ()) :
     CombDesign (repl_pad.sem N K) ∧ Acyclic (repl_pad.sem N K) := by
   sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
   all_goals (intros; omega)

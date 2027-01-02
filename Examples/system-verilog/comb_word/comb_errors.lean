@@ -146,9 +146,30 @@ error: sv_structure: outside the supported fragment — site `g#0`: a shift amou
 example (N : Nat) (hN : 1 ≤ N) : CombDesign (neg_shift_gv.sem N) := by
   sv_structure
 
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem neg_repl_whole_geometry (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    neg_repl_whole.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry neg_repl_whole.pdesign
+
+-- At this point signed int arithmetic changes the width of `y`.
+example : ¬ CombDesign (neg_repl_whole.sem 1073741825) := by
+  exact CombView.errorDesign_not_comb _ _
+
+-- A range admitting the rejected point must get the missing premise,
+-- without errors from intermediate arithmetic goals.
+/--
+error: sv_comb: establish scalar declaration geometry at this parameter point: neg_repl_whole.pdesign.semGeometry [] [Int.ofNat N] = .ok ()
+-/
+#guard_msgs (whitespace := lax) in
+example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (neg_repl_whole.sem N) := by
+  sv_structure
+
 -- a replication of a whole signal (`{2{a}}`): refused before, read since (the window of a whole signal is its declared
 -- width, `Part.wid`; the design's file keeps its old name and comment)
-example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (neg_repl_whole.sem N) := by
+example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : neg_repl_whole.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
+    CombDesign (neg_repl_whole.sem N) := by
   sv_structure
   all_goals (intros; first | omega | (sv_rowmajor; (try simp only [true_and]); omega))
 

@@ -36,6 +36,16 @@ def ValueObl (s : Summary) (σ : String → Int) (env : IEnv) : Prop :=
     ∀ σ' E' elems, ReachE ls.hdrs σ env σ' E' → ∀ tw,
       instExpr2 E' elems (some tw) (.paramRef n none) = .lit (LVec.ofInt tw (σ' n))
 
+/-- Without value reads the obligation depends only on the sites. Check their
+read lists without simplifying the symbolic instantiation environment. -/
+theorem ValueObl.of_no_vreads {s : Summary} {σ : String → Int} {env : IEnv}
+    (h : (s.lsites.all fun ls => (rhsOf ls.site.proc).vreads.isEmpty) = true) :
+    ValueObl s σ env := by
+  intro ls hls n hn
+  have hempty := List.all_eq_true.mp h ls hls
+  simp at hempty
+  simp [hempty] at hn
+
 /-! ## Loop quantifiers over `Nat` -/
 
 /-- `P` holds at every valuation of the loops (outermost first), the indices being naturals, where the guards of the

@@ -1,3 +1,4 @@
+import LeanModels.Sv.SemGeometryTactic
 import LeanModels.Sv.Ingest2
 import LeanModels.Sv.Gen2
 import LeanModels.Sv.Known2
@@ -19,8 +20,8 @@ that the native expression has the IEEE 1800-2023 value, for every width.
    `~~~(x ^^^ y)` (`xnor_known`, Known2's `xor_ofBitVec` and `not_ofBitVec`).
 3. **The evaluated design expression.** `xnor_eval`: the evaluator's value of the native expression
    over a state that binds `a` and `b` is that vector.
-4. **The design.** `xnor_n.sem N` has the one process `y = a ~^ b` for every `N` (`xnor_n_processes`),
-   so 2 and 3 are about the design for every `N`.
+4. **The design.** `xnor_n.sem N` has the one process `y = a ~^ b` at each admitted point
+   (`xnor_n_processes`). The expression results above hold for all widths.
 -/
 
 namespace Examples.«system-verilog».xnor_n.proof
@@ -189,11 +190,27 @@ theorem xnor_driversOk :
     subst hw
     rfl
 
-/-- **`xnor_n.sem N` is the instantiated design**, for every `N`. -/
-theorem xnor_sem_eq (N : Nat) :
+/-- IEEE 1800-2023 §§7.4 and 11.6–11.8. The upper label N-1 and
+the parameter itself fit throughout the signed int range. -/
+theorem xnor_n_geometry (N : Nat) (hR : (N : Int) < 2147483648) :
+    xnor_n.pdesign.semGeometry [] [(N : Int)] = .ok () := by
+  sv_sem_geometry xnor_n.pdesign "N" N hR
+
+#print axioms xnor_n_geometry
+
+-- IEEE 1800-2023 §§6.11 and 11.6–11.8. Binding 2^31 to int gives
+-- INT_MIN, so N-1 wraps to INT_MAX. The scalar design must refuse it.
+#guard match (xnor_n.sem 2147483648).firstLoud with
+  | some ("Instantiate", msg) => msg.startsWith "int32 range:"
+  | _ => false
+
+/-- **`xnor_n.sem N` is the instantiated design** at each admitted point. -/
+theorem xnor_sem_eq (N : Nat)
+    (hGeom : xnor_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
     xnor_n.sem N = xnor_n.pdesign.instantiateD2 [(N : Int)] := by
-  -- `X.sem` is the alias-guarded family (`PDesign.instantiateGDAlias2`, ls-sv 7c9b7ac59): the guard
-  -- touches `always_comb` processes only, and this design has none
+  unfold xnor_n.sem
+  rw [PDesign.guardSem_of_ok hGeom]
+  -- The alias guard touches only `always_comb` processes. This design has none.
   show (xnor_n.pdesign.instantiateGD2 [(N : Int)]).aliasGuard = _
   have hgd : xnor_n.pdesign.instantiateGD2 [(N : Int)] = xnor_n.pdesign.instantiateD2 [(N : Int)] := by
     apply PDesign.instantiateGD2_of_driversOk
@@ -207,11 +224,12 @@ theorem xnor_sem_eq (N : Nat) :
   rw [hp] at hb
   cases hb
 
-/-- **The design is `y = a ~^ b` for every `N`**: with `xnor_eval` and `xnor_vec` the settled value of
+/-- **The design is `y = a ~^ b` at each admitted point**. With `xnor_eval` and `xnor_vec` the settled value of
 `y` is the bitwise Table 11-14 of `a` and `b` at every width. -/
-theorem xnor_n_processes (N : Nat) :
+theorem xnor_n_processes (N : Nat)
+    (hGeom : xnor_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
     (xnor_n.sem N).processes.toList = [.assign (.ident "y") xnorExpr] := by
-  rw [xnor_sem_eq]
+  rw [xnor_sem_eq N hGeom]
   exact xnor_processes N
 
 -- non-vacuity: the default point, concretely

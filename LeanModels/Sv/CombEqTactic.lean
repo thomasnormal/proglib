@@ -419,7 +419,9 @@ an open port, a child with instances of its own). -/
 
 /-- `X.sem N` of a design with module instances: `(pd, lib, args)` of `PDesign.instantiateHDAlias2 pd lib args`. -/
 partial def findHD2A (e : Lean.Expr) (fuel : Nat) : MetaM (Option (Lean.Expr × Lean.Expr × Lean.Expr)) := do
-  let e ← whnfCore e
+  let e ← match ← scalarGuard? e fuel with
+    | some guard => pure (scalarBody guard)
+    | none => whnfCore e
   if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateHDAlias2 3 then
     return some (e.getAppArgs[0]!, e.getAppArgs[1]!, e.getAppArgs[2]!)
   match fuel with
@@ -448,10 +450,10 @@ unsafe def mkHierTwin (tac : String) (pd lib : Lean.Expr) :
       let pdV ← evalExpr LeanModels.Sv.PDesign (mkConst ``LeanModels.Sv.PDesign) pd
       return (toExpr dF, toExpr pl, LeanModels.Sv.CombHier.parentNames pdV, pl)
 
-/-- `D = pd.instantiateHDAlias2 lib args` for the goal's design `D` (definitional). -/
+/-- Restate the goal's design at the hierarchical family after checking any scalar guard. -/
 def hierRestate (pd lib args D : Lean.Expr) : MetaM Lean.Expr := do
   let D' := mkApp3 (mkConst ``LeanModels.Sv.PDesign.instantiateHDAlias2) pd lib args
-  mkExpectedTypeHint (← mkEqRefl D') (← mkEq D D')
+  mkExpectedTypeHint (← geometryTrans D (← mkEqRefl D')) (← mkEq D D')
 
 /-- The bridge `CombHier.instantiateHDAlias2_twin` with its hypotheses the named goals (shared with the view's). -/
 def hierBridge (pd lib args twinE plE : Lean.Expr) : TacticM (TSyntax `term) := do
@@ -746,7 +748,11 @@ unsafe def runSvEquationsCore (hintOnly : Bool) : TacticM Unit := do
         let vrs := (s.lsites.flatMap fun ls => (LeanModels.Sv.CombEq.rhsOf ls.site.proc).vreads).eraseDups
         closeWith `hpw s!"a right-hand side reads the parameter or localparam {", ".intercalate (vrs.map fun n => s!"`{n}`")} as a value (the conversion marker `Resize` of a signed `int` in an unsigned context, IEEE 1800-2023 §11.8.2), and the instantiation environment does not give it the own width 32 (`selfWidth2`: `IEnv.pwidths`, else `paramNWidth`) that the equations convert it from; a constant read as a value must be an `int`/`integer` (32-bit signed)" (← `(tactic| rfl))
         closeWith `hval "a value-position parameter does not agree with the exact instantiation value"
-          (← `(tactic| simp [LeanModels.Sv.CombEq.ValueObl, LeanModels.Sv.CombEq.rhsOf, LeanModels.Sv.PExpr.vreads, Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
+          (← if vrs.isEmpty then
+            `(tactic| exact LeanModels.Sv.CombEq.ValueObl.of_no_vreads rfl)
+          else
+            `(tactic| simp [LeanModels.Sv.CombEq.ValueObl, LeanModels.Sv.CombEq.rhsOf, LeanModels.Sv.PExpr.vreads,
+              Summary.lsites, TFam.lsites, TItem.lsAt, TItem.lsAtL]))
       let mut out : Array MVarId := #[]
       -- a design with module instances: the twin's own goals of the bridge, and its one-driver obligation
       if let some (_, _, argsH, _, _, pnames, pl) := hier? then
@@ -1196,10 +1202,10 @@ unsafe def runSvInterfaceHier (ty D pd lib args : Lean.Expr) : TacticM Unit := d
         (mkApp (mkConst ``LeanModels.Sv.CombView.declsOf?) (mkApp (mkConst ``LeanModels.Sv.PDesign.decls) pd)) with
       | .ok ds => pure ds
       | .error msg => throwError "sv_interface: the parent's declarations are outside the supported fragment — {msg}"
-    -- the goal over the unfolded hierarchical family, so that the declarations' equation rewrites it syntactically
-    let D' := mkApp3 (mkConst ``LeanModels.Sv.PDesign.instantiateHDAlias2) pd lib args
-    let ty' := ty.replace fun e => if e == D then some D' else none
-    replaceMainGoal [← goal.replaceTargetDefEq ty']
+    -- The declaration theorem needs the goal and its profile at the
+    -- same unguarded family. The profile proves the guard is inert.
+    let hD ← hierRestate pd lib args D
+    replaceMainGoal [← rewriteDesign goal hD]
     let keyI := mkIdent `key
     let pdT ← Term.exprToSyntax pd
     let libT ← Term.exprToSyntax lib
@@ -1207,7 +1213,7 @@ unsafe def runSvInterfaceHier (ty D pd lib args : Lean.Expr) : TacticM Unit := d
     let dsPT ← Term.exprToSyntax (toExpr dsP)
     let namesT ← Term.exprToSyntax (toExpr pnames)
     let σT ← Term.exprToSyntax (mkApp2 (mkConst ``LeanModels.Sv.CombView.Summary.val) (toExpr sF) args)
-    let hcT ← Term.exprToSyntax hcE
+    let hcT ← Term.exprToSyntax (← transportDesign hcE D hD)
     evalTactic (← `(tactic|
       have $keyI:ident := LeanModels.Sv.CombHier.instantiateHDAlias2_decls_view (d := $pdT) (lib := $libT)
           (args := $argsT) (dsP := $dsPT) (names := $namesT) (σ := $σT) (envP := ?envP) (hdsP := ?hdsP)

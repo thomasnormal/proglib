@@ -257,6 +257,175 @@ theorem np_cases (N : Nat) (NP : Int)
 replacements of `dadda_abs` are definitional and checked by the kernel). -/
 attribute [irreducible] dT
 
+/-! ## Signed declaration labels and loop bounds
+
+The signed evaluator and the unbounded structural view must agree on
+every packed dimension and each active genvar (IEEE 1800-2023 §§6.11,
+7.4, 11.6–11.8 and 27.4). Abstract the evaluated localparams before
+proving these bounds, so each use of the stage count is a single integer.
+-/
+section
+open LeanModels.Sv.SemGeometry
+
+private theorem daddaDecls (e : IEnv) (N : Nat) (S NP : Int)
+    (hN : 1 ≤ N) (h30 : N < 2 ^ 30)
+    (hS : 0 ≤ S ∧ S ≤ 51) (hP : 2 ≤ NP ∧ NP ≤ N + 1)
+    (hm : e.int32 = true) (hv : e.vals = []) (hs : e.stale = [])
+    (hn : e.nvals = [("NP", NP, 32, true), ("S", S, 32, true), ("N", N, 32, true)])
+    (htab : e.dims = dimTableFast { e with dims := [] } mul_dadda.pdesign.decls) :
+    ∀ pd ∈ mul_dadda.pdesign.decls, ∀ ws, ∃ dims r es, pd.type = .packed dims r ∧ pd.unpackedDims = [] ∧
+        evalDims { e with widths := ws } dims = .ok es ∧
+        evalMemDims { e with widths := ws } dims = .ok es ∧ e.dims.lookup pd.name = some es := by
+  intro pd hp
+  refine packed_entry htab (by decide +kernel) hp ?_
+  have he : e = { e with
+      int32 := true, stale := [], vals := [],
+      nvals := [("NP", NP, 32, true), ("S", S, 32, true), ("N", N, 32, true)] } := by
+    rw [← hn, ← hm, ← hs, ← hv]
+  rw [he]
+  revert hp pd
+  repeat' refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
+  all_goals try exact List.forall_mem_nil _
+  all_goals
+    refine ⟨_, _, _, rfl, rfl, fun ws tab => ⟨rfl, equal_labels rfl ?_⟩⟩
+    sv_geometry_arith
+/-- The sublist at the column loop. The enclosing proof matches each
+loop header against the original generate tree before applying the
+column lemma to its body. -/
+private def columnItems : List GenItem :=
+  match mul_dadda.pdesign.generates with
+  | _ :: .genFor _ _ _ _ _ _ [.genFor _ _ _ _ _ _
+      [.genFor _ _ _ _ _ _ [.genFor _ _ _ _ _ _ body]]] :: _ => body
+  | _ => []
+
+/-- Bound the chosen adder counts before processing the inner loops.
+This avoids repeated expansion of the conditional initializers. -/
+private theorem columnGeometry (e : IEnv) (child : IEnv → PInst → Res Unit) (N : Nat)
+    (S NP s t u k : Int)
+    (hN : 1 ≤ N) (h30 : N < 2 ^ 30)
+    (hs : 0 ≤ s ∧ s < S ∧ S ≤ 51)
+    (ht : 2 ≤ t ∧ t < N) (hu : t ≤ u ∧ u ≤ N)
+    (hk : 0 ≤ k ∧ k < 2 * (N : Int)) :
+    let env := { e with
+      int32 := true, stale := [], vals := [],
+      nvals := [("NP", NP, 32, true), ("S", S, 32, true), ("N", N, 32, true)] }
+    items child env { genvars := [("k", k), ("u", u), ("t", t), ("s", s)] }
+      (PDesign.surfaceFuel [Int.ofNat N]) columnItems = .ok () := by
+  dsimp only
+  refine single_between (-1) ((N : Int) - t) rfl rfl (.sub
+    (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_)
+    (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_) ?_ ?_ ?_ no_items
+  sv_loop_choice_facts
+  · sv_geometry_scope_ranges
+  sv_loop_choice_facts
+  · sv_geometry_scope_ranges
+  · unfold InR32; sv_geometry_scope_norm
+  · sv_geometry_loop_bounds
+  · sv_loop_value_bounds
+  intro f hf
+  refine single_between 0 1 rfl rfl
+    (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_ ?_ ?_ no_items
+  sv_loop_choice_facts
+  · sv_geometry_scope_ranges
+  · sv_geometry_loop_bounds
+  · sv_geometry_scope_norm
+  intro h hh
+  refine single_between 0 ((N : Int) - t) rfl rfl
+    (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_ ?_ ?_ no_items
+  sv_loop_choice_facts
+  · sv_geometry_scope_ranges
+  · sv_geometry_loop_bounds
+  · sv_loop_value_bounds
+  intro c hc
+  sv_geometry_loops
+
+/-- The stage heights are the checked table at the descending index.
+Use the recurrence to bound the height before each reduction. -/
+private theorem daddaLoops (child : IEnv → PInst → Res Unit) (e : IEnv) (N : Nat) (S NP : Int)
+    (hN : 1 ≤ N) (h30 : N < 2 ^ 30)
+    (hS : 0 ≤ S ∧ S ≤ 51 ∧ (1 ≤ S → dT (S - 1) < N)) (hP : 2 ≤ NP ∧ NP ≤ N + 1)
+    (hm : e.int32 = true) (hv : e.vals = []) (hs : e.stale = [])
+    (hn : e.nvals = [("NP", NP, 32, true), ("S", S, 32, true), ("N", N, 32, true)]) :
+    items child e {} (PDesign.surfaceFuel [Int.ofNat N]) mul_dadda.pdesign.generates = .ok () := by
+  have he : e = { e with
+      int32 := true, stale := [], vals := [],
+      nvals := [("NP", NP, 32, true), ("S", S, 32, true), ("N", N, 32, true)] } := by
+    rw [← hn, ← hm, ← hs, ← hv]
+  rw [he]
+  sv_geometry_step
+  · sv_geometry_loops
+  refine counted_of_binding rfl rfl (IntB.of_nvals _ _ _ _ rfl rfl rfl rfl) rfl ?_ ?_ ?_
+  · sv_geometry_loop_bounds
+  · intro s h
+    simp only [mem_intRange, Int.zero_add] at h
+    let j := S - 1 - s
+    have hj : 0 ≤ j ∧ j ≤ S - 1 := by unfold j; omega
+    let t := dT j
+    have ht : 2 ≤ t ∧ t < N := by
+      exact ⟨(dT_bnd j hj.1 (by omega)).1,
+        Int.lt_of_le_of_lt (dT_mono j (S - 1) hj.1 hj.2 (by omega)) (hS.2.2 (by omega))⟩
+    let u := if s = 0 then (N : Int) else t + t / 2
+    have hb : t ≤ u ∧ u ≤ N := by
+      unfold u
+      split
+      · omega
+      · have := dT_succ_le2 j (S - 1) hj.1 (by omega)
+        have := hS.2.2 (by omega)
+        have : j < S - 1 := by unfold j; omega
+        unfold t
+        omega
+    refine single_init (v := t) rfl rfl (.convert
+      (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_) ?_ ?_ no_items
+    sv_loop_choice_facts
+    · refine reduced_ranges [Aff.var "S", Aff.var "s", (Aff.var "S").sub (.const 1),
+        ((Aff.var "S").sub (.const 1)).sub (.var "s")] ?_ ?_
+      · -- The closed table uses only constants and these four symbolic operands.
+        decide +kernel
+      · sv_geometry_scope_ranges
+    · sv_geometry_scope_reduce
+      simp only [CCmp.holds_lt_eq, CCmp.holds_eq_eq]
+      rw [show S + -1 * 1 + -1 * s = S - 1 - s by omega]
+      unfold t dT j
+      rfl
+    · sv_geometry_loop_bounds
+    refine single_init (v := u) rfl rfl (.convert
+      (.choice rfl rfl rfl ?_ ?_ ?_ (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_) ?_ ?_ no_items
+    sv_loop_choice_facts
+    · sv_geometry_scope_ranges
+    · sv_geometry_scope_reduce
+      simp only [CCmp.holds_eq_eq]
+      rfl
+    · sv_geometry_loop_bounds
+    sv_geometry_step
+    · rename_i k hk
+      exact columnGeometry e child N S NP s t u k hN h30 (by omega) ht hb (by omega)
+    · exact no_items
+  · sv_geometry_loops
+
+private theorem daddaGeometry (N : Nat) (hN : 1 ≤ N) (h30 : N < 2 ^ 30) :
+    mul_dadda.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  refine packed_point (e := ?env) ?henv rfl rfl rfl ?hp ?hl ?decls ?items
+  case henv => sv_geometry_env
+  case hp => rfl
+  case hl => rfl
+  all_goals
+    let S := dSum N
+    let NP := if (if (N : Int) < 2 then (1 : Int) else 0) = 0 then (N : Int) else 2
+    have hS := dadda_S N h30 S rfl
+    have hP := np_cases N NP rfl
+    have hNP : 2 ≤ NP ∧ NP ≤ N + 1 := by omega
+    have hn := signed_canon (v := (N : Int)) (by omega) (by omega)
+  case decls =>
+    refine daddaDecls _ N S NP hN h30 ⟨hS.1, hS.2.1⟩ hNP rfl rfl rfl ?_ rfl
+    conv => rhs; rw [← hn]
+    rfl
+  case items =>
+    intro ws
+    refine daddaLoops _ _ N S NP hN h30 (by omega) hNP rfl rfl rfl ?_
+    conv => rhs; rw [← hn]
+    rfl
+end
+
 /-- Every copy of the table in the goal and its hypotheses as `dT X` (definitionally the same; the kernel checks it when it
 checks the goal's proof). -/
 elab "dadda_abs" : tactic => withMainContext do
@@ -507,6 +676,7 @@ set_option maxHeartbeats 40000000 in
 and range facts the rank below reuses). -/
 theorem mul_dadda_comb_shared (N : Nat) (hN : 1 ≤ N) (h30 : N < 2 ^ 30) :
     CombDesign (mul_dadda.sem N) ∧ SharedObl mul_dadda.pdesign [N] := by
+  have hGeom := daddaGeometry N hN h30
   quiet sv_structure
   all_goals dadda_close
 

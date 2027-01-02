@@ -1,3 +1,4 @@
+import LeanModels.Sv.CombGeometry
 import Lean
 import LeanModels.Sv.CombViewDiag
 import LeanModels.Sv.CombCoreSimp
@@ -179,6 +180,9 @@ before it, and in a goal stated at it, the unguarded `PDesign.instantiateGD2 X.p
 them shows. The third component is `true` for the guarded family, which the tactics first rewrite to the unguarded
 one the comb theorems are stated for (`aliasInertEq`). -/
 partial def findGD2A (e : Lean.Expr) (fuel : Nat) : MetaM (Option (Lean.Expr × Lean.Expr × Bool)) := do
+  let e := match ← scalarGuard? e fuel with
+    | some guard => scalarBody guard
+    | none => e
   if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateGDAlias2 2 then
     return some (e.getAppArgs[0]!, e.getAppArgs[1]!, true)
   if e.isAppOfArity ``LeanModels.Sv.PDesign.instantiateGD2 2 then
@@ -199,7 +203,9 @@ partial def findGD2A (e : Lean.Expr) (fuel : Nat) : MetaM (Option (Lean.Expr × 
 (`PDesign.instantiateHD2` under the alias guard, `Hier2.lean`); the `sv_comb` tactics have no summary for it
 (WP-I, step I0: say so instead of "cannot read a family"). -/
 partial def isHD2Family (e : Lean.Expr) (fuel : Nat) : MetaM Bool := do
-  let e ← whnfCore e
+  let e ← match ← scalarGuard? e fuel with
+    | some guard => pure (scalarBody guard)
+    | none => whnfCore e
   if e.isAppOfArity `LeanModels.Sv.PDesign.instantiateHD2 3 ||
       e.isAppOfArity `LeanModels.Sv.PDesign.instantiateHDAlias2 3 then
     return true
@@ -778,7 +784,14 @@ def pointExcluded (fvs : Array FVarId) (lits : Array Expr) : MetaM Bool := do
     let tK := t.replaceFVars (fvs.map mkFVar) lits
     let excluded ← (do
         let inst ← synthInstance (mkApp (mkConst ``Decidable) tK)
-        let r ← withTransparency .default <| whnf (mkApp2 (mkConst ``Decidable.decide) tK inst)
+        let dec := mkApp2 (mkConst ``Decidable.decide) tK inst
+        -- Sampled geometry equations are closed. Reducing the environment
+        -- and generated scopes in Meta.whnf can retain the whole expansion.
+        -- Use kernel reduction here, as for closed geometry certificates.
+        if (tK.find? (·.isConstOf ``LeanModels.Sv.PDesign.semGeometry)).isSome then
+          let .ok r := Lean.Kernel.whnf (← getEnv) (← getLCtx) dec | return false
+          return r.isConstOf ``Bool.false
+        let r ← withTransparency .default <| whnf dec
         pure (r.isConstOf ``Bool.false)) <|> pure false
     if excluded then return true
   return false
@@ -1165,7 +1178,7 @@ unsafe def aliasInertEq (tac : String) (D pd args : Lean.Expr) : MetaM Lean.Expr
   let D' := mkApp2 (mkConst ``LeanModels.Sv.PDesign.instantiateGD2) pd args
   let pf := mkApp3 (mkConst ``LeanModels.Sv.PDesign.instantiateGDAlias2_of_aliasInert) pd
     (← instantiateMVars hq) args
-  mkExpectedTypeHint pf (← mkEq D D')
+  mkExpectedTypeHint (← geometryTrans D pf) (← mkEq D D')
 
 /-- The equation `D = pd.instantiateGD2 args` from `hl : D.lowerComb = some d'`, for `D` the guarded family
 `pd.instantiateGDAlias2 args`: a guarded design that lowers is its own guard
@@ -1175,13 +1188,25 @@ def aliasLowerEq (D pd args hl : Lean.Expr) : MetaM Lean.Expr := do
     | throwError "sv_comb: internal error: the lowering hypothesis is not an equation"
   unless rhs.isAppOfArity ``Option.some 2 do
     throwError "sv_comb: internal error: the lowering hypothesis is not `… = some d'`"
+  let e? ← geometryEq? D
+  let hl ← match e? with
+    | none => pure hl
+    | some e => do
+      let eq ← mkCongrArg (mkConst ``LeanModels.Sv.Design2.lowerComb) e
+      mkEqTrans (← mkEqSymm eq) hl
   let pf := mkAppN (mkConst ``LeanModels.Sv.PDesign.instantiateGDAlias2_of_lowerComb) #[pd, args, rhs.appArg!, hl]
+  let pf ← match e? with
+    | none => pure pf
+    | some e => mkEqTrans e pf
   mkExpectedTypeHint pf (← mkEq D (mkApp2 (mkConst ``LeanModels.Sv.PDesign.instantiateGD2) pd args))
 
 /-- Replace the design `D` by `D'` in the target of `g` along `hA : D = D'` (every occurrence). -/
 def rewriteDesign (g : MVarId) (hA : Lean.Expr) : MetaM MVarId := do
   let r ← g.rewrite (← instantiateMVars (← g.getType)) hA
-  unless r.mvarIds.isEmpty do throwError "sv_comb: internal error: the design rewrite left goals"
+  -- A delayed design equation is already an obligation of the caller.
+  -- No new obligations may come from the rewrite itself.
+  unless r.mvarIds.isEmpty || (hA.isMVar && r.mvarIds == [hA.mvarId!]) do
+    throwError "sv_comb: internal error: the design rewrite left goals"
   g.replaceTargetEq r.eNew r.eqProof
 
 /-- A hypothesis `h : T[D]` as a proof of `T[D']`, along `hA : D = D'` (unchanged when `T` does not mention `D`). -/
@@ -2703,7 +2728,13 @@ unsafe def closeParamEnvComp (tac : String) (g : MVarId) : TacticM Bool := do
       let h1b ← PC.rflEq (mkApp2 (mkConst ``paramTail) pd env)
         (← mkAppOptM ``Res.ok #[mkConst ``LeanModels.Sv.IEnv, envF])
       let h1 ← instantiateMVars (← mkEqTrans h1a h1b)
-      check h1
+      -- Localparam proofs share the bounds and typed values of their
+      -- subexpressions. Check the shared term in the kernel directly.
+      -- Meta.check can exceed the elaborator recursion limit on a long
+      -- sum of conditional expressions. Keep it for unresolved holes.
+      let h1 := ShareCommon.shareCommon h1
+      if h1.hasMVar then check h1
+      else Lean.Meta.checkWithKernel h1
       -- the environment `?env` of the goal is a named hole of the tactic's `refine` (synthetic opaque)
       unless ← withAssignableSyntheticOpaque (isDefEq (← g.getType) (← inferType h1)) do
         throwError "param_comp: internal error: `h1`"
@@ -3492,8 +3523,15 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
       -- the alias-guarded family (`X.sem N`, ls-sv 7c9b7ac59): the goal is restated at the unguarded family the
       -- theorems are about, along `X.sem N = X.pdesign.instantiateGD2 [N]` (`aliasInertEq`), and so is `using hc`
       let mut usingStx? := usingStx?
+      let mut pendingAlias? : Option MVarId := none
       if aliased then
-        let hA ← aliasInertEq "sv_structure" dGoal pd args
+        -- Geometry depends on the parameter environment. Preserve the precise
+        -- parameter diagnostic by proving the rewrite after h1. Transporting
+        -- an explicit profile through syntax needs the finished proof now.
+        let hA ← if usingStx?.isSome then aliasInertEq "sv_structure" dGoal pd args else do
+          let raw := mkApp2 (mkConst ``LeanModels.Sv.PDesign.instantiateGD2) pd args
+          mkFreshExprSyntheticOpaqueMVar (← mkEq dGoal raw)
+        if hA.isMVar then pendingAlias? := some hA.mvarId!
         replaceMainGoal [← rewriteDesign (← getMainGoal) hA]
         if let some u := usingStx? then
           let hcE ← Tactic.elabTerm u none
@@ -3606,6 +3644,8 @@ unsafe def runSvStructure (rankStx? lexStx? usingStx? : Option Syntax) (hintOnly
         closeWith `hs "the recognizer's summary could not be computed by `rfl`" (← `(tactic| rfl))
       closeWith `harity "the number of arguments differs from the number of parameters" (← `(tactic| rfl))
       closeParamEnv "sv_structure" (← find `h1) (lift := s.hasCond) (comp := true)
+      if let some g := pendingAlias? then
+        g.assign (← aliasInertEq "sv_structure" dGoal pd args)
       closeHag "sv_structure" (← find `hag) s args
       closeWith `hst ("the instantiation environment holds a stale constant (`IEnv.stale`: an overridden " ++
         "untyped parameter, or a localparam defined from one), where no generate condition can be read")
@@ -3982,3 +4022,217 @@ syntax (name := svInterface) "sv_interface" : tactic
 @[tactic svInterface] unsafe def evalSvInterface : Tactic := fun _ => do
   cleanMainGoalMData
   withDeepRec runSvInterface
+
+namespace LeanModels.Sv.SemGeometry
+open Lean Elab Tactic
+syntax (name := geometryParamEnv) "sv_geometry_env" : tactic
+@[tactic geometryParamEnv] unsafe def evalGeometryParamEnv : Tactic := fun _ => do
+  CombView.closeParamEnv "geometry" (← getMainGoal) (lift := true) (comp := true)
+
+open CombView
+macro "sv_geometry_norm" : tactic =>
+  `(tactic| (try simp (disch := omega) only [
+    convertConst, Nat.max_self, Bool.and_self, ↓reduceIte,
+    Int.ofNat_eq_natCast, Int.toNat_natCast, Int.reduceToNat,
+    Int.reducePow, Int.reduceMod, Int.reduceMul,
+    emod_eq_hmod, Int.emod_eq_of_lt, canonInt32_idem,
+    Int.tdiv_eq_ediv_of_nonneg, Int.tmod_eq_emod_of_nonneg, signed_canon]))
+macro "sv_geometry_arith" : tactic =>
+  `(tactic| (sv_geometry_norm
+             all_goals first
+               | omega
+               | (sv_pow_facts
+                  all_goals sv_geometry_norm
+                  all_goals first | omega | sv_pow_omega)))
+
+theorem double_sub (v : Int) : 2 * v - v = v := by omega
+
+/-- Expose the fuel before converting Int.ofNat to a cast. State the bounds
+of conditional atoms after conversion so they match the arithmetic goal. -/
+macro "sv_geometry_loop_bounds" : tactic =>
+  `(tactic| (
+    try simp only [singleFuel, pairFuel, double_sub]
+    sv_geometry_norm
+    all_goals sv_ite_bounds
+    all_goals first | omega | sv_geometry_arith))
+
+macro "sv_geometry_scope_names" : tactic =>
+  `(tactic| (
+    repeat' refine List.forall_mem_cons.mpr ⟨rfl, ?_⟩
+    exact List.forall_mem_nil _))
+
+/-- Expose each successful lookup directly. Reducing the whole
+environment also visits every earlier declaration and its dimensions. -/
+elab "sv_scope_values" : tactic => withMainContext do
+  let tgt ← Meta.transform (← getMainTarget) (pre := fun e => do
+    if e.isAppOfArity ``scopeVal 2 then
+      let v ← Meta.whnf (mkApp2 (mkConst ``IEnv.intVal?) e.appFn!.appArg! e.appArg!)
+      if v.isAppOf ``Option.some then return .done v.appArg!
+    return .continue)
+  replaceMainGoal [← (← getMainGoal).change tgt]
+
+macro "sv_geometry_scope_reduce" : tactic =>
+  `(tactic| (
+    try simp only [Aff.const, Aff.var, Aff.atom, Aff.add, Aff.scale, Aff.scaleTerms,
+        Aff.scaleXs, Aff.scaleQs, Aff.neg, Aff.sub, Aff.negTerms, Aff.negXs, Aff.negQs,
+        List.cons_append, List.nil_append, List.append_nil, Aff.XOk, Aff.XOkL, Aff.eval, Aff.evalTerms, Aff.evalXs, Aff.evalQs, XAt.Ok, XAt.eval,
+        CL.eval, CL.linEval, CL.Ok, Int.one_mul, Int.zero_add, Int.add_zero, and_true,
+        true_and, Int.reduceNeg, Int.reduceAdd]
+    all_goals sv_scope_values))
+
+macro "sv_geometry_scope_norm" : tactic =>
+  `(tactic| (sv_geometry_scope_reduce
+             all_goals sv_geometry_loop_bounds))
+
+macro "sv_geometry_scope_ranges" : tactic =>
+  `(tactic| (
+    repeat' refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
+    all_goals try exact List.forall_mem_nil _
+    all_goals sv_geometry_scope_norm))
+
+/-- Resolve names before and after binding the loop genvar. The last
+obligations concern shifts and the signed range of every operand. -/
+macro "sv_loop_choice_facts" : tactic =>
+  `(tactic| (
+    focus sv_geometry_scope_names
+    focus sv_geometry_scope_names
+    focus sv_geometry_scope_names
+    focus (intro j; sv_geometry_scope_names)
+    focus (intro j; sv_geometry_scope_names)
+    focus (intro j; sv_geometry_scope_names)
+    focus sv_geometry_scope_norm))
+
+/-- Inspect only the list spine, initializer and bound constructors. Trying both conclusions
+by unification can reduce the entire symbolic environment on a mismatch. -/
+private def geometryItem : TacticM Unit := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  let some (_, lhs, _) := target.eq? | throwError "expected a generate check, got {target}"
+  unless lhs.isAppOf ``items do throwError "expected generate items, got {target}"
+  let gs ← Meta.whnf lhs.appArg!
+  if gs.isAppOf ``List.nil then
+    evalTactic (← `(tactic| exact no_items))
+    return
+  unless gs.isAppOf ``List.cons do throwError "expected a generate list"
+  let item ← Meta.whnf gs.appFn!.appArg!
+  if item.isAppOf ``GenItem.process then
+    evalTactic (← `(tactic| refine process_item ?_))
+  else if item.isAppOf ``GenItem.genIf then
+    evalTactic (← `(tactic| refine flat_cond rfl (guard_value rfl ?_ ?_ rfl ?_) ?_ ?_ ?_))
+    evalTactic (← `(tactic| focus sv_geometry_scope_names))
+    evalTactic (← `(tactic| focus sv_geometry_scope_names))
+    evalTactic (← `(tactic| focus sv_geometry_scope_ranges))
+  else if item.isAppOf ``GenItem.genFor then
+    let init ← Meta.whnf item.getAppArgs[2]!
+    let test ← Meta.whnf item.getAppArgs[3]!
+    unless test.isAppOf ``PExpr.binary do throwError "expected a comparison"
+    let upper ← Meta.whnf test.appArg!
+    let countedLoop ← if init.isAppOf ``PExpr.int && upper.isAppOf ``PExpr.paramRef then
+      Meta.isDefEq init.appArg! (mkIntLit 0)
+    else pure false
+    if countedLoop then
+      -- Untyped integer localparams may be bound in vals. IntB checks
+      -- the same precedence over nvals as the expression evaluator.
+      evalTactic (← `(tactic| first
+        | refine counted_of_binding rfl rfl (IntB.of_nvals _ _ _ _ rfl rfl rfl rfl) rfl ?_ ?_ ?_
+        | refine counted_of_binding rfl rfl (Or.inl rfl) rfl ?_ ?_ ?_))
+      evalTactic (← `(tactic| focus sv_geometry_loop_bounds))
+    else if upper.isAppOf ``PExpr.ternary || (upper.isAppOf ``PExpr.binary &&
+        (upper.getAppArgs[0]!.isAppOf ``SymBinOp.shl || upper.getAppArgs[0]!.isAppOf ``SymBinOp.pow)) then
+      evalTactic (← `(tactic| refine ascending_from rfl rfl rfl rfl ?_
+        (scoped_bound rfl rfl (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_ ?_ ?_ ?_ ?_ ?_))
+      if upper.isAppOf ``PExpr.ternary then
+        evalTactic (← `(tactic| exact fun _ => close_binary rfl (close_operand rfl)))
+      else evalTactic (← `(tactic| exact fun _ => rfl))
+      for _ in [:3] do evalTactic (← `(tactic| focus (intro j; sv_geometry_scope_names)))
+      evalTactic (← `(tactic| focus sv_geometry_scope_norm))
+      evalTactic (← `(tactic| focus sv_geometry_scope_ranges))
+      for _ in [:4] do evalTactic (← `(tactic| focus sv_geometry_scope_norm))
+    else if init.isAppOf ``PExpr.ternary then
+      evalTactic (← `(tactic| refine choice_loop rfl rfl
+        (scoped_start rfl rfl rfl ?_ ?_ ?_ ?_ ?_ rfl (close_operand rfl))
+        (fun _ => close_binary (close_operand rfl) rfl)
+        (scoped_bound rfl rfl (fun _ => rfl) ?_ ?_ ?_ ?_ ?_) ?_ ?_ ?_))
+      for _ in [:3] do evalTactic (← `(tactic| focus sv_geometry_scope_names))
+      evalTactic (← `(tactic| focus sv_geometry_scope_norm))
+      evalTactic (← `(tactic| focus sv_geometry_scope_ranges))
+      for _ in [:3] do evalTactic (← `(tactic| focus (intro j; sv_geometry_scope_names)))
+      evalTactic (← `(tactic| focus sv_geometry_scope_norm))
+      evalTactic (← `(tactic| focus sv_geometry_scope_ranges))
+      evalTactic (← `(tactic| focus sv_geometry_scope_norm))
+    else if init.isAppOf ``PExpr.paramRef && upper.isAppOf ``PExpr.binary then
+      evalTactic (← `(tactic| refine offset rfl rfl rfl rfl rfl rfl ?_ ?_ ?_))
+      evalTactic (← `(tactic| focus sv_geometry_loop_bounds))
+    else if upper.isAppOf ``PExpr.binary && upper.appArg!.isAppOf ``PExpr.int &&
+        upper.appFn!.appArg!.isAppOf ``PExpr.paramRef &&
+        upper.getAppArgs[0]!.isAppOf ``SymBinOp.m0 && upper.getAppArgs[0]!.appArg!.isAppOf ``BinOp.sub then
+      evalTactic (← `(tactic| refine shorter rfl rfl rfl rfl rfl ?_ ?_ ?_))
+      evalTactic (← `(tactic| focus sv_geometry_loop_bounds))
+    else
+      -- The unbounded evaluator supplies both endpoints. Compare the
+      -- exact initializer and signed comparison operand to them, then
+      -- prove the four range and fuel obligations of ascending_from.
+      evalTactic (← `(tactic|
+        refine ascending_from rfl rfl rfl (val_eq rfl ?_) (fun _ => rfl)
+          (fun j => ⟨⟨rfl, val_eq rfl ?_, rfl, rfl⟩, rfl, rfl⟩) ?_ ?_ ?_ ?_ ?_ ?_
+      ))
+      for _ in [:6] do evalTactic (← `(tactic| focus sv_geometry_loop_bounds))
+    evalTactic (← `(tactic| focus
+      intro i hi
+      simp (disch := omega) only [mem_intRange, Int.ofNat_eq_natCast, signed_canon,
+        convertConst, Nat.max_self, Bool.and_self, ↓reduceIte, Int.reducePow, emod_eq_hmod,
+        Int.emod_eq_of_lt, Int.toNat_natCast, Int.zero_add] at hi))
+  else throwError "unsupported generate item in geometry proof"
+
+/-- Enter one loop or conditional, so a separate proof of its body
+can use stronger bounds than the automatic arithmetic pass. -/
+elab "sv_geometry_step" : tactic => focus geometryItem
+
+/-- Prove a bound on a selected initializer after exposing the signed
+comparisons. Split the conditionals only where linear reasoning needs it. -/
+macro "sv_loop_value_bounds" : tactic =>
+  `(tactic| (
+    sv_geometry_scope_reduce
+    all_goals try simp only [CCmp.holds_lt_eq, CCmp.holds_gt_eq, CCmp.holds_le_eq, CCmp.holds_ge_eq,
+      CCmp.holds_eq_eq, CCmp.holds_ne_eq]
+    all_goals sv_ite_omega))
+
+/-- Each step removes one item or enters a strict sublist. Keep the scope of
+every enclosing loop when proving nested conditionals and loop bounds. -/
+elab "sv_geometry_loops" : tactic => focus do
+  while !(← getGoals).isEmpty do geometryItem
+
+/-- Use a previously established signed integer binding as a loop count.
+Normalize the range once before entering the loop body. -/
+macro "sv_counted_loop " h:ident : tactic =>
+  `(tactic| (
+    refine counted_of_binding rfl rfl (IntB.of_nvals _ _ _ _ rfl $h rfl rfl) rfl ?_ ?_ ?_
+    · sv_geometry_loop_bounds
+    · intro i hi
+      simp only [mem_intRange, Int.toNat_natCast, Int.zero_add] at hi
+      sv_geometry_loops))
+
+/-- Check the parameter environment and the declarations, leaving just
+the generate items. Large expressions for local parameters can then be
+replaced by proved equalities before the loop induction. -/
+macro "sv_packed_geometry_intro " d:ident : tactic =>
+  `(tactic| (
+      refine packed_point (e := ?env) ?henv rfl rfl rfl ?hp ?hl ?decls ?items
+      case henv => sv_geometry_env
+      case hp => rfl
+      case hl => rfl
+      case decls =>
+        intro pd hp
+        refine packed_entry (ds := PDesign.decls $d) rfl (by simp [$d:ident]) hp ?_
+        revert hp pd
+        repeat' refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
+        all_goals try exact List.forall_mem_nil _
+        all_goals
+          refine ⟨_, _, _, rfl, rfl, fun ws tab => ⟨rfl, equal_labels rfl ?_⟩⟩
+          sv_geometry_arith
+      intro ws))
+
+macro_rules
+  | `(tactic| sv_packed_local_geometry $d:ident) =>
+    `(tactic| (sv_packed_geometry_intro $d:ident
+               sv_geometry_loops))
+end LeanModels.Sv.SemGeometry

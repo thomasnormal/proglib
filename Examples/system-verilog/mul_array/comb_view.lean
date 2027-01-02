@@ -5,7 +5,7 @@ import LeanModels.Sv.CombViewTactic
 # `sv_structure` on the N x N -> 2N array multiplier (`Examples/system-verilog/mul_array`)
 
 Acceptance test of the multi-loop, nested-loop, 2-D-array extension of the structural stage
-(`docs/sv-comb-design.md` §7 step 8): for EVERY `N ≥ 1`, `CombDesign (mul_n.sem N)` and
+(`docs/sv-comb-design.md` §7 step 8). For `1 ≤ N < 2^30`, `CombDesign (mul_n.sem N)` and
 `Acyclic (mul_n.sem N)` come from `sv_structure`, a LEXICOGRAPHIC rank over site identities
 (row, column, phase), and one closing line,
 
@@ -28,9 +28,20 @@ open Examples.«system-verilog».mul_array.gen
 
 namespace Examples.«system-verilog».mul_array.comb_view
 
-/-! ## Positive: the multiplier, every `N ≥ 1` -/
+/-! ## The multiplier at points with matching packed dimensions -/
 
-theorem mul_comb (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (mul_n.sem N) := by
+/-- In this range the output label `2*N-1` and the intermediate product
+fit in a signed int (IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem mul_geometry (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry mul_n.pdesign
+
+-- At this point the signed width of p is 2147483648 instead of 2147483650.
+example : ¬ CombDesign (mul_n.sem 1073741825) := by
+  exact errorDesign_not_comb _ _
+
+theorem mul_comb (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) : CombDesign (mul_n.sem N) := by
   sv_structure
   all_goals (intros; sv_rowmajor; omega)
 
@@ -52,12 +63,16 @@ def mulKey (N : Nat) : SiteId → Key
 
 set_option maxHeartbeats 400000 in
 theorem mul_acyclic (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : Acyclic (mul_n.sem N) := by
+  by_cases hGeom : mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()
+  case neg => exact PDesign.acyclic_of_geometry_failure hGeom
   sv_structure (lexRank := mulKey N)
   all_goals (intros; sv_rowmajor; omega)
 
 set_option maxHeartbeats 400000 in
 /-- The same, the key written inline (the form the proof-golf players will use). -/
 example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : Acyclic (mul_n.sem N) := by
+  by_cases hGeom : mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()
+  case neg => exact PDesign.acyclic_of_geometry_failure hGeom
   sv_structure (lexRank := fun
     | .plain 0 => (0, 0, 1)
     | .plain 1 => (0, 0, 0)
@@ -79,6 +94,10 @@ theorem mul_acyclic_using (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
   sv_structure (lexRank := mulKey N) using hc
   all_goals (intros; sv_rowmajor; omega)
 
+/-- These two certificates imply termination on every schedule. -/
+theorem mul_nonvacuous (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    CombDesign (mul_n.sem N) ∧ Acyclic (mul_n.sem N) :=
+  ⟨mul_comb N hN (by omega) (mul_geometry N hN hr), mul_acyclic N hN (by omega)⟩
 
 /-- info: 'Examples.«system-verilog».mul_array.comb_view.mul_comb' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -187,9 +206,10 @@ overlaps the written window; ranks are functions of the site identity):
   rank(g_row#2[i']) < rank(g_out#0[i])   [g_out#0[i] reads s[i][0]; g_row#2[i'] drives s[i'][N]]
 -/
 #guard_msgs (whitespace := lax) in
-example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) : CombDesign (mul_n.sem N) := by
+example (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) : CombDesign (mul_n.sem N) := by
   sv_structure?
-  exact mul_comb N hN hR
+  exact mul_comb N hN hR hGeom
 
 /-! ## Negative tests: each must be REJECTED, with the mathematical content that is wrong -/
 

@@ -68,20 +68,42 @@ theorem mul_full {N : Nat} (x y : BitVec N) :
   rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy,
     Nat.mod_eq_of_lt hxy]
 
-/-- **`p = a * b` and `q = a * b` into `N` and `2N` bits, every `N ≥ 1`.** -/
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem mul_word_geometry (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    mul_word.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry mul_word.pdesign
+
+-- At this point signed int arithmetic changes the width of `q`.
+example : ¬ CombDesign (mul_word.sem 1073741825) := by
+  exact CombView.errorDesign_not_comb _ _
+
+private theorem mul_word_profile (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : mul_word.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
+    CombDesign (mul_word.sem N) ∧ Acyclic (mul_word.sem N) := by
+  sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
+  all_goals (intros; omega)
+
+/-- The combinational and acyclicity certificates imply termination
+for every schedule and stimulus throughout this range. -/
+theorem mul_word_nonvacuous (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    CombDesign (mul_word.sem N) ∧ Acyclic (mul_word.sem N) :=
+  mul_word_profile N hN (by omega) (mul_word_geometry N hN hr)
+
+/-- **`p = a * b` and `q = a * b` into `N` and `2N` bits, every `N ≥ 1`.**
+This property concerns completed snapshots. Points refused by the geometry check,
+including `N = 1073741825`, have no such snapshot. -/
 theorem mul_word_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     mul_word.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x y : BitVec N), SvState.lookup st "a" = some (LVec.ofBitVec x) →
         SvState.lookup st "b" = some (LVec.ofBitVec y) →
         SvState.lookup st "p" = some (LVec.ofBitVec (x * y)) ∧
         SvState.lookup st "q" = some (LVec.ofBitVec (x.setWidth (2 * N) * y.setWidth (2 * N))) := by
-  have hc : CombDesign (mul_word.sem N) := by
-    sv_structure
-    all_goals (intros; omega)
-  have ha : Acyclic (mul_word.sem N) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; omega)
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : mul_word.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := mul_word_profile N hN hR hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x y hA hB
   sv_equations
   · obtain ⟨⟨vp, hvp, hvpw⟩, -⟩ := known_p_1 0 (by omega)

@@ -1,3 +1,4 @@
+import LeanModels.Sv.SemGeometryTactic
 import LeanModels.Sv.Ingest2
 import LeanModels.Sv.Gen2
 import LeanModels.Sv.Hier2Gen
@@ -15,9 +16,9 @@ chain as ONE `ArraySel` node with the raw declared labels, and
 `Param2.lean` lowers it against the declaration's symbolic dimensions to a
 flat window of the declared vector.
 
-This file pins the envelope's templates and proves, for EVERY `N ≥ 1` in
+This file pins the envelope's templates and proves, for each admitted `N ≥ 1` in
 the signed 32-bit range of the `int` parameter (`hR : (N : Int) <
-2147483648`: the instantiation binds `N` at its exact 32-bit value) —
+2147483648`) with agreement on declaration geometry (`hGeom`) —
 symbolically, nothing unrolled — the whole instantiated process list
 (`mul2d_processes`: four static assigns, the partial products, rows
 `1 … N-1`, the low output bits). In particular the partial-product block
@@ -1039,10 +1040,113 @@ theorem mulProcs_noComb (N : Nat) : ∀ p ∈ mulProcs N, ∀ b, p ≠ .alwaysCo
   simp [mulProcs, rowCells, s0Proc, c0Proc, t0Proc, pHiProc, ppCell, cRowCell, tCell, sCell, cCell,
     sTopCell, outCell] at hp
 
-/-- **`mul2d`'s instantiated process list, for every `N ≥ 1` in the signed 32-bit range**
+section Geometry
+open Kernel CombView SemGeometry Gen2
+
+private theorem resPure {α : Type} (x : α) : (pure x : Res α) = .ok x := rfl
+
+private theorem scopedBody (child : IEnv → PInst → Res Unit) (env : IEnv)
+    (s : CoreMemScope) (f : Nat) (body : List GenItem) (g : String) (vs : List Int)
+    (hb : ∀ i ∈ vs, items child env { s with genvars := (g, i) :: s.genvars } f body = .ok ()) :
+    (do for i in vs do
+          items child env { s with genvars := (g, i) :: s.genvars } f body : Res Unit) = .ok () := by
+  induction vs with
+  | nil => rfl
+  | cons i vs ih =>
+    rw [List.forIn_cons]
+    simp only [hb i (by simp), Res.ok_bind, resPure]
+    simpa only [resPure] using ih (fun j hj => hb j (List.mem_cons_of_mem _ hj))
+
+/-- The row loop starts at one. Both inner loops retain the enclosing i. -/
+private theorem scopedLoop {child : IEnv → PInst → Res Unit} {env : IEnv}
+    {s : CoreMemScope} {N : Nat} {body tail : List GenItem} {g : String}
+    {label : Option String} {rc : Option Nat} {z : Int}
+    (mode : (coreMemScopeEnv env s).int32 = true)
+    (h : ∀ i, IntB ((coreMemScopeEnv env s).bindVal g i) "N" (N : Int))
+    (hn : (N : Int) < 2147483648) (hz : 0 ≤ z) (hle : z ≤ N)
+    (hb : ∀ i ∈ intRange z ((N : Int) - z).toNat,
+      items child env { s with genvars := (g, i) :: s.genvars } (PDesign.surfaceFuel [N]) body = .ok ())
+    (ht : items child env s (PDesign.surfaceFuel [N]) tail = .ok ()) :
+    items child env s (PDesign.surfaceFuel [N])
+      (.genFor label g (.int z) (.binary .slt (.genvarRef g) (.paramRef "N" none))
+        (.unary .inc (.genvarRef g)) rc body :: tail) = .ok () := by
+  have hfN : N < PDesign.surfaceFuel [(N : Int)] := by
+    have := Nat.le_mul_self (N + 2)
+    simp [PDesign.surfaceFuel]
+    omega
+  have hf : ((N : Int) - z).toNat < PDesign.surfaceFuel [N] := by omega
+  have ha := genvarSeq_ascending (env := coreMemScopeEnv env s) (g := g)
+    (e := .paramRef "N" none) (N := (N : Int))
+    (fun i => isInt_paramRef_of_intVal (h i).intVal)
+    (fun i => evalInt_paramRef_of_intVal (h i).intVal) z hf
+  have hx := exact_ascending mode h ⟨by omega, hn⟩ _ z _ (by omega) hz hf
+  have he : evalConstInt (coreMemScopeEnv env s) (.int z) = .ok z := by
+    simp [evalConstInt, constCalls, PExpr.elabConst, mode, evalIntExact, evalIntExactRec,
+      except_ok_bind, canonInt32_of_range (v := z) ⟨by omega, by omega⟩]
+  have hl := scopedBody child env s _ body g _ hb
+  simp only [resPure] at hl
+  rw [items, item, evalInt_int, he]
+  · simp only [Res.bind_eq_ok]
+    refine ⟨(), ⟨z, rfl, z, rfl, ?_⟩, ht⟩
+    simp only [genvarSeqStep, genvarSeqExactStep, beq_self_eq_true, ite_true,
+      resPure, ha, hx, Res.ok_bind, hl]
+  all_goals simp
+
+private theorem mulLoops (child : IEnv → PInst → Res Unit) (N : Nat)
+    (hN : 1 ≤ N) (hn : (N : Int) < 2147483648) (ws : List (String × Nat)) :
+    items child { pointEnv mul2d.pdesign "N" N with widths := ws } {}
+      (PDesign.surfaceFuel [N]) mul2d.pdesign.generates = .ok () := by
+  rw [mul2d_generates]
+  unfold ppGen rowGen outGen
+  refine scopedLoop rfl (fun i => Or.inr ⟨rfl, rfl, by simp [coreMemScopeEnv, pointEnv]⟩)
+    hn (by omega) (by omega) ?_ ?_
+  · intro i _
+    refine scopedLoop rfl (fun j => Or.inr ⟨rfl, rfl, by simp [coreMemScopeEnv, pointEnv, IEnv.bindVal]⟩)
+      hn (by omega) (by omega) ?_ rfl
+    intro j _
+    rfl
+  refine scopedLoop rfl (fun i => Or.inr ⟨rfl, rfl, by simp [coreMemScopeEnv, pointEnv]⟩)
+    hn (by omega) (by omega) ?_ ?_
+  · intro i _
+    apply process_item
+    refine scopedLoop rfl (fun j => Or.inr ⟨rfl, rfl, by simp [coreMemScopeEnv, pointEnv, IEnv.bindVal]⟩)
+      hn (by omega) (by omega) ?_ rfl
+    intro j _
+    rfl
+  exact loop_of rfl (fun i => Or.inr ⟨rfl, rfl, by simp [pointEnv]⟩) hn (fun _ _ => rfl)
+
+/-- IEEE 1800-2023 §§7.4, 11.6–11.8 and 27.4. Bounding twice the
+operand width keeps the intermediate product, the upper output label and
+all three nested or outer loop bounds in signed int range. -/
+theorem mul2d_geometry (N : Nat) (hN : 1 ≤ N) (hR : N < 1073741824) :
+    mul2d.pdesign.semGeometry [] [(N : Int)] = .ok () := by
+  refine flat_of (pointEnv_of (d := mul2d.pdesign) (p := "N") (n := (N : Int))
+    rfl ⟨by omega, by omega⟩) rfl rfl rfl rfl rfl ?_ (mulLoops _ N hN (by omega))
+  intro pd hp
+  refine packed_entry (ds := mul2d.pdesign.decls) rfl (by simp [mul2d.pdesign]) hp ?_
+  revert hp pd
+  repeat' (refine List.forall_mem_cons.mpr ⟨?_, ?_⟩)
+  all_goals try exact List.forall_mem_nil _
+  all_goals
+    refine ⟨_, _, _, rfl, rfl, fun ws tab => ⟨rfl, equal_labels rfl ?_⟩⟩
+    first
+    | simp (disch := omega) only [signed_canon]
+    | rfl
+
+#print axioms mul2d_geometry
+end Geometry
+
+-- IEEE 1800-2023 §§7.4 and 11.6–11.8. N fits in an int here, but the
+-- upper label of p need not. At N = 1073741825, 2*N-1 is -2147483647.
+#guard match (mul2d.sem 1073741825).firstLoud with
+  | some ("Instantiate", msg) => msg.startsWith "int32 range:"
+  | _ => false
+
+/-- **`mul2d`'s instantiated process list for every admitted `N ≥ 1` in the signed 32-bit range**
 (nothing unrolled): the static assigns, the `N×N` partial products, rows `1 … N-1`,
 and the low output bits — every nested select a flat 1-bit window. -/
-theorem mul2d_processes (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
+theorem mul2d_processes (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : mul2d.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
     (mul2d.sem N).processes.toList = mulProcs N := by
   obtain ⟨decls, hdecls⟩ := mul2d_decls_ok N
   have h := PDesign.instantiate2_of_ok (d := mul2d.pdesign) (args := [(N : Int)]) rfl
@@ -1052,7 +1156,9 @@ theorem mul2d_processes (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     rw [PDesign.instantiateD2_of_ok h, PDesign.assemble2_processes, mul2d_static N hN hR decls,
       hothers]
     simp [mulProcs]
-  -- `mul2d.sem N` is the alias guard over `instantiateGD2`; the one-driver guard passes, and
+  unfold mul2d.sem
+  rw [PDesign.guardSem_of_ok hGeom]
+  -- The one-driver guard passes on the admitted design, and
   -- the alias guard keeps every process (all continuous assigns).
   have hG : (mul2d.pdesign.instantiateGD2 [(N : Int)]).processes.toList = mulProcs N := by
     rw [PDesign.instantiateGD2_of_driversOk (by rw [hD]; exact mul2d_driversOk N), hD]

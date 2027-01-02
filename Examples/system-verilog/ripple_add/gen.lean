@@ -1,4 +1,5 @@
 import LeanModels.Sv.Ingest2
+import LeanModels.Sv.SemGeometryTactic
 import LeanModels.Sv.Gen2
 import LeanModels.Sv.Hier2Gen
 import LeanModels.Sv.CombView
@@ -347,11 +348,20 @@ theorem ripple_driversOk (N : Nat) :
       List.mem_range, rippleWins] at hw
     rcases hw with (rfl | rfl) | ⟨k, _, (rfl | rfl)⟩ <;> rfl
 
+/-- IEEE 1800-2023 §§7.4 and 11.6–11.8. Both N and N-1 fit in a signed
+int throughout the stated range. The generate traversal visits exactly i < N. -/
+theorem ripple_geometry (N : Nat) (hN : (N : Int) < 2147483648) :
+    ripple_add.pdesign.semGeometry [] [(N : Int)] = .ok () := by
+  sv_sem_geometry ripple_add.pdesign "N" N hN
+
+#print axioms ripple_geometry
+
 /-- **`ripple_add.sem N` is the instantiated design**, for every `N` (the
 guard of `instantiateGD2` passes: `ripple_driversOk`). -/
 theorem ripple_sem_eq (N : Nat) (hN : (N : Int) < 2147483648) :
     ripple_add.sem N = ripple_add.pdesign.instantiateD2 [(N : Int)] := by
   unfold ripple_add.sem
+  erw [PDesign.guardSem_of_ok (ripple_geometry N hN)]
   unfold PDesign.instantiateGDAlias2
   have hinst : ripple_add.pdesign.instantiate2 [(N : Int)]
       (PDesign.surfaceFuel [(N : Int)]) =

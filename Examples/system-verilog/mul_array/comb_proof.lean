@@ -4,13 +4,16 @@ import LeanModels.Sv.CombEqTactic
 import LeanModels.Sv.CombLib
 
 /-!
-# The array multiplier, for every `N ≥ 1`, by `sv_structure` + `sv_equations`
+# The array multiplier by `sv_structure` + `sv_equations`
 
 `mul_n.sv` (`Examples/system-verilog/mul_array`, byte-identical to `svgolf/tasks/mul/reference/mul_n.sv`)
-is proved to compute the full product, for EVERY `N ≥ 1`, from
+computes the full product at every completed snapshot. The companion
+`mul_nonvacuous` proves the structural conditions for termination throughout
+`1 ≤ N < 2^30`. A wrapped point such as `1073741825` has no such snapshot.
+The proof uses
 
 * `sv_structure` (lane M, `comb_view.lean`): `CombDesign` and `Acyclic` of `mul_n.sem N`
-  (`mul_comb`, `mul_acyclic`: 2 + 2 tactic lines);
+  (`mul_comb`, `mul_acyclic`) after deriving the geometry check from the snapshot,
 * `sv_equations`: the settled-state equations of the 2-D netlist, derived from the real semantics —
   one named hypothesis per assign (`eq_pp_g_pp_j_0`, `eq_t_g_bit_0`, `eq_s_g_bit_1`, `eq_c_g_bit_2`,
   …), over `Bool`, with the SV's gate structure; the row stride hides inside `rmN W i j`;
@@ -126,7 +129,7 @@ theorem mul_final {N : Nat} (hN : 1 ≤ N) {st : SvState} {x y : BitVec N}
   exact ideal_mul_view hN hview
 
 set_option maxHeartbeats 2000000 in
-/-- **Multiplier correctness, every `N ≥ 1`**: `p` is the full product `a * b` on `2N` bits. -/
+/-- At every completed snapshot, `p` is the full product `a * b` on `2N` bits. -/
 theorem mul_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     mul_n.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x y : BitVec N),
@@ -134,9 +137,12 @@ theorem mul_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
         SvState.lookup st "b" = some (LVec.ofBitVec y) →
         SvState.lookup st "p" =
           some (LVec.ofBitVec (BitVec.ofNat (2 * N) (x.toNat * y.toNat))) := by
-  have hc := mul_comb N hN hR
+  intro σ stim tr hr c st hst
+  have hGeom : mul_n.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  have hc := mul_comb N hN hR hGeom
   have ha := mul_acyclic N hN hR
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x y hA hB
   sv_equations
   · obtain ⟨⟨vp, hvp, hvpw⟩, -⟩ := known_p_g_out_0 0 (by omega)

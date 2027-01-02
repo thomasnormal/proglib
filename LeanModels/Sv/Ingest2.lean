@@ -5,6 +5,7 @@ import LeanModels.Sv.Param2
 import LeanModels.Sv.Hier2
 import LeanModels.Sv.Probe2
 import LeanModels.Sv.RangeGuard2
+import LeanModels.Sv.SemGeometry
 import LeanModels.Sv.CombAlias2
 import LeanModels.Sv.ClockGuard2
 import LeanModels.Sv.Kernel.CoreMemExec
@@ -1699,6 +1700,10 @@ encoding):
   `Clock:source`, `Clock:reset`, `Clock:multiple`, and `Clock:data-read` before
   stepping.
 
+The scalar `name.sem` also checks `PDesign.semGeometry` at each application.
+An `int32 range` refusal leaves the exact `name.e` available. A symbolic
+family must establish agreement at every point it claims.
+
 Before defining anything the command replays the defaults elaboration and
 compares it against the envelope's `resolved` metadata
 (`PDesign.crossCheck`); any mismatch **refuses the envelope** with the
@@ -1954,6 +1959,15 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       else
         Lean.mkApp3 (Lean.mkConst ``LeanModels.Sv.PDesign.instantiateHDAlias2)
           (Lean.mkConst pdName) (Lean.mkConst libName) argsList
+    -- A scalar certificate covers the actual point. Keep the exact E
+    -- family available even where the scalar declaration arithmetic fails.
+    let semBody := if memoryTop then semBody else
+      let libExpr := if lib.isEmpty then
+          Lean.mkApp (Lean.mkConst ``List.nil [.zero]) (Lean.mkConst ``LeanModels.Sv.PDesign)
+        else Lean.mkConst libName
+      let build := Lean.mkLambda `u .default (Lean.mkConst ``Unit) (semBody.liftLooseBVars 0 1)
+      Lean.mkApp4 (Lean.mkConst ``LeanModels.Sv.PDesign.guardSem)
+        (Lean.mkConst pdName) libExpr argsList build
     let semValue := paramNames.foldr
       (fun p acc => Lean.mkLambda (Name.mkSimple p) .default natTy acc) semBody
     let semResultTy := if memoryTop then
@@ -1974,9 +1988,9 @@ elab "load_design_sv2 " name:ident " from " path:str : command => do
       (if memoryTop then
         s!"Canonical E memory family `{envl.top}` (`Res CoreMemDesign`, source-shaped native `MemState`; use `.e`/`.sem` for the ordinary memory route)."
       else if flatTop then
-        s!"Semantic-tier design family `{envl.top}` (`Design2`, via `PDesign.instantiateGDAlias2 {pdName}` — `instantiateD2` plus the per-parameter-point always_comb alias guard, Hier2.lean): one `Nat` binder per SV parameter, declaration order — {paramNames}. Runs under `run2` (selects, case, async active-low reset in-tier)."
+        s!"Geometry-checked scalar family `{envl.top}` (`Design2`, via `PDesign.instantiateGDAlias2 {pdName}` — `instantiateD2` plus the per-parameter-point always_comb alias guard, Hier2.lean): one `Nat` binder per SV parameter, declaration order — {paramNames}. Runs under `run2` (selects, case, async active-low reset in-tier)."
       else
-        s!"Semantic-tier design family `{envl.top}` (`Design2`, via `PDesign.instantiateHDAlias2 {pdName} {libName}` — the module hierarchy flattened with the per-parameter-point always_comb alias guard, Hier2.lean): one `Nat` binder per SV parameter, declaration order — {paramNames}. Runs under `run2`.")
+        s!"Geometry-checked scalar family `{envl.top}` (`Design2`, via `PDesign.instantiateHDAlias2 {pdName} {libName}` — the module hierarchy flattened with the per-parameter-point always_comb alias guard, Hier2.lean): one `Nat` binder per SV parameter, declaration order — {paramNames}. Runs under `run2`.")
     -- Canonical E memory entry.  This is deliberately a separate result
     -- family: `name.sem` remains the scalar Design2 proof surface, while
     -- `name.e` is the ordinary user-facing route for unpacked storage.

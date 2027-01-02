@@ -37,9 +37,45 @@ theorem gen_clog2q_acyclic (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 20) (hc : Comb
     | (sv_rowmajor; (try simp only [true_and]); omega)
     | sv_pow_omega)
 
+/-! The depth and leaf count are shared by all levels. Prove the loop
+bounds with those values abstract, then recover them from the actual
+parameter environment (IEEE 1800-2023 §§11.6–11.8, 20.8.1 and 27.4). -/
+section
+open LeanModels.Sv.SemGeometry
+
+private theorem treeLoops (child : IEnv → PInst → Res Unit) (e : IEnv) (N L : Nat)
+    (hl : L ≤ 14) (hf : (3 : Int) ^ L ≤ ↑(fuelSq N) + 4 * ↑N + 67)
+    (hm : e.int32 = true) (hv : e.vals = []) (hs : e.stale = [])
+    (ht : e.nvals.lookup "T" = some ((3 : Int) ^ L, 32, true))
+    (hd : e.nvals.lookup "L" = some ((L : Int), 32, true)) :
+    items child e {} (PDesign.surfaceFuel [Int.ofNat N]) gen_ktree.pdesign.generates = .ok () := by
+  have he : e = { e with int32 := true, stale := [], vals := [] } := by rw [← hm, ← hs, ← hv]
+  rw [he]
+  sv_counted_loop ht
+  sv_counted_loop hd
+  sv_geometry_loops
+
+private theorem leaves (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 16) :
+    let l := clog2 (((N : Int) + 3) / 4).toNat
+    l ≤ 14 ∧ (0 : Int) < 3 ^ l ∧
+    (3 : Int) ^ l ≤ 4782969 ∧ (3 : Int) ^ l ≤ ↑(fuelSq N) + 4 * ↑N + 67 := by
+  dsimp only
+  sv_pow_omega
+
+private theorem treeGeometry (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 16) :
+    gen_ktree.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  have ⟨hl, hp, hu, hf⟩ := leaves N hN hR
+  sv_packed_geometry_intro gen_ktree.pdesign
+  refine treeLoops _ _ _ _ hl hf rfl rfl rfl (lookup_exact rfl ?_) (lookup_exact rfl ?_)
+  all_goals sv_geometry_norm
+  all_goals omega
+
+end
+
 /-- The structure of `gen_ktree` at every `1 ≤ N < 2^16` (`T = 3 ^ L ≤ 3 ^ 14`, within the generate fuel). -/
 theorem gen_ktree_comb (N : Nat) (hN : 1 ≤ N) (hR : N < 2 ^ 16) :
     CombDesign (gen_ktree.sem N) ∧ SharedObl gen_ktree.pdesign [N] := by
+  have hGeom := treeGeometry N hN hR
   sv_structure
   all_goals (intros; first
     | omega

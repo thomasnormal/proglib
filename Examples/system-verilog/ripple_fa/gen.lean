@@ -1,4 +1,5 @@
 import LeanModels.Sv.Ingest2
+import LeanModels.Sv.SemGeometryTactic
 import LeanModels.Sv.Hier2Gen
 import LeanModels.Sv.CombView
 
@@ -442,6 +443,14 @@ theorem rippleFaProcs_noComb (N : Nat) : ∀ p ∈ rippleFaProcs N, ∀ b, p ≠
   subst hb
   simp [rippleFaProcs, faProcs, cinProc, coutProc] at hp
 
+/-- IEEE 1800-2023 §§7.4 and 11.6–11.8. Both N and N-1 fit in a signed
+int throughout the stated range. The generate traversal visits exactly i < N. -/
+theorem ripple_geometry (N : Nat) (hN : (N : Int) < 2147483648) :
+    ripple_fa.pdesign.semGeometry ripple_fa.plib [(N : Int)] = .ok () := by
+  sv_sem_geometry ripple_fa.pdesign "N" N hN
+
+#print axioms ripple_geometry
+
 /-- **The flattened process list, for every `N` in the signed 32-bit range** (no unrolling):
 `c[0] = cin`, `cout = c[N]`, then for each `i < N` the instance `g_bit[i].fa`'s
 five connections and two assigns. -/
@@ -452,6 +461,8 @@ theorem ripple_fa_processes (N : Nat) (hR : (N : Int) < 2147483648) :
     rw [PDesign.instantiateHD2_of_ok (ripple_fa_instantiateH N hR), PDesign.assembleH_processes,
       ripple_static N hR]
     simp [rippleFaProcs, ripple_fa.pdesign]
+  unfold ripple_fa.sem
+  erw [PDesign.guardSem_of_ok (ripple_geometry N hR)]
   show ((ripple_fa.pdesign.instantiateHD2 ripple_fa.plib [(N : Int)]).aliasGuard).processes.toList = _
   rw [Design2.aliasGuard_of_noComb (by rw [hH]; exact rippleFaProcs_noComb N), hH]
 
@@ -479,6 +490,8 @@ the flattened design are exactly the top's: hoisted signals carry no port
 flag. -/
 theorem ripple_fa_decls (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     (ripple_fa.sem N).decls.toList = rippleDecls N ++ (List.range N).flatMap faDecls := by
+  unfold ripple_fa.sem
+  erw [PDesign.guardSem_of_ok (ripple_geometry N hR)]
   show ((ripple_fa.pdesign.instantiateHD2 ripple_fa.plib [(N : Int)]).aliasGuard).decls.toList = _
   rw [Design2.aliasGuard_decls, PDesign.instantiateHD2_of_ok (ripple_fa_instantiateH N hR),
     PDesign.assembleH_decls]

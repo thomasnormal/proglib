@@ -101,6 +101,15 @@ theorem ripple_final {N : Nat} (hN : 1 ≤ N) {st : SvState} {x y : BitVec N} {c
         simp [show 2 ^ N ≤ x.toNat + y.toNat + ci.toNat by omega]
     rw [this]
 
+/-- Check the declared labels and the generated loop once for the full proof.
+Repeating the point computation through both structural passes exceeds
+the default elaboration budget on the guarded family. -/
+private theorem ripple_checked (N : Nat) (hR : (N : Int) < 2147483648) :
+    ripple_add.sem N = ripple_add.pdesign.instantiateGDAlias2 [Int.ofNat N] := by
+  have h : ripple_add.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_sem_geometry ripple_add.pdesign "N" N hR
+  exact PDesign.guardSem_of_ok h (fun _ => ripple_add.pdesign.instantiateGDAlias2 [Int.ofNat N])
+
 /-- **Ripple-adder correctness, every `N ≥ 1`** (the statement of `spec.lean`'s `ripple_correct`). -/
 theorem ripple_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     ripple_add.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
@@ -111,10 +120,11 @@ theorem ripple_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
         SvState.lookup st "s" = some (LVec.ofBitVec (x + y + (BitVec.ofBool ci).setWidth N)) ∧
         SvState.lookup st "cout" =
           some (LVec.ofBitVec (BitVec.ofBool (2 ^ N ≤ x.toNat + y.toNat + ci.toNat))) := by
-  have hc : CombDesign (ripple_add.sem N) := by
+  rw [ripple_checked N hR]
+  have hc : CombDesign (ripple_add.pdesign.instantiateGDAlias2 [Int.ofNat N]) := by
     sv_structure
     all_goals (intros; omega)
-  have ha : Acyclic (ripple_add.sem N) := by
+  have ha : Acyclic (ripple_add.pdesign.instantiateGDAlias2 [Int.ofNat N]) := by
     sv_structure (rank := rippleRank (fun p => if p = 0 then 0 else N + 1) (fun _ _ i => i.toNat + 1))
     all_goals (intros; omega)
   refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)

@@ -10,22 +10,24 @@ open LeanModels.Sv
 
 load_design_sv2 chain from "Examples/system-verilog/comb_lin/lin_chain.sv.json"
 
-private def checked (w p : Nat) :=
-  chain.pdesign.guardSem [] [w, p] (fun _ => chain.pdesign.instantiateGDAlias2 [w, p])
+-- Exercise the generated family directly. Removing the loader guard
+-- must break this test even if the standalone checker still works.
+example (w p : Nat) : chain.sem w p =
+    chain.pdesign.guardSem [] [w, p] (fun _ => chain.pdesign.instantiateGDAlias2 [w, p]) := rfl
 
-#guard (checked 5 11).firstLoud.isNone
-#guard match (checked 2147483647 3).firstLoud with
+#guard (chain.sem 5 11).firstLoud.isNone
+#guard match (chain.sem 2147483647 3).firstLoud with
   | some ("Instantiate", msg) => msg.startsWith "int32 range:" && msg.contains "width"
   | _ => false
 
 example (domain : Nat → Nat → Prop)
-    (h : ∀ w p, domain w p → (checked w p).firstLoud = none) :
+    (h : ∀ w p, domain w p → (chain.sem w p).firstLoud = none) :
     ∀ w p, domain w p → chain.pdesign.semGeometry [] [w, p] = .ok () := by
   intro w p hp
   exact PDesign.semGeometry_of_guardSem (h w p hp)
 
 example (w p : Nat) (h : chain.pdesign.semGeometry [] [w, p] = .ok ()) :
-    checked w p = chain.pdesign.instantiateGDAlias2 [w, p] :=
+    chain.sem w p = chain.pdesign.instantiateGDAlias2 [w, p] :=
   PDesign.guardSem_of_ok h (fun _ => chain.pdesign.instantiateGDAlias2 [w, p])
 
 private def input : PDesign :=

@@ -29,8 +29,16 @@ private theorem gen_tern_fuel (N : Nat) (hN : 1 ≤ N) (hR : N ≤ 4) : (3 : Int
   obtain rfl | rfl | rfl | rfl : N = 1 ∨ N = 2 ∨ N = 3 ∨ N = 4 := by omega
   all_goals decide
 
+/-- The same fuel bound discharges the geometry check on all levels. -/
+private theorem gen_tern_geometry (N : Nat) (hN : 1 ≤ N) (hR : N ≤ 4) :
+    gen_tern.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  have hf := gen_tern_fuel N hN hR
+  have hp : (0 : Int) < 3 ^ N := Int.pow_pos (by omega)
+  sv_packed_local_geometry gen_tern.pdesign
+
 /-- The structure of `gen_tern`, at every `N ≤ 4`: one driver per bit, every window in range. -/
 theorem gen_tern_comb (N : Nat) (hN : 1 ≤ N) (hR : N ≤ 4) : CombDesign (gen_tern.sem N) := by
+  have hGeom := gen_tern_geometry N hN hR
   sv_structure
   all_goals (intros; first
     | omega
@@ -40,6 +48,7 @@ theorem gen_tern_comb (N : Nat) (hN : 1 ≤ N) (hR : N ≤ 4) : CombDesign (gen_
 
 /-- The rank: the leaves first, then the levels from `N - 1` down to the root. -/
 theorem gen_tern_acyclic (N : Nat) (hN : 1 ≤ N) (hR : N ≤ 4) : Acyclic (gen_tern.sem N) := by
+  have hGeom := gen_tern_geometry N hN hR
   sv_structure (lexRank := fun
     | .fam "g_node" _ [l, _] => (40 - l.toNat, 0, 0)
     | .plain _ => (41, 0, 0)

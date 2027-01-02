@@ -1,4 +1,4 @@
-import Examples.«system-verilog».comb_word.gen
+import Examples.«system-verilog».comb_word.comb_view
 import LeanModels.Sv.Comb2
 import LeanModels.Sv.Comb2ConcatExample
 import LeanModels.Sv.CombEqTactic
@@ -258,6 +258,11 @@ theorem sub_wide_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) 
     | (refine inKnown_ofBitVec hA ?_; omega)
     | (refine inKnown_ofBitVec hB ?_; omega)
 
+private theorem addw_profile (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
+    CombDesign (addw.sem N) ∧ Acyclic (addw.sem N) ∧ SharedObl addw.pdesign [N] := by
+  sv_structure (rank := rippleRank (fun p => [0, 1, 1].getD p 0) (fun _ _ _ => 0))
+  all_goals (intros; omega)
+
 /-- **The adder with a carry-in and a carry-out written with `+`, every `N ≥ 1`** (the statement of
 `add_mux_correct`). -/
 theorem addw_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
@@ -269,12 +274,7 @@ theorem addw_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
         SvState.lookup st "s" = some (LVec.ofBitVec (x + y + (BitVec.ofBool ci).setWidth N)) ∧
         SvState.lookup st "cout" =
           some (LVec.ofBitVec (BitVec.ofBool (2 ^ N ≤ x.toNat + y.toNat + ci.toNat))) := by
-  have hc : CombDesign (addw.sem N) := by
-    sv_structure
-    all_goals (intros; omega)
-  have ha : Acyclic (addw.sem N) := by
-    sv_structure (rank := rippleRank (fun p => [0, 1, 1].getD p 0) (fun _ _ _ => 0))
-    all_goals (intros; omega)
+  obtain ⟨hc, ha, hso⟩ := addw_profile N hN hR
   refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
   intro x y ci hA hB hCi
   sv_equations
@@ -795,7 +795,31 @@ theorem cat_add_e_final {W N : Nat} (hW : W = N) {st : SvState} {x y : BitVec N}
     exact (LVec.eqv_iff_bv _ _).symm
   rw [h, XF.bv_cat2, XF.bv_cat2, bv_of_lookup hA, bv_of_lookup hB]
 
-/-- **Concatenations in `+`, `?:` and `==`, every `N ≥ 1`.** -/
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem cat_add_geometry (N : Nat) (hN : 1 ≤ N) (hr : N + 1 < 2147483648) :
+    cat_add.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry cat_add.pdesign
+
+-- At this point signed int arithmetic changes the upper label of `t`.
+example : ¬ CombDesign (cat_add.sem 2147483647) := by
+  exact CombView.errorDesign_not_comb _ _
+
+private theorem cat_add_profile (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
+    (hGeom : cat_add.pdesign.semGeometry [] [Int.ofNat N] = .ok ()) :
+    CombDesign (cat_add.sem N) ∧ Acyclic (cat_add.sem N) := by
+  sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
+  all_goals (first | (intros; omega) | (intros; simp [LVec.width]; omega))
+
+/-- The combinational and acyclicity certificates imply termination
+for every schedule and stimulus throughout this range. -/
+theorem cat_add_nonvacuous (N : Nat) (hN : 1 ≤ N) (hr : N + 1 < 2147483648) :
+    CombDesign (cat_add.sem N) ∧ Acyclic (cat_add.sem N) :=
+  cat_add_profile N hN (by omega) (cat_add_geometry N hN hr)
+
+/-- **Concatenations in `+`, `?:` and `==`, every `N ≥ 1`.**
+This property concerns completed snapshots. Points refused by the geometry check,
+including `N = 2147483647`, have no such snapshot. -/
 theorem cat_add_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     cat_add.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x y : BitVec N) (ci : Bool),
@@ -807,13 +831,11 @@ theorem cat_add_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
         SvState.lookup st "t" = some (LVec.ofBitVec (x.setWidth (N + 2) + (y.concat false).setWidth (N + 2))) ∧
         SvState.lookup st "w" = some (LVec.ofBitVec (if ci = true then x.concat false else BitVec.cons true x)) ∧
         SvState.lookup st "e" = some (LVec.ofBitVec (BitVec.ofBool (decide (x ++ y = y ++ x)))) := by
-  have hc : CombDesign (cat_add.sem N) := by
-    sv_structure
-    all_goals (first | (intros; omega) | (intros; simp [LVec.width]; omega))
-  have ha : Acyclic (cat_add.sem N) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (first | (intros; omega) | (intros; simp [LVec.width]; omega))
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : cat_add.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := cat_add_profile N hN hR hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x y ci hA hB hCi
   sv_equations
   · obtain ⟨⟨vs, hvs, hvsw⟩, -⟩ := known_s_1 0 (by omega)
@@ -1179,17 +1201,34 @@ theorem ps_gen_final {N : Nat} {st : SvState} {x : BitVec (4 * N)}
   rw [h, SvState.boolAt_ofBitVec hA hk]
   simp [hk]
 
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem ps_gen_geometry (N : Nat) (hN : 1 ≤ N) (hr : N < 536870912) :
+    ps_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry ps_gen.pdesign
+
+-- At this point signed int arithmetic changes the width of `x`.
+example : ¬ CombDesign (ps_gen.sem 536870913) := by
+  exact CombView.errorDesign_not_comb _ _
+
+/-- The combinational and acyclicity certificates imply termination
+for every schedule and stimulus throughout this range. -/
+theorem ps_gen_nonvacuous (N : Nat) (hN : 1 ≤ N) (hr : N < 536870912) :
+    CombDesign (ps_gen.sem N) ∧ Acyclic (ps_gen.sem N) :=
+  comb_view.ps_gen_struct N hN (by omega) (ps_gen_geometry N hN hr)
+
+/-- The output inverts each four-bit window.
+This property concerns completed snapshots. Points refused by the geometry check,
+including `N = 536870913`, have no such snapshot. -/
 theorem ps_gen_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     ps_gen.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x : BitVec (4 * N)), SvState.lookup st "x" = some (LVec.ofBitVec x) →
         SvState.lookup st "y" = some (LVec.ofBitVec (~~~x)) := by
-  have hc : CombDesign (ps_gen.sem N) := by
-    sv_structure
-    all_goals (intros; omega)
-  have ha : Acyclic (ps_gen.sem N) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; omega)
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : ps_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := comb_view.ps_gen_struct N hN hR hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x hA
   sv_equations
   · obtain ⟨⟨vy, hvy, hvyw⟩, -⟩ := known_y_g_0 0 (by omega) 0 (by omega)
@@ -1233,19 +1272,35 @@ theorem shl_gen_final {N : Nat} (hN32 : N ≤ 2 ^ 32) {st : SvState} {x : BitVec
   rw [XF.getLsbD_bv hk] at this
   exact this
 
-/-- **Every row of the shifted array, every `N ≥ 1` (up to `2^32` rows).** -/
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem shl_gen_geometry (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    shl_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+  sv_packed_local_geometry shl_gen.pdesign
+
+-- At this point signed int arithmetic changes the width of `aw`.
+example : ¬ CombDesign (shl_gen.sem 1073741825) := by
+  exact CombView.errorDesign_not_comb _ _
+
+/-- The combinational and acyclicity certificates imply termination
+for every schedule and stimulus throughout this range. -/
+theorem shl_gen_nonvacuous (N : Nat) (hN : 1 ≤ N) (hr : N < 1073741824) :
+    CombDesign (shl_gen.sem N) ∧ Acyclic (shl_gen.sem N) :=
+  comb_view.shl_gen_struct N hN (by omega) (shl_gen_geometry N hN hr)
+
+/-- **Every row of the shifted array, every `N ≥ 1` (up to `2^32` rows).**
+This property concerns completed snapshots. Points refused by the geometry check,
+including `N = 1073741825`, have no such snapshot. -/
 theorem shl_gen_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) (hN32 : N ≤ 2 ^ 32) :
     shl_gen.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x : BitVec (2 * N)), SvState.lookup st "aw" = some (LVec.ofBitVec x) →
         ∀ i, i < N → ∀ k, k < 2 * N →
           st.boolAt "pp" (i * (2 * N) + k) = (x <<< i).getLsbD k ∧ KnownBit st "pp" (i * (2 * N) + k) := by
-  have hc : CombDesign (shl_gen.sem N) := by
-    sv_structure
-    all_goals (intros; sv_rowmajor; omega)
-  have ha : Acyclic (shl_gen.sem N) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; sv_rowmajor; omega)
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : shl_gen.pdesign.semGeometry [] [Int.ofNat N] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := comb_view.shl_gen_struct N hN hR hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x hA
   sv_equations
   · intro i hi k hk
@@ -1285,18 +1340,34 @@ theorem repl_pad_final {N K : Nat} {st : SvState} {x : BitVec N}
   · simp [h, SvState.boolAt_ofBitVec hA h, hk']
   · simp [h, hk', BitVec.getLsbD_of_ge x k (by omega)]
 
-/-- **Zero padding, every `N ≥ 1` and every `K`** (`K = 0` is the empty replication). -/
+/-- The packed labels and widths agree throughout this range
+(IEEE 1800-2023 §§6.11, 7.4 and 11.6–11.8). -/
+theorem repl_pad_geometry (N K : Nat) (hN : 1 ≤ N) (hr : N + K < 2147483648) :
+    repl_pad.pdesign.semGeometry [] [Int.ofNat N, Int.ofNat K] = .ok () := by
+  sv_packed_local_geometry repl_pad.pdesign
+
+-- At this point signed int arithmetic changes the upper label of `y`.
+example : ¬ CombDesign (repl_pad.sem 2147483647 2) := by
+  exact CombView.errorDesign_not_comb _ _
+
+/-- The combinational and acyclicity certificates imply termination
+for every schedule and stimulus throughout this range. -/
+theorem repl_pad_nonvacuous (N K : Nat) (hN : 1 ≤ N) (hr : N + K < 2147483648) :
+    CombDesign (repl_pad.sem N K) ∧ Acyclic (repl_pad.sem N K) :=
+  comb_view.repl_pad_struct N K hN (by omega) (by omega) (repl_pad_geometry N K hN hr)
+
+/-- **Zero padding, every `N ≥ 1` and every `K`** (`K = 0` is the empty replication).
+This property concerns completed snapshots. Points refused by the geometry check,
+including `N = 2147483647, K = 2`, have no such snapshot. -/
 theorem repl_pad_correct (N K : Nat) (hN : 1 ≤ N) (hRN : (N : Int) < 2147483648) (hRK : (K : Int) < 2147483648) :
     repl_pad.sem N K ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
       ∀ (x : BitVec N), SvState.lookup st "x" = some (LVec.ofBitVec x) →
         SvState.lookup st "y" = some (LVec.ofBitVec (x.setWidth (N + K))) := by
-  have hc : CombDesign (repl_pad.sem N K) := by
-    sv_structure
-    all_goals (intros; omega)
-  have ha : Acyclic (repl_pad.sem N K) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; omega)
-  refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
+  intro σ stim tr hr c st hst
+  have hGeom : repl_pad.pdesign.semGeometry [] [Int.ofNat N, Int.ofNat K] = .ok () := by
+    sv_snapshot_geometry σ hr hst
+  obtain ⟨hc, ha⟩ := comb_view.repl_pad_struct N K hN hRN hRK hGeom
+  obtain ⟨heqs, hsh, _⟩ := hr.comb_snapshot hc hst
   intro x hA
   sv_equations
   · obtain ⟨⟨vy, hvy, hvyw⟩, -⟩ := known_y_plain_0 0 (by omega)
@@ -1322,6 +1393,11 @@ theorem repl_mask_final {N : Nat} {st : SvState} {a b : BitVec N}
   rw [h, Nat.mod_one, Nat.add_zero, SvState.boolAt_ofBitVec hA hk, SvState.boolAt_ofBitVec hB hi]
   cases hb : b.getLsbD i <;> simp [hb]
 
+private theorem repl_mask_profile (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
+    CombDesign (repl_mask.sem N) ∧ Acyclic (repl_mask.sem N) ∧ SharedObl repl_mask.pdesign [N] := by
+  sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
+  all_goals (intros; sv_rowmajor; omega)
+
 /-- **The AND mask of a partial product, every `N ≥ 1`.** -/
 theorem repl_mask_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648) :
     repl_mask.sem N ⊨₂ spec2 fun _ tr => ∀ (c : Nat) (st : SvState), tr[c]? = some st →
@@ -1330,12 +1406,7 @@ theorem repl_mask_correct (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483648)
           ∀ i, i < N → ∀ k, k < N →
             st.boolAt "pp" (i * N + k) = (if b.getLsbD i then a else 0#N).getLsbD k ∧
               KnownBit st "pp" (i * N + k) := by
-  have hc : CombDesign (repl_mask.sem N) := by
-    sv_structure
-    all_goals (intros; sv_rowmajor; omega)
-  have ha : Acyclic (repl_mask.sem N) := by
-    sv_structure (rank := rippleRank (fun _ => 0) (fun _ _ _ => 0))
-    all_goals (intros; sv_rowmajor; omega)
+  obtain ⟨hc, ha, hso⟩ := repl_mask_profile N hN hR
   refine Models2.of_comb_pointwise hc (fun st heqs hsh => ?_)
   intro a b hA hB
   sv_equations

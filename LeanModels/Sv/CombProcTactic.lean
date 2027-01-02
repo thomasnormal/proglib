@@ -746,6 +746,8 @@ unsafe def runSvStructureL (rankStx? lexStx? : Option Syntax) (hintOnly : Bool) 
           let hA ← aliasInertEq "sv_structure" lc.appArg! pd args
           replaceMainGoal [← rewriteDesign (← getMainGoal) hA]
         catch _ =>
+          if let some e ← geometryEq? lc.appArg! then
+            replaceMainGoal [← rewriteDesign (← getMainGoal) e]
           aliasNames := true
           unless s.aliasOk do
             let (w, n) := s.aliasFailure.getD ("?", "?")

@@ -30,10 +30,11 @@ theorem gen_pow_comb (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483647) : Co
 
 /-- The rank: the inputs' level 0 first, level `l + 1` after level `l` (both arms), the outputs last. -/
 theorem gen_pow_acyclic (N : Nat) (hN : 1 ≤ N) (hR : (N : Int) < 2147483647) : Acyclic (gen_pow.sem N) := by
+  have hc := gen_pow_comb N hN hR
   sv_structure (lexRank := fun
     | .fam "g_node" _ [l, _] => (l.toNat + 1, 0, 0)
     | .fam "g_out" _ [_] => (40, 0, 0)
-    | _ => (0, 0, 0))
+    | _ => (0, 0, 0)) using hc
   all_goals (intros; first
     | omega
     | (sv_rowmajor; (try simp only [true_and]); omega)
