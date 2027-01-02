@@ -729,6 +729,24 @@ def module_others(env, module=0):
 class XZLiteralScan(unittest.TestCase):
     """(L)."""
 
+    def test_assignment_keeps_sized_operand_across_width_changes(self):
+        # IEEE 1800-2023 §§10.8, 11.8.2. N=4 needs the 1001 that a
+        # conversion to the default N=2 would truncate to 01.
+        for target in ("logic", "bit"):
+            for stmt in ("assign", "always_comb"):
+                for bits in ("1zx011001", "1xz011001", "100001001"):
+                    with self.subTest(target=target, stmt=stmt, bits=bits):
+                        env = extract_sym(
+                            f"module top #(parameter int N=2) (output {target} [N-1:0] y); "
+                            f"{stmt} y = 9'b{bits}; endmodule\n", "top")
+                        proc = env["design"]["modules"][0]["processes"][0]
+                        value = proc.get("body", proc)["value"]
+                        if target == "bit":
+                            self.assertEqual(value["kind"], "Squash2")
+                            value = value["operand"]
+                        self.assertEqual(value["kind"], "Resize")
+                        self.assertEqual(value["operand"]["bits"], bits)
+
     def test_family_unsized_conversion_is_source_shaped_and_admitted(self):
         env = extract_sym(
             "module top #(parameter int N = 40) (output logic [N-1:0] y); "

@@ -28766,6 +28766,25 @@ def _associative_endpoint_statement(sm, expression):
         return None
 
 
+def _convert_assignment_rhs(sm, assignment):
+    """IEEE 1800-2023 §§10.8, 11.8.2. A whole variable's assignment
+    width can change with its parameters. Keep an implicit narrowing of
+    a sized unsigned literal at its source width so instExpr2 can use the
+    active width. The assignment handles any two-state conversion."""
+    rhs = assignment.right
+    if (_SYM is not None and type(rhs).__name__ == "ConversionExpression"
+            and rhs.conversionKind == ConversionKind.Implicit
+            and type(rhs.operand).__name__ == "IntegerLiteral"
+            and not rhs.operand.isDeclaredUnsized and not rhs.operand.type.isSigned
+            and rhs.type.isIntegral and rhs.operand.type.bitWidth > rhs.type.bitWidth
+            and type(assignment.left).__name__ == "NamedValueExpression"
+            and _sym_family_point_dependent()
+            and _sym_symbol_point_dependent(assignment.left.symbol, 0)):
+        return {"kind": "Resize", "span": node_span(sm, rhs),
+                "width": rhs.type.bitWidth, "operand": convert_expr(sm, rhs.operand)}
+    return convert_expr(sm, rhs)
+
+
 def _convert_assignment_expr(sm, expr, span_node=None):
     if type(expr).__name__ != "AssignmentExpression":
         return unsupported(sm, span_node or expr,
@@ -29231,7 +29250,7 @@ def _convert_assignment_expr(sm, expr, span_node=None):
     if (target.get("kind") in ("SelectTarget", "ConcatTarget")
             and not _case_source_expression_ok(expr.right, packed_members=_SYM is None)):
         return unsupported(sm, span_node or expr, "AssignmentExpression:selected-effects")
-    value = convert_expr(sm, expr.right)
+    value = _convert_assignment_rhs(sm, expr)
     mailbox_try_target = None
     mailbox_try_value = None
     mailbox_try_method = None
@@ -32993,7 +33012,7 @@ def convert_continuous_assign(sm, m):
             ok = True
         if not ok:
             return unsupported(sm, m, "AssignmentExpression:target")
-        value = convert_expr(sm, e.right)
+        value = _convert_assignment_rhs(sm, e)
         bound_literal = (_continuous_bound_literal(sm, e.right)
                          if _SYM is None else None)
         if bound_literal is None and _SYM is None:

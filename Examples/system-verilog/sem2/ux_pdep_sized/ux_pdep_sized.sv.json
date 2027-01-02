@@ -494,7 +494,7 @@
               "name": "y3"
             },
             "value": {
-              "kind": "Literal",
+              "kind": "Resize",
               "span": {
                 "line": 19,
                 "col": 15,
@@ -502,7 +502,17 @@
                 "end_col": 22
               },
               "width": 8,
-              "bits": "11110000"
+              "operand": {
+                "kind": "Literal",
+                "span": {
+                  "line": 19,
+                  "col": 15,
+                  "end_line": 19,
+                  "end_col": 22
+                },
+                "width": 12,
+                "bits": "xxxx11110000"
+              }
             }
           },
           {
